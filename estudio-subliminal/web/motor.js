@@ -7,6 +7,13 @@ const TAXA = 44100;
 
 function dbGanho(db) { return db <= -90 ? 0 : Math.pow(10, db / 20); }
 
+// volume em porcentagem, como nos outros apps. A curva é quadrática: 50% fica perto de
+// menos 12 dB, 25% perto de menos 24 dB, 10% perto de menos 40 dB. Assim a parte de baixo,
+// onde mora o subliminal, tem passos finos.
+function ganhoPct(pct) { const x = Math.max(0, +pct || 0) / 100; return x * x; }
+function ganhoCamada(c) { return c.vol !== undefined ? ganhoPct(c.vol) : dbGanho(+c.volume || 0); }
+function pctDeDb(db) { return Math.max(0, Math.min(100, Math.round(100 * Math.pow(10, db / 40) / 5) * 5)); }
+
 // panorâmica de mesma potência: -1 esquerda, 0 centro, 1 direita
 function panGanhos(p) {
   const a = (Math.max(-1, Math.min(1, p)) + 1) * Math.PI / 4;
@@ -86,7 +93,7 @@ class Deriva {
 // ---------- Camadas sintetizadas ----------
 
 class CamadaTom {
-  constructor(c) { this.f = +c.freq || 432; this.g = dbGanho(c.volume); this.pan = panGanhos(+c.pan || 0); this.fase = 0; }
+  constructor(c) { this.f = +c.freq || 432; this.g = 1; this.pan = panGanhos(+c.pan || 0); this.fase = 0; }
   gerar(L, R, n) {
     const d = 2 * Math.PI * this.f / TAXA, gl = this.g * this.pan[0] * 0.5, gr = this.g * this.pan[1] * 0.5;
     for (let i = 0; i < n; i++) {
@@ -100,7 +107,7 @@ class CamadaTom {
 class CamadaBinaural {
   constructor(c) {
     const base = +c.base || 200, dif = +c.diferenca || 6;
-    this.fl = base; this.fr = base + dif; this.g = dbGanho(c.volume) * 0.5; this.a = 0; this.b = 0;
+    this.fl = base; this.fr = base + dif; this.g = 0.5; this.a = 0; this.b = 0;
   }
   gerar(L, R, n) {
     const da = 2 * Math.PI * this.fl / TAXA, db = 2 * Math.PI * this.fr / TAXA, g = this.g, P = 6.283185307179586;
@@ -115,7 +122,7 @@ class CamadaBinaural {
 class CamadaIsocronica {
   constructor(c) {
     this.f = +c.freq || 200; this.pulso = Math.max(0.1, +c.pulso || 10);
-    this.g = dbGanho(c.volume) * 0.5; this.pan = panGanhos(+c.pan || 0); this.fase = 0; this.fp = 0;
+    this.g = 0.5; this.pan = panGanhos(+c.pan || 0); this.fase = 0; this.fp = 0;
   }
   gerar(L, R, n) {
     const d = 2 * Math.PI * this.f / TAXA, dp = this.pulso / TAXA;
@@ -140,7 +147,7 @@ class CamadaIsocronica {
 class CamadaRuido {
   constructor(c, semente) {
     const r1 = sorteador(semente), r2 = sorteador(semente ^ 0x9e3779b9);
-    this.cor = c.cor || 'rosa'; this.g = dbGanho(c.volume);
+    this.cor = c.cor || 'rosa'; this.g = 1;
     if (this.cor === 'rosa') { this.l = new Rosa(r1); this.r = new Rosa(r2); }
     else if (this.cor === 'marrom') { this.l = new Marrom(r1); this.r = new Marrom(r2); }
     else { this.l = { p: () => (r1() * 2 - 1) * 0.35 }; this.r = { p: () => (r2() * 2 - 1) * 0.35 }; }
@@ -331,38 +338,61 @@ class CamadaNatureza {
   constructor(c, semente) {
     const Cls = NATUREZA[c.som] || Chuva;
     this.s = new Cls(sorteador(semente));
-    this.g = dbGanho(c.volume);
+    this.g = 1;
   }
   gerar(L, R, n) { this.s.gerar(L, R, n, this.g); }
 }
 
 // ---------- Camadas de áudio gravado ----------
 
-// arquivo enviado (música, natureza gravada, a própria voz): canais Float32Array na TAXA
+// Músicas e sons enviados: uma lista de arquivos tocados um depois do outro, com transição
+// suave entre eles. Cada arquivo é [Float32Array L, R] na TAXA.
+function planoFaixas(lens, transicao, repetir) {
+  const n = lens.length;
+  if (!n) return { cf: 0, inicios: [], ciclo: 0 };
+  const menor = Math.min.apply(null, lens);
+  let cf = Math.min(Math.round((+transicao || 0) * TAXA), Math.floor(menor / 2));
+  // um arquivo só, repetindo: pelo menos 50 ms de emenda para não estalar na volta
+  if (n === 1) cf = repetir ? Math.max(cf, Math.min(Math.round(0.05 * TAXA), Math.floor(menor / 4))) : 0;
+  const inicios = [];
+  let t = 0;
+  for (const len of lens) { inicios.push(t); t += len - cf; }
+  return { cf, inicios, ciclo: Math.max(1, repetir ? t : t + cf) };
+}
+
 class CamadaArquivo {
-  constructor(c, audio) {
-    this.L = audio ? audio[0] : null;
-    this.R = audio ? (audio[1] || audio[0]) : null;
-    this.len = this.L ? this.L.length : 0;
+  constructor(c, audios) {
+    this.F = (audios || []).filter(a => a && a[0] && a[0].length).map(a => [a[0], a[1] || a[0]]);
     this.repetir = c.repetir !== false;
-    this.g = dbGanho(c.volume); this.pan = panGanhos(+c.pan || 0);
+    this.pan = panGanhos(+c.pan || 0);
+    const pl = planoFaixas(this.F.map(f => f[0].length), c.transicao, this.repetir);
+    this.cf = pl.cf; this.inicios = pl.inicios; this.ciclo = pl.ciclo;
     this.t = 0;
-    // emenda suave nas voltas: os últimos 50 ms se misturam com o começo
-    this.emenda = Math.min(Math.round(0.05 * TAXA), Math.floor(this.len / 4));
   }
   gerar(L, R, n) {
-    if (!this.len) return;
-    const gl = this.g * this.pan[0], gr = this.g * this.pan[1], len = this.len, em = this.emenda;
-    const ciclo = this.repetir ? len - em : len;
+    const F = this.F, nf = F.length;
+    if (!nf) return;
+    const cf = this.cf, C = this.ciclo, gl = this.pan[0], gr = this.pan[1], rep = this.repetir;
     for (let i = 0; i < n; i++, this.t++) {
-      let p = this.t;
-      if (this.repetir) p = this.t % ciclo;
-      else if (p >= len) return;
-      let l = this.L[p], r = this.R[p];
-      if (this.repetir && this.t >= ciclo && p < em) {
-        // começo da volta: mistura com o fim do arquivo
-        const x = p / em, q = ciclo + p;
-        l = l * x + this.L[q] * (1 - x); r = r * x + this.R[q] * (1 - x);
+      const t = this.t;
+      if (!rep && t >= C) { this.t += n - i; return; }
+      const pos = rep ? t % C : t;
+      let l = 0, r = 0;
+      for (let k = 0; k < nf; k++) {
+        const len = F[k][0].length;
+        let p = pos - this.inicios[k];
+        if (p < 0 || p >= len) {
+          // volta da lista: o fim do último arquivo se mistura com o começo do primeiro
+          if (!rep || t < C) continue;
+          p = pos + C - this.inicios[k];
+          if (p < 0 || p >= len) continue;
+        }
+        let g = 1;
+        if (cf > 0) {
+          if (p < cf && !(k === 0 && t < cf)) g *= Math.sin(Math.PI / 2 * p / cf);
+          if (p >= len - cf && !(k === nf - 1 && !rep)) g *= Math.cos(Math.PI / 2 * (p - (len - cf)) / cf);
+        }
+        l += F[k][0][p] * g; r += F[k][1][p] * g;
       }
       L[i] += l * gl; R[i] += r * gr;
     }
@@ -450,7 +480,7 @@ class CamadaVoz {
       this.copias.push({ desloc: Math.round(k * this.ciclo / copias), gl: g[0], gr: g[1] });
     }
     // várias cópias somadas ficam mais altas: compensa
-    this.g = dbGanho(c.volume) / Math.sqrt(copias) * 0.9;
+    this.g = 1 / Math.sqrt(copias) * 0.9;
     this.ultra = c.modo === 'ultrassonica';
     this.t = 0;
   }
@@ -493,9 +523,11 @@ class Motor {
     this.total = Math.round((+projeto.duracaoMin || 10) * 60 * TAXA);
     this.entrada = Math.round((+projeto.fadeEntrada || 0) * TAXA);
     this.saida = Math.round((+projeto.fadeSaida || 0) * TAXA);
-    this.g = dbGanho(+projeto.volumeGeral || 0);
+    // o projeto original (quando vem uma cópia) é lido ao vivo: mexer no volume na prévia muda na hora
+    this.vivo = projeto.origem || projeto;
     this.t = 0;
     this.camadas = [];
+    this.gAnt = -1;
     for (const c of projeto.camadas || []) {
       if (so ? c.id !== so : !c.ativa) continue;
       const semente = hashTexto(c.id + (projeto.id || ''));
@@ -505,9 +537,9 @@ class Motor {
       else if (c.tipo === 'isocronico') k = new CamadaIsocronica(c);
       else if (c.tipo === 'ruido') k = new CamadaRuido(c, semente);
       else if (c.tipo === 'natureza') k = new CamadaNatureza(c, semente);
-      else if (c.tipo === 'arquivo') k = new CamadaArquivo(c, recursos.arquivos && recursos.arquivos[c.arquivoId]);
+      else if (c.tipo === 'arquivo') k = new CamadaArquivo(c, (c.arquivos || []).map(a => recursos.arquivos && recursos.arquivos[a.id]));
       else if (c.tipo === 'voz') k = new CamadaVoz(c, recursos.vozes && recursos.vozes[c.id]);
-      if (k) this.camadas.push(k);
+      if (k) this.camadas.push({ k, c, gAnt: -1 });
     }
   }
   restante() { return this.total - this.t; }
@@ -516,11 +548,25 @@ class Motor {
     n = Math.max(0, Math.min(n, this.total - this.t));
     const L = new Float32Array(n), R = new Float32Array(n);
     if (!n) return [L, R];
-    for (const k of this.camadas) k.gerar(L, R, n);
-    const t0 = this.t, T = this.total, ent = this.entrada, sai = this.saida, g = this.g;
+    if (!this.bL || this.bL.length < n) { this.bL = new Float32Array(n); this.bR = new Float32Array(n); }
+    const bL = this.bL, bR = this.bR;
+    for (const cam of this.camadas) {
+      bL.fill(0, 0, n); bR.fill(0, 0, n);
+      cam.k.gerar(bL, bR, n);
+      // muda o volume aos poucos dentro do bloco, para não estalar
+      const g1 = ganhoCamada(cam.c), g0 = cam.gAnt < 0 ? g1 : cam.gAnt;
+      cam.gAnt = g1;
+      if (g0 === g1) { for (let i = 0; i < n; i++) { L[i] += bL[i] * g1; R[i] += bR[i] * g1; } }
+      else { const d = (g1 - g0) / n; for (let i = 0; i < n; i++) { const g = g0 + d * i; L[i] += bL[i] * g; R[i] += bR[i] * g; } }
+    }
+    const v = this.vivo;
+    const gG1 = v.volGeral !== undefined ? ganhoPct(v.volGeral) : dbGanho(+v.volumeGeral || 0);
+    const gG0 = this.gAnt < 0 ? gG1 : this.gAnt, dG = (gG1 - gG0) / n;
+    this.gAnt = gG1;
+    const t0 = this.t, T = this.total, ent = this.entrada, sai = this.saida;
     for (let i = 0; i < n; i++) {
       const t = t0 + i;
-      let e = g;
+      let e = gG0 + dG * i;
       if (t < ent) { const x = t / ent; e *= x * x; }
       if (T - t < sai) { const x = (T - t) / sai; e *= x * x; }
       L[i] = limitar(L[i] * e); R[i] = limitar(R[i] * e);
@@ -553,4 +599,4 @@ function base64Bytes(u8) {
   return btoa(s);
 }
 
-if (typeof module !== 'undefined') module.exports = { Motor, TAXA, paraPcm16, base64Bytes, dbGanho, CamadaVoz, hashTexto };
+if (typeof module !== 'undefined') module.exports = { Motor, TAXA, paraPcm16, base64Bytes, dbGanho, ganhoPct, pctDeDb, planoFaixas, CamadaVoz, CamadaArquivo, hashTexto };

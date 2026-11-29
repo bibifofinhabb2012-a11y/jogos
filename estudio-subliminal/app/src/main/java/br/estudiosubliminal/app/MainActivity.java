@@ -81,8 +81,9 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("audio/*");
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Escolha um arquivo de áudio"), PEDIDO_ARQUIVO);
+                    startActivityForResult(Intent.createChooser(i, "Escolha os arquivos de áudio"), PEDIDO_ARQUIVO);
                 } catch (Exception e) {
                     escolha = null;
                     cb.onReceiveValue(null);
@@ -100,7 +101,16 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
         if (pedido == PEDIDO_ARQUIVO && escolha != null) {
-            escolha.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, dados));
+            Uri[] uris = null;
+            if (resultado == RESULT_OK && dados != null && dados.getClipData() != null) {
+                // vários arquivos escolhidos de uma vez
+                android.content.ClipData cd = dados.getClipData();
+                uris = new Uri[cd.getItemCount()];
+                for (int k = 0; k < uris.length; k++) uris[k] = cd.getItemAt(k).getUri();
+            } else {
+                uris = WebChromeClient.FileChooserParams.parseResult(resultado, dados);
+            }
+            escolha.onReceiveValue(uris);
             escolha = null;
         }
     }

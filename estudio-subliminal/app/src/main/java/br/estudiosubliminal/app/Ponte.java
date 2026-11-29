@@ -1,6 +1,11 @@
 package br.estudiosubliminal.app;
 
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.webkit.JavascriptInterface;
+
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 /** Métodos que a página chama pelo objeto window.Android. */
 public class Ponte {
@@ -26,6 +31,25 @@ public class Ponte {
 
     @JavascriptInterface
     public void pararFala() { tela.fala.parar(); }
+
+    /** Voz neural do Gemini; a resposta chega por vozPronta ou vozErro. */
+    @JavascriptInterface
+    public void gemini(String id, String chave, String modelo, String voz, String estilo, String texto) {
+        Gemini.sintetizar(tela, id, chave, modelo, voz, estilo, texto);
+    }
+
+    /** Lê a área de transferência (para colar a chave do Gemini). */
+    @JavascriptInterface
+    public String colar() {
+        FutureTask<String> ler = new FutureTask<>(() -> {
+            ClipboardManager cm = (ClipboardManager) tela.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip().getItemCount() == 0) return "";
+            CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(tela);
+            return t == null ? "" : t.toString();
+        });
+        tela.runOnUiThread(ler);
+        try { return ler.get(3, TimeUnit.SECONDS); } catch (Exception e) { return ""; }
+    }
 
     // Exportação
 

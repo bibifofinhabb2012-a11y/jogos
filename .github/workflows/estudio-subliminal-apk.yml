@@ -1,0 +1,28 @@
+name: Gerar APK do Estúdio Subliminal
+
+on:
+  push:
+    paths:
+      - 'estudio-subliminal/**'
+      - '.github/workflows/estudio-subliminal-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: estudio-subliminal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk estudio-subliminal.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estudio-subliminal-apk
+          path: estudio-subliminal/estudio-subliminal.apk

@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estúdio Subliminal</title>
+<style>
+:root {
+  --fundo: #14121c; --painel: #201d2b; --texto: #f2eff8; --suave: #b9b3c9;
+  --destaque: #c9a7ff; --botao: #3a2f57; --botao-borda: #7d64b8; --perigo: #7a2a35; --ok: #24533a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fundo); color: var(--texto); }
+body { font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; padding-bottom: 96px; }
+h1 { font-size: 1.6rem; margin: 0 0 12px; }
+h2 { font-size: 1.25rem; margin: 28px 0 10px; color: var(--destaque); }
+p { margin: 8px 0; }
+.tela[hidden] { display: none; }
+button {
+  font: inherit; color: var(--texto); background: var(--botao); border: 2px solid var(--botao-borda);
+  border-radius: 12px; padding: 12px 16px; margin: 4px 0; min-height: 52px; width: 100%; text-align: left; cursor: pointer;
+}
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+button.perigo { background: var(--perigo); border-color: #c4606e; }
+button.principal { background: #5b3fa0; border-color: var(--destaque); font-weight: 600; }
+label { display: block; margin: 14px 0 4px; font-weight: 600; }
+.ajuda { color: var(--suave); font-size: 0.95rem; margin: 2px 0 6px; }
+select, input[type=text], input[type=number], textarea {
+  font: inherit; color: var(--texto); background: var(--painel); border: 2px solid #4b4463; border-radius: 10px;
+  padding: 10px 12px; width: 100%; min-height: 50px;
+}
+textarea { min-height: 220px; resize: vertical; }
+.marcar { display: flex; gap: 12px; align-items: center; margin: 14px 0; font-weight: 600; }
+.marcar input { width: 28px; height: 28px; flex: none; }
+ul.lista { list-style: none; padding: 0; margin: 0; }
+#status {
+  position: fixed; left: 0; right: 0; bottom: 0; background: #0c0b11; border-top: 2px solid var(--botao-borda);
+  padding: 12px 16px; font-size: 1rem; min-height: 56px;
+}
+progress { width: 100%; height: 22px; }
+.caixa { background: var(--painel); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
+  <h1 id="t-inicio" tabindex="-1">Estúdio Subliminal</h1>
+  <p>Escreva suas afirmações, escolha a voz, junte música, natureza e frequências, e grave tudo num áudio só.</p>
+  <button class="principal" id="b-novo">Criar subliminal novo</button>
+  <h2>Meus projetos</h2>
+  <ul class="lista" id="lista-projetos"></ul>
+  <p id="sem-projetos">Nenhum projeto ainda.</p>
+  <h2>Mais</h2>
+  <button id="b-ajuda">Como usar e o que cada coisa faz</button>
+</section>
+
+<section id="tela-projeto" class="tela" aria-labelledby="t-projeto" hidden>
+  <h1 id="t-projeto" tabindex="-1">Projeto</h1>
+  <button class="principal" id="b-previa">Ouvir prévia</button>
+  <button id="b-avancar" hidden>Avançar 1 minuto na prévia</button>
+  <button class="principal" id="b-ir-exportar">Gravar o áudio final</button>
+
+  <h2>Afirmações</h2>
+  <label for="afirmacoes">Afirmações, uma por linha</label>
+  <p class="ajuda" id="ajuda-afirmacoes">Cada linha vira uma frase falada. Pode escrever, colar ou ditar pelo teclado.</p>
+  <textarea id="afirmacoes" aria-describedby="ajuda-afirmacoes" spellcheck="true"></textarea>
+  <p id="conta-afirmacoes" aria-live="off"></p>
+  <label for="modelo">Acrescentar afirmações prontas</label>
+  <select id="modelo"></select>
+  <button id="b-modelo">Acrescentar as afirmações escolhidas</button>
+
+  <h2>Camadas de som</h2>
+  <p class="ajuda">Tudo o que toca junto: a voz, a música, a natureza, as frequências. Toque numa camada para ajustar.</p>
+  <ul class="lista" id="lista-camadas"></ul>
+  <label for="novo-tipo">Tipo de camada para adicionar</label>
+  <select id="novo-tipo"></select>
+  <button id="b-add-camada">Adicionar camada</button>
+
+  <h2>Ajustes do áudio</h2>
+  <label for="p-nome">Nome do subliminal</label>
+  <input type="text" id="p-nome" autocomplete="off">
+  <label for="p-duracao">Duração</label>
+  <select id="p-duracao"></select>
+  <label for="p-entrada">Volume subindo no começo</label>
+  <select id="p-entrada"></select>
+  <label for="p-saida">Volume descendo no fim</label>
+  <select id="p-saida"></select>
+  <label for="p-volume">Volume geral</label>
+  <select id="p-volume"></select>
+
+  <h2>Projeto</h2>
+  <button id="b-duplicar">Duplicar este projeto</button>
+  <button class="perigo" id="b-apagar-projeto">Apagar este projeto</button>
+  <button id="b-voltar-inicio">Voltar aos meus projetos</button>
+</section>
+
+<section id="tela-camada" class="tela" aria-labelledby="t-camada" hidden>
+  <h1 id="t-camada" tabindex="-1">Camada</h1>
+  <div class="marcar"><input type="checkbox" id="c-ativa"><label for="c-ativa" style="margin:0">Camada ligada</label></div>
+  <div id="campos"></div>
+  <h2>Ações</h2>
+  <button class="principal" id="b-ouvir-camada">Ouvir só esta camada</button>
+  <button id="b-testar-voz" hidden>Testar a voz com a primeira afirmação</button>
+  <button id="b-duplicar-camada">Duplicar esta camada</button>
+  <button class="perigo" id="b-apagar-camada">Apagar esta camada</button>
+  <button id="b-voltar-projeto">Pronto, voltar ao projeto</button>
+</section>
+
+<section id="tela-exportar" class="tela" aria-labelledby="t-exportar" hidden>
+  <h1 id="t-exportar" tabindex="-1">Gravar o áudio final</h1>
+  <div id="exp-config">
+    <label for="exp-formato">Formato do arquivo</label>
+    <select id="exp-formato">
+      <option value="m4a">M4A (AAC): arquivo leve, toca em qualquer lugar</option>
+      <option value="wav">WAV: sem perda nenhuma, arquivo grande</option>
+    </select>
+    <p id="exp-info" class="ajuda"></p>
+    <button class="principal" id="b-exportar">Começar a gravação</button>
+    <button id="b-voltar-exp">Voltar ao projeto</button>
+  </div>
+  <div id="exp-andamento" hidden>
+    <progress id="exp-barra" max="100" value="0" aria-label="Andamento da gravação"></progress>
+    <p id="exp-texto"></p>
+    <button class="perigo" id="b-cancelar-exp">Cancelar a gravação</button>
+  </div>
+  <div id="exp-fim" hidden>
+    <p id="exp-resultado" class="caixa"></p>
+    <button class="principal" id="b-abrir">Abrir no reprodutor do celular</button>
+    <button id="b-compartilhar">Compartilhar o arquivo</button>
+    <button id="b-voltar-exp2">Voltar ao projeto</button>
+  </div>
+</section>
+
+<section id="tela-ajuda" class="tela" aria-labelledby="t-ajuda" hidden>
+  <h1 id="t-ajuda" tabindex="-1">Como usar</h1>
+  <h2>O caminho básico</h2>
+  <p>1. Crie um subliminal novo. Ele já vem com uma camada de voz.</p>
+  <p>2. Escreva as afirmações, uma por linha. Frases curtas, no presente e na primeira pessoa costumam funcionar melhor para ouvir repetido.</p>
+  <p>3. Adicione camadas: uma música do seu celular, um som de natureza, uma batida binaural, o que quiser.</p>
+  <p>4. Ouça a prévia e ajuste os volumes de cada camada.</p>
+  <p>5. Grave o áudio final. Ele vai para a pasta Música, dentro da pasta Subliminais, e aparece em qualquer reprodutor.</p>
+  <h2>A voz</h2>
+  <p>As frases são faladas pela voz do próprio Android, a mesma que lê textos em outros apps. Dá para trocar a voz, a velocidade e a altura. Para ter mais vozes, instale-as nas configurações do Android, em Saída de conversão de texto em voz. A primeira preparação de cada frase leva alguns segundos; depois ela fica guardada no celular.</p>
+  <p>Velocidade da fala deixa a voz falar mais rápido mantendo o tom. Aceleração da gravação acelera o áudio já pronto, que fica mais agudo, como fita acelerada.</p>
+  <p>Vozes sobrepostas tocam várias cópias da mesma gravação ao mesmo tempo, defasadas, para encher o áudio de afirmações.</p>
+  <p>Mensagem invertida toca as frases de trás para frente.</p>
+  <p>O modo silencioso, ou ultrassônico, leva a voz para perto de 18 mil hertz, no limite de cima da audição. Muita gente adulta não ouve nada nessa faixa. Para esse modo, grave em WAV: o formato M4A corta parte desses agudos. Fones e alto-falantes baratos também podem não reproduzir essa faixa.</p>
+  <h2>Frequências</h2>
+  <p>Frequência pura é um tom contínuo, como 432 ou 528 hertz.</p>
+  <p>Batida binaural toca um tom num ouvido e outro levemente diferente no outro; o cérebro percebe a diferença como uma pulsação. Só funciona com fone de ouvido.</p>
+  <p>Tom isocrônico é um tom que liga e desliga num ritmo regular. Funciona sem fone.</p>
+  <p>As faixas: delta, de 0,5 a 4 hertz, ligada ao sono profundo; teta, de 4 a 8, ao relaxamento profundo e à meditação; alfa, de 8 a 13, ao relaxamento acordado; beta, de 13 a 30, à atenção; gama, acima de 30, à concentração intensa.</p>
+  <h2>Natureza e ruídos</h2>
+  <p>Chuva, mar, riacho, vento e fogueira são sintetizados pelo próprio app, sem gravação. Se preferir uma gravação de verdade, use a camada Música ou som do seu celular.</p>
+  <p>Ruído branco é chiado igual em todas as alturas; rosa é mais macio, como chuva fina; marrom é grave, como cachoeira ao longe.</p>
+  <h2>Volumes</h2>
+  <p>Os volumes são em decibéis abaixo do máximo. Cada 6 decibéis a menos é metade da amplitude. Para um subliminal mascarado, a voz costuma ficar de 15 a 30 decibéis abaixo da música.</p>
+  <h2>Guardar e apagar</h2>
+  <p>Os projetos se salvam sozinhos a cada mudança, no próprio celular. As músicas enviadas ficam guardadas dentro do app para você não ter que escolher de novo.</p>
+  <button id="b-voltar-ajuda">Voltar</button>
+</section>
+
+<div id="status" role="status" aria-live="polite"></div>
+
+<script src="motor.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const temAndroid = typeof window.Android !== 'undefined';
+
+// ---------- Avisos falados ----------
+let ultimoAviso = '';
+function anunciar(texto) {
+  const s = $('status');
+  // repetir o mesmo texto não seria lido de novo: troca um detalhe invisível
+  s.textContent = texto === ultimoAviso ? texto + ' ' : texto;
+  ultimoAviso = s.textContent;
+}
+
+function numBr(v) { return String(v).replace('.', ','); }
+function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
+
+// ---------- Opções ----------
+function textoDb(d) {
+  const base = d === 0 ? '0 dB' : 'menos ' + (-d) + ' dB';
+  const desc = d >= -3 ? 'muito forte' : d >= -9 ? 'forte' : d >= -15 ? 'médio' : d >= -21 ? 'baixo'
+    : d >= -30 ? 'subliminal, mascarado pelos outros sons' : 'quase inaudível';
+  return base + ', ' + desc;
+}
+const VOLUMES = [0, -3, -6, -9, -12, -15, -18, -21, -24, -27, -30, -35, -40, -50].map(v => ({ v, t: textoDb(v) }));
+const PANS = [
+  { v: -1, t: 'Toda à esquerda' }, { v: -0.5, t: 'Mais à esquerda' }, { v: 0, t: 'No centro' },
+  { v: 0.5, t: 'Mais à direita' }, { v: 1, t: 'Toda à direita' }
+];
+const OP = (arr, fmt) => arr.map(v => ({ v, t: fmt(v) }));
+const FAIXAS = [
+  { t: 'Delta, 2 hertz: sono profundo', v: 2 },
+  { t: 'Delta, 3,5 hertz: sono', v: 3.5 },
+  { t: 'Teta, 6 hertz: meditação e relaxamento profundo', v: 6 },
+  { t: 'Teta, 7,83 hertz: ressonância de Schumann', v: 7.83 },
+  { t: 'Alfa, 10 hertz: relaxamento acordado', v: 10 },
+  { t: 'Beta, 18 hertz: atenção e alerta', v: 18 },
+  { t: 'Gama, 40 hertz: concentração intensa', v: 40 }
+];
+const SOLFEGGIO = [
+  { t: '136,1 hertz: tom OM', v: 136.1 }, { t: '174 hertz', v: 174 }, { t: '285 hertz', v: 285 },
+  { t: '396 hertz: liberar medo e culpa, pela tradição', v: 396 }, { t: '417 hertz: mudança, pela tradição', v: 417 },
+  { t: '432 hertz: afinação 432', v: 432 }, { t: '528 hertz: conhecida como frequência do amor', v: 528 },
+  { t: '639 hertz: relações, pela tradição', v: 639 }, { t: '741 hertz', v: 741 }, { t: '852 hertz', v: 852 }, { t: '963 hertz', v: 963 }
+];
+
+const TIPOS = {
+  voz: { nome: 'Voz das afirmações', padrao: { voz: '', todosIdiomas: false, velFala: 1, tomVoz: 1, volume: -24, intervalo: 0.5, repetir: 1, copias: 1, espalhar: false, pan: 0, acelerar: 1, invertida: false, modo: 'normal' } },
+  arquivo: { nome: 'Música ou som do seu celular', padrao: { arquivoId: '', arquivoNome: '', volume: -6, repetir: true, pan: 0 } },
+  natureza: { nome: 'Som da natureza', padrao: { som: 'chuva', volume: -12 } },
+  binaural: { nome: 'Batida binaural, com fone', padrao: { base: 200, diferenca: 6, volume: -21 } },
+  isocronico: { nome: 'Tom isocrônico', padrao: { freq: 200, pulso: 10, volume: -24, pan: 0 } },
+  tom: { nome: 'Frequência pura', padrao: { freq: 528, volume: -24, pan: 0 } },
+  ruido: { nome: 'Ruído branco, rosa ou marrom', padrao: { cor: 'rosa', volume: -18 } }
+};
+const NATUREZAS = [{ v: 'chuva', t: 'Chuva' }, { v: 'mar', t: 'Ondas do mar' }, { v: 'riacho', t: 'Riacho' }, { v: 'vento', t: 'Vento' }, { v: 'fogueira', t: 'Fogueira' }];
+const CORES = [{ v: 'branco', t: 'Branco: chiado igual em todas as alturas' }, { v: 'rosa', t: 'Rosa: mais macio, como chuva fina' }, { v: 'marrom', t: 'Marrom: grave, como cachoeira ao longe' }];
+
+const CAMPOS = {
+  voz: [
+    { k: 'voz', t: 'Voz', tipo: 'voz' },
+    { k: 'todosIdiomas', t: 'Mostrar vozes de todos os idiomas', tipo: 'bool' },
+    { k: 'velFala', t: 'Velocidade da fala', tipo: 'sel', op: OP([0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3], v => v === 1 ? 'Normal' : numBr(v) + ' vezes') },
+    { k: 'tomVoz', t: 'Altura da voz', tipo: 'sel', op: [{ v: 0.6, t: 'Bem grave' }, { v: 0.8, t: 'Grave' }, { v: 1, t: 'Normal' }, { v: 1.25, t: 'Aguda' }, { v: 1.5, t: 'Bem aguda' }] },
+    { k: 'volume', t: 'Volume', tipo: 'vol' },
+    { k: 'intervalo', t: 'Pausa entre as frases', tipo: 'sel', op: OP([0, 0.25, 0.5, 1, 2, 3, 5], v => v === 0 ? 'Sem pausa' : numBr(v) + (v === 1 ? ' segundo' : ' segundos')) },
+    { k: 'repetir', t: 'Cada frase repetida em seguida', tipo: 'sel', op: OP([1, 2, 3, 5], v => v === 1 ? '1 vez' : v + ' vezes') },
+    { k: 'copias', t: 'Vozes sobrepostas', ajuda: 'Quantas cópias da mesma gravação tocam ao mesmo tempo, defasadas. Mais cópias deixam a fala mais densa e embolada.', tipo: 'sel', op: OP([1, 2, 3, 4, 5, 7, 10], v => v === 1 ? '1, uma voz só' : String(v)) },
+    { k: 'espalhar', t: 'Espalhar as vozes sobrepostas da esquerda para a direita', tipo: 'bool', se: c => c.copias > 1 },
+    { k: 'pan', t: 'Posição no estéreo', tipo: 'sel', op: PANS, se: c => !(c.espalhar && c.copias > 1) },
+    { k: 'acelerar', t: 'Aceleração da gravação', ajuda: 'Acelera o áudio já falado, como fita acelerada: fica mais rápido e mais agudo.', tipo: 'sel', op: OP([1, 1.25, 1.5, 2, 3, 4, 6], v => v === 1 ? 'Sem aceleração' : numBr(v) + ' vezes') },
+    { k: 'invertida', t: 'Tocar de trás para frente, mensagem invertida', tipo: 'bool' },
+    { k: 'modo', t: 'Modo da voz', tipo: 'sel', op: [{ v: 'normal', t: 'Normal: a voz fica baixa debaixo dos outros sons' }, { v: 'ultrassonica', t: 'Silenciosa: a voz vai para perto de 18 mil hertz' }], ajuda: 'O modo silencioso só funciona gravando em WAV.' }
+  ],
+  arquivo: [
+    { k: 'arquivoId', t: 'Arquivo', tipo: 'arquivo' },
+    { k: 'volume', t: 'Volume', tipo: 'vol' },
+    { k: 'repetir', t: 'Repetir o arquivo até o fim do subliminal', tipo: 'bool' },
+    { k: 'pan', t: 'Posição no estéreo', tipo: 'sel', op: PANS }
+  ],
+  natureza: [
+    { k: 'som', t: 'Som', tipo: 'sel', op: NATUREZAS },
+    { k: 'volume', t: 'Volume', tipo: 'vol' }
+  ],
+  binaural: [
+    { k: 'diferenca', t: 'Faixa da batida', tipo: 'predef', op: FAIXAS },
+    { k: 'diferenca', t: 'Diferença entre os ouvidos, em hertz', tipo: 'num', min: 0.5, max: 50, passo: 0.01, ajuda: 'É o ritmo da pulsação que o cérebro percebe.' },
+    { k: 'base', t: 'Tom de base, em hertz', tipo: 'num', min: 40, max: 1000, passo: 0.1, ajuda: 'O ouvido esquerdo ouve a base; o direito, a base mais a diferença. Entre 100 e 400 hertz é o mais confortável.' },
+    { k: 'volume', t: 'Volume', tipo: 'vol' }
+  ],
+  isocronico: [
+    { k: 'pulso', t: 'Faixa do pulso', tipo: 'predef', op: FAIXAS },
+    { k: 'pulso', t: 'Pulsos por segundo', tipo: 'num', min: 0.5, max: 50, passo: 0.01 },
+    { k: 'freq', t: 'Tom do pulso, em hertz', tipo: 'num', min: 40, max: 2000, passo: 0.1 },
+    { k: 'volume', t: 'Volume', tipo: 'vol' },
+    { k: 'pan', t: 'Posição no estéreo', tipo: 'sel', op: PANS }
+  ],
+  tom: [
+    { k: 'freq', t: 'Frequências conhecidas', tipo: 'predef', op: SOLFEGGIO },
+    { k: 'freq', t: 'Frequência, em hertz', tipo: 'num', min: 20, max: 20000, passo: 0.1 },
+    { k: 'volume', t: 'Volume', tipo: 'vol' },
+    { k: 'pan', t: 'Posição no estéreo', tipo: 'sel', op: PANS }
+  ],
+  ruido: [
+    { k: 'cor', t: 'Cor do ruído', tipo: 'sel', op: CORES },
+    { k: 'volume', t: 'Volume', tipo: 'vol' }
+  ]
+};
+
+const DURACOES = [{ v: 'musica', t: 'Igual à música mais longa' }].concat(
+  OP([1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180], v => v < 60 ? plural(v, 'minuto', 'minutos') : v === 60 ? '1 hora' : v % 60 === 0 ? (v / 60) + ' horas' : '1 hora e meia'));
+const FADES = OP([0, 2, 5, 10, 15, 30, 60], v => v === 0 ? 'Não, começa direto' : plural(v, 'segundo', 'segundos'));
+const FADES_FIM = OP([0, 2, 5, 10, 15, 30, 60], v => v === 0 ? 'Não, termina direto' : plural(v, 'segundo', 'segundos'));
+const VOLUME_GERAL = OP([6, 3, 0, -3, -6, -9, -12], v => v > 0 ? 'Mais ' + v + ' dB' : v === 0 ? 'Normal' : 'Menos ' + (-v) + ' dB');
+
+const MODELOS = {
+  'Autoconfiança': ['Eu confio em mim.', 'Eu sou capaz de realizar o que eu decido.', 'Minha voz tem valor.', 'Eu me respeito e me faço respeitar.', 'A cada dia eu tenho mais segurança em mim.', 'Eu mereço ocupar o meu lugar.'],
+  'Amor-próprio': ['Eu me amo do jeito que eu sou.', 'Eu mereço amor e carinho.', 'Eu me trato com gentileza.', 'Eu me aceito por inteiro.', 'Eu sou suficiente.'],
+  'Calma e ansiedade': ['Eu estou em paz.', 'Eu solto o que não posso controlar.', 'Meu coração bate num ritmo calmo.', 'Eu estou em segurança agora.', 'Cada respiração me acalma mais.'],
+  'Sono tranquilo': ['Meu corpo relaxa por inteiro.', 'Minha respiração fica lenta e tranquila.', 'Eu durmo com facilidade e profundidade.', 'A minha mente se aquieta.', 'Eu acordo com energia e disposição.'],
+  'Prosperidade': ['O dinheiro chega até mim com facilidade.', 'Eu mereço abundância.', 'Eu tomo boas decisões com o meu dinheiro.', 'Novas oportunidades aparecem para mim todos os dias.', 'Eu cuido bem do que conquisto.'],
+  'Foco e estudos': ['Minha mente tem clareza e foco.', 'Eu aprendo com facilidade.', 'Eu me lembro do que estudo.', 'Eu termino o que começo.', 'Minha atenção fica no que importa agora.'],
+  'Saúde e energia': ['Meu corpo se renova a cada dia.', 'Eu cuido do meu corpo com carinho.', 'Eu tenho energia para o meu dia.', 'Cada célula do meu corpo trabalha em harmonia.', 'Eu respiro calma e saúde.']
+};
+
+// ---------- Armazenamento ----------
+const CHAVE = 'estudio.projetos';
+let projetos = [];
+try { projetos = JSON.parse(localStorage.getItem(CHAVE) || '[]'); } catch (e) { projetos = []; }
+let salvarTimer = 0;
+function salvar() {
+  clearTimeout(salvarTimer);
+  salvarTimer = setTimeout(() => { try { localStorage.setItem(CHAVE, JSON.stringify(projetos)); } catch (e) { anunciar('Não consegui salvar o projeto: ' + e.message); } }, 300);
+}
+function salvarJa() { clearTimeout(salvarTimer); try { localStorage.setItem(CHAVE, JSON.stringify(projetos)); } catch (e) { /* cheio */ } }
+
+let bancoP = null;
+function banco() {
+  if (!bancoP) bancoP = new Promise((ok, erro) => {
+    const r = indexedDB.open('estudio', 1);
+    r.onupgradeneeded = () => { const db = r.result; db.createObjectStore('arquivos'); db.createObjectStore('vozes'); };
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => erro(r.error);
+  });
+  return bancoP;
+}
+async function bdLer(loja, chave) {
+  const db = await banco();
+  return new Promise((ok, erro) => { const r = db.transaction(loja).objectStore(loja).get(chave); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+}
+async function bdGravar(loja, chave, valor) {
+  const db = await banco();
+  return new Promise((ok, erro) => { const tx = db.transaction(loja, 'readwrite'); tx.objectStore(loja).put(valor, chave); tx.oncomplete = () => ok(); tx.onerror = () => erro(tx.error); });
+}
+async function bdApagar(loja, chave) {
+  const db = await banco();
+  return new Promise(ok => { const tx = db.transaction(loja, 'readwrite'); tx.objectStore(loja).delete(chave); tx.oncomplete = () => ok(); tx.onerror = () => ok(); });
+}
+async function bdChaves(loja) {
+  const db = await banco();
+  return new Promise((ok, erro) => { const r = db.transaction(loja).objectStore(loja).getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+}
+
+// ---------- Estado ----------
+let P = null;         // projeto aberto
+let C = null;         // camada aberta
+let telaAtual = 'inicio';
+
+function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function novaCamada(tipo) { return Object.assign({ id: novoId(), tipo, ativa: true }, JSON.parse(JSON.stringify(TIPOS[tipo].padrao))); }
+function novoProjeto() {
+  let n = projetos.length + 1, nome;
+  do { nome = 'Subliminal ' + n++; } while (projetos.some(p => p.nome === nome));
+  return { id: novoId(), nome, criado: Date.now(), duracaoMin: 10, fadeEntrada: 5, fadeSaida: 10, volumeGeral: 0, afirmacoes: '', camadas: [novaCamada('voz')] };
+}
+function listaAfirmacoes(p) { return (p.afirmacoes || '').split('\n').map(s => s.trim()).filter(Boolean); }
+
+// ---------- Telas ----------
+function mostrar(nome, foco) {
+  for (const s of document.querySelectorAll('.tela')) s.hidden = s.id !== 'tela-' + nome;
+  telaAtual = nome;
+  window.scrollTo(0, 0);
+  const alvo = foco ? $(foco) : document.querySelector('#tela-' + nome + ' h1');
+  if (alvo) setTimeout(() => alvo.focus(), 60);
+}
+
+function preencherSelect(sel, opcoes, valor) {
+  sel.innerHTML = '';
+  for (const o of opcoes) {
+    const e = document.createElement('option');
+    e.value = String(o.v); e.textContent = o.t;
+    sel.appendChild(e);
+  }
+  if (valor !== undefined) sel.value = String(valor);
+  if (sel.selectedIndex < 0 && sel.options.length) {
+    // valor fora da lista: acrescenta como está, para não perder
+    const e = document.createElement('option'); e.value = String(valor); e.textContent = numBr(valor);
+    sel.appendChild(e); sel.value = String(valor);
+  }
+}
+function lerValor(s) { const v = s.value; if (v === 'true') return true; if (v === 'false') return false; return v !== '' && !isNaN(+v) ? +v : v; }
+
+function desenharInicio() {
+  const ul = $('lista-projetos'); ul.innerHTML = '';
+  const ord = projetos.slice().sort((a, b) => (b.mexido || b.criado) - (a.mexido || a.criado));
+  for (const p of ord) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    const n = listaAfirmacoes(p).length;
+    b.textContent = p.nome + '. ' + plural(n, 'afirmação', 'afirmações') + ', ' + plural(p.camadas.length, 'camada', 'camadas') + '.';
+    b.onclick = () => abrirProjeto(p.id);
+    li.appendChild(b); ul.appendChild(li);
+  }
+  $('sem-projetos').hidden = projetos.length > 0;
+}
+
+function abrirProjeto(id, foco) {
+  pararPrevia();
+  P = projetos.find(p => p.id === id);
+  if (!P) return;
+  desenharProjeto();
+  mostrar('projeto', foco);
+}
+
+function mexeu() { if (P) { P.mexido = Date.now(); salvar(); } }
+
+function resumoCamada(c) {
+  let s = TIPOS[c.tipo].nome;
+  if (c.tipo === 'voz') {
+    s += ': ' + nomeVoz(c.voz);
+    const extras = [];
+    if (c.copias > 1) extras.push(c.copias + ' vozes sobrepostas');
+    if (c.acelerar > 1) extras.push('acelerada ' + numBr(c.acelerar) + ' vezes');
+    if (c.invertida) extras.push('invertida');
+    if (c.modo === 'ultrassonica') extras.push('silenciosa');
+    if (extras.length) s += ', ' + extras.join(', ');
+  } else if (c.tipo === 'arquivo') s += ': ' + (c.arquivoNome || 'nenhum arquivo escolhido');
+  else if (c.tipo === 'natureza') s += ': ' + (NATUREZAS.find(n => n.v === c.som) || {}).t;
+  else if (c.tipo === 'binaural') s += ': base ' + numBr(c.base) + ' hertz, diferença ' + numBr(c.diferenca) + ' hertz, ' + faixaDe(c.diferenca);
+  else if (c.tipo === 'isocronico') s += ': ' + numBr(c.pulso) + ' pulsos por segundo, ' + faixaDe(c.pulso) + ', tom de ' + numBr(c.freq) + ' hertz';
+  else if (c.tipo === 'tom') s += ': ' + numBr(c.freq) + ' hertz';
+  else if (c.tipo === 'ruido') s += ': ' + c.cor;
+  s += '. Volume ' + (c.volume === 0 ? '0 dB' : 'menos ' + (-c.volume) + ' dB') + '.';
+  if (!c.ativa) s += ' Desligada.';
+  return s;
+}
+function faixaDe(hz) { return hz < 4 ? 'delta' : hz < 8 ? 'teta' : hz < 13 ? 'alfa' : hz < 30 ? 'beta' : 'gama'; }
+
+function desenharProjeto() {
+  $('t-projeto').textContent = P.nome;
+  $('afirmacoes').value = P.afirmacoes || '';
+  contarAfirmacoes();
+  const ul = $('lista-camadas'); ul.innerHTML = '';
+  P.camadas.forEach((c, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.textContent = (i + 1) + '. ' + resumoCamada(c);
+    b.id = 'cam-' + c.id;
+    b.onclick = () => abrirCamada(c.id);
+    li.appendChild(b); ul.appendChild(li);
+  });
+  if (!P.camadas.length) { const li = document.createElement('li'); li.textContent = 'Nenhuma camada. Adicione uma abaixo.'; ul.appendChild(li); }
+  $('p-nome').value = P.nome;
+  preencherSelect($('p-duracao'), DURACOES, P.duracaoMin);
+  preencherSelect($('p-entrada'), FADES, P.fadeEntrada);
+  preencherSelect($('p-saida'), FADES_FIM, P.fadeSaida);
+  preencherSelect($('p-volume'), VOLUME_GERAL, P.volumeGeral);
+  $('b-apagar-projeto').textContent = 'Apagar este projeto';
+  $('b-apagar-projeto').dataset.confirmar = '';
+}
+function contarAfirmacoes() {
+  const n = listaAfirmacoes(P).length;
+  $('conta-afirmacoes').textContent = n ? plural(n, 'afirmação', 'afirmações') + '.' : 'Nenhuma afirmação ainda.';
+}
+
+// ---------- Vozes do aparelho ----------
+let VOZES = [];
+function carregarVozes() {
+  if (!temAndroid) return;
+  try { VOZES = JSON.parse(Android.vozes() || '[]'); } catch (e) { VOZES = []; }
+  // numera as vozes de cada idioma: os nomes técnicos não dizem nada
+  const cont = {};
+  VOZES.sort((a, b) => peso(a) - peso(b) || a.idiomaNome.localeCompare(b.idiomaNome) || (a.rede - b.rede) || a.nome.localeCompare(b.nome));
+  for (const v of VOZES) {
+    cont[v.idioma] = (cont[v.idioma] || 0) + 1;
+    v.rotulo = v.idiomaNome + ', voz ' + cont[v.idioma] + (v.rede ? ', precisa de internet' : '');
+  }
+}
+function peso(v) { return v.idioma === 'pt-BR' ? 0 : v.idioma.startsWith('pt') ? 1 : 2; }
+function nomeVoz(nome) {
+  if (!nome) return 'voz padrão do aparelho';
+  const v = VOZES.find(x => x.nome === nome);
+  return v ? v.rotulo : 'voz escolhida';
+}
+window.ttsPronto = ok => {
+  carregarVozes();
+  if (!ok) anunciar('A voz do Android não respondeu. Confira se há um mecanismo de texto para voz instalado nas configurações.');
+  if (telaAtual === 'camada' && C && C.tipo === 'voz') desenharCamada();
+};
+
+const pendentes = {};
+let seqVoz = 0;
+window.vozPronta = (id, b64) => {
+  const p = pendentes[id]; if (!p) return;
+  delete pendentes[id];
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  p.ok(u8);
+};
+window.vozErro = (id, msg) => { const p = pendentes[id]; if (!p) return; delete pendentes[id]; p.erro(new Error(msg)); };
+
+function sintetizar(texto, c) {
+  return new Promise((ok, erro) => {
+    if (!temAndroid) { erro(new Error('A voz só funciona dentro do app no Android.')); return; }
+    const id = 'v' + (++seqVoz) + '_' + Date.now();
+    pendentes[id] = { ok, erro };
+    let aceito = false;
+    try { aceito = Android.sintetizar(id, texto, c.voz || '', +c.velFala || 1, +c.tomVoz || 1); } catch (e) { aceito = false; }
+    if (!aceito) { delete pendentes[id]; erro(new Error('A voz do aparelho ainda não está pronta. Espere uns segundos e tente de novo.')); return; }
+    setTimeout(() => { if (pendentes[id]) { delete pendentes[id]; erro(new Error('A voz do aparelho demorou demais para responder.')); } }, 90000);
+  });
+}
+
+// ---------- Decodificação ----------
+async function decodificar(bytes) {
+  const ctx = new OfflineAudioContext(2, 1, TAXA);
+  const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const b = await ctx.decodeAudioData(buf);
+  const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
+  return [L, R];
+}
+
+const memArquivos = {};   // id -> [L, R]
+const memVozes = {};      // chave -> Float32Array
+
+function chaveVoz(c, frase) { return [c.voz || '', +c.velFala || 1, +c.tomVoz || 1, frase].join('|'); }
+
+async function vozDaFrase(c, frase) {
+  const k = chaveVoz(c, frase);
+  if (memVozes[k]) return memVozes[k];
+  let bytes = null;
+  try { const salvo = await bdLer('vozes', k); if (salvo) bytes = new Uint8Array(await salvo.arrayBuffer()); } catch (e) { /* sem banco */ }
+  if (!bytes) {
+    bytes = await sintetizar(frase, c);
+    try { await bdGravar('vozes', k, new Blob([bytes], { type: 'audio/wav' })); } catch (e) { /* segue sem guardar */ }
+  }
+  const [L] = await decodificar(bytes);
+  memVozes[k] = L;
+  return L;
+}
+
+async function audioDoArquivo(id) {
+  if (memArquivos[id]) return memArquivos[id];
+  const reg = await bdLer('arquivos', id);
+  if (!reg) throw new Error('O arquivo de áudio desta camada não está mais guardado. Escolha de novo.');
+  const a = await decodificar(await reg.blob.arrayBuffer());
+  // guarda só o último arquivo grande na memória
+  for (const k of Object.keys(memArquivos)) delete memArquivos[k];
+  memArquivos[id] = a;
+  return a;
+}
+
+let cancelarPreparo = false;
+async function prepararRecursos(projeto, so, aviso) {
+  const usadas = projeto.camadas.filter(c => so ? c.id === so : c.ativa);
+  const rec = { arquivos: {}, vozes: {} };
+  const frases = listaAfirmacoes(projeto);
+  const vozes = usadas.filter(c => c.tipo === 'voz');
+  if (vozes.length && !frases.length) throw new Error('Escreva pelo menos uma afirmação antes.');
+  let feitas = 0, total = vozes.length * frases.length, ultimo = 0;
+  for (const c of vozes) {
+    rec.vozes[c.id] = [];
+    for (const f of frases) {
+      if (cancelarPreparo) throw new Error('cancelado');
+      if (!memVozes[chaveVoz(c, f)] && Date.now() - ultimo > 4000) { aviso('Preparando a voz: frase ' + (feitas + 1) + ' de ' + total + '.'); ultimo = Date.now(); }
+      rec.vozes[c.id].push(await vozDaFrase(c, f));
+      feitas++;
+    }
+  }
+  for (const c of usadas.filter(c => c.tipo === 'arquivo')) {
+    if (!c.arquivoId) continue;
+    if (!memArquivos[c.arquivoId]) aviso('Abrindo ' + c.arquivoNome + '.');
+    rec.arquivos[c.arquivoId] = await audioDoArquivo(c.arquivoId);
+  }
+  // duração real
+  let minutos = projeto.duracaoMin;
+  if (minutos === 'musica') {
+    let maior = 0;
+    for (const id in rec.arquivos) maior = Math.max(maior, rec.arquivos[id][0].length);
+    if (!maior) throw new Error('A duração está igual à música, mas não há música escolhida. Escolha uma música ou uma duração em minutos.');
+    minutos = maior / TAXA / 60;
+  }
+  return { rec, projeto: Object.assign({}, projeto, { duracaoMin: minutos }) };
+}
+
+// ---------- Prévia ----------
+let previa = null;
+async function tocarPrevia(so) {
+  if (previa) { pararPrevia(true); return; }
+  cancelarPreparo = false;
+  const botao = so ? $('b-ouvir-camada') : $('b-previa');
+  botao.textContent = 'Preparando… toque para cancelar';
+  previa = { preparando: true, so };
+  try {
+    const { rec, projeto } = await prepararRecursos(P, so, anunciar);
+    if (!previa) return;
+    const motor = new Motor(projeto, rec, so);
+    let ctx;
+    try { ctx = new AudioContext({ sampleRate: TAXA }); } catch (e) { ctx = new AudioContext(); }
+    const no = ctx.createScriptProcessor(8192, 1, 2);
+    no.onaudioprocess = e => {
+      const oL = e.outputBuffer.getChannelData(0), oR = e.outputBuffer.getChannelData(1);
+      const [L, R] = motor.gerar(oL.length);
+      oL.fill(0); oR.fill(0); oL.set(L); oR.set(R);
+      if (motor.restante() <= 0 && previa && !previa.acabando) { previa.acabando = true; setTimeout(() => { pararPrevia(); anunciar('A prévia chegou ao fim.'); }, 400); }
+    };
+    no.connect(ctx.destination);
+    await ctx.resume();
+    previa = { ctx, no, motor, so };
+    botao.textContent = so ? 'Parar de ouvir esta camada' : 'Parar prévia';
+    if (!so) $('b-avancar').hidden = false;
+    anunciar(so ? 'Tocando só esta camada.' : 'Prévia tocando, ' + duracaoTexto(projeto.duracaoMin) + '.');
+  } catch (e) {
+    const cancelado = e.message === 'cancelado';
+    pararPrevia();
+    if (!cancelado) anunciar(e.message);
+  }
+}
+function pararPrevia(falar) {
+  if (previa && previa.preparando) cancelarPreparo = true;
+  if (previa && previa.ctx) { try { previa.no.disconnect(); previa.ctx.close(); } catch (e) { /* já fechado */ } }
+  const tinha = !!previa;
+  previa = null;
+  $('b-previa').textContent = 'Ouvir prévia';
+  $('b-ouvir-camada').textContent = 'Ouvir só esta camada';
+  $('b-avancar').hidden = true;
+  if (falar && tinha) anunciar('Parado.');
+}
+function avancarPrevia() {
+  if (!previa || !previa.motor) return;
+  const m = previa.motor;
+  let falta = 60 * TAXA;
+  while (falta > 0 && m.restante() > 0) { const n = Math.min(falta, TAXA); m.gerar(n); falta -= n; }
+  anunciar(m.restante() > 0 ? 'Agora em ' + duracaoTexto(m.t / TAXA / 60) + ', de ' + duracaoTexto(m.total / TAXA / 60) + '.' : 'Chegou ao fim da prévia.');
+}
+function duracaoTexto(min) {
+  const s = Math.round(min * 60);
+  if (s < 60) return plural(s, 'segundo', 'segundos');
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const partes = [];
+  if (h) partes.push(plural(h, 'hora', 'horas'));
+  if (m) partes.push(plural(m, 'minuto', 'minutos'));
+  if (r && !h) partes.push(plural(r, 'segundo', 'segundos'));
+  return partes.join(' e ');
+}
+
+// ---------- Camada ----------
+function abrirCamada(id, foco) {
+  C = P.camadas.find(c => c.id === id);
+  if (!C) return;
+  desenharCamada();
+  mostrar('camada', foco);
+}
+
+function desenharCamada() {
+  $('t-camada').textContent = TIPOS[C.tipo].nome;
+  $('c-ativa').checked = !!C.ativa;
+  $('b-testar-voz').hidden = C.tipo !== 'voz';
+  $('b-apagar-camada').textContent = 'Apagar esta camada';
+  $('b-apagar-camada').dataset.confirmar = '';
+  const box = $('campos'); box.innerHTML = '';
+  CAMPOS[C.tipo].forEach((f, i) => {
+    if (f.se && !f.se(C)) return;
+    const id = 'f-' + i;
+    const wrap = document.createElement('div');
+    let ajuda = null;
+    if (f.ajuda) { ajuda = document.createElement('p'); ajuda.className = 'ajuda'; ajuda.id = id + '-ajuda'; ajuda.textContent = f.ajuda; }
+    if (f.tipo === 'bool') {
+      wrap.className = 'marcar';
+      const inp = document.createElement('input'); inp.type = 'checkbox'; inp.id = id; inp.checked = !!C[f.k];
+      const lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = f.t; lab.style.margin = '0';
+      inp.onchange = () => { C[f.k] = inp.checked; mexeu(); redesenharMantendoFoco(id); };
+      wrap.append(inp, lab);
+      box.appendChild(wrap);
+      if (ajuda) box.appendChild(ajuda);
+      return;
+    }
+    const lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = f.t;
+    wrap.appendChild(lab);
+    if (ajuda) wrap.appendChild(ajuda);
+    if (f.tipo === 'arquivo') { campoArquivo(wrap, id); box.appendChild(wrap); return; }
+    let el;
+    if (f.tipo === 'num') {
+      el = document.createElement('input'); el.type = 'number'; el.inputMode = 'decimal';
+      el.min = f.min; el.max = f.max; el.step = f.passo; el.value = C[f.k];
+      el.onchange = () => {
+        let v = parseFloat(String(el.value).replace(',', '.'));
+        if (isNaN(v)) { anunciar('Número inválido.'); el.value = C[f.k]; return; }
+        v = Math.max(f.min, Math.min(f.max, v));
+        C[f.k] = v; mexeu(); redesenharMantendoFoco(id);
+      };
+    } else {
+      el = document.createElement('select');
+      let ops = f.op;
+      if (f.tipo === 'vol') ops = VOLUMES;
+      if (f.tipo === 'voz') ops = opcoesVoz(C);
+      if (f.tipo === 'predef') ops = [{ v: '', t: 'Escolha para preencher' }].concat(f.op);
+      preencherSelect(el, ops, f.tipo === 'predef' ? (f.op.some(o => o.v === C[f.k]) ? C[f.k] : '') : C[f.k]);
+      el.onchange = () => {
+        if (f.tipo === 'predef' && el.value === '') return;
+        C[f.k] = f.tipo === 'voz' ? el.value : lerValor(el);
+        mexeu(); redesenharMantendoFoco(id);
+      };
+    }
+    el.id = id;
+    if (ajuda) el.setAttribute('aria-describedby', ajuda.id);
+    wrap.appendChild(el);
+    box.appendChild(wrap);
+  });
+}
+function redesenharMantendoFoco(id) { desenharCamada(); const e = $(id); if (e) e.focus(); }
+
+function opcoesVoz(c) {
+  const ops = [{ v: '', t: 'Voz padrão do aparelho' }];
+  if (!temAndroid) return ops;
+  if (!VOZES.length) carregarVozes();
+  for (const v of VOZES) if (c.todosIdiomas || v.idioma.startsWith('pt') || v.nome === c.voz) ops.push({ v: v.nome, t: v.rotulo });
+  return ops;
+}
+
+function campoArquivo(wrap, id) {
+  const atual = document.createElement('p');
+  atual.id = id;
+  atual.textContent = C.arquivoNome ? 'Arquivo atual: ' + C.arquivoNome + '.' : 'Nenhum arquivo escolhido.';
+  wrap.appendChild(atual);
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.hidden = true;
+  const b = document.createElement('button'); b.textContent = C.arquivoNome ? 'Trocar o arquivo de áudio' : 'Escolher um arquivo de áudio do celular';
+  b.id = id + '-b';
+  b.onclick = () => inp.click();
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    anunciar('Guardando ' + f.name + '…');
+    try {
+      const aid = novoId();
+      // confere se o celular consegue abrir o formato antes de guardar
+      const audio = await decodificar(await f.arrayBuffer());
+      await bdGravar('arquivos', aid, { nome: f.name, blob: f.slice(0, f.size, f.type) });
+      for (const k of Object.keys(memArquivos)) delete memArquivos[k];
+      memArquivos[aid] = audio;
+      C.arquivoId = aid; C.arquivoNome = f.name.replace(/\.[^.]+$/, '');
+      mexeu();
+      redesenharMantendoFoco(id + '-b');
+      anunciar(C.arquivoNome + ' escolhido, ' + duracaoTexto(audio[0].length / TAXA / 60) + '.');
+      limparArquivosSemUso();
+    } catch (e) {
+      anunciar('Não consegui abrir esse arquivo. Tente um MP3, M4A, OGG ou WAV.');
+    }
+  };
+  wrap.append(b, inp);
+  // arquivos já guardados em outras camadas
+  const usados = [];
+  for (const p of projetos) for (const c of p.camadas) if (c.tipo === 'arquivo' && c.arquivoId && c.arquivoId !== C.arquivoId && !usados.some(u => u.v === c.arquivoId)) usados.push({ v: c.arquivoId, t: c.arquivoNome });
+  if (usados.length) {
+    const l = document.createElement('label'); l.htmlFor = id + '-usar'; l.textContent = 'Ou usar um arquivo que já está no app';
+    const s = document.createElement('select'); s.id = id + '-usar';
+    preencherSelect(s, [{ v: '', t: 'Escolha' }].concat(usados), '');
+    s.onchange = () => {
+      const u = usados.find(x => x.v === s.value); if (!u) return;
+      C.arquivoId = u.v; C.arquivoNome = u.t; mexeu(); redesenharMantendoFoco(id + '-b');
+      anunciar(u.t + ' escolhido.');
+    };
+    wrap.append(l, s);
+  }
+}
+
+async function limparArquivosSemUso() {
+  try {
+    const usados = new Set();
+    for (const p of projetos) for (const c of p.camadas) if (c.arquivoId) usados.add(c.arquivoId);
+    for (const k of await bdChaves('arquivos')) if (!usados.has(k)) await bdApagar('arquivos', k);
+  } catch (e) { /* tenta outra vez depois */ }
+}
+
+// ---------- Exportação ----------
+let exportando = null;
+function infoExportar() {
+  const fmt = $('exp-formato').value;
+  const min = P.duracaoMin === 'musica' ? null : P.duracaoMin;
+  const mbMin = fmt === 'wav' ? 10.1 : 1.45;
+  let s = min ? 'Duração: ' + duracaoTexto(min) + '. Tamanho aproximado: ' + plural(Math.max(1, Math.round(mbMin * min)), 'megabyte', 'megabytes') + '.' : 'Duração: igual à música mais longa. Cada minuto ocupa cerca de ' + numBr(mbMin) + ' megabytes.';
+  if (fmt !== 'wav' && P.camadas.some(c => c.ativa && c.tipo === 'voz' && c.modo === 'ultrassonica')) s += ' Atenção: há voz no modo silencioso. Em M4A ela pode sumir; prefira WAV.';
+  $('exp-info').textContent = s;
+}
+function abrirExportar() {
+  pararPrevia();
+  const ultra = P.camadas.some(c => c.ativa && c.tipo === 'voz' && c.modo === 'ultrassonica');
+  $('exp-formato').value = ultra ? 'wav' : ($('exp-formato').dataset.escolhido || 'm4a');
+  $('exp-config').hidden = false; $('exp-andamento').hidden = true; $('exp-fim').hidden = true;
+  infoExportar();
+  mostrar('exportar');
+}
+
+window.armazenamentoPermitido = ok => { if (ok) exportar(); else anunciar('Sem a permissão, não consigo salvar na pasta Música.'); };
+
+async function exportar() {
+  if (!temAndroid) { anunciar('A gravação só funciona dentro do app no Android.'); return; }
+  if (!Android.podeSalvar()) { anunciar('O Android vai pedir permissão para salvar na pasta Música.'); Android.pedirArmazenamento(); return; }
+  if (!P.camadas.some(c => c.ativa)) { anunciar('Todas as camadas estão desligadas.'); return; }
+  const fmt = $('exp-formato').value;
+  $('exp-config').hidden = true; $('exp-andamento').hidden = false;
+  $('exp-barra').value = 0; $('exp-texto').textContent = 'Preparando…';
+  exportando = { cancelado: false };
+  cancelarPreparo = false;
+  Android.manterTela(true);
+  setTimeout(() => $('b-cancelar-exp').focus(), 60);
+  const atualizar = t => { $('exp-texto').textContent = t; anunciar(t); };
+  try {
+    const { rec, projeto } = await prepararRecursos(P, null, atualizar);
+    if (exportando.cancelado) throw new Error('cancelado');
+    const motor = new Motor(projeto, rec);
+    const erro = Android.exportarComecar(P.nome, fmt, TAXA, 2);
+    if (erro) throw new Error(erro);
+    atualizar('Gravando. Deixe o app aberto. ' + duracaoTexto(projeto.duracaoMin) + ' de áudio.');
+    const inicio = Date.now();
+    let ultimaFala = Date.now(), ultimoPct = 0;
+    while (motor.restante() > 0) {
+      if (exportando.cancelado) throw new Error('cancelado');
+      const [L, R] = motor.gerar(TAXA * 2);
+      const pcm = paraPcm16(L, R);
+      const e = Android.exportarBloco(base64Bytes(new Uint8Array(pcm.buffer)));
+      if (e) throw new Error(e);
+      const pct = Math.floor(100 * motor.t / motor.total);
+      $('exp-barra').value = pct;
+      if (pct !== ultimoPct && (Date.now() - ultimaFala > 15000 || pct === 50)) {
+        const gasto = (Date.now() - inicio) / 1000, falta = gasto / Math.max(0.01, motor.t / motor.total) - gasto;
+        atualizar(pct + ' por cento. Falta cerca de ' + (falta < 60 ? plural(Math.max(1, Math.round(falta)), 'segundo', 'segundos') : plural(Math.round(falta / 60), 'minuto', 'minutos')) + '.');
+        ultimaFala = Date.now();
+      }
+      ultimoPct = pct;
+      await new Promise(r => setTimeout(r, 0));
+    }
+    atualizar('Finalizando o arquivo…');
+    await new Promise(r => setTimeout(r, 30));
+    const res = JSON.parse(Android.exportarTerminar());
+    if (!res.ok) throw new Error('Não consegui salvar: ' + res.erro);
+    $('exp-andamento').hidden = true; $('exp-fim').hidden = false;
+    $('exp-resultado').textContent = 'Pronto! O arquivo ' + res.nome + ' foi salvo em ' + res.pasta + '.';
+    anunciar('Pronto! ' + res.nome + ' salvo na pasta Música, em Subliminais.');
+    setTimeout(() => $('exp-resultado').focus(), 60);
+  } catch (e) {
+    try { Android.exportarCancelar(); } catch (x) { /* nada */ }
+    $('exp-andamento').hidden = true; $('exp-config').hidden = false;
+    anunciar(e.message === 'cancelado' ? 'Gravação cancelada.' : e.message);
+    setTimeout(() => $('b-exportar').focus(), 60);
+  } finally {
+    exportando = null;
+    try { Android.manterTela(false); } catch (x) { /* nada */ }
+  }
+}
+
+// ---------- Ligações ----------
+function confirmarDuasVezes(botao, textoConfirmar, acao) {
+  if (botao.dataset.confirmar === 'sim') { acao(); return; }
+  botao.dataset.confirmar = 'sim';
+  botao.textContent = textoConfirmar;
+  anunciar('Toque de novo para confirmar.');
+  setTimeout(() => { if (botao.dataset.confirmar === 'sim') { botao.dataset.confirmar = ''; botao.textContent = botao.id === 'b-apagar-projeto' ? 'Apagar este projeto' : 'Apagar esta camada'; } }, 8000);
+}
+
+$('b-novo').onclick = () => {
+  const p = novoProjeto(); projetos.push(p); salvarJa();
+  abrirProjeto(p.id, 'afirmacoes');
+  anunciar(p.nome + ' criado. Escreva as afirmações, uma por linha.');
+};
+$('b-ajuda').onclick = () => mostrar('ajuda');
+$('b-voltar-ajuda').onclick = () => { if (P) mostrar('projeto'); else { desenharInicio(); mostrar('inicio'); } };
+$('b-voltar-inicio').onclick = () => irInicio();
+function irInicio() { pararPrevia(); salvarJa(); P = null; desenharInicio(); mostrar('inicio'); }
+
+$('afirmacoes').addEventListener('input', () => { P.afirmacoes = $('afirmacoes').value; contarAfirmacoes(); mexeu(); });
+$('afirmacoes').addEventListener('change', () => anunciar($('conta-afirmacoes').textContent));
+preencherSelect($('modelo'), Object.keys(MODELOS).map(k => ({ v: k, t: k })), Object.keys(MODELOS)[0]);
+$('b-modelo').onclick = () => {
+  const lista = MODELOS[$('modelo').value];
+  const atual = listaAfirmacoes(P);
+  const novas = lista.filter(f => !atual.includes(f));
+  P.afirmacoes = atual.concat(novas).join('\n');
+  $('afirmacoes').value = P.afirmacoes; contarAfirmacoes(); mexeu();
+  anunciar(plural(novas.length, 'afirmação acrescentada', 'afirmações acrescentadas') + '. Agora são ' + listaAfirmacoes(P).length + '.');
+};
+preencherSelect($('novo-tipo'), Object.keys(TIPOS).map(k => ({ v: k, t: TIPOS[k].nome })), 'arquivo');
+$('b-add-camada').onclick = () => {
+  const c = novaCamada($('novo-tipo').value);
+  P.camadas.push(c); mexeu();
+  abrirCamada(c.id);
+  anunciar(TIPOS[c.tipo].nome + ' adicionada.');
+};
+$('b-previa').onclick = () => tocarPrevia(null);
+$('b-avancar').onclick = avancarPrevia;
+$('b-ir-exportar').onclick = abrirExportar;
+$('p-nome').addEventListener('change', () => {
+  const v = $('p-nome').value.trim();
+  if (!v) { $('p-nome').value = P.nome; return; }
+  P.nome = v; $('t-projeto').textContent = v; mexeu();
+});
+$('p-duracao').onchange = () => { P.duracaoMin = lerValor($('p-duracao')); mexeu(); };
+$('p-entrada').onchange = () => { P.fadeEntrada = lerValor($('p-entrada')); mexeu(); };
+$('p-saida').onchange = () => { P.fadeSaida = lerValor($('p-saida')); mexeu(); };
+$('p-volume').onchange = () => { P.volumeGeral = lerValor($('p-volume')); mexeu(); };
+$('b-duplicar').onclick = () => {
+  const p = JSON.parse(JSON.stringify(P));
+  p.id = novoId(); p.nome = P.nome + ' (cópia)'; p.criado = p.mexido = Date.now();
+  p.camadas.forEach(c => c.id = novoId());
+  projetos.push(p); salvarJa();
+  abrirProjeto(p.id);
+  anunciar('Cópia criada: ' + p.nome + '.');
+};
+$('b-apagar-projeto').onclick = () => confirmarDuasVezes($('b-apagar-projeto'), 'Confirmar: apagar ' + P.nome + ' para sempre', () => {
+  const nome = P.nome;
+  projetos = projetos.filter(p => p !== P); salvarJa();
+  irInicio(); limparArquivosSemUso();
+  anunciar(nome + ' apagado.');
+});
+
+$('c-ativa').onchange = () => { C.ativa = $('c-ativa').checked; mexeu(); anunciar(C.ativa ? 'Camada ligada.' : 'Camada desligada.'); };
+$('b-ouvir-camada').onclick = () => tocarPrevia(C.id);
+$('b-testar-voz').onclick = () => {
+  if (!temAndroid) { anunciar('A voz só funciona dentro do app no Android.'); return; }
+  const f = listaAfirmacoes(P)[0] || 'Esta é a voz escolhida para as suas afirmações.';
+  Android.falar(f, C.voz || '', +C.velFala || 1, +C.tomVoz || 1);
+};
+$('b-duplicar-camada').onclick = () => {
+  const c = JSON.parse(JSON.stringify(C)); c.id = novoId();
+  P.camadas.splice(P.camadas.indexOf(C) + 1, 0, c); mexeu();
+  abrirCamada(c.id);
+  anunciar('Camada duplicada. Agora você está na cópia.');
+};
+$('b-apagar-camada').onclick = () => confirmarDuasVezes($('b-apagar-camada'), 'Confirmar: apagar esta camada', () => {
+  P.camadas = P.camadas.filter(c => c !== C); mexeu();
+  pararPrevia(); C = null;
+  desenharProjeto(); mostrar('projeto', 'b-add-camada');
+  anunciar('Camada apagada.');
+  limparArquivosSemUso();
+});
+$('b-voltar-projeto').onclick = voltarAoProjeto;
+function voltarAoProjeto() {
+  pararPrevia();
+  const id = C && C.id;
+  desenharProjeto();
+  mostrar('projeto', id && $('cam-' + id) ? 'cam-' + id : null);
+}
+
+$('exp-formato').onchange = () => { $('exp-formato').dataset.escolhido = $('exp-formato').value; infoExportar(); };
+$('b-exportar').onclick = exportar;
+$('b-cancelar-exp').onclick = () => { if (exportando) { exportando.cancelado = true; cancelarPreparo = true; } };
+$('b-voltar-exp').onclick = () => mostrar('projeto');
+$('b-voltar-exp2').onclick = () => mostrar('projeto');
+$('b-abrir').onclick = () => { if (!Android.abrirExportado()) anunciar('Não achei um reprodutor de áudio para abrir o arquivo.'); };
+$('b-compartilhar').onclick = () => { if (!Android.compartilharExportado()) anunciar('Não consegui compartilhar o arquivo.'); };
+
+// botão voltar do Android
+window.voltarAndroid = () => {
+  if (exportando) { anunciar('A gravação está em andamento. Use o botão Cancelar a gravação, se quiser parar.'); return true; }
+  if (telaAtual === 'camada') { voltarAoProjeto(); return true; }
+  if (telaAtual === 'exportar') { mostrar('projeto'); return true; }
+  if (telaAtual === 'ajuda') { $('b-voltar-ajuda').click(); return true; }
+  if (telaAtual === 'projeto') { irInicio(); return true; }
+  if (previa) { pararPrevia(true); return true; }
+  return false;
+};
+window.aoSair = () => { salvarJa(); pararPrevia(); };
+
+// ---------- Início ----------
+if (temAndroid) { try { if (Android.vozPronta()) carregarVozes(); } catch (e) { /* ainda não */ } }
+desenharInicio();
+mostrar('inicio');
+if (!temAndroid) anunciar('Aberto fora do app: dá para montar e ouvir as camadas, mas a voz e a gravação só funcionam no Android.');
+</script>
+</body>
+</html>

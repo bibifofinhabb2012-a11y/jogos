@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voz Inteira</title>
+<style>
+:root { --fundo: #0f1517; --painel: #1a2427; --texto: #eef5f4; --suave: #a9bdbb; --destaque: #7fe0cf; --botao: #22413c; --borda: #4f9c8e; --perigo: #7a2a35; --ok: #1f6b45; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fundo); color: var(--texto); }
+body { font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; padding-bottom: 96px; }
+h1 { font-size: 1.6rem; margin: 0 0 12px; }
+h2 { font-size: 1.25rem; margin: 28px 0 10px; color: var(--destaque); }
+p { margin: 8px 0; }
+.tela[hidden] { display: none; }
+button { font: inherit; color: var(--texto); background: var(--botao); border: 2px solid var(--borda); border-radius: 12px; padding: 12px 16px; margin: 4px 0; min-height: 52px; width: 100%; text-align: left; cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+button.principal { background: #2f6d62; border-color: var(--destaque); font-weight: 600; }
+button.verde { background: var(--ok); border-color: #4fd18f; font-weight: 600; min-height: 72px; font-size: 1.2rem; }
+button.perigo { background: var(--perigo); border-color: #c4606e; }
+button.vermelho { background: #8f1f2c; border-color: #ff7b8b; font-weight: 600; min-height: 72px; font-size: 1.2rem; }
+label { display: block; margin: 14px 0 4px; font-weight: 600; }
+.ajuda { color: var(--suave); font-size: 0.95rem; }
+select, input[type=text] { font: inherit; color: var(--texto); background: var(--painel); border: 2px solid #3d5753; border-radius: 10px; padding: 10px 12px; width: 100%; min-height: 50px; }
+.marcar { display: flex; gap: 12px; align-items: center; margin: 14px 0; font-weight: 600; }
+.marcar input { width: 28px; height: 28px; flex: none; }
+.marcar label { margin: 0; }
+ul.lista { list-style: none; padding: 0; margin: 0; }
+.caixa { background: var(--painel); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+#status { position: fixed; left: 0; right: 0; bottom: 0; background: #080c0d; border-top: 2px solid var(--borda); padding: 12px 16px; font-size: 1rem; min-height: 56px; }
+</style>
+</head>
+<body>
+
+<section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
+  <h1 id="t-inicio" tabindex="-1">Voz Inteira</h1>
+  <p id="situacao" class="caixa"></p>
+  <h2>Contatos</h2>
+  <ul class="lista" id="lista-contatos"></ul>
+  <p id="sem-contatos">Nenhum contato ainda. Para ligar para alguém, as duas pessoas trocam seus códigos.</p>
+  <button class="principal" id="b-add">Adicionar contato: colar o código da pessoa</button>
+  <h2>Meu código</h2>
+  <p class="ajuda">Mande o seu código para quem vai falar com você. Com ele, a pessoa consegue te ligar.</p>
+  <button id="b-compartilhar">Mandar meu código por mensagem</button>
+  <button id="b-copiar">Copiar meu código</button>
+  <h2>Mais</h2>
+  <button id="b-config">Qualidade do som e configurações</button>
+  <button id="b-ajuda">Como funciona</button>
+</section>
+
+<section id="tela-contato" class="tela" aria-labelledby="t-contato" hidden>
+  <h1 id="t-contato" tabindex="-1">Contato</h1>
+  <button class="verde" id="b-ligar">Ligar</button>
+  <label for="c-nome">Nome do contato</label>
+  <input type="text" id="c-nome" autocomplete="off">
+  <button class="perigo" id="b-apagar-contato">Apagar este contato</button>
+  <button id="b-voltar-contato">Voltar</button>
+</section>
+
+<section id="tela-chamada" class="tela" aria-labelledby="t-chamada" hidden>
+  <h1 id="t-chamada" tabindex="-1">Ligação</h1>
+  <p id="ch-situacao" class="caixa" aria-live="off"></p>
+  <div id="ch-recebendo">
+    <button class="verde" id="b-atender">Atender</button>
+    <button class="vermelho" id="b-recusar">Recusar</button>
+  </div>
+  <div id="ch-ativa">
+    <button class="vermelho" id="b-desligar">Desligar</button>
+    <button id="b-mudo">Silenciar meu microfone</button>
+    <button id="b-alto" hidden>Ligar o alto-falante</button>
+    <button id="b-estado">Como está a ligação</button>
+    <button id="b-tempo">Quanto tempo de ligação</button>
+  </div>
+  <button id="b-add-desconhecido" hidden>Salvar esta pessoa nos contatos</button>
+</section>
+
+<section id="tela-config" class="tela" aria-labelledby="t-config" hidden>
+  <h1 id="t-config" tabindex="-1">Configurações</h1>
+  <label for="cf-nome">Meu nome, como aparece para quem eu ligo</label>
+  <input type="text" id="cf-nome" autocomplete="off">
+  <h2>Qualidade do som</h2>
+  <label for="cf-kbps">Qualidade</label>
+  <select id="cf-kbps">
+    <option value="510">510 kbps: o máximo do Opus, como o TeamTalk no talo</option>
+    <option value="320">320 kbps: altíssima</option>
+    <option value="256">256 kbps: alta, bom para música</option>
+    <option value="128">128 kbps: boa, gasta menos internet</option>
+    <option value="64">64 kbps: voz boa, internet fraca</option>
+    <option value="32">32 kbps: só voz, internet bem fraca</option>
+  </select>
+  <p class="ajuda" id="cf-gasto"></p>
+  <div class="marcar"><input type="checkbox" id="cf-estereo"><label for="cf-estereo">Estéreo</label></div>
+  <p class="ajuda">O microfone do celular quase sempre é um só. O estéreo faz diferença com microfone externo estéreo, mesa de som ou interface de áudio.</p>
+  <h2>Processamento do microfone</h2>
+  <p class="ajuda">Tudo desligado é o som cru, como sai do microfone. Sem cancelamento de eco, use fone: no viva-voz, a sua voz volta para a outra pessoa.</p>
+  <div class="marcar"><input type="checkbox" id="cf-eco"><label for="cf-eco">Cancelamento de eco</label></div>
+  <div class="marcar"><input type="checkbox" id="cf-ruido"><label for="cf-ruido">Supressão de ruído</label></div>
+  <div class="marcar"><input type="checkbox" id="cf-ganho"><label for="cf-ganho">Controle automático de volume do microfone</label></div>
+  <h2>Saída do som</h2>
+  <label for="cf-saida">Por onde sai a voz da outra pessoa</label>
+  <select id="cf-saida">
+    <option value="musica">Como música: no fone, ou no alto-falante se não tiver fone. Melhor qualidade.</option>
+    <option value="chamada">Como ligação: no auricular, perto do ouvido, com botão de viva-voz.</option>
+  </select>
+  <h2>Quem pode ligar</h2>
+  <div class="marcar"><input type="checkbox" id="cf-estranhos"><label for="cf-estranhos">Aceitar ligações de quem não está nos meus contatos</label></div>
+  <h2>Bateria</h2>
+  <p class="ajuda" id="cf-bateria"></p>
+  <button id="b-bateria">Deixar o app funcionar com a tela apagada</button>
+  <button id="b-voltar-config">Voltar</button>
+</section>
+
+<section id="tela-ajuda" class="tela" aria-labelledby="t-ajuda" hidden>
+  <h1 id="t-ajuda" tabindex="-1">Como funciona</h1>
+  <h2>Ligar para alguém</h2>
+  <p>As duas pessoas instalam o app e trocam os códigos: cada uma toca em Mandar meu código e manda por WhatsApp, e a outra copia e toca em Adicionar contato. Depois é só tocar no nome e em Ligar.</p>
+  <h2>Receber ligações</h2>
+  <p>O app fica esperando ligações mesmo fechado, com um aviso fixo nas notificações. Quando alguém liga, o celular toca com o seu toque de chamada. Para isso funcionar com a tela apagada, libere o app na economia de bateria, em Configurações.</p>
+  <h2>O som</h2>
+  <p>O som vai direto de um celular para o outro, criptografado, com o codec Opus, o mesmo do TeamTalk, até 510 kbps. Por padrão, nada mexe no seu microfone: sem supressão de ruído, sem controle de volume e sem cancelamento de eco. Por isso, use fone.</p>
+  <h2>Privacidade</h2>
+  <p>Para os celulares se acharem, o app manda recados curtos pelo serviço gratuito ntfy.sh. Esses recados vão criptografados: o serviço só vê que houve um recado, não o que ele diz. O som da ligação não passa por ele.</p>
+  <h2>Quando não conecta</h2>
+  <p>Algumas redes de celular escondem o aparelho de um jeito que impede a ligação direta. Se a ligação tocar mas não conectar, tentem com uma das duas pessoas no wi-fi.</p>
+  <button id="b-voltar-ajuda">Voltar</button>
+</section>
+
+<div id="status" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const temAndroid = typeof window.Android !== 'undefined';
+const params = new URLSearchParams(location.search);
+// fora do app (testes no computador) dá para apontar outro servidor de recados
+const SERVIDOR = params.get('servidor') || 'https://ntfy.sh/';
+
+let ultimoAviso = '';
+function anunciar(t) { const s = $('status'); s.textContent = t === ultimoAviso ? t + ' ' : t; ultimoAviso = s.textContent; }
+function falarAlto(t) { anunciar(t); } // a região de status é lida pelo TalkBack
+
+// ---------- utilidades ----------
+const b64 = {
+  de(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  para(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+};
+function aleatorio(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function novoId() { const letras = 'abcdefghijklmnopqrstuvwxyz234567'; return 'vi' + [...aleatorio(24)].map(x => letras[x & 31]).join(''); }
+async function comprimir(texto) {
+  const dados = new TextEncoder().encode(texto);
+  if (typeof CompressionStream === 'undefined') return { z: 0, d: dados };
+  const s = new Blob([dados]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return { z: 1, d: new Uint8Array(await new Response(s).arrayBuffer()) };
+}
+async function descomprimir(u8, z) {
+  if (!z) return new TextDecoder().decode(u8);
+  const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new TextDecoder().decode(await new Response(s).arrayBuffer());
+}
+
+// ---------- identidade e criptografia ----------
+let EU = null;           // {id, nome, privada (JWK), publica (base64url)}
+let chavePrivada = null; // CryptoKey
+async function carregarIdentidade() {
+  try { EU = JSON.parse(localStorage.getItem('voz.eu') || 'null'); } catch (e) { EU = null; }
+  if (!EU) {
+    const par = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    EU = {
+      id: novoId(), nome: '',
+      privada: await crypto.subtle.exportKey('jwk', par.privateKey),
+      publica: b64.de(new Uint8Array(await crypto.subtle.exportKey('raw', par.publicKey)))
+    };
+    localStorage.setItem('voz.eu', JSON.stringify(EU));
+  }
+  chavePrivada = await crypto.subtle.importKey('jwk', EU.privada, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+}
+const chavesComuns = {};
+async function chaveCom(publica) {
+  if (chavesComuns[publica]) return chavesComuns[publica];
+  const pub = await crypto.subtle.importKey('raw', b64.para(publica), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, chavePrivada, 256);
+  const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode('voz-inteira-1'), info: new Uint8Array() }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  chavesComuns[publica] = k;
+  return k;
+}
+async function cifrar(publicaDele, obj) {
+  const { z, d } = await comprimir(JSON.stringify(obj));
+  const iv = aleatorio(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveCom(publicaDele), d));
+  const saida = new Uint8Array(1 + 12 + ct.length);
+  saida[0] = z; saida.set(iv, 1); saida.set(ct, 13);
+  return b64.de(saida);
+}
+async function decifrar(publicaDele, texto) {
+  const u = b64.para(texto);
+  const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(1, 13) }, await chaveCom(publicaDele), u.subarray(13)));
+  return JSON.parse(await descomprimir(pt, u[0]));
+}
+
+// ---------- contatos e configurações ----------
+let contatos = [];
+try { contatos = JSON.parse(localStorage.getItem('voz.contatos') || '[]'); } catch (e) { contatos = []; }
+const CFG_PADRAO = { kbps: 510, estereo: true, eco: false, ruido: false, ganho: false, saida: 'musica', estranhos: true };
+let CFG = Object.assign({}, CFG_PADRAO);
+try { Object.assign(CFG, JSON.parse(localStorage.getItem('voz.config') || '{}')); } catch (e) { /* padrão */ }
+function salvarTudo() {
+  try {
+    localStorage.setItem('voz.contatos', JSON.stringify(contatos));
+    localStorage.setItem('voz.config', JSON.stringify(CFG));
+    localStorage.setItem('voz.eu', JSON.stringify(EU));
+  } catch (e) { /* cheio */ }
+  if (temAndroid && EU) {
+    const mapa = {}; for (const c of contatos) mapa[c.id] = c.nome;
+    Android.configurar(EU.id, JSON.stringify(mapa));
+  }
+}
+function meuCodigo() { return 'VOZ1-' + b64.de(new TextEncoder().encode(JSON.stringify({ n: EU.nome || 'Sem nome', id: EU.id, pk: EU.publica }))); }
+function lerCodigo(texto) {
+  const m = /VOZ1-([A-Za-z0-9_-]+)/.exec(texto || '');
+  if (!m) return null;
+  try {
+    const o = JSON.parse(new TextDecoder().decode(b64.para(m[1])));
+    if (!/^vi[a-z2-7]{24}$/.test(o.id) || !o.pk) return null;
+    return { id: o.id, nome: String(o.n || 'Sem nome').slice(0, 60), pk: o.pk };
+  } catch (e) { return null; }
+}
+function acharContato(id) { return contatos.find(c => c.id === id); }
+function guardarContato(novo) {
+  const ja = acharContato(novo.id);
+  if (ja) { ja.pk = novo.pk; salvarTudo(); return { contato: ja, novo: false }; }
+  contatos.push(novo); salvarTudo();
+  return { contato: novo, novo: true };
+}
+
+// ---------- telas ----------
+let telaAtual = 'inicio', contatoAberto = null;
+function mostrar(nome, foco) {
+  for (const s of document.querySelectorAll('.tela')) s.hidden = s.id !== 'tela-' + nome;
+  telaAtual = nome; window.scrollTo(0, 0);
+  const alvo = foco ? $(foco) : document.querySelector('#tela-' + nome + ' h1');
+  if (alvo) setTimeout(() => alvo.focus(), 60);
+}
+function desenharInicio() {
+  const ul = $('lista-contatos'); ul.innerHTML = '';
+  contatos.slice().sort((a, b) => a.nome.localeCompare(b.nome)).forEach(c => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.textContent = c.nome; b.id = 'ct-' + c.id;
+    b.onclick = () => abrirContato(c.id);
+    li.appendChild(b); ul.appendChild(li);
+  });
+  $('sem-contatos').hidden = contatos.length > 0;
+  atualizarSituacao();
+}
+function atualizarSituacao() {
+  let t = EU && EU.nome ? 'Você é ' + EU.nome + '. ' : 'Você ainda não pôs o seu nome; faça isso em Configurações. ';
+  t += 'Pronto para ligar e receber ligações.';
+  if (temAndroid && !Android.bateriaLivre()) t += ' Atenção: a economia de bateria pode impedir o celular de tocar com a tela apagada. Veja em Configurações.';
+  $('situacao').textContent = t;
+}
+function abrirContato(id) {
+  contatoAberto = acharContato(id); if (!contatoAberto) return;
+  $('t-contato').textContent = contatoAberto.nome;
+  $('b-ligar').textContent = 'Ligar para ' + contatoAberto.nome;
+  $('c-nome').value = contatoAberto.nome;
+  $('b-apagar-contato').dataset.confirmar = ''; $('b-apagar-contato').textContent = 'Apagar este contato';
+  mostrar('contato', 'b-ligar');
+}
+function desenharConfig() {
+  $('cf-nome').value = EU.nome || '';
+  $('cf-kbps').value = String(CFG.kbps);
+  $('cf-estereo').checked = CFG.estereo; $('cf-eco').checked = CFG.eco; $('cf-ruido').checked = CFG.ruido; $('cf-ganho').checked = CFG.ganho;
+  $('cf-saida').value = CFG.saida; $('cf-estranhos').checked = CFG.estranhos;
+  gastoInternet();
+  const livre = !temAndroid || Android.bateriaLivre();
+  $('cf-bateria').textContent = livre ? 'O app já pode funcionar com a tela apagada.' : 'O Android está economizando bateria neste app. Com isso, ligações podem não tocar quando o celular fica parado com a tela apagada.';
+  $('b-bateria').hidden = livre;
+}
+function gastoInternet() {
+  const mbHora = Math.round(CFG.kbps * 1000 * 3600 / 8 / 1e6 * 1.1);
+  $('cf-gasto').textContent = 'Cada pessoa gasta perto de ' + mbHora + ' megabytes por hora de ligação, enviando, e o mesmo recebendo.';
+}
+
+// ---------- recados (sinalização) ----------
+const aguardandoEnvio = {};
+let seqEnvio = 0;
+window.enviado = (id, erro) => { const p = aguardandoEnvio[id]; if (!p) return; delete aguardandoEnvio[id]; erro ? p.erro(new Error(erro)) : p.ok(); };
+function postar(topico, texto) {
+  if (temAndroid) return new Promise((ok, erro) => { const id = 'e' + (++seqEnvio); aguardandoEnvio[id] = { ok, erro }; Android.enviar(id, topico, texto); });
+  return fetch(SERVIDOR + topico, { method: 'POST', body: texto }).then(r => { if (!r.ok) throw new Error('O serviço de recados respondeu com erro ' + r.status + '.'); });
+}
+async function mandar(contato, tipo, cid, segredo) {
+  const env = { v: 1, tipo, de: EU.id, cid, pk: EU.publica };
+  if (segredo) env.dados = await cifrar(contato.pk, Object.assign({ t: Date.now() }, segredo));
+  await postar(contato.id, JSON.stringify(env));
+}
+// fora do app, a própria página escuta o canal (no app, quem escuta é o serviço do Android)
+async function escutarNoNavegador() {
+  let desde = '10s';
+  for (;;) {
+    try {
+      const r = await fetch(SERVIDOR + EU.id + '/json?since=' + desde);
+      const leitor = r.body.getReader(); let resto = '';
+      for (;;) {
+        const { value, done } = await leitor.read(); if (done) break;
+        resto += new TextDecoder().decode(value);
+        let i;
+        while ((i = resto.indexOf('\n')) >= 0) {
+          const linha = resto.slice(0, i); resto = resto.slice(i + 1);
+          if (!linha.trim()) continue;
+          const ev = JSON.parse(linha);
+          if (ev.event !== 'message') continue;
+          desde = ev.id;
+          window.sinal(ev.message);
+        }
+      }
+    } catch (e) { /* tenta de novo */ }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
+
+// ---------- a ligação ----------
+const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
+let L = null; // ligação atual: {cid, contato, papel, pc, stream, estado, inicio, ...}
+
+function turbinarSdp(sdp) {
+  const m = /a=rtpmap:(\d+) opus\/48000\/2/i.exec(sdp);
+  if (!m) return sdp;
+  const pt = m[1];
+  const desejo = {
+    stereo: CFG.estereo ? 1 : 0, 'sprop-stereo': CFG.estereo ? 1 : 0, maxaveragebitrate: CFG.kbps * 1000,
+    maxplaybackrate: 48000, 'sprop-maxcapturerate': 48000, useinbandfec: 1, usedtx: 0, cbr: 0
+  };
+  const re = new RegExp('a=fmtp:' + pt + ' ([^\\r\\n]*)');
+  const juntar = atual => {
+    const o = {};
+    for (const par of (atual || '').split(';')) { const [k, v] = par.split('='); if (k && k.trim()) o[k.trim()] = (v || '').trim(); }
+    Object.assign(o, desejo);
+    return Object.entries(o).map(([k, v]) => k + '=' + v).join(';');
+  };
+  if (re.test(sdp)) sdp = sdp.replace(re, (_, atual) => 'a=fmtp:' + pt + ' ' + juntar(atual));
+  else sdp = sdp.replace(m[0], m[0] + '\r\na=fmtp:' + pt + ' ' + juntar(''));
+  // pacotes de 20 ms: equilíbrio entre atraso e qualidade
+  if (!/a=ptime:/.test(sdp)) sdp = sdp.replace(/(m=audio[^\r\n]*\r\n)/, '$1a=ptime:20\r\n');
+  return sdp;
+}
+
+async function pegarMicrofone() {
+  if (temAndroid && !Android.temMicrofone()) {
+    Android.pedirMicrofone();
+    const ok = await new Promise(r => { window.microfonePermitido = r; });
+    if (!ok) throw new Error('Sem permissão do microfone, não dá para ligar.');
+  }
+  return navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: CFG.eco, noiseSuppression: CFG.ruido, autoGainControl: CFG.ganho,
+      channelCount: CFG.estereo ? { ideal: 2 } : 1, sampleRate: { ideal: 48000 }, sampleSize: 16, latency: 0.01
+    }
+  });
+}
+
+function novaConexao() {
+  const pc = new RTCPeerConnection({ iceServers: STUN, bundlePolicy: 'max-bundle' });
+  pc.ontrack = e => {
+    const a = $('som') || Object.assign(document.createElement('audio'), { id: 'som', autoplay: true });
+    if (!a.isConnected) document.body.appendChild(a);
+    a.srcObject = e.streams[0] || new MediaStream([e.track]);
+    a.play().catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (!L || L.pc !== pc) return;
+    const s = pc.connectionState;
+    if (s === 'connected') conectou();
+    else if (s === 'disconnected') { situacao('A conexão está instável. Tentando voltar…'); anunciar('A conexão está instável. Tentando voltar.'); }
+    else if (s === 'failed') encerrar(L.conectada ? 'A ligação caiu.' : 'Não consegui ligar os dois celulares direto. Isso acontece em algumas redes de celular; tentem com uma das duas pessoas no wi-fi.', true);
+  };
+  return pc;
+}
+
+// espera juntar os caminhos de rede (até 3 s) para mandar tudo num recado só
+function juntarCaminhos(pc) {
+  return new Promise(ok => {
+    if (pc.iceGatheringState === 'complete') return ok();
+    const fim = () => { pc.removeEventListener('icegatheringstatechange', ver); ok(); };
+    const ver = () => { if (pc.iceGatheringState === 'complete') fim(); };
+    pc.addEventListener('icegatheringstatechange', ver);
+    setTimeout(fim, 3000);
+  });
+}
+
+async function ajustarEnvio(pc) {
+  for (const s of pc.getSenders()) {
+    if (!s.track || s.track.kind !== 'audio') continue;
+    const p = s.getParameters();
+    if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+    p.encodings[0].maxBitrate = CFG.kbps * 1000;
+    p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high';
+    try { await s.setParameters(p); } catch (e) { /* navegador antigo */ }
+  }
+}
+
+function situacao(t) { $('ch-situacao').textContent = t; }
+function telaLigacao(modo) {
+  $('ch-recebendo').hidden = modo !== 'recebendo';
+  $('ch-ativa').hidden = modo === 'recebendo';
+  $('b-alto').hidden = CFG.saida !== 'chamada' || modo === 'recebendo';
+  $('b-add-desconhecido').hidden = true;
+}
+
+let tomTimer = null, tomCtx = null;
+function tomDeChamada(ligar) {
+  // o "tuuu" de chamando: 425 Hz, um segundo ligado e quatro desligado, como no Brasil
+  if (tomTimer) { clearInterval(tomTimer); tomTimer = null; }
+  if (tomCtx) { try { tomCtx.close(); } catch (e) { /* nada */ } tomCtx = null; }
+  if (!ligar) return;
+  tomCtx = new AudioContext();
+  const bip = () => {
+    if (!tomCtx) return;
+    const o = tomCtx.createOscillator(), g = tomCtx.createGain(), t = tomCtx.currentTime;
+    o.frequency.value = 425; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.15, t + 0.02);
+    g.gain.setValueAtTime(0.15, t + 0.98); g.gain.linearRampToValueAtTime(0, t + 1);
+    o.connect(g).connect(tomCtx.destination); o.start(t); o.stop(t + 1.05);
+  };
+  bip(); tomTimer = setInterval(bip, 5000);
+}
+
+async function ligar(contato) {
+  if (L) { anunciar('Já existe uma ligação em andamento.'); return; }
+  const cid = b64.de(aleatorio(12));
+  L = { cid, contato, papel: 'liguei', estado: 'preparando' };
+  $('t-chamada').textContent = contato.nome;
+  telaLigacao('ativa'); $('b-desligar').textContent = 'Cancelar a ligação';
+  situacao('Preparando…'); mostrar('chamada', 'b-desligar');
+  anunciar('Ligando para ' + contato.nome + '.');
+  try {
+    L.stream = await pegarMicrofone();
+    if (!L || L.cid !== cid) return;
+    L.pc = novaConexao();
+    for (const t of L.stream.getAudioTracks()) L.pc.addTrack(t, L.stream);
+    const oferta = await L.pc.createOffer();
+    await L.pc.setLocalDescription({ type: 'offer', sdp: turbinarSdp(oferta.sdp) });
+    await juntarCaminhos(L.pc);
+    if (!L || L.cid !== cid) return;
+    await mandar(contato, 'chamada', cid, { sdp: L.pc.localDescription.sdp, nome: EU.nome || 'Sem nome' });
+    L.estado = 'chamando';
+    if (temAndroid) Android.emLigacao(true, contato.nome);
+    situacao('Chamando ' + contato.nome + '…');
+    tomDeChamada(true);
+    L.tempoLimite = setTimeout(() => {
+      if (L && L.cid === cid && !L.conectada) { mandar(contato, 'cancelou', cid).catch(() => {}); encerrar(contato.nome + ' não atendeu.', true); }
+    }, 45000);
+  } catch (e) {
+    encerrar(e.message || 'Não consegui ligar.', true);
+  }
+}
+
+const recebidas = {}; // cid -> {env, contato, segredo}
+async function chegouChamada(env) {
+  let contato = acharContato(env.de);
+  let segredo;
+  try { segredo = await decifrar(env.pk, env.dados); } catch (e) { return; }
+  if (Date.now() - segredo.t > 60000) return; // ligação velha
+  if (!contato) {
+    if (!CFG.estranhos) { postarSimples(env, 'recusou'); return; }
+    contato = { id: env.de, nome: segredo.nome || 'Sem nome', pk: env.pk, desconhecido: true };
+  }
+  if (L) { if (L.cid !== env.cid) postarSimples(env, 'ocupado'); return; }
+  recebidas[env.cid] = { env, contato, segredo };
+  L = { cid: env.cid, contato, papel: 'recebi', estado: 'tocando' };
+  $('t-chamada').textContent = contato.nome;
+  telaLigacao('recebendo');
+  situacao((contato.desconhecido ? contato.nome + ', que não está nos seus contatos, ' : contato.nome + ' ') + 'está ligando.');
+  mostrar('chamada', 'b-atender');
+  anunciar($('ch-situacao').textContent);
+  if (temAndroid) Android.tocar(true);
+  L.tempoLimite = setTimeout(() => { if (L && L.cid === env.cid && L.estado === 'tocando') encerrar('Ligação perdida de ' + contato.nome + '.', true); }, 50000);
+}
+function postarSimples(env, tipo) { postar(env.de, JSON.stringify({ v: 1, tipo, de: EU.id, cid: env.cid })).catch(() => {}); }
+
+async function atender() {
+  if (!L || L.estado !== 'tocando') return;
+  const r = recebidas[L.cid]; if (!r) return;
+  const cid = L.cid;
+  L.estado = 'atendendo';
+  if (temAndroid) Android.tocar(false);
+  clearTimeout(L.tempoLimite);
+  telaLigacao('ativa'); $('b-desligar').textContent = 'Desligar';
+  situacao('Conectando…'); anunciar('Conectando.');
+  setTimeout(() => $('b-desligar').focus(), 60);
+  try {
+    if (temAndroid) Android.emLigacao(true, L.contato.nome);
+    L.stream = await pegarMicrofone();
+    if (!L || L.cid !== cid) return;
+    L.pc = novaConexao();
+    for (const t of L.stream.getAudioTracks()) L.pc.addTrack(t, L.stream);
+    await L.pc.setRemoteDescription({ type: 'offer', sdp: turbinarSdp(r.segredo.sdp) });
+    const resp = await L.pc.createAnswer();
+    await L.pc.setLocalDescription({ type: 'answer', sdp: turbinarSdp(resp.sdp) });
+    await juntarCaminhos(L.pc);
+    if (!L || L.cid !== cid) return;
+    await mandar(L.contato, 'atendeu', cid, { sdp: L.pc.localDescription.sdp });
+    L.tempoLimite = setTimeout(() => { if (L && L.cid === cid && !L.conectada) encerrar('Não consegui conectar. Isso acontece em algumas redes de celular; tentem com uma das duas pessoas no wi-fi.', true); }, 25000);
+  } catch (e) {
+    encerrar(e.message || 'Não consegui atender.', true);
+  }
+}
+
+function recusar() {
+  if (!L || L.estado !== 'tocando') return;
+  const r = recebidas[L.cid];
+  if (r) postarSimples(r.env, 'recusou');
+  encerrar('Ligação recusada.', false);
+}
+
+async function conectou() {
+  if (!L || L.conectada) return;
+  L.conectada = true; L.inicio = Date.now(); L.estado = 'conectada';
+  clearTimeout(L.tempoLimite);
+  tomDeChamada(false);
+  $('b-desligar').textContent = 'Desligar';
+  situacao('Em ligação com ' + L.contato.nome + '.');
+  anunciar('Ligação conectada com ' + L.contato.nome + '.');
+  await ajustarEnvio(L.pc);
+  if (temAndroid) Android.modoAudio(CFG.saida);
+  if (L.contato.desconhecido) $('b-add-desconhecido').hidden = false;
+}
+
+function encerrar(motivo, avisar) {
+  if (!L) return;
+  const l = L; L = null;
+  clearTimeout(l.tempoLimite);
+  tomDeChamada(false);
+  if (temAndroid) { Android.tocar(false); Android.emLigacao(false, ''); }
+  try { if (l.pc) l.pc.close(); } catch (e) { /* nada */ }
+  if (l.stream) for (const t of l.stream.getTracks()) t.stop();
+  const a = $('som'); if (a) a.srcObject = null;
+  delete recebidas[l.cid];
+  let t = motivo || 'Ligação encerrada.';
+  if (l.inicio) t += ' Duração: ' + duracao(Date.now() - l.inicio) + '.';
+  desenharInicio(); mostrar('inicio');
+  anunciar(t);
+  ultimaLigacao = l;
+}
+let ultimaLigacao = null;
+
+function desligar() {
+  if (!L) return;
+  const tipo = L.conectada || L.papel === 'recebi' ? 'desligou' : 'cancelou';
+  mandar(L.contato, tipo, L.cid).catch(() => {});
+  encerrar(L.conectada ? 'Você desligou.' : 'Ligação cancelada.', false);
+}
+
+function duracao(ms) {
+  const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+  const p = [];
+  if (h) p.push(h + (h === 1 ? ' hora' : ' horas'));
+  if (m) p.push(m + (m === 1 ? ' minuto' : ' minutos'));
+  if (!h) p.push(r + (r === 1 ? ' segundo' : ' segundos'));
+  return p.join(' e ');
+}
+
+// recados que chegam (do serviço do Android ou da escuta do navegador)
+window.sinal = async texto => {
+  let env; try { env = JSON.parse(texto); } catch (e) { return; }
+  if (!env || !env.tipo || !env.cid || env.de === EU.id) return;
+  if (env.tipo === 'chamada') { await chegouChamada(env); return; }
+  if (!L || L.cid !== env.cid || L.contato.id !== env.de) return;
+  if (env.tipo === 'atendeu' && L.papel === 'liguei' && L.pc) {
+    try {
+      const s = await decifrar(L.contato.pk, env.dados);
+      tomDeChamada(false);
+      situacao(L.contato.nome + ' atendeu. Conectando…'); anunciar(L.contato.nome + ' atendeu.');
+      clearTimeout(L.tempoLimite);
+      const cid = L.cid;
+      await L.pc.setRemoteDescription({ type: 'answer', sdp: turbinarSdp(s.sdp) });
+      L.tempoLimite = setTimeout(() => { if (L && L.cid === cid && !L.conectada) encerrar('Não consegui conectar. Isso acontece em algumas redes de celular; tentem com uma das duas pessoas no wi-fi.', true); }, 25000);
+    } catch (e) { encerrar('A resposta da outra pessoa veio com problema.', true); }
+  } else if (env.tipo === 'recusou') encerrar(L.contato.nome + ' recusou a ligação.', true);
+  else if (env.tipo === 'ocupado') encerrar(L.contato.nome + ' está em outra ligação.', true);
+  else if (env.tipo === 'cancelou') encerrar('Ligação perdida de ' + L.contato.nome + '.', true);
+  else if (env.tipo === 'desligou') encerrar(L.contato.nome + ' desligou.', true);
+};
+
+async function estadoDaLigacao() {
+  if (!L || !L.pc) { anunciar('A ligação ainda não começou.'); return; }
+  // sem medida recente, mede agora e de novo daqui a um segundo, para saber a velocidade
+  if (!L.ultimoStat || performance.now() - L.ultimoStat.t > 20000) {
+    const st0 = await L.pc.getStats();
+    let e0, r0;
+    st0.forEach(r => { if (r.type === 'outbound-rtp' && r.kind === 'audio') e0 = r.bytesSent; if (r.type === 'inbound-rtp' && r.kind === 'audio') r0 = r.bytesReceived; });
+    L.ultimoStat = { env: e0, rec: r0, t: performance.now() };
+    anunciar('Medindo…');
+    await new Promise(r => setTimeout(r, 1000));
+    if (!L || !L.pc) return;
+  }
+  const st = await L.pc.getStats();
+  let saida = null, entrada = null, par = null, codec = null, local = null, remoto = null;
+  st.forEach(r => {
+    if (r.type === 'outbound-rtp' && r.kind === 'audio') saida = r;
+    if (r.type === 'inbound-rtp' && r.kind === 'audio') entrada = r;
+    if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') par = r;
+  });
+  if (saida && saida.codecId) codec = st.get(saida.codecId);
+  if (par) { local = st.get(par.localCandidateId); remoto = st.get(par.remoteCandidateId); }
+  const agora = performance.now();
+  const ant = L.ultimoStat || {};
+  const taxa = (b, bAnt, t, tAnt) => b !== undefined && bAnt !== undefined && t > tAnt ? Math.round((b - bAnt) * 8 / (t - tAnt)) : null;
+  const kEnv = saida ? taxa(saida.bytesSent, ant.env, agora, ant.t) : null;
+  const kRec = entrada ? taxa(entrada.bytesReceived, ant.rec, agora, ant.t) : null;
+  L.ultimoStat = { env: saida && saida.bytesSent, rec: entrada && entrada.bytesReceived, t: agora };
+  const p = [];
+  if (codec) p.push('Codec ' + codec.mimeType.replace('audio/', '') + ', ' + (codec.channels === 2 ? 'estéreo' : 'mono') + ', ' + Math.round(codec.clockRate / 1000) + ' quilohertz.');
+  if (kEnv !== null) p.push('Enviando a ' + kEnv + ' kbps.');
+  if (kRec !== null) p.push('Recebendo a ' + kRec + ' kbps.');
+  if (entrada && entrada.packetsReceived) {
+    const perda = 100 * (entrada.packetsLost || 0) / (entrada.packetsReceived + (entrada.packetsLost || 0));
+    p.push('Pacotes perdidos: ' + perda.toFixed(1).replace('.', ',') + ' por cento.');
+    if (entrada.jitter !== undefined) p.push('Oscilação: ' + Math.round(entrada.jitter * 1000) + ' milissegundos.');
+  }
+  if (par && par.currentRoundTripTime !== undefined) p.push('Atraso de ida e volta: ' + Math.round(par.currentRoundTripTime * 1000) + ' milissegundos.');
+  if (local && remoto) p.push(local.candidateType === 'relay' || remoto.candidateType === 'relay' ? 'O som passa por um servidor no meio.' : 'O som vai direto de um celular para o outro.');
+  situacao(p.join(' ')); anunciar(p.join(' ') || 'Sem informações ainda.');
+}
+
+// ---------- ações do Android (notificação de chamada) ----------
+async function processarPendentes() {
+  if (!temAndroid) return;
+  let fila = [];
+  try { fila = JSON.parse(Android.pendentes() || '[]'); } catch (e) { fila = []; }
+  for (const t of fila) await window.sinal(t);
+  let acao = null;
+  try { acao = JSON.parse(Android.acaoInicial() || 'null'); } catch (e) { acao = null; }
+  if (acao) await window.acaoDoAndroid(JSON.stringify(acao));
+}
+window.acaoDoAndroid = async texto => {
+  let a; try { a = JSON.parse(texto); } catch (e) { return; }
+  if (!a) return;
+  if (!L || L.cid !== a.cid) { try { const fila = JSON.parse(Android.pendentes() || '[]'); for (const t of fila) await window.sinal(t); } catch (e) { /* nada */ } }
+  if (a.acao === 'atender' && L && L.cid === a.cid) atender();
+};
+window.aoVoltar = () => { processarPendentes(); if (telaAtual === 'inicio') atualizarSituacao(); if (telaAtual === 'config') desenharConfig(); };
+
+// ---------- botões ----------
+function confirmarDuasVezes(botao, textoConfirmar, acao) {
+  if (botao.dataset.confirmar === 'sim') { acao(); return; }
+  const original = botao.textContent;
+  botao.dataset.confirmar = 'sim'; botao.textContent = textoConfirmar;
+  anunciar('Toque de novo para confirmar.');
+  setTimeout(() => { if (botao.dataset.confirmar === 'sim') { botao.dataset.confirmar = ''; botao.textContent = original; } }, 8000);
+}
+$('b-add').onclick = () => {
+  const texto = temAndroid ? Android.colar() : prompt('Cole o código');
+  const c = lerCodigo(texto);
+  if (!c) { anunciar('Não achei um código do Voz Inteira na área de transferência. Copie a mensagem com o código e tente de novo.'); return; }
+  if (c.id === EU.id) { anunciar('Esse é o seu próprio código.'); return; }
+  const r = guardarContato(c);
+  desenharInicio();
+  anunciar(r.novo ? c.nome + ' adicionado aos contatos.' : c.nome + ' já estava nos contatos; atualizei o código.');
+  setTimeout(() => { const b = $('ct-' + c.id); if (b) b.focus(); }, 60);
+};
+$('b-compartilhar').onclick = () => {
+  if (!EU.nome) { anunciar('Antes, ponha o seu nome em Configurações, para a pessoa saber quem é.'); return; }
+  const t = 'Fale comigo pelo Voz Inteira. Copie esta mensagem inteira e, no app, toque em Adicionar contato. ' + meuCodigo();
+  if (temAndroid) Android.compartilhar(t); else anunciar(t);
+};
+$('b-copiar').onclick = () => { if (temAndroid) Android.copiar(meuCodigo()); anunciar('Código copiado.'); };
+$('b-config').onclick = () => { desenharConfig(); mostrar('config'); };
+$('b-ajuda').onclick = () => mostrar('ajuda');
+$('b-voltar-ajuda').onclick = () => { desenharInicio(); mostrar('inicio', 'b-ajuda'); };
+$('b-voltar-config').onclick = () => { desenharInicio(); mostrar('inicio', 'b-config'); };
+$('b-ligar').onclick = () => ligar(contatoAberto);
+$('c-nome').addEventListener('change', () => {
+  const v = $('c-nome').value.trim(); if (!v) { $('c-nome').value = contatoAberto.nome; return; }
+  contatoAberto.nome = v.slice(0, 60); salvarTudo();
+  $('t-contato').textContent = contatoAberto.nome; $('b-ligar').textContent = 'Ligar para ' + contatoAberto.nome;
+  anunciar('Nome trocado.');
+});
+$('b-apagar-contato').onclick = () => confirmarDuasVezes($('b-apagar-contato'), 'Confirmar: apagar ' + contatoAberto.nome, () => {
+  const n = contatoAberto.nome;
+  contatos = contatos.filter(c => c !== contatoAberto); salvarTudo();
+  desenharInicio(); mostrar('inicio'); anunciar(n + ' apagado.');
+});
+$('b-voltar-contato').onclick = () => { desenharInicio(); mostrar('inicio', contatoAberto ? 'ct-' + contatoAberto.id : null); };
+$('b-atender').onclick = atender;
+$('b-recusar').onclick = recusar;
+$('b-desligar').onclick = desligar;
+$('b-mudo').onclick = () => {
+  if (!L || !L.stream) return;
+  const mudo = L.stream.getAudioTracks().some(t => t.enabled);
+  for (const t of L.stream.getAudioTracks()) t.enabled = !mudo;
+  $('b-mudo').textContent = mudo ? 'Ligar meu microfone de novo' : 'Silenciar meu microfone';
+  anunciar(mudo ? 'Microfone silenciado. A outra pessoa não te ouve.' : 'Microfone ligado.');
+};
+let altoLigado = false;
+$('b-alto').onclick = () => {
+  altoLigado = !altoLigado;
+  if (temAndroid) Android.altoFalante(altoLigado);
+  $('b-alto').textContent = altoLigado ? 'Desligar o alto-falante' : 'Ligar o alto-falante';
+  anunciar(altoLigado ? 'Alto-falante ligado.' : 'Alto-falante desligado.');
+};
+$('b-estado').onclick = estadoDaLigacao;
+$('b-tempo').onclick = () => anunciar(L && L.inicio ? 'Ligação de ' + duracao(Date.now() - L.inicio) + '.' : 'A ligação ainda não começou.');
+$('b-add-desconhecido').onclick = () => {
+  const c = (L && L.contato) || (ultimaLigacao && ultimaLigacao.contato);
+  if (!c) return;
+  delete c.desconhecido;
+  guardarContato({ id: c.id, nome: c.nome, pk: c.pk });
+  $('b-add-desconhecido').hidden = true;
+  anunciar(c.nome + ' salvo nos contatos.');
+};
+$('cf-nome').addEventListener('change', () => { EU.nome = $('cf-nome').value.trim().slice(0, 60); salvarTudo(); anunciar('Nome guardado.'); });
+$('cf-kbps').onchange = () => { CFG.kbps = +$('cf-kbps').value; salvarTudo(); gastoInternet(); anunciar('Qualidade trocada. Vale a partir da próxima ligação.'); };
+for (const [id, k] of [['cf-estereo', 'estereo'], ['cf-eco', 'eco'], ['cf-ruido', 'ruido'], ['cf-ganho', 'ganho'], ['cf-estranhos', 'estranhos']]) {
+  $(id).onchange = () => { CFG[k] = $(id).checked; salvarTudo(); };
+}
+$('cf-saida').onchange = () => { CFG.saida = $('cf-saida').value; salvarTudo(); };
+$('b-bateria').onclick = () => { if (temAndroid) Android.liberarBateria(); };
+
+window.voltarAndroid = () => {
+  if (telaAtual === 'chamada') return false; // a ligação continua com o app em segundo plano
+  if (telaAtual !== 'inicio') { desenharInicio(); mostrar('inicio'); return true; }
+  return false;
+};
+
+// ---------- início ----------
+(async () => {
+  await carregarIdentidade();
+  salvarTudo();
+  desenharInicio();
+  mostrar('inicio');
+  if (!EU.nome) anunciar('Bem-vindo ao Voz Inteira. Comece pondo o seu nome em Configurações.');
+  if (temAndroid) await processarPendentes();
+  else escutarNoNavegador();
+})();
+</script>
+</body>
+</html>

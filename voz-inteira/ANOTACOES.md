@@ -1,0 +1,41 @@
+# Voz Inteira: anotações do projeto
+
+App Android de ligação de voz entre duas pessoas, com som cru e de alta qualidade, como o TeamTalk com tudo desligado: Opus até 510 kbps, estéreo, 48 kHz, sem cancelamento de eco, sem supressão de ruído e sem controle automático de volume (cada um vira opção). Quem usa é cega e usa TalkBack; a outra pessoa também usa leitor de tela. Tudo é controle HTML nativo com rótulo, e cada acontecimento é anunciado em `#status`.
+
+## Como funciona
+
+- **Som:** WebRTC dentro da WebView. `turbinarSdp()` mexe no SDP (o próprio e o recebido): `stereo=1; sprop-stereo=1; maxaveragebitrate=<kbps>; maxplaybackrate=48000; useinbandfec=1; usedtx=0; cbr=0` e `ptime:20`. `ajustarEnvio()` põe `maxBitrate` no envio. O microfone é pedido com `echoCancellation/noiseSuppression/autoGainControl` conforme a configuração (padrão: tudo desligado) e `channelCount` 2.
+- **Conexão:** direta entre os celulares, com STUN do Google e da Cloudflare. **Sem TURN** por enquanto: em algumas redes de celular (NAT simétrico, CGNAT) a ligação toca mas não conecta, e o app diz isso. Próximo passo, se acontecer muito: TURN da Cloudflare (precisa de conta e chave dela, gerando credenciais temporárias).
+- **Recados (sinalização):** pelo ntfy.sh, grátis e sem conta. Cada pessoa tem um canal secreto (`vi` + 24 letras aleatórias). Envelope JSON `{v, tipo, de, cid, pk, dados?}`; `tipo` é chamada, atendeu, recusou, ocupado, cancelou ou desligou. `dados` (SDP, nome, hora) vai criptografado: ECDH P-256 entre as chaves das duas pessoas, HKDF, AES-GCM, comprimido com deflate. Recados sem segredo (recusou, ocupado, desligou, cancelou) só valem se o `cid` bater com a ligação atual. Recado com mais de 60 s é ignorado. Tamanho típico 1,4 KB (o ntfy aceita 4 KB no corpo; acima disso vira anexo, e o serviço baixa o anexo).
+- **Código de contato:** `VOZ1-` + base64url de `{n, id, pk}`. Troca por WhatsApp; colar em "Adicionar contato".
+
+## Onde está cada coisa
+
+- `web/index.html`: interface, criptografia, contatos, ligação. O app lê `web/` direto como assets. Fora do app, `?servidor=http://...` aponta outro servidor de recados (para testes), e a própria página escuta o canal.
+- `app/src/main/java/br/vozinteira/app/`:
+  - `Escuta.java`: serviço em primeiro plano (tipo remoteMessaging; durante a ligação, também microphone) que lê `https://ntfy.sh/<meuId>/json` em fluxo contínuo, reconecta com espera crescente e `since=<último id>`. Com o app fechado, uma chamada vira notificação de chamada (tela cheia, Atender e Recusar), com o toque do celular em repetição e vibração; para em 50 s ou quando chega cancelou. Com o app aberto, repassa para `window.sinal()`. Também manda recados (POST).
+  - `Acao.java`: botão Recusar da notificação (manda recusou sem abrir o app).
+  - `Inicio.java`: religa a escuta quando o celular reinicia ou o app é atualizado.
+  - `MainActivity.java`: WebView em `https://voz.local/`, permissão de microfone para a WebView, ação vinda da notificação (`acaoInicial`, `acaoDoAndroid`).
+  - `Ponte.java`: `configurar(meuId, contatos)`, `pendentes()`, `enviar()`, `tocar()`, `emLigacao()`, `modoAudio('musica'|'chamada')`, `altoFalante()`, bateria, colar, copiar, compartilhar.
+
+## Testes aqui
+
+Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.
+
+## Dúvidas para conferir no celular
+
+- Se o Chromium da WebView liga o modo de comunicação do Android sozinho ao abrir o microfone (isso pode baixar a qualidade da saída em alguns aparelhos). O app força o modo normal depois que conecta, quando a saída é "como música".
+- Se o microfone sai mesmo sem processamento (alguns aparelhos aplicam efeitos próprios).
+- Com o celular parado e a tela apagada (Doze), o Android corta a rede do app se ele não estiver liberado da economia de bateria. O app avisa e tem o botão para liberar.
+
+## Publicar
+
+Suba `versionCode`/`versionName` em `app/build.gradle` (última: 1, 1.0). Push. O fluxo `voz-inteira-apk.yml` compila (item `voz-inteira-apk`). Baixe o APK e ponha em `downloads/voz-inteira.apk` para ela ter o link direto. Mesma limitação dos outros apps: chave de depuração nova a cada compilação; para atualizar, desinstalar antes. Ao desinstalar, o código da pessoa muda (identidade nova), e os contatos precisam trocar códigos de novo.
+
+## Ideias para depois
+
+- TURN (Cloudflare) para as redes que não conectam direto.
+- Exportar e importar a identidade e os contatos, para não perder ao reinstalar.
+- Gravar a ligação.
+- Mostrar e escolher o dispositivo de entrada (microfone USB, interface de áudio).

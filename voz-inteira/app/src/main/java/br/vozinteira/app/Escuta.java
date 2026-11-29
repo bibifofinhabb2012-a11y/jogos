@@ -1,0 +1,366 @@
+package br.vozinteira.app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Serviço que fica ouvindo o canal de recados (ntfy.sh) com o app fechado e faz o celular tocar.
+ * Os recados chegam como envelopes JSON: {tipo, de, cid, pk?, dados?}. O conteúdo (dados) vem
+ * criptografado e só a página abre; o serviço só lê o tipo, quem mandou e o número da chamada.
+ */
+public class Escuta extends Service {
+    static final String SERVIDOR = "https://ntfy.sh/";
+    static final String CANAL_ESCUTA = "escuta", CANAL_CHAMADA = "chamada3", CANAL_PERDIDA = "perdida";
+    static final int NOTIF_ESCUTA = 1, NOTIF_CHAMADA = 2, NOTIF_PERDIDA = 3;
+
+    static Escuta atual;
+    static final List<String> filaParaPagina = new ArrayList<>();
+    static String cidTocando;
+    static boolean emLigacao;
+    static String comQuem = "";
+
+    private Thread linha;
+    private volatile boolean rodando;
+    private static Ringtone toque;
+    private static Vibrator vibrador;
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("voz", MODE_PRIVATE); }
+
+    static void iniciar(Context c) {
+        if (prefs(c).getString("meuId", "").isEmpty()) return;
+        Intent i = new Intent(c, Escuta.class);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+        } catch (Exception e) { /* o Android não deixou agora; tenta quando o app abrir */ }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        atual = this;
+        criarCanais(this);
+        primeiroPlano();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        primeiroPlano();
+        if (linha == null || !linha.isAlive()) {
+            rodando = true;
+            linha = new Thread(this::ouvir, "escuta");
+            linha.start();
+        }
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        rodando = false;
+        if (linha != null) linha.interrupt();
+        if (atual == this) atual = null;
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) { return null; }
+
+    /** Notificação fixa: pronta para receber ligações, ou em ligação (aí também segura o microfone). */
+    void primeiroPlano() {
+        Notification.Builder b = construtor(this, CANAL_ESCUTA)
+                .setSmallIcon(android.R.drawable.sym_call_incoming)
+                .setOngoing(true)
+                .setContentIntent(abrirApp(this, null, null))
+                .setContentTitle(emLigacao ? "Em ligação" + (comQuem.isEmpty() ? "" : " com " + comQuem) : "Voz Inteira")
+                .setContentText(emLigacao ? "Toque para voltar à ligação." : "Pronto para receber ligações.");
+        Notification n = b.build();
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                int tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING;
+                if (emLigacao) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                startForeground(NOTIF_ESCUTA, n, tipo);
+            } else if (Build.VERSION.SDK_INT >= 29) {
+                int tipo = emLigacao ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0;
+                startForeground(NOTIF_ESCUTA, n, tipo);
+            } else {
+                startForeground(NOTIF_ESCUTA, n);
+            }
+        } catch (Exception e) {
+            // sem permissão para o tipo microfone agora: fica só como escuta
+            try {
+                if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ESCUTA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING);
+                else startForeground(NOTIF_ESCUTA, n);
+            } catch (Exception ignorado) { /* nada a fazer */ }
+        }
+    }
+
+    static void mudarLigacao(Context c, boolean ligado, String nome) {
+        emLigacao = ligado;
+        comQuem = nome == null ? "" : nome;
+        if (atual != null) atual.primeiroPlano(); else iniciar(c);
+    }
+
+    // ---------- Escuta do canal ----------
+
+    private void ouvir() {
+        int espera = 2;
+        while (rodando) {
+            String id = prefs(this).getString("meuId", "");
+            if (id.isEmpty()) { dormir(5); continue; }
+            HttpURLConnection c = null;
+            try {
+                String desde = prefs(this).getString("ultimo", "");
+                URL u = new URL(SERVIDOR + id + "/json?since=" + (desde.isEmpty() ? "2m" : desde));
+                c = (HttpURLConnection) u.openConnection();
+                c.setConnectTimeout(20000);
+                c.setReadTimeout(100000); // o ntfy manda um sinal de vida a cada 45 s
+                BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
+                espera = 2;
+                String linhaTexto;
+                while (rodando && (linhaTexto = r.readLine()) != null) {
+                    if (linhaTexto.isEmpty()) continue;
+                    JSONObject ev = new JSONObject(linhaTexto);
+                    if (!"message".equals(ev.optString("event"))) continue;
+                    prefs(this).edit().putString("ultimo", ev.optString("id")).apply();
+                    // recado mais velho que 2 minutos não interessa (ligação que já passou)
+                    if (System.currentTimeMillis() / 1000 - ev.optLong("time") > 120) continue;
+                    String corpo = ev.optString("message", "");
+                    JSONObject anexo = ev.optJSONObject("attachment");
+                    if (anexo != null && anexo.has("url")) corpo = baixar(anexo.getString("url"));
+                    receber(corpo);
+                }
+            } catch (Exception e) {
+                // caiu a internet ou o servidor: tenta de novo, esperando cada vez mais (até 30 s)
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            if (!rodando) break;
+            dormir(espera);
+            espera = Math.min(30, espera * 2);
+        }
+    }
+
+    private void dormir(int s) { try { Thread.sleep(s * 1000L); } catch (InterruptedException e) { /* parar */ } }
+
+    private static String baixar(String endereco) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(endereco).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(30000);
+        try (InputStream in = c.getInputStream()) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+            return b.toString("UTF-8");
+        } finally { c.disconnect(); }
+    }
+
+    private void receber(String corpo) {
+        JSONObject env;
+        try { env = new JSONObject(corpo); } catch (Exception e) { return; }
+        String tipo = env.optString("tipo"), cid = env.optString("cid"), de = env.optString("de");
+        if (tipo.isEmpty() || cid.isEmpty()) return;
+        boolean paginaAberta = MainActivity.visivel && MainActivity.atual != null;
+
+        if ("chamada".equals(tipo) && !paginaAberta) {
+            if (emLigacao) { // já em ligação: avisa que está ocupado
+                enviarSimples(this, de, "ocupado", cid);
+                return;
+            }
+            synchronized (filaParaPagina) { filaParaPagina.add(corpo); }
+            mostrarChamada(this, nomeDe(this, de), cid);
+            return;
+        }
+        if (("cancelou".equals(tipo) || "desligou".equals(tipo)) && cid.equals(cidTocando)) {
+            pararToque();
+            cancelarNotificacao(this, NOTIF_CHAMADA);
+            cidTocando = null;
+            synchronized (filaParaPagina) { filaParaPagina.removeIf(s -> s.contains(cid)); }
+            if (!paginaAberta) chamadaPerdida(this, nomeDe(this, de));
+        }
+        if (paginaAberta) MainActivity.atual.js("window.sinal && window.sinal(" + JSONObject.quote(corpo) + ")");
+        else synchronized (filaParaPagina) { filaParaPagina.add(corpo); }
+    }
+
+    static String nomeDe(Context c, String id) {
+        try {
+            JSONObject m = new JSONObject(prefs(c).getString("contatos", "{}"));
+            if (m.has(id)) return m.getString(id);
+        } catch (Exception e) { /* lista vazia */ }
+        return "Alguém fora dos seus contatos";
+    }
+
+    static String pegarFila() {
+        JSONArray a = new JSONArray();
+        synchronized (filaParaPagina) { for (String s : filaParaPagina) a.put(s); filaParaPagina.clear(); }
+        return a.toString();
+    }
+
+    // ---------- Envio ----------
+
+    /** Manda um recado para o canal de alguém. Devolve vazio se deu certo, ou o motivo do erro. */
+    static String enviar(String topico, String texto) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(SERVIDOR + topico).openConnection();
+            c.setRequestMethod("POST");
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(20000);
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
+            try (OutputStream o = c.getOutputStream()) { o.write(texto.getBytes(StandardCharsets.UTF_8)); }
+            int cod = c.getResponseCode();
+            if (cod == 429) return "O serviço de recados está recebendo pedidos demais. Espere um minuto.";
+            if (cod >= 400) return "O serviço de recados respondeu com erro " + cod + ".";
+            return "";
+        } catch (java.net.UnknownHostException e) {
+            return "Sem internet.";
+        } catch (Exception e) {
+            return "Não consegui mandar o recado: " + e.getMessage();
+        } finally { if (c != null) c.disconnect(); }
+    }
+
+    /** Recados sem segredo (recusar, ocupado), que o serviço manda sozinho com o app fechado. */
+    static void enviarSimples(Context ctx, String para, String tipo, String cid) {
+        String meu = prefs(ctx).getString("meuId", "");
+        new Thread(() -> {
+            try {
+                JSONObject env = new JSONObject().put("v", 1).put("tipo", tipo).put("de", meu).put("cid", cid);
+                enviar(para, env.toString());
+            } catch (Exception e) { /* sem internet */ }
+        }).start();
+    }
+
+    // ---------- Toque e notificações ----------
+
+    static void criarCanais(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        NotificationChannel e = new NotificationChannel(CANAL_ESCUTA, "Pronto para ligações", NotificationManager.IMPORTANCE_LOW);
+        e.setDescription("Aviso fixo enquanto o app espera ligações ou está numa ligação.");
+        e.setShowBadge(false);
+        nm.createNotificationChannel(e);
+        NotificationChannel ch = new NotificationChannel(CANAL_CHAMADA, "Ligações recebidas", NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("Quando alguém liga para você.");
+        ch.setSound(null, null); // o app toca o toque do celular sozinho, em repetição
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(ch);
+        NotificationChannel p = new NotificationChannel(CANAL_PERDIDA, "Ligações perdidas", NotificationManager.IMPORTANCE_DEFAULT);
+        nm.createNotificationChannel(p);
+    }
+
+    @SuppressWarnings("deprecation")
+    static Notification.Builder construtor(Context c, String canal) {
+        return Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, canal) : new Notification.Builder(c);
+    }
+
+    static PendingIntent abrirApp(Context c, String acao, String cid) {
+        Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (acao != null) { i.putExtra("acao", acao); i.putExtra("cid", cid); i.setAction(acao + cid); }
+        return PendingIntent.getActivity(c, acao == null ? 0 : (acao + cid).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    @SuppressWarnings("deprecation")
+    static void mostrarChamada(Context c, String nome, String cid) {
+        cidTocando = cid;
+        Intent rec = new Intent(c, Acao.class).putExtra("acao", "recusar").putExtra("cid", cid);
+        PendingIntent recusar = PendingIntent.getBroadcast(c, cid.hashCode(), rec, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent atender = abrirApp(c, "atender", cid);
+        Notification.Builder b = construtor(c, CANAL_CHAMADA)
+                .setSmallIcon(android.R.drawable.sym_call_incoming)
+                .setContentTitle(nome + " está ligando")
+                .setContentText("Ligação de áudio do Voz Inteira")
+                .setCategory(Notification.CATEGORY_CALL)
+                .setPriority(Notification.PRIORITY_MAX)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setContentIntent(abrirApp(c, "abrir", cid))
+                .setFullScreenIntent(abrirApp(c, "abrir", cid), true)
+                .addAction(new Notification.Action.Builder(null, "Atender", atender).build())
+                .addAction(new Notification.Action.Builder(null, "Recusar", recusar).build());
+        c.getSystemService(NotificationManager.class).notify(NOTIF_CHAMADA, b.build());
+        tocarToque(c);
+        // se ninguém atender em 50 s, para de tocar
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (cid.equals(cidTocando)) {
+                pararToque();
+                cancelarNotificacao(c, NOTIF_CHAMADA);
+                cidTocando = null;
+                chamadaPerdida(c, nome);
+            }
+        }, 50000);
+    }
+
+    static void chamadaPerdida(Context c, String nome) {
+        Notification n = construtor(c, CANAL_PERDIDA)
+                .setSmallIcon(android.R.drawable.sym_call_missed)
+                .setContentTitle("Ligação perdida")
+                .setContentText(nome + " ligou para você.")
+                .setAutoCancel(true)
+                .setContentIntent(abrirApp(c, null, null))
+                .build();
+        c.getSystemService(NotificationManager.class).notify(NOTIF_PERDIDA, n);
+    }
+
+    static void cancelarNotificacao(Context c, int id) { c.getSystemService(NotificationManager.class).cancel(id); }
+
+    @SuppressWarnings("deprecation")
+    static synchronized void tocarToque(Context c) {
+        pararToque();
+        try {
+            Uri u = RingtoneManager.getActualDefaultRingtoneUri(c, RingtoneManager.TYPE_RINGTONE);
+            if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            toque = RingtoneManager.getRingtone(c.getApplicationContext(), u);
+            if (toque != null) {
+                toque.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                if (Build.VERSION.SDK_INT >= 28) toque.setLooping(true);
+                toque.play();
+            }
+        } catch (Exception e) { /* sem toque */ }
+        try {
+            vibrador = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+            long[] padrao = {0, 800, 600, 800, 1800};
+            if (vibrador != null) {
+                if (Build.VERSION.SDK_INT >= 26) vibrador.vibrate(VibrationEffect.createWaveform(padrao, 0));
+                else vibrador.vibrate(padrao, 0);
+            }
+        } catch (Exception e) { /* sem vibração */ }
+    }
+
+    static synchronized void pararToque() {
+        try { if (toque != null) toque.stop(); } catch (Exception e) { /* nada */ }
+        toque = null;
+        try { if (vibrador != null) vibrador.cancel(); } catch (Exception e) { /* nada */ }
+        vibrador = null;
+    }
+}

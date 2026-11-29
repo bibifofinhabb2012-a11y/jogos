@@ -1,0 +1,28 @@
+name: Gerar APK do Voz Inteira
+
+on:
+  push:
+    paths:
+      - 'voz-inteira/**'
+      - '.github/workflows/voz-inteira-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: voz-inteira
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk voz-inteira.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voz-inteira-apk
+          path: voz-inteira/voz-inteira.apk

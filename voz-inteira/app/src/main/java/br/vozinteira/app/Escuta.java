@@ -12,7 +12,11 @@ import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
+import android.os.PowerManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.VibrationEffect;
@@ -122,10 +126,69 @@ public class Escuta extends Service {
         }
     }
 
+    private static PowerManager.WakeLock travaCpu;
+    private static WifiManager.WifiLock travaWifi;
+    private static ConnectivityManager.NetworkCallback vigiaRede;
+
     static void mudarLigacao(Context c, boolean ligado, String nome) {
         emLigacao = ligado;
         comQuem = nome == null ? "" : nome;
         if (atual != null) atual.primeiroPlano(); else iniciar(c);
+        if (ligado) segurarAcordado(c.getApplicationContext()); else soltar(c.getApplicationContext());
+    }
+
+    /**
+     * Durante a ligação, segura o processador e o wi-fi acordados, como fazem os apps de chamada.
+     * Sem isso, com a tela apagada o Android vai desligando a rede aos poucos e a ligação cai.
+     */
+    @SuppressWarnings("deprecation")
+    private static synchronized void segurarAcordado(Context c) {
+        try {
+            if (travaCpu == null) {
+                PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                travaCpu = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vozinteira:ligacao");
+                travaCpu.setReferenceCounted(false);
+            }
+            if (!travaCpu.isHeld()) travaCpu.acquire(6 * 60 * 60 * 1000L); // no máximo 6 horas
+        } catch (Exception e) { /* sem trava */ }
+        try {
+            if (travaWifi == null) {
+                WifiManager wm = (WifiManager) c.getSystemService(Context.WIFI_SERVICE);
+                int modo = Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                travaWifi = wm.createWifiLock(modo, "vozinteira:ligacao");
+                travaWifi.setReferenceCounted(false);
+            }
+            if (!travaWifi.isHeld()) travaWifi.acquire();
+        } catch (Exception e) { /* sem wi-fi */ }
+        // avisa a página quando a rede muda (wi-fi para 4G, sinal que volta), para ela reconectar
+        try {
+            if (vigiaRede == null && Build.VERSION.SDK_INT >= 24) {
+                ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+                vigiaRede = new ConnectivityManager.NetworkCallback() {
+                    private boolean primeira = true;
+                    @Override public void onAvailable(Network n) {
+                        if (primeira) { primeira = false; return; } // a rede atual, logo ao registrar
+                        avisarPagina("window.redeMudou && window.redeMudou('voltou')");
+                    }
+                    @Override public void onLost(Network n) { avisarPagina("window.redeMudou && window.redeMudou('perdeu')"); }
+                };
+                cm.registerDefaultNetworkCallback(vigiaRede);
+            }
+        } catch (Exception e) { vigiaRede = null; }
+    }
+
+    private static synchronized void soltar(Context c) {
+        try { if (travaCpu != null && travaCpu.isHeld()) travaCpu.release(); } catch (Exception e) { /* nada */ }
+        try { if (travaWifi != null && travaWifi.isHeld()) travaWifi.release(); } catch (Exception e) { /* nada */ }
+        try {
+            if (vigiaRede != null) ((ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE)).unregisterNetworkCallback(vigiaRede);
+        } catch (Exception e) { /* nada */ }
+        vigiaRede = null;
+    }
+
+    private static void avisarPagina(String codigo) {
+        MainActivity m = MainActivity.atual;
+        if (m != null) m.js(codigo);
     }
 
     // ---------- Escuta do canal ----------
@@ -188,7 +251,8 @@ public class Escuta extends Service {
         try { env = new JSONObject(corpo); } catch (Exception e) { return; }
         String tipo = env.optString("tipo"), cid = env.optString("cid"), de = env.optString("de");
         if (tipo.isEmpty() || cid.isEmpty()) return;
-        boolean paginaAberta = MainActivity.visivel && MainActivity.atual != null;
+        // em ligação, a página continua viva mesmo com a tela apagada: entrega na hora
+        boolean paginaAberta = MainActivity.atual != null && (MainActivity.visivel || emLigacao);
 
         if ("chamada".equals(tipo) && !paginaAberta) {
             if (emLigacao) { // já em ligação: avisa que está ocupado

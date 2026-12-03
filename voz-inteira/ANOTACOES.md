@@ -19,6 +19,16 @@ App Android de ligação de voz entre duas pessoas, com som cru e de alta qualid
   - `MainActivity.java`: WebView em `https://voz.local/`, permissão de microfone para a WebView, ação vinda da notificação (`acaoInicial`, `acaoDoAndroid`).
   - `Ponte.java`: `configurar(meuId, contatos)`, `pendentes()`, `enviar()`, `tocar()`, `emLigacao()`, `modoAudio('musica'|'chamada')`, `altoFalante()`, bateria, colar, copiar, compartilhar.
 
+## Ligação longa (versão 1.1)
+
+Ela relatou queda perto dos 40 minutos. O que mudou:
+- `Escuta.mudarLigacao` segura o processador (PARTIAL_WAKE_LOCK, 6 h) e o wi-fi (WifiLock de baixa latência) durante a ligação, e avisa a página quando a rede muda (`window.redeMudou('voltou'|'perdeu')`).
+- Bug corrigido: com a tela apagada durante a ligação, os recados iam para a fila e não chegavam à página. Agora, em ligação, vão direto.
+- A página não encerra mais quando a conexão falha: quem ligou faz reinício de ICE e manda `renegociar` (SDP cifrado); quem atendeu responde `renegociado`; se quem atendeu perceber primeiro, manda `reconectar`. Repete a cada 8 s, desiste em 60 s.
+- `onRenderProcessGone`: se o Android matar a WebView, a Activity se recria e guarda quando e por quê (`Android.paginaMorreu()`). Prioridade do renderizador em IMPORTANT.
+- Registro: `L.registro` (estados, rede, reconexões, medida a cada 30 s quando há perda), salvo em `voz.ultima` no fim e em `voz.emAndamento` durante (para quando o app é fechado no meio). Botão "Detalhes da última ligação" lê em voz alta.
+- Se cair de novo: pedir o texto dos detalhes, se estava no wi-fi ou dados, tela apagada, marca do celular. Sem TURN, uma rede que bloqueie o caminho direto depois de mudar de IP ainda derruba.
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.

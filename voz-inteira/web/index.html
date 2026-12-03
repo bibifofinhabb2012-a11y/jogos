@@ -44,6 +44,8 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <button id="b-compartilhar">Mandar meu código por mensagem</button>
   <button id="b-copiar">Copiar meu código</button>
   <h2>Mais</h2>
+  <button id="b-ultima" hidden>Detalhes da última ligação</button>
+  <p id="ultima-texto" class="caixa" hidden></p>
   <button id="b-config">Qualidade do som e configurações</button>
   <button id="b-ajuda">Como funciona</button>
 </section>
@@ -122,6 +124,8 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <p>Para os celulares se acharem, o app manda recados curtos pelo serviço gratuito ntfy.sh. Esses recados vão criptografados: o serviço só vê que houve um recado, não o que ele diz. O som da ligação não passa por ele.</p>
   <h2>Quando não conecta</h2>
   <p>Algumas redes de celular escondem o aparelho de um jeito que impede a ligação direta. Se a ligação tocar mas não conectar, tentem com uma das duas pessoas no wi-fi.</p>
+  <h2>Quando a ligação cai</h2>
+  <p>Se a conexão cair no meio (troca de wi-fi para dados, sinal que some), o app avisa "A conexão caiu. Tentando reconectar" e refaz o caminho sozinho, por até 1 minuto. Quando volta, avisa "Reconectado". Depois de qualquer ligação, o botão "Detalhes da última ligação", na tela inicial, diz quanto durou, como terminou e o que aconteceu com a conexão.</p>
   <button id="b-voltar-ajuda">Voltar</button>
 </section>
 
@@ -370,9 +374,18 @@ function novaConexao() {
   pc.onconnectionstatechange = () => {
     if (!L || L.pc !== pc) return;
     const s = pc.connectionState;
-    if (s === 'connected') conectou();
-    else if (s === 'disconnected') { situacao('A conexão está instável. Tentando voltar…'); anunciar('A conexão está instável. Tentando voltar.'); }
-    else if (s === 'failed') encerrar(L.conectada ? 'A ligação caiu.' : 'Não consegui ligar os dois celulares direto. Isso acontece em algumas redes de celular; tentem com uma das duas pessoas no wi-fi.', true);
+    registrar('conexão: ' + s);
+    if (s === 'connected') { if (L.conectada) reconectou(); else conectou(); }
+    else if (s === 'disconnected' && L.conectada) {
+      situacao('A conexão está instável. Tentando voltar…');
+      const cid = L.cid;
+      // se em 4 segundos não voltar sozinha, refaz o caminho de rede
+      setTimeout(() => { if (L && L.cid === cid && L.pc && L.pc.connectionState !== 'connected') pedirReconexao('a conexão ficou instável'); }, 4000);
+    }
+    else if (s === 'failed') {
+      if (L.conectada) pedirReconexao('a conexão falhou');
+      else encerrar('Não consegui ligar os dois celulares direto. Isso acontece em algumas redes de celular; tentem com uma das duas pessoas no wi-fi.', true);
+    }
   };
   return pc;
 }
@@ -422,6 +435,137 @@ function tomDeChamada(ligar) {
     o.connect(g).connect(tomCtx.destination); o.start(t); o.stop(t + 1.05);
   };
   bip(); tomTimer = setInterval(bip, 5000);
+}
+
+// ---------- reconexão ----------
+// Quem ligou refaz o caminho de rede (reinício de ICE) e manda a nova proposta; quem atendeu,
+// quando percebe a queda, pede para quem ligou fazer isso. Até 1 minuto tentando.
+function pedirReconexao(motivo) {
+  if (!L || !L.conectada || !L.pc) return;
+  if (!L.reconectando) {
+    L.reconectando = { desde: Date.now() };
+    registrar('reconectando: ' + motivo);
+    situacao('A conexão caiu. Tentando reconectar…');
+    anunciar('A conexão caiu. Tentando reconectar.');
+    const cid = L.cid;
+    L.limiteReconexao = setTimeout(() => { if (L && L.cid === cid && L.reconectando) encerrar('A ligação caiu e não consegui reconectar em 1 minuto.', true); }, 60000);
+    L.repetirReconexao = setInterval(() => { if (L && L.cid === cid && L.reconectando) tentarReconectar(); }, 8000);
+  }
+  tentarReconectar();
+}
+function tentarReconectar() {
+  if (!L || !L.pc) return;
+  if (L.papel === 'liguei') reiniciarIce();
+  else mandar(L.contato, 'reconectar', L.cid, { pedido: Date.now() }).catch(() => {});
+}
+async function reiniciarIce() {
+  if (!L || !L.pc) return;
+  if (L.renegociando && Date.now() - L.renegociando < 7000) return;
+  const cid = L.cid, pc = L.pc;
+  L.renegociando = Date.now();
+  try {
+    if (pc.signalingState !== 'stable') await pc.setLocalDescription({ type: 'rollback' });
+    const of = await pc.createOffer({ iceRestart: true });
+    await pc.setLocalDescription({ type: 'offer', sdp: turbinarSdp(of.sdp) });
+    await juntarCaminhos(pc);
+    if (!L || L.cid !== cid) return;
+    await mandar(L.contato, 'renegociar', cid, { sdp: pc.localDescription.sdp });
+    registrar('mandei novo caminho');
+  } catch (e) { registrar('falha ao refazer o caminho: ' + e.message); L && (L.renegociando = 0); }
+}
+async function responderRenegociacao(sdp) {
+  if (!L || !L.pc) return;
+  const cid = L.cid, pc = L.pc;
+  try {
+    if (pc.signalingState !== 'stable') await pc.setLocalDescription({ type: 'rollback' });
+    await pc.setRemoteDescription({ type: 'offer', sdp: turbinarSdp(sdp) });
+    const r = await pc.createAnswer();
+    await pc.setLocalDescription({ type: 'answer', sdp: turbinarSdp(r.sdp) });
+    await juntarCaminhos(pc);
+    if (!L || L.cid !== cid) return;
+    await mandar(L.contato, 'renegociado', cid, { sdp: pc.localDescription.sdp });
+    registrar('respondi novo caminho');
+    if (pc.connectionState === 'connected') reconectou();
+  } catch (e) { registrar('falha ao responder novo caminho: ' + e.message); }
+}
+function reconectou() {
+  if (!L || !L.reconectando) return;
+  const s = Math.round((Date.now() - L.reconectando.desde) / 1000);
+  clearTimeout(L.limiteReconexao); clearInterval(L.repetirReconexao);
+  L.reconectando = null; L.renegociando = 0;
+  L.quedas = (L.quedas || 0) + 1;
+  registrar('reconectado em ' + s + ' s');
+  situacao('Em ligação com ' + L.contato.nome + '.');
+  anunciar('Reconectado.');
+  ajustarEnvio(L.pc);
+}
+// o Android avisa quando a rede muda (wi-fi para 4G, sinal que volta)
+window.redeMudou = tipo => {
+  if (!L || !L.conectada) return;
+  registrar('rede do celular: ' + tipo);
+  if (tipo === 'voltou') { if (L.papel === 'liguei') reiniciarIce(); else mandar(L.contato, 'reconectar', L.cid, { pedido: Date.now() }).catch(() => {}); }
+};
+
+// ---------- registro da ligação (para saber por que caiu) ----------
+function registrar(texto) {
+  if (!L) return;
+  L.registro = L.registro || [];
+  const seg = L.inicio ? Math.round((Date.now() - L.inicio) / 1000) : 0;
+  L.registro.push(seg + ' s: ' + texto);
+  if (L.registro.length > 60) L.registro.splice(0, L.registro.length - 60);
+}
+function hora(t) { const d = new Date(t); return d.getHours() + ' e ' + String(d.getMinutes()).padStart(2, '0'); }
+async function medirEmSilencio() {
+  if (!L || !L.pc) return;
+  try {
+    const st = await L.pc.getStats();
+    let entrada, par;
+    st.forEach(r => {
+      if (r.type === 'inbound-rtp' && r.kind === 'audio') entrada = r;
+      if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') par = r;
+    });
+    const m = L.medida || {};
+    const recebidos = entrada ? entrada.packetsReceived : 0, perdidos = entrada ? (entrada.packetsLost || 0) : 0;
+    const novos = recebidos - (m.recebidos || 0), perdasNovas = perdidos - (m.perdidos || 0);
+    L.medida = { recebidos, perdidos };
+    const perda = novos + perdasNovas > 0 ? 100 * perdasNovas / (novos + perdasNovas) : 0;
+    const rtt = par && par.currentRoundTripTime !== undefined ? Math.round(par.currentRoundTripTime * 1000) : null;
+    L.resumo = 'perda ' + perda.toFixed(1) + '%, atraso ' + (rtt === null ? '?' : rtt + ' ms') + ', pacotes recebidos no último meio minuto: ' + novos;
+    if (novos === 0 || perda > 5 || (rtt && rtt > 800)) registrar(L.resumo);
+    // guarda um retrato, para saber o que houve se o app for fechado no meio
+    localStorage.setItem('voz.emAndamento', JSON.stringify({ quando: L.inicio, com: L.contato.nome, papel: L.papel, registro: L.registro, resumo: L.resumo, ate: Date.now() }));
+  } catch (e) { /* sem medida */ }
+}
+function guardarUltima(l, motivo) {
+  const u = {
+    quando: l.inicio || Date.now(), com: l.contato.nome, papel: l.papel, motivo,
+    duracao: l.inicio ? Date.now() - l.inicio : 0, quedas: l.quedas || 0, resumo: l.resumo || '', registro: l.registro || []
+  };
+  try { localStorage.setItem('voz.ultima', JSON.stringify(u)); localStorage.removeItem('voz.emAndamento'); } catch (e) { /* cheio */ }
+}
+function textoUltima() {
+  let u; try { u = JSON.parse(localStorage.getItem('voz.ultima') || 'null'); } catch (e) { u = null; }
+  if (!u) return '';
+  let t = 'Ligação ' + (u.papel === 'liguei' ? 'para ' : 'de ') + u.com + ', às ' + hora(u.quando) + '. ';
+  if (u.duracao) t += 'Durou ' + duracao(u.duracao) + '. ';
+  t += 'Como terminou: ' + u.motivo + ' ';
+  if (u.quedas) t += 'A conexão caiu e voltou ' + (u.quedas === 1 ? '1 vez' : u.quedas + ' vezes') + '. ';
+  if (u.resumo) t += 'Última medida: ' + u.resumo + '. ';
+  if (u.registro && u.registro.length) t += 'Registro: ' + u.registro.slice(-12).join('; ') + '.';
+  return t;
+}
+function mostrarBotaoUltima() { $('b-ultima').hidden = !localStorage.getItem('voz.ultima'); }
+// se o app foi fechado no meio de uma ligação, transforma o último retrato em registro
+function conferirLigacaoInterrompida() {
+  let a; try { a = JSON.parse(localStorage.getItem('voz.emAndamento') || 'null'); } catch (e) { a = null; }
+  if (!a) return;
+  let motivo = 'o app foi fechado no meio da ligação, perto de ' + hora(a.ate) + '.';
+  if (temAndroid) {
+    const m = Android.paginaMorreu();
+    if (m) { const [t, por] = m.split('|'); motivo = 'o Android fechou a ligação às ' + hora(+t) + ' (' + por + ').'; }
+  }
+  guardarUltima({ inicio: a.quando, contato: { nome: a.com }, papel: a.papel, registro: a.registro, resumo: a.resumo }, motivo);
+  try { const u = JSON.parse(localStorage.getItem('voz.ultima')); u.duracao = a.ate - a.quando; localStorage.setItem('voz.ultima', JSON.stringify(u)); } catch (e) { /* nada */ }
 }
 
 async function ligar(contato) {
@@ -520,6 +664,9 @@ async function conectou() {
   $('b-desligar').textContent = 'Desligar';
   situacao('Em ligação com ' + L.contato.nome + '.');
   anunciar('Ligação conectada com ' + L.contato.nome + '.');
+  registrar('conectada');
+  const cid = L.cid;
+  L.monitor = setInterval(() => { if (L && L.cid === cid) medirEmSilencio(); }, 30000);
   await ajustarEnvio(L.pc);
   if (temAndroid) Android.modoAudio(CFG.saida);
   if (L.contato.desconhecido) $('b-add-desconhecido').hidden = false;
@@ -527,8 +674,11 @@ async function conectou() {
 
 function encerrar(motivo, avisar) {
   if (!L) return;
-  const l = L; L = null;
-  clearTimeout(l.tempoLimite);
+  const l = L;
+  registrar('fim: ' + (motivo || 'encerrada').replace(/\.$/, ''));
+  L = null;
+  clearTimeout(l.tempoLimite); clearTimeout(l.limiteReconexao); clearInterval(l.repetirReconexao); clearInterval(l.monitor);
+  if (l.conectada) guardarUltima(l, motivo || 'Ligação encerrada.');
   tomDeChamada(false);
   if (temAndroid) { Android.tocar(false); Android.emLigacao(false, ''); }
   try { if (l.pc) l.pc.close(); } catch (e) { /* nada */ }
@@ -540,6 +690,7 @@ function encerrar(motivo, avisar) {
   desenharInicio(); mostrar('inicio');
   anunciar(t);
   ultimaLigacao = l;
+  mostrarBotaoUltima();
 }
 let ultimaLigacao = null;
 
@@ -575,6 +726,16 @@ window.sinal = async texto => {
       await L.pc.setRemoteDescription({ type: 'answer', sdp: turbinarSdp(s.sdp) });
       L.tempoLimite = setTimeout(() => { if (L && L.cid === cid && !L.conectada) encerrar('Não consegui conectar. Isso acontece em algumas redes de celular; tentem com uma das duas pessoas no wi-fi.', true); }, 25000);
     } catch (e) { encerrar('A resposta da outra pessoa veio com problema.', true); }
+  } else if (env.tipo === 'renegociar' && L.papel === 'recebi') {
+    try { const s = await decifrar(L.contato.pk, env.dados); registrar('chegou novo caminho'); await responderRenegociacao(s.sdp); } catch (e) { /* recado ruim */ }
+  } else if (env.tipo === 'renegociado' && L.papel === 'liguei' && L.pc) {
+    try {
+      const s = await decifrar(L.contato.pk, env.dados);
+      if (L.pc.signalingState === 'have-local-offer') { await L.pc.setRemoteDescription({ type: 'answer', sdp: turbinarSdp(s.sdp) }); registrar('novo caminho aceito'); L.renegociando = 0; }
+      if (L && L.pc && L.pc.connectionState === 'connected') reconectou();
+    } catch (e) { registrar('falha no novo caminho: ' + e.message); }
+  } else if (env.tipo === 'reconectar' && L.papel === 'liguei') {
+    try { await decifrar(L.contato.pk, env.dados); registrar('a outra pessoa pediu para reconectar'); reiniciarIce(); } catch (e) { /* recado ruim */ }
   } else if (env.tipo === 'recusou') encerrar(L.contato.nome + ' recusou a ligação.', true);
   else if (env.tipo === 'ocupado') encerrar(L.contato.nome + ' está em outra ligação.', true);
   else if (env.tipo === 'cancelou') encerrar('Ligação perdida de ' + L.contato.nome + '.', true);
@@ -665,6 +826,11 @@ $('b-compartilhar').onclick = () => {
 };
 $('b-copiar').onclick = () => { if (temAndroid) Android.copiar(meuCodigo()); anunciar('Código copiado.'); };
 $('b-config').onclick = () => { desenharConfig(); mostrar('config'); };
+$('b-ultima').onclick = () => {
+  const t = textoUltima();
+  $('ultima-texto').textContent = t; $('ultima-texto').hidden = !t;
+  anunciar(t || 'Nenhuma ligação registrada.');
+};
 $('b-ajuda').onclick = () => mostrar('ajuda');
 $('b-voltar-ajuda').onclick = () => { desenharInicio(); mostrar('inicio', 'b-ajuda'); };
 $('b-voltar-config').onclick = () => { desenharInicio(); mostrar('inicio', 'b-config'); };
@@ -726,6 +892,8 @@ window.voltarAndroid = () => {
 (async () => {
   await carregarIdentidade();
   salvarTudo();
+  conferirLigacaoInterrompida();
+  mostrarBotaoUltima();
   desenharInicio();
   mostrar('inicio');
   if (!EU.nome) anunciar('Bem-vindo ao Voz Inteira. Comece pondo o seu nome em Configurações.');

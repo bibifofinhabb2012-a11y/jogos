@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -64,6 +65,20 @@ public class MainActivity extends Activity {
                 }
             }
 
+            /** Se o Android matar a página, guarda o que houve e abre de novo, em vez de fechar o app. */
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                boolean travou = Build.VERSION.SDK_INT >= 26 && d.didCrash();
+                Escuta.prefs(MainActivity.this).edit()
+                        .putLong("paginaMorreu", System.currentTimeMillis())
+                        .putString("paginaMorreuPor", travou ? "travou" : "o Android fechou para liberar memória")
+                        .apply();
+                if (Escuta.emLigacao) Escuta.mudarLigacao(MainActivity.this, false, "");
+                web = null;
+                recreate();
+                return true;
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
@@ -81,6 +96,8 @@ public class MainActivity extends Activity {
                 });
             }
         });
+        // a página da ligação não perde prioridade quando a tela apaga
+        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.addJavascriptInterface(new Ponte(this), "Android");
         setContentView(web);
         web.loadUrl("https://voz.local/index.html");
@@ -145,6 +162,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         visivel = true;
+        if (web == null) return;
         web.onResume();
         web.resumeTimers();
         js("window.aoVoltar && window.aoVoltar()");
@@ -154,7 +172,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         visivel = false;
         // em ligação, a página continua viva (o serviço segura o microfone)
-        if (!Escuta.emLigacao) web.onPause();
+        if (!Escuta.emLigacao && web != null) web.onPause();
         super.onPause();
     }
 

@@ -97,6 +97,17 @@ public class Ponte {
     @JavascriptInterface
     public boolean temMicrofone() { return tela.temMicrofone(); }
 
+    /** Se o Android fechou a página alguma vez, diz quando e por quê (e limpa o registro). */
+    @JavascriptInterface
+    public String paginaMorreu() {
+        android.content.SharedPreferences p = Escuta.prefs(tela);
+        long t = p.getLong("paginaMorreu", 0);
+        if (t == 0) return "";
+        String por = p.getString("paginaMorreuPor", "");
+        p.edit().remove("paginaMorreu").remove("paginaMorreuPor").apply();
+        return t + "|" + por;
+    }
+
     @JavascriptInterface
     public void pedirMicrofone() { tela.pedirMicrofone(); }
 

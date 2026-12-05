@@ -82,7 +82,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
 <!-- ============ AJUSTES (tela à parte, aberta pela tela de gravar ou de live; a câmera segue aberta) ============ -->
 <section id="tela-ajustes" class="tela" aria-labelledby="t-ajustes" hidden>
   <h1 id="t-ajustes" tabindex="-1">Ajustes</h1>
-  <p class="ajuda">Tudo aqui vale na hora, com a câmera aberta. O botão do controle continua disparando.</p>
+  <p class="ajuda">Tudo aqui vale na hora, com a câmera aberta. Nesta tela o guia fica calado, sem bipes nem fala, a não ser que esteja gravando ou ao vivo. O botão do controle continua disparando.</p>
   <button id="b-voltar-ajustes-topo">Voltar para a câmera</button>
   <div id="aj-so-gravar">
   <h2>Guia</h2>
@@ -524,7 +524,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <p>Facebook: em facebook.com/live/producer, escolha usar uma chave de transmissão. Ali aparecem a URL do servidor e a chave; dá para marcar a chave como permanente, para não ter que trocar a cada live. Se o servidor mostrado for diferente do que está aqui, cole o de lá.</p>
   <h2>Efeitos</h2>
   <p>Máscaras: em cada clipe dá para pôr máscara de gato, urso ou cachorro e um acessório na cabeça (touca de Papai Noel, chifres de rena, coroa ou óculos escuros). O app acha cada rosto no vídeo e desenha a máscara no lugar, do tamanho e na inclinação da cabeça; se a pessoa virar de perfil ou sair do quadro, a máscara some e volta quando o rosto volta. Funciona melhor com o rosto de frente e com luz. Aparece no vídeo exportado; use "Descrever" nele para conferir.</p>
-  <p>Na tela de gravar e na de live, os ajustes da câmera, do guia, dos bipes e do controle ficam no botão "Ajustes", numa tela à parte; a câmera continua aberta enquanto você ajusta. Lá está também "Conhecer os bipes", para ouvir cada bipe e treinar com bipes surpresa.</p>
+  <p>Na tela de gravar e na de live, os ajustes da câmera, do guia, dos bipes e do controle ficam no botão "Ajustes", numa tela à parte; a câmera continua aberta enquanto você ajusta, e o guia fica calado, a não ser que esteja gravando ou ao vivo. Lá está também "Conhecer os bipes", para ouvir cada bipe e treinar com bipes surpresa.</p>
   <button id="b-bipes-ajuda">Conhecer os bipes</button>
   <p>Se a tela bloquear, ou se você sair do app, com a câmera aberta, a câmera desliga na hora. Se estava gravando, a gravação para e o clipe fica guardado. Ao voltar, a câmera liga de novo. Só a live continua com a tela bloqueada.</p>
   <p>Cada clipe tem filtro de cor, brilho, contraste, zoom, velocidade, entrada e saída. Entrada e saída escurecem a imagem e baixam o som juntos, nos segundos que você escolher: é a transição entre um clipe e outro. Velocidade e volume dá para ouvir no editor; os outros efeitos aparecem no vídeo exportado.</p>
@@ -975,9 +975,12 @@ function guiaTexto(g) {
   return { texto: problemas.join('. ') + '.', tipo };
 }
 const VIBRAR = { semrosto: '0,550', fora: '0,120,120,120', escuro: '0,70,70,70,70,70', torto: '0,280,160,280', bom: '0,35' };
+/** Na tela de ajustes o guia fica calado (sem bipes nem fala), a não ser gravando ou ao vivo. */
+const guiaCalado = () => telaAtual === 'ajustes' && !gravando && !liveNoAr && !liveComecando;
 window.guia = g => {
   g.em = Date.now();
   ultimoGuia = g;
+  if (guiaCalado()) return;
   if (cam() === 'live') return guiaLive(g);
   if (cam() !== 'gravar') return;
   const { texto, tipo } = guiaTexto(g);
@@ -1282,7 +1285,7 @@ function avisoDurante(tipo, modo, espera) {
 // bipes de direção: o som vem do lado para onde ir (câmera da frente: você; de trás: virar o celular);
 // mais agudo = subir, mais grave = descer; rápido e áspero = saindo do quadro; duas notas subindo = no centro
 function direcaoAtiva() {
-  if (!foneLigado || CFG.bipesDirecao !== 'sim' || CFG.alvo !== 'pessoas') return false;
+  if (!foneLigado || CFG.bipesDirecao !== 'sim' || CFG.alvo !== 'pessoas' || guiaCalado()) return false;
   if (cam() === 'gravar') return cameraAberta && !pausado;
   if (cam() === 'live') return cameraAberta || liveNoAr;
   return false;

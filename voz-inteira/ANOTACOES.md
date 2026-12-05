@@ -47,6 +47,13 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - Página: `partilha-worklet.js` (fila com pré-carga de 3 pedaços, atraso máx. ~400 ms) → ganho (select de volume) + microfone → MediaStreamDestination estéreo → `replaceTrack`. Parar devolve a faixa do microfone. `reabrirMicrofone` durante a partilha troca só a fonte da mistura. Em 8 s, avisa se não chegou nada ou se chegou silêncio (app que bloqueia captura).
 - Não passam: VOICE_COMMUNICATION (outros apps de ligação), ACCESSIBILITY (TalkBack), notificações/toques, apps com `allowAudioPlaybackCapture=false` ou alvo < 29, e conteúdo com DRM.
 
+## Assinatura fixa (versão 1.3.1)
+
+- Segredo do repositório `VOZ_FRASE` (frase que só ela sabe, 20+ caracteres). O fluxo roda `ferramentas/chave_assinatura.py`: scrypt da frase → sorteio HMAC → primos RSA 2048 gerados no próprio script (não depende de como a biblioteca sorteia) → certificado com datas e número de série fixos. Mesma frase = mesmo certificado (conferido com cryptography 43 e 50). A chave só existe no runner, apagada no fim.
+- O artefato traz `chave.txt` com a impressão digital SHA-256 do certificado, ou o aviso de que saiu com a chave de depuração (sem o segredo).
+- A sessão do Claude não consegue gravar segredos (o proxy bloqueia /actions/secrets): quem cria é ela, em Settings > Secrets and variables > Actions.
+- A partir da primeira versão com a chave fixa, as próximas instalam por cima. A troca de depuração para fixa exige desinstalar uma última vez.
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.

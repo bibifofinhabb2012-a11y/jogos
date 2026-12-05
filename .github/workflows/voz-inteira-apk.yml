@@ -19,10 +19,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # mesma frase, mesma chave: as versões novas instalam por cima, sem apagar contatos
+      - name: Chave de assinatura fixa
+        env:
+          VOZ_FRASE: ${{ secrets.VOZ_FRASE }}
+        run: |
+          if [ -n "$VOZ_FRASE" ]; then
+            pip install -q cryptography==43.0.3
+            senha=$(openssl rand -hex 16)
+            echo "::add-mask::$senha"
+            python3 ferramentas/chave_assinatura.py "$RUNNER_TEMP/voz.p12" "$senha" | tee chave.txt
+            echo "VOZ_CHAVE=$RUNNER_TEMP/voz.p12" >> "$GITHUB_ENV"
+            echo "VOZ_CHAVE_SENHA=$senha" >> "$GITHUB_ENV"
+          else
+            echo "Sem o segredo VOZ_FRASE: assinado com a chave de depuração (não instala por cima)." | tee chave.txt
+          fi
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew assembleRelease
-      - run: cp app/build/outputs/apk/release/app-release.apk voz-inteira.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk voz-inteira.apk && rm -f "$RUNNER_TEMP/voz.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: voz-inteira-apk
-          path: voz-inteira/voz-inteira.apk
+          path: |
+            voz-inteira/voz-inteira.apk
+            voz-inteira/chave.txt

@@ -27,7 +27,7 @@ import java.io.InputStream;
  * A escuta de chamadas com o app fechado fica no serviço Escuta.
  */
 public class MainActivity extends Activity {
-    static final int PEDIDO_MICROFONE = 1, PEDIDO_NOTIFICACAO = 2;
+    static final int PEDIDO_MICROFONE = 1, PEDIDO_NOTIFICACAO = 2, PEDIDO_CAPTURA = 3;
     static MainActivity atual;
     static volatile boolean visivel;
 
@@ -145,6 +145,23 @@ public class MainActivity extends Activity {
             }
             js("window.microfonePermitido && window.microfonePermitido(" + ok + ")");
         }
+    }
+
+    /** Pede ao Android para captar o som dos outros apps; a resposta vai para window.partilhaResposta. */
+    void pedirCaptura() {
+        runOnUiThread(() -> {
+            try { startActivityForResult(Partilha.pedido(this), PEDIDO_CAPTURA); }
+            catch (Exception e) { js("window.partilhaResposta && window.partilhaResposta(" + JSONObject.quote("Este celular não deixou: " + e.getMessage()) + ")"); }
+        });
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int pedido, int resultado, Intent dados) {
+        super.onActivityResult(pedido, resultado, dados);
+        if (pedido != PEDIDO_CAPTURA) return;
+        String erro = resultado == RESULT_OK && dados != null ? Partilha.iniciar(this, resultado, dados) : "Você não autorizou.";
+        js("window.partilhaResposta && window.partilhaResposta(" + JSONObject.quote(erro) + ")");
     }
 
     void js(String codigo) {

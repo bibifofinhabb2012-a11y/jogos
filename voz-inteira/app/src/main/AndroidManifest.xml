@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -42,7 +43,7 @@
         <service
             android:name=".Escuta"
             android:exported="false"
-            android:foregroundServiceType="remoteMessaging|microphone" />
+            android:foregroundServiceType="remoteMessaging|microphone|mediaProjection" />
 
         <receiver android:name=".Acao" android:exported="false" />
 

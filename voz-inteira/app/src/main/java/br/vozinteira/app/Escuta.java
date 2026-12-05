@@ -50,6 +50,7 @@ public class Escuta extends Service {
     static final List<String> filaParaPagina = new ArrayList<>();
     static String cidTocando;
     static boolean emLigacao;
+    static volatile boolean compartilhando;
     static String comQuem = "";
 
     private Thread linha;
@@ -104,15 +105,17 @@ public class Escuta extends Service {
                 .setOngoing(true)
                 .setContentIntent(abrirApp(this, null, null))
                 .setContentTitle(emLigacao ? "Em ligação" + (comQuem.isEmpty() ? "" : " com " + comQuem) : "Voz Inteira")
-                .setContentText(emLigacao ? "Toque para voltar à ligação." : "Pronto para receber ligações.");
+                .setContentText(!emLigacao ? "Pronto para receber ligações." : compartilhando ? "Compartilhando o som do celular. Toque para voltar à ligação." : "Toque para voltar à ligação.");
         Notification n = b.build();
         try {
             if (Build.VERSION.SDK_INT >= 34) {
                 int tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING;
                 if (emLigacao) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                if (compartilhando) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
                 startForeground(NOTIF_ESCUTA, n, tipo);
             } else if (Build.VERSION.SDK_INT >= 29) {
                 int tipo = emLigacao ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0;
+                if (compartilhando) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
                 startForeground(NOTIF_ESCUTA, n, tipo);
             } else {
                 startForeground(NOTIF_ESCUTA, n);
@@ -134,7 +137,7 @@ public class Escuta extends Service {
         emLigacao = ligado;
         comQuem = nome == null ? "" : nome;
         if (atual != null) atual.primeiroPlano(); else iniciar(c);
-        if (ligado) segurarAcordado(c.getApplicationContext()); else { soltar(c.getApplicationContext()); Som.definir(c, "normal"); }
+        if (ligado) segurarAcordado(c.getApplicationContext()); else { Partilha.parar(); soltar(c.getApplicationContext()); Som.definir(c, "normal"); }
     }
 
     /**

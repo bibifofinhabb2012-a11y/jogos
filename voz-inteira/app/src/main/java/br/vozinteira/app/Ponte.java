@@ -74,6 +74,17 @@ public class Ponte {
         Som.microfoneDoFone(tela, "fone".equals(qual), () -> tela.js("window.microfoneTrocado && window.microfoneTrocado(" + Som.foneAtivo() + ")"));
     }
 
+    // ---------- Compartilhar o som de outros apps ----------
+
+    @JavascriptInterface
+    public boolean partilhaPossivel() { return Partilha.possivel(); }
+
+    @JavascriptInterface
+    public void compartilharSom() { tela.pedirCaptura(); }
+
+    @JavascriptInterface
+    public void pararPartilha() { Partilha.parar(); }
+
     @JavascriptInterface
     public boolean temFoneBluetooth() { return Som.temFoneBluetooth(tela); }
 

@@ -38,7 +38,14 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - Depois de trocar o caminho, a página pega um microfone novo e faz `replaceTrack` (`reabrirMicrofone`), sem derrubar.
 - O `<audio>` da ligação volta a tocar se o sistema pausar.
 - Bateria: `Android.bateria()` no começo e no fim; aparece nos detalhes da última ligação.
-- Compartilhamento de tela: NÃO feito. WebView não tem getDisplayMedia; seria MediaProjection nativo. Para duas pessoas com leitor de tela a imagem não serve, e o Android não deixa capturar a fala do TalkBack (só usos MEDIA/GAME/UNKNOWN). Perguntado a ela o que quer mostrar.
+- Compartilhamento de tela (imagem): não feito; ela escolheu compartilhar o som (versão 1.3, abaixo).
+
+## Compartilhar o som de outros apps (versão 1.3)
+
+- `Partilha.java`: MediaProjection + AudioPlaybackCaptureConfiguration (Android 10+), usos MEDIA/GAME/UNKNOWN, `excludeUid(myUid)` para não devolver a voz da outra pessoa. AudioRecord 48 kHz estéreo 16 bits, pedaços de 40 ms em base64 por WebMessagePort (`postWebMessage("partilha", [porta])`).
+- Escuta vira primeiro plano também do tipo mediaProjection (`Escuta.compartilhando`) ANTES de `getMediaProjection` (obrigatório no 14). No 14+, o pedido usa `createConfigForDefaultDisplay` (tela inteira; com um app só, o som dos outros não vem).
+- Página: `partilha-worklet.js` (fila com pré-carga de 3 pedaços, atraso máx. ~400 ms) → ganho (select de volume) + microfone → MediaStreamDestination estéreo → `replaceTrack`. Parar devolve a faixa do microfone. `reabrirMicrofone` durante a partilha troca só a fonte da mistura. Em 8 s, avisa se não chegou nada ou se chegou silêncio (app que bloqueia captura).
+- Não passam: VOICE_COMMUNICATION (outros apps de ligação), ACCESSIBILITY (TalkBack), notificações/toques, apps com `allowAudioPlaybackCapture=false` ou alvo < 29, e conteúdo com DRM.
 
 ## Testes aqui
 

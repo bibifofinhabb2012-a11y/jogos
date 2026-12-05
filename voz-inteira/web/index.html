@@ -71,6 +71,14 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
     <button id="b-mudo">Silenciar meu microfone</button>
     <button id="b-alto" hidden>Ligar o alto-falante</button>
     <button id="b-mic" hidden>Usar o microfone do fone</button>
+    <button id="b-partilha" hidden>Compartilhar o som do celular</button>
+    <div id="partilha-volume" hidden>
+      <label for="ch-vol-partilha">Volume do som compartilhado</label>
+      <select id="ch-vol-partilha">
+        <option value="100">100 por cento</option><option value="75">75 por cento</option>
+        <option value="50">50 por cento</option><option value="25">25 por cento</option>
+      </select>
+    </div>
     <button id="b-estado">Como está a ligação</button>
     <button id="b-tempo">Quanto tempo de ligação</button>
   </div>
@@ -133,6 +141,8 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <p>Algumas redes de celular escondem o aparelho de um jeito que impede a ligação direta. Se a ligação tocar mas não conectar, tentem com uma das duas pessoas no wi-fi.</p>
   <h2>Fone Bluetooth e TalkBack</h2>
   <p>Com o microfone do celular, o fone Bluetooth recebe o som em qualidade de música, e o TalkBack fala no fone junto com a ligação. Com o microfone do fone, o Bluetooth passa para o modo de chamada: o TalkBack e a ligação continuam no fone, mas o som dos dois lados vira de ligação comum, porque o Bluetooth não manda microfone e som de música ao mesmo tempo. O botão "Usar o microfone do fone", na ligação, troca na hora.</p>
+  <h2>Compartilhar o som do celular</h2>
+  <p>Na ligação, o botão "Compartilhar o som do celular" manda para a outra pessoa o que estiver tocando em outro app, como música, vídeo ou áudio, junto com a sua voz, em estéreo. O Android pede autorização de gravar ou transmitir a tela, porque é a mesma permissão, mas só o som é enviado. Não passam: ligações de outros apps, o TalkBack, notificações e toques, e apps que bloqueiam a gravação, em geral os de filme e série. Se o som chegar mudo, o app avisa. Use fone: no alto-falante, o microfone pega a música de novo.</p>
   <h2>Quando a ligação cai</h2>
   <p>Se a conexão cair no meio (troca de wi-fi para dados, sinal que some), o app avisa "A conexão caiu. Tentando reconectar" e refaz o caminho sozinho, por até 1 minuto. Quando volta, avisa "Reconectado". Depois de qualquer ligação, o botão "Detalhes da última ligação", na tela inicial, diz quanto durou, como terminou e o que aconteceu com a conexão.</p>
   <button id="b-voltar-ajuda">Voltar</button>
@@ -682,7 +692,7 @@ async function conectou() {
   situacao('Em ligação com ' + L.contato.nome + '.');
   anunciar('Ligação conectada com ' + L.contato.nome + '.');
   registrar('conectada');
-  if (temAndroid) { L.bateriaInicio = Android.bateria(); $('b-mic').hidden = false; desenharBotaoMic(); }
+  if (temAndroid) { L.bateriaInicio = Android.bateria(); $('b-mic').hidden = false; desenharBotaoMic(); $('b-partilha').hidden = !Android.partilhaPossivel(); }
   const cid = L.cid;
   L.monitor = setInterval(() => { if (L && L.cid === cid) medirEmSilencio(); }, 30000);
   await ajustarEnvio(L.pc);
@@ -722,11 +732,86 @@ async function reabrirMicrofone() {
     const mudo = L.stream && L.stream.getAudioTracks().some(t => !t.enabled);
     const faixa = novo.getAudioTracks()[0];
     faixa.enabled = !mudo;
-    for (const s of L.pc.getSenders()) if (s.track && s.track.kind === 'audio') await s.replaceTrack(faixa);
+    if (L.partilha) L.partilha.trocarMicrofone(novo);
+    else for (const s of L.pc.getSenders()) if (s.track && s.track.kind === 'audio') await s.replaceTrack(faixa);
     if (L.stream) for (const t of L.stream.getTracks()) t.stop();
     L.stream = novo;
   } catch (e) { registrar('falha ao reabrir o microfone: ' + e.message); }
 }
+// ---------- compartilhar o som de outros apps ----------
+// O Android capta o som (música, vídeo) e manda por um canal de mensagens; aqui ele é misturado
+// com o microfone e a mistura vai para a ligação no lugar do microfone puro.
+let portaPartilha = null;
+window.addEventListener('message', e => {
+  if (e.data === 'partilha' && e.ports && e.ports[0]) {
+    portaPartilha = e.ports[0];
+    portaPartilha.onmessage = m => { if (L && L.partilha) L.partilha.receber(m.data); };
+  }
+});
+function compartilharSom() {
+  if (!L || !L.conectada || !temAndroid) return;
+  if (L.partilha) { pararPartilha(L); anunciar('Parei de compartilhar o som.'); return; }
+  anunciar('O Android vai pedir autorização para gravar ou transmitir a tela. Ela é necessária para captar o som; a imagem não é enviada.');
+  setTimeout(() => Android.compartilharSom(), 1500);
+}
+window.partilhaResposta = async erro => {
+  if (!L || !L.conectada) { if (temAndroid) Android.pararPartilha(); return; }
+  if (erro) { anunciar('Não deu para compartilhar o som. ' + erro); registrar('partilha recusada: ' + erro); return; }
+  try { await montarPartilha(); } catch (e) { Android.pararPartilha(); anunciar('Não consegui misturar o som: ' + e.message); registrar('falha na mistura: ' + e.message); return; }
+  registrar('compartilhando o som');
+  $('b-partilha').textContent = 'Parar de compartilhar o som'; $('partilha-volume').hidden = false;
+  anunciar('Compartilhando o som do celular. Ponha para tocar a música ou o vídeo no outro app.');
+};
+window.partilhaAcabou = motivo => {
+  if (!L || !L.partilha) return;
+  pararPartilha(L);
+  anunciar('O compartilhamento de som parou: ' + motivo + '.');
+};
+async function montarPartilha() {
+  const cid = L.cid;
+  const ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
+  await ctx.audioWorklet.addModule('partilha-worklet.js');
+  if (!L || L.cid !== cid) { ctx.close(); return; }
+  const destino = ctx.createMediaStreamDestination();
+  destino.channelCount = 2;
+  const no = new AudioWorkletNode(ctx, 'partilha', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+  const volume = ctx.createGain(); volume.gain.value = (+$('ch-vol-partilha').value) / 100;
+  no.connect(volume).connect(destino);
+  let mic = ctx.createMediaStreamSource(L.stream); mic.connect(destino);
+  let pico = 0, recebidos = 0;
+  const P = {
+    ctx, volume,
+    receber(b64) {
+      const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n);
+      for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v > 32767) v -= 65536; f[i] = v / 32768; if (recebidos < 75 && Math.abs(f[i]) > pico) pico = Math.abs(f[i]); }
+      recebidos++;
+      no.port.postMessage(f, [f.buffer]);
+    },
+    trocarMicrofone(novo) { try { mic.disconnect(); } catch (e) { /* nada */ } mic = ctx.createMediaStreamSource(novo); mic.connect(destino); }
+  };
+  if (ctx.state !== 'running') await ctx.resume();
+  for (const s of L.pc.getSenders()) if (s.track && s.track.kind === 'audio') await s.replaceTrack(destino.stream.getAudioTracks()[0]);
+  L.partilha = P;
+  // em 8 segundos: se não chegou nada, ou chegou só silêncio, explica por quê
+  setTimeout(() => {
+    if (!L || L.partilha !== P) return;
+    if (!recebidos) anunciar('O som compartilhado não está chegando. Tente parar e compartilhar de novo.');
+    else if (pico < 0.0005) anunciar('O som compartilhado está chegando mudo. Ou nada está tocando, ou o app que está tocando não deixa gravar o som dele.');
+    registrar('partilha: ' + recebidos + ' pedaços, pico ' + pico.toFixed(4));
+  }, 8000);
+}
+function pararPartilha(l, fim) {
+  if (!l || !l.partilha) return;
+  const P = l.partilha; l.partilha = null;
+  if (temAndroid) Android.pararPartilha();
+  if (!fim && l.pc && l.stream) {
+    const faixa = l.stream.getAudioTracks()[0];
+    for (const s of l.pc.getSenders()) if (s.track && s.track.kind === 'audio') s.replaceTrack(faixa).catch(() => {});
+  }
+  try { P.ctx.close(); } catch (e) { /* nada */ }
+  if (l === L) { registrar('parou de compartilhar o som'); $('b-partilha').textContent = 'Compartilhar o som do celular'; $('partilha-volume').hidden = true; }
+}
+
 // o Android avisa quando um fone conecta ou desconecta durante a ligação
 window.somMudou = (temFone, foneAtivo) => {
   if (!L || !L.conectada) return;
@@ -745,7 +830,8 @@ function encerrar(motivo, avisar) {
   L = null;
   clearTimeout(l.tempoLimite); clearTimeout(l.limiteReconexao); clearInterval(l.repetirReconexao); clearInterval(l.monitor);
   if (l.conectada) { if (temAndroid) l.bateriaFim = Android.bateria(); guardarUltima(l, motivo || 'Ligação encerrada.'); }
-  $('b-mic').hidden = true;
+  $('b-mic').hidden = true; $('b-partilha').hidden = true; $('partilha-volume').hidden = true;
+  pararPartilha(l, true);
   tomDeChamada(false);
   if (temAndroid) { Android.tocar(false); Android.emLigacao(false, ''); }
   try { if (l.pc) l.pc.close(); } catch (e) { /* nada */ }
@@ -948,6 +1034,8 @@ for (const [id, k] of [['cf-estereo', 'estereo'], ['cf-eco', 'eco'], ['cf-ruido'
 }
 $('cf-saida').onchange = () => { CFG.saida = $('cf-saida').value; salvarTudo(); };
 $('cf-entrada').onchange = () => { CFG.entrada = $('cf-entrada').value; salvarTudo(); };
+$('b-partilha').onclick = compartilharSom;
+$('ch-vol-partilha').onchange = () => { if (L && L.partilha) L.partilha.volume.gain.value = (+$('ch-vol-partilha').value) / 100; };
 $('b-mic').onclick = () => { if (L && L.conectada) trocarMicrofone(L.querFone ? 'celular' : 'fone'); };
 $('b-bateria').onclick = () => { if (temAndroid) Android.liberarBateria(); };
 

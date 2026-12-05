@@ -13,7 +13,17 @@ import android.util.Size;
 import android.view.OrientationEventListener;
 import android.view.Surface;
 
+import androidx.camera.camera2.interop.Camera2CameraControl;
+import androidx.camera.camera2.interop.CaptureRequestOptions;
+import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.FocusMeteringAction;
+import androidx.camera.core.MeteringPoint;
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory;
+import androidx.camera.core.ExposureState;
+import androidx.camera.core.ZoomState;
+import android.hardware.camera2.CaptureRequest;
+import android.util.Range;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
@@ -63,6 +73,13 @@ final class Gravador implements SensorEventListener {
     private SensorManager sensores;
     private volatile float ax, ay, az;
     private volatile long ultimaAnalise;
+    private Camera cam;
+    /** ajustes da câmera (lanterna, zoom, exposicao, foco, brancos, forca) reaplicados a cada vez que a câmera liga */
+    private final JSONObject ajustes = new JSONObject();
+    /** estes exigem religar a câmera */
+    private boolean estabilizar, sessenta, espelhar;
+    private volatile boolean lanternaAuto, lanternaAcesa;
+    private volatile float rostoX = -1, rostoY = -1;
     /** último quadro visto pela câmera, já de pé, para "descrever o que a câmera vê" */
     volatile Bitmap ultimoQuadro;
 
@@ -94,7 +111,11 @@ final class Gravador implements SensorEventListener {
         Recorder rec = new Recorder.Builder()
                 .setQualitySelector(QualitySelector.from(q, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)))
                 .build();
-        captura = VideoCapture.withOutput(rec);
+        VideoCapture.Builder<Recorder> vb = new VideoCapture.Builder<>(rec);
+        if (estabilizar) vb.setVideoStabilizationEnabled(true);
+        if (sessenta) vb.setTargetFrameRate(new Range<>(60, 60));
+        vb.setMirrorMode(espelhar ? androidx.camera.core.MirrorMode.MIRROR_MODE_ON_FRONT_ONLY : androidx.camera.core.MirrorMode.MIRROR_MODE_OFF);
+        captura = vb.build();
         analise = new ImageAnalysis.Builder()
                 .setResolutionSelector(new ResolutionSelector.Builder()
                         .setResolutionStrategy(new ResolutionStrategy(new Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
@@ -112,14 +133,23 @@ final class Gravador implements SensorEventListener {
         analise.setAnalyzer(fila, this::analisar);
         CameraSelector sel = frente ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA;
         try {
-            provedor.bindToLifecycle(tela, sel, captura, analise);
+            cam = provedor.bindToLifecycle(tela, sel, captura, analise);
         } catch (Exception e) {
+            if (estabilizar || sessenta) {
+                // o aparelho não aguentou com 60 quadros ou estabilização: tenta sem
+                estabilizar = sessenta = false;
+                tela.js("window.cameraAviso && window.cameraAviso('Este celular não aceitou 60 quadros ou estabilização junto com o resto; voltei ao normal.')");
+                ligar(qualidade);
+                return;
+            }
             // alguns aparelhos não aguentam gravar e analisar juntos: grava sem guia
             provedor.unbindAll();
             analise = null;
-            provedor.bindToLifecycle(tela, sel, captura);
+            cam = provedor.bindToLifecycle(tela, sel, captura);
             tela.js("window.semGuia && window.semGuia()");
         }
+        lanternaAcesa = false;
+        aplicarTudo();
         acompanharGiro();
         if (sensores == null) {
             sensores = (SensorManager) tela.getSystemService(Context.SENSOR_SERVICE);
@@ -202,7 +232,7 @@ final class Gravador implements SensorEventListener {
         tela.runOnUiThread(() -> {
             if (gravacao != null) { gravacao.stop(); gravacao = null; }
             if (provedor != null) provedor.unbindAll();
-            captura = null; analise = null; ultimoQuadro = null;
+            captura = null; analise = null; ultimoQuadro = null; cam = null;
             if (orientacao != null) { orientacao.disable(); orientacao = null; }
             if (sensores != null) { sensores.unregisterListener(this); sensores = null; }
         });
@@ -224,13 +254,20 @@ final class Gravador implements SensorEventListener {
             }
             ultimoQuadro = b;
             JSONObject g = new JSONObject();
-            g.put("luz", Analise.luz(b));
+            int luz = Analise.luz(b);
+            g.put("luz", luz);
+            if (lanternaAuto && !lanternaAcesa && luz < 40 && cam != null && cam.getCameraInfo().hasFlashUnit()) {
+                lanternaAcesa = true;
+                tela.runOnUiThread(() -> { if (cam != null) cam.getCameraControl().enableTorch(true); });
+                tela.js("window.cameraAviso && window.cameraAviso('Escuro: liguei a lanterna.')");
+            }
             List<Face> fs = Tasks.await(rostos.process(InputImage.fromBitmap(b, 0)));
             g.put("rostos", fs.size());
             Face maior = null;
             for (Face f : fs) if (maior == null || area(f.getBoundingBox()) > area(maior.getBoundingBox())) maior = f;
             if (maior != null) {
                 Rect r = maior.getBoundingBox();
+                rostoX = r.exactCenterX() / b.getWidth(); rostoY = r.exactCenterY() / b.getHeight();
                 g.put("x", r.exactCenterX() / b.getWidth()).put("y", r.exactCenterY() / b.getHeight())
                         .put("tamanho", (double) r.width() / b.getWidth());
                 Float sorriso = maior.getSmilingProbability();
@@ -247,6 +284,112 @@ final class Gravador implements SensorEventListener {
         } finally {
             img.close();
         }
+    }
+
+    // ---------- Ajustes da câmera ----------
+
+    /** O que esta câmera oferece: {flash, forcaMax, zoomMin, zoomMax, evMin, evMax, estabilizacao, sessenta, frente}. */
+    String opcoes() {
+        JSONObject o = new JSONObject();
+        try {
+            Camera c = cam;
+            if (c == null) return "{}";
+            androidx.camera.core.CameraInfo ci = c.getCameraInfo();
+            o.put("flash", ci.hasFlashUnit()).put("frente", frente);
+            o.put("forcaMax", ci.isTorchStrengthSupported() ? ci.getMaxTorchStrengthLevel() : 0);
+            ZoomState z = ci.getZoomState().getValue();
+            if (z != null) o.put("zoomMin", z.getMinZoomRatio()).put("zoomMax", z.getMaxZoomRatio());
+            ExposureState ex = ci.getExposureState();
+            if (ex.isExposureCompensationSupported()) {
+                float passo = ex.getExposureCompensationStep().floatValue();
+                o.put("evMin", ex.getExposureCompensationRange().getLower() * passo).put("evMax", ex.getExposureCompensationRange().getUpper() * passo);
+            }
+            boolean est = false;
+            try { est = Recorder.getVideoCapabilities(ci).isStabilizationSupported(); } catch (Throwable t) { /* versão antiga */ }
+            o.put("estabilizacao", est);
+            boolean s60 = false;
+            for (Range<Integer> r : ci.getSupportedFrameRateRanges()) if (r.getUpper() >= 60) s60 = true;
+            o.put("sessenta", s60).put("foco", true).put("brancos", true).put("gravacao", true);
+        } catch (Exception e) { /* parcial */ }
+        return o.toString();
+    }
+
+    /** Ajustes que pedem religar a câmera. Valem na próxima abertura. */
+    void configurar(String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            estabilizar = o.optBoolean("estabilizacao");
+            sessenta = o.optBoolean("sessenta");
+            espelhar = o.optBoolean("espelhar");
+        } catch (Exception e) { /* nada */ }
+    }
+
+    void ajustar(String nome, String valor) {
+        tela.runOnUiThread(() -> {
+            try { ajustes.put(nome, valor); } catch (Exception e) { /* nada */ }
+            aplicar(nome, valor);
+        });
+    }
+
+    private void aplicarTudo() {
+        java.util.Iterator<String> k = ajustes.keys();
+        while (k.hasNext()) { String n = k.next(); aplicar(n, ajustes.optString(n)); }
+    }
+
+    @SuppressWarnings("unchecked")
+    @androidx.annotation.OptIn(markerClass = androidx.camera.camera2.interop.ExperimentalCamera2Interop.class)
+    private void aplicar(String nome, String valor) {
+        Camera c = cam;
+        if (c == null) return;
+        androidx.camera.core.CameraControl cc = c.getCameraControl();
+        try {
+            switch (nome) {
+                case "lanterna":
+                    lanternaAuto = "auto".equals(valor);
+                    if (!c.getCameraInfo().hasFlashUnit()) break;
+                    lanternaAcesa = "ligada".equals(valor);
+                    cc.enableTorch(lanternaAcesa);
+                    break;
+                case "forca":
+                    if (c.getCameraInfo().isTorchStrengthSupported())
+                        cc.setTorchStrengthLevel(Math.max(1, Math.min(c.getCameraInfo().getMaxTorchStrengthLevel(), Integer.parseInt(valor))));
+                    break;
+                case "zoom": cc.setZoomRatio(Float.parseFloat(valor)); break;
+                case "exposicao": {
+                    ExposureState ex = c.getCameraInfo().getExposureState();
+                    if (!ex.isExposureCompensationSupported()) break;
+                    int idx = Math.round(Float.parseFloat(valor) / ex.getExposureCompensationStep().floatValue());
+                    Range<Integer> r = ex.getExposureCompensationRange();
+                    cc.setExposureCompensationIndex(Math.max(r.getLower(), Math.min(r.getUpper(), idx)));
+                    break;
+                }
+                case "foco": {
+                    if ("auto".equals(valor)) { cc.cancelFocusAndMetering(); break; }
+                    float x = 0.5f, y = 0.5f;
+                    if ("rosto".equals(valor) && rostoX >= 0) { x = rostoX; y = rostoY; }
+                    MeteringPoint pt = new SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(x, y);
+                    FocusMeteringAction.Builder fb = new FocusMeteringAction.Builder(pt, FocusMeteringAction.FLAG_AF | FocusMeteringAction.FLAG_AE | FocusMeteringAction.FLAG_AWB);
+                    if ("travar".equals(valor)) fb.disableAutoCancel();
+                    else fb.setAutoCancelDuration(5, java.util.concurrent.TimeUnit.SECONDS);
+                    cc.startFocusAndMetering(fb.build());
+                    break;
+                }
+                case "brancos": {
+                    int modo;
+                    switch (valor) {
+                        case "incandescente": modo = CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT; break;
+                        case "fluorescente": modo = CaptureRequest.CONTROL_AWB_MODE_FLUORESCENT; break;
+                        case "dia": modo = CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT; break;
+                        case "nublado": modo = CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT; break;
+                        default: modo = CaptureRequest.CONTROL_AWB_MODE_AUTO; break;
+                    }
+                    Camera2CameraControl.from(cc).addCaptureRequestOptions(new CaptureRequestOptions.Builder()
+                            .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, modo).build());
+                    break;
+                }
+                default: break;
+            }
+        } catch (Exception e) { /* ajuste não aceito por este aparelho */ }
     }
 
     private static int area(Rect r) { return r.width() * r.height(); }

@@ -62,6 +62,8 @@ final class AoVivo implements SensorEventListener {
     private int taxaAtual, taxaMax;
     private long inicio;
     private boolean frente, analisando;
+    private JSONObject ajustes = new JSONObject();
+    private volatile boolean lanternaAuto, lanternaAcesa;
     private File copia;
     private FaceDetector rostos;
     private SensorManager sensores;
@@ -129,6 +131,9 @@ final class AoVivo implements SensorEventListener {
                     } catch (Exception e) { copia = null; aviso("", "copia", "Não consegui guardar a cópia no celular; a live segue."); }
                 }
                 ligarGuia();
+                JSONObject aj = p.optJSONObject("ajustes");
+                ajustes = aj != null ? aj : new JSONObject();
+                h.postDelayed(this::aplicarTudo, 2500);
             } catch (Exception e) {
                 String m = String.valueOf(e.getMessage());
                 soltar();
@@ -213,7 +218,94 @@ final class AoVivo implements SensorEventListener {
             if (camera == null) return;
             camera.switchCamera();
             frente = camera.getCameraFacing() == CameraHelper.Facing.FRONT;
+            lanternaAcesa = false;
+            h.postDelayed(this::aplicarTudo, 1500);
         });
+    }
+
+    // ---------- Ajustes da câmera na live ----------
+
+    private android.hardware.camera2.CameraCharacteristics caracteristicas() {
+        try {
+            android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) tela.getSystemService(Context.CAMERA_SERVICE);
+            return cm.getCameraCharacteristics(camera.getCurrentCameraId());
+        } catch (Exception e) { return null; }
+    }
+
+    String opcoes() {
+        JSONObject o = new JSONObject();
+        try {
+            if (camera == null) return "{}";
+            android.hardware.camera2.CameraCharacteristics c = caracteristicas();
+            o.put("frente", frente).put("foco", true).put("brancos", true).put("gravacao", false).put("forcaMax", 0).put("sessenta", false);
+            if (c != null) {
+                Boolean fl = c.get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                o.put("flash", fl != null && fl);
+                android.util.Range<Integer> r = c.get(android.hardware.camera2.CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);
+                android.util.Rational passo = c.get(android.hardware.camera2.CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP);
+                if (r != null && passo != null && r.getUpper() > r.getLower())
+                    o.put("evMin", r.getLower() * passo.floatValue()).put("evMax", r.getUpper() * passo.floatValue());
+                int[] est = c.get(android.hardware.camera2.CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES);
+                boolean temEst = false;
+                if (est != null) for (int m : est) if (m != android.hardware.camera2.CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF) temEst = true;
+                o.put("estabilizacao", temEst);
+            }
+            android.util.Range<Float> z = camera.getZoomRange();
+            o.put("zoomMin", z.getLower()).put("zoomMax", z.getUpper());
+        } catch (Exception e) { /* parcial */ }
+        return o.toString();
+    }
+
+    void ajustar(String nome, String valor) {
+        h.post(() -> {
+            try { ajustes.put(nome, valor); } catch (Exception e) { /* nada */ }
+            aplicar(nome, valor);
+        });
+    }
+
+    private void aplicarTudo() {
+        java.util.Iterator<String> k = ajustes.keys();
+        while (k.hasNext()) { String n = k.next(); aplicar(n, ajustes.optString(n)); }
+    }
+
+    private void aplicar(String nome, String valor) {
+        if (camera == null || !camera.isRunning()) return;
+        try {
+            switch (nome) {
+                case "lanterna":
+                    lanternaAuto = "auto".equals(valor);
+                    lanternaAcesa = "ligada".equals(valor);
+                    if (lanternaAcesa) camera.enableLantern(); else camera.disableLantern();
+                    break;
+                case "zoom": camera.setZoom(Float.parseFloat(valor)); break;
+                case "exposicao": {
+                    android.hardware.camera2.CameraCharacteristics c = caracteristicas();
+                    android.util.Rational passo = c == null ? null : c.get(android.hardware.camera2.CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP);
+                    if (passo == null || passo.floatValue() <= 0) break;
+                    camera.setExposure(Math.round(Float.parseFloat(valor) / passo.floatValue()));
+                    break;
+                }
+                case "foco":
+                    if ("auto".equals(valor)) camera.enableAutoFocus(); else camera.disableAutoFocus();
+                    break;
+                case "brancos": {
+                    int modo;
+                    switch (valor) {
+                        case "incandescente": modo = android.hardware.camera2.CameraMetadata.CONTROL_AWB_MODE_INCANDESCENT; break;
+                        case "fluorescente": modo = android.hardware.camera2.CameraMetadata.CONTROL_AWB_MODE_FLUORESCENT; break;
+                        case "dia": modo = android.hardware.camera2.CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT; break;
+                        case "nublado": modo = android.hardware.camera2.CameraMetadata.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT; break;
+                        default: modo = android.hardware.camera2.CameraMetadata.CONTROL_AWB_MODE_AUTO; break;
+                    }
+                    camera.enableAutoWhiteBalance(modo);
+                    break;
+                }
+                case "estabilizacao":
+                    if ("sim".equals(valor)) camera.enableVideoStabilization(); else camera.disableVideoStabilization();
+                    break;
+                default: break;
+            }
+        } catch (Exception e) { /* ajuste não aceito por este aparelho */ }
     }
 
     boolean lanterna() {
@@ -311,7 +403,13 @@ final class AoVivo implements SensorEventListener {
             Bitmap b = Midia.reduzir(original, 640);
             tela.gravador.ultimoQuadro = b;
             JSONObject g = new JSONObject();
-            g.put("luz", Analise.luz(b));
+            int luz = Analise.luz(b);
+            g.put("luz", luz);
+            if (lanternaAuto && !lanternaAcesa && luz < 40 && !frente) {
+                lanternaAcesa = true;
+                h.post(() -> { if (camera != null) camera.enableLantern(); });
+                tela.js("window.cameraAviso && window.cameraAviso('Escuro: liguei a lanterna.')");
+            }
             List<Face> fs = Tasks.await(rostos.process(InputImage.fromBitmap(b, 0)));
             g.put("rostos", fs.size());
             Face maior = null;

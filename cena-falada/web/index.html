@@ -28,11 +28,14 @@ label.marcar { display: flex; align-items: center; gap: 12px; min-height: 52px; 
 label.marcar input { width: 28px; height: 28px; margin: 0; }
 label.marcar:has(input:disabled) { opacity: 0.6; }
 #lv-comentarios p { margin: 4px 0; padding: 6px 8px; background: #1b2133; border-radius: 6px; }
+[hidden] { display: none !important; }
+#luz-tela { position: fixed; inset: 0; background: #fff; pointer-events: none; z-index: 5; }
 #status { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 </style>
 </head>
 <body>
 <div id="status" role="status" aria-live="polite"></div>
+<div id="luz-tela" aria-hidden="true" hidden></div>
 <main>
 
 <!-- ============ INÍCIO ============ -->
@@ -59,6 +62,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <button id="b-descrever-camera">Descrever o que a câmera vê</button>
   <button id="b-tempo-gravado">Quanto tempo já gravei</button>
   <button id="b-trocar-camera">Usar a câmera da frente</button>
+  <div id="lugar-ajustes-gravar"></div>
   <label for="gr-alvo">O que vou filmar</label>
   <select id="gr-alvo">
     <option value="pessoas">Pessoas: o guia acompanha o rosto</option>
@@ -73,6 +77,44 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <button id="b-voltar-gravar">Voltar</button>
 </section>
 
+<!-- ============ AJUSTES DA CÂMERA (vai para a tela de gravar ou de live) ============ -->
+<div id="ajustes-camera">
+  <h2>Ajustes da câmera</h2>
+  <p id="aj-resumo" class="ajuda">Abra a câmera para ver os ajustes deste celular.</p>
+  <label for="aj-lanterna" id="r-aj-lanterna">Lanterna (o flash, aceso o tempo todo no vídeo)</label>
+  <select id="aj-lanterna">
+    <option value="desligada">Desligada</option><option value="ligada">Ligada</option>
+    <option value="auto">Automática: liga sozinha quando ficar escuro</option>
+  </select>
+  <label for="aj-forca" id="r-aj-forca">Força da lanterna</label>
+  <select id="aj-forca"></select>
+  <label for="aj-luz-tela">Luz da tela: a tela fica branca e no brilho máximo, para iluminar o rosto na câmera da frente</label>
+  <select id="aj-luz-tela"><option value="nao">Desligada</option><option value="sim">Ligada</option></select>
+  <label for="aj-zoom" id="r-aj-zoom">Zoom da câmera (ótico quando o celular tem mais de uma lente)</label>
+  <select id="aj-zoom"></select>
+  <label for="aj-exposicao" id="r-aj-exposicao">Claridade da imagem</label>
+  <select id="aj-exposicao"></select>
+  <label for="aj-foco">Foco</label>
+  <select id="aj-foco"></select>
+  <label for="aj-brancos">Cor da luz do lugar (balanço de branco)</label>
+  <select id="aj-brancos">
+    <option value="auto">Automático</option>
+    <option value="incandescente">Lâmpada amarela</option>
+    <option value="fluorescente">Lâmpada branca, fluorescente</option>
+    <option value="dia">Luz do dia, sol</option>
+    <option value="nublado">Dia nublado ou sombra</option>
+  </select>
+  <label for="aj-estabilizacao" id="r-aj-estabilizacao">Estabilização: deixa a imagem menos tremida, cortando um pouco das bordas</label>
+  <select id="aj-estabilizacao"><option value="nao">Desligada</option><option value="sim">Ligada</option></select>
+  <label for="aj-sessenta" id="r-aj-sessenta">Quadros por segundo</label>
+  <select id="aj-sessenta"><option value="nao">30 (normal)</option><option value="sim">60: movimento mais liso; fica bonito em câmera lenta na edição</option></select>
+  <label for="aj-espelhar" id="r-aj-espelhar">Vídeo da câmera da frente</label>
+  <select id="aj-espelhar"><option value="nao">Como as outras pessoas te veem (normal)</option><option value="sim">Espelhado, como num espelho</option></select>
+  <label for="aj-temporizador" id="r-aj-temporizador">Temporizador: espera antes de começar a gravar</label>
+  <select id="aj-temporizador"><option value="0">Sem espera</option><option value="3">3 segundos</option><option value="5">5 segundos</option><option value="10">10 segundos</option></select>
+  <button id="b-aj-normal">Voltar todos os ajustes da câmera ao normal</button>
+</div>
+
 <!-- ============ LIVE ============ -->
 <section id="tela-live" class="tela" aria-labelledby="t-live" hidden>
   <h1 id="t-live" tabindex="-1">Live</h1>
@@ -83,7 +125,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <button id="b-live-descrever">Descrever o que a câmera vê</button>
   <button id="b-live-mudo" hidden>Silenciar o microfone</button>
   <button id="b-live-camera">Usar a câmera da frente</button>
-  <button id="b-live-lanterna" hidden>Ligar a lanterna</button>
+  <div id="lugar-ajustes-live"></div>
   <h2>Comentários</h2>
   <button id="b-live-ultimo">Repetir o último comentário</button>
   <label for="lv-comentarios-modo">Como saber dos comentários</label>
@@ -387,6 +429,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>
   <p>Uma vibração longa: nenhum rosto na imagem.<br>Duas curtas: o rosto saiu do centro, ou está perto ou longe demais.<br>Três curtinhas: escuro.<br>Duas médias: celular torto ou deitado.<br>Um toque bem curto: voltou a ficar bom.</p>
   <p>A tela fica acesa enquanto grava. Se apagar a tela no botão, a gravação para e o que já foi gravado é guardado. O vídeo sai em pé ou deitado conforme o celular estava quando começou a gravar.</p>
+  <p>Ajustes da câmera, na tela de gravar e na de live, mostrando só o que a câmera daquele celular tem: lanterna ligada ou automática (acende sozinha quando fica escuro) e a força dela, luz da tela para a câmera da frente, zoom (inclusive grande angular, se houver), claridade, foco automático, no centro, no rosto ou travado, cor da luz do lugar, estabilização, 60 quadros por segundo, vídeo espelhado da câmera da frente e temporizador de 3, 5 ou 10 segundos, que conta em voz os 3 últimos. Os ajustes ficam guardados para a próxima vez. Estabilização, 60 quadros e espelhar reabrem a câmera, então só mudam fora da gravação.</p>
   <h2>Editar ouvindo</h2>
   <p>Dentro de um clipe, toque e pare, ande de 1 em 1 ou de 5 em 5 segundos, e pergunte "Onde estou". Para cortar, pare no ponto certo e use "Começar o clipe aqui", "Terminar o clipe aqui" ou "Dividir em dois". Para tirar um pedaço do meio, marque o começo e o fim, ouça o trecho marcado e tire. Nada mexe no arquivo original: dá para desfazer.</p>
   <h2>Saber o que aparece</h2>
@@ -450,10 +493,12 @@ const CFG_LIVE = {
   outroNome: '', outroServidor: '', outroChave: '',
   liveDestinos: [], liveFormato: 'pe', liveQualidade: '720', liveComentarios: 'voz', liveVelVoz: '1.3', liveCopia: 'sim', liveGuia: 'vibracao', liveFiltro: 'nenhum'
 };
-const CFG_PADRAO = { ...CFG_LIVE, descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
+const CAMERA_PADRAO = { lanterna: 'desligada', forca: '', zoom: '1', exposicao: '0', foco: 'auto', brancos: 'auto', estabilizacao: 'nao', sessenta: 'nao', espelhar: 'nao', temporizador: '0', luzTela: 'nao' };
+const CFG_PADRAO = { ...CFG_LIVE, camera: { ...CAMERA_PADRAO }, descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
 let CFG = Object.assign({}, CFG_PADRAO);
 let projetos = [];
 try { CFG = Object.assign(CFG, JSON.parse(localStorage.getItem('cena.config') || '{}')); } catch (e) { /* padrão */ }
+CFG.camera = Object.assign({ ...CAMERA_PADRAO }, CFG.camera || {});
 try { projetos = JSON.parse(localStorage.getItem('cena.projetos') || '[]'); } catch (e) { projetos = []; }
 function salvar() {
   try {
@@ -758,6 +803,7 @@ function guardarTexto() {
 let gravando = false, pausado = false, cameraAberta = false, destinoGravacao = null, ultimoGuia = null, ultimaFalaGuia = '', ultimaVibra = 0, problemaAntes = false;
 function abrirGravacao(projeto) {
   destinoGravacao = projeto;
+  $('lugar-ajustes-gravar').appendChild($('ajustes-camera')); prepararPainel('gravar');
   mostrar('gravar');
   $('gr-situacao').textContent = 'Abrindo a câmera…';
   $('gr-alvo').value = CFG.alvo; $('gr-guia').value = CFG.guiaGravando;
@@ -765,20 +811,21 @@ function abrirGravacao(projeto) {
   $('b-gravar').textContent = 'Começar a gravar'; $('b-pausar').hidden = true;
   if (!A) return;
   if (!A.temPermissoes()) { A.pedirPermissoes(); return; }
-  A.abrirCamera(CFG.frente, CFG.qualidade);
+  abrirCam(CFG.frente, CFG.qualidade);
 }
 window.permissoesRespondidas = ok => {
   if (telaAtual === 'live') {
-    if (ok) A.abrirCamera(CFG.frente, '720');
+    if (ok) abrirCam(CFG.frente, '720');
     else situacaoLive('Sem permissão de câmera e microfone não dá para fazer live.');
     return;
   }
   if (telaAtual !== 'gravar') return;
-  if (ok) A.abrirCamera(CFG.frente, CFG.qualidade);
+  if (ok) abrirCam(CFG.frente, CFG.qualidade);
   else { $('gr-situacao').textContent = 'Sem permissão de câmera e microfone não dá para gravar.'; anunciar('Sem permissão de câmera e microfone não dá para gravar.'); }
 };
 window.cameraPronta = erro => {
   cameraAberta = !erro;
+  if (!erro) setTimeout(montarAjustes, 300);
   if (calarCamera && !erro) { calarCamera = false; return; }
   calarCamera = false;
   const t = erro || ('Câmera ' + (CFG.frente ? 'da frente' : 'de trás') + ' pronta.');
@@ -838,9 +885,31 @@ window.guia = g => {
     anunciar(texto); ultimaFalaGuia = texto;
   }
 };
+let contagem = null;
 function botaoGravar() {
   if (!A) return;
-  if (!gravando) {
+  if (contagem) { clearInterval(contagem); contagem = null; $('b-gravar').textContent = 'Começar a gravar'; anunciar('Temporizador cancelado.'); return; }
+  if (!gravando && +CFG.camera.temporizador > 0) {
+    if (!cameraAberta) { anunciar('A câmera ainda não está pronta.'); return; }
+    let falta = +CFG.camera.temporizador;
+    $('b-gravar').textContent = 'Cancelar o temporizador';
+    anunciar('Gravando em ' + falta + ' segundos.');
+    contagem = setInterval(() => {
+      falta--;
+      if (falta > 0) { if (falta <= 3) anunciar(String(falta)); A.vibrar('0,60'); return; }
+      clearInterval(contagem); contagem = null;
+      comecarAGravar();
+    }, 1000);
+    return;
+  }
+  if (!gravando) comecarAGravar();
+  else {
+    A.pararGravacao();
+    anunciar('Parando…');
+  }
+}
+function comecarAGravar() {
+  {
     if (!cameraAberta) { anunciar('A câmera ainda não está pronta.'); return; }
     const erro = A.gravar();
     if (erro) { anunciar(erro); return; }
@@ -848,9 +917,7 @@ function botaoGravar() {
     A.manterTela(true);
     $('b-gravar').textContent = 'Parar e guardar'; $('b-pausar').hidden = false; $('b-pausar').textContent = 'Pausar';
     $('b-trocar-camera').disabled = true;
-  } else {
-    A.pararGravacao();
-    anunciar('Parando…');
+    for (const id of ['aj-estabilizacao', 'aj-sessenta', 'aj-espelhar']) $(id).disabled = true;
   }
 }
 window.gravacaoComecou = () => { $('gr-situacao').textContent = 'Gravando.'; anunciar('Gravando.'); };
@@ -858,6 +925,7 @@ window.gravacaoTerminou = json => {
   gravando = false; pausado = false;
   if (A) A.manterTela(false);
   $('b-gravar').textContent = 'Começar a gravar'; $('b-pausar').hidden = true; $('b-trocar-camera').disabled = false;
+  for (const id of ['aj-estabilizacao', 'aj-sessenta', 'aj-espelhar']) $(id).disabled = false;
   let o; try { o = JSON.parse(json); } catch (e) { o = { erro: 'Resposta estranha da câmera.' }; }
   if (!o.uri) { anunciar('A gravação falhou. ' + (o.erro || '')); $('gr-situacao').textContent = 'A gravação falhou. ' + (o.erro || ''); return; }
   let p = destinoGravacao && projetos.includes(destinoGravacao) ? destinoGravacao : null;
@@ -874,6 +942,8 @@ function botaoPausar() {
 }
 function sairDaGravacao() {
   if (gravando) { anunciar('Pare a gravação antes de sair.'); return; }
+  if (contagem) { clearInterval(contagem); contagem = null; }
+  luzTela(false);
   fecharCamera();
   if (destinoGravacao && destinoGravacao.clipes.length) abrirProjeto(destinoGravacao);
   else { if (destinoGravacao && !destinoGravacao.clipes.length) { projetos = projetos.filter(x => x !== destinoGravacao); salvar(); } desenharInicio(); mostrar('inicio'); }
@@ -1051,6 +1121,129 @@ window.fundoBaixado = (id, caminho, erro) => {
   usarFundo(f);
 };
 
+// ---------- ajustes da câmera ----------
+let painelEm = 'gravar', capsCamera = {};
+const AJ_VIVOS = ['lanterna', 'forca', 'zoom', 'exposicao', 'foco', 'brancos'];
+function abrirCam(frente, qualidade) {
+  if (!A) return;
+  const c = CFG.camera;
+  A.configurarCamera(JSON.stringify({ estabilizacao: c.estabilizacao === 'sim', sessenta: c.sessenta === 'sim', espelhar: c.espelhar === 'sim' }));
+  A.abrirCamera(frente, qualidade);
+}
+function ajustesDeAgora(live) {
+  const c = CFG.camera, o = {};
+  for (const k of AJ_VIVOS) if (c[k] !== '' && c[k] !== undefined) o[k] = k === 'foco' && c[k] !== 'travar' ? 'auto' : c[k];
+  if (live) o.estabilizacao = c.estabilizacao;
+  return o;
+}
+function opcoes(sel, lista) {
+  sel.textContent = '';
+  for (const [v, t] of lista) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
+}
+const virg = n => String(Math.round(n * 10) / 10).replace('.', ',');
+function mostrarCampo(id, sim) { $(id).hidden = !sim; const r = $('r-' + id); if (r) r.hidden = !sim; }
+function prepararPainel(onde) {
+  painelEm = onde;
+  for (const id of ['aj-sessenta', 'aj-espelhar', 'aj-temporizador']) mostrarCampo(id, onde === 'gravar');
+}
+function montarAjustes() {
+  if (!A || (telaAtual !== 'gravar' && telaAtual !== 'live')) return;
+  let k; try { k = JSON.parse(A.opcoesCamera()); } catch (e) { k = {}; }
+  if (!Object.keys(k).length) return;
+  capsCamera = k;
+  const c = CFG.camera, live = liveNoAr;
+  // lanterna
+  mostrarCampo('aj-lanterna', !!k.flash);
+  $('aj-lanterna').value = k.flash ? c.lanterna : 'desligada';
+  mostrarCampo('aj-forca', k.flash && k.forcaMax > 1);
+  if (k.forcaMax > 1) {
+    const l = [];
+    for (let i = 1; i <= 5; i++) { const n = Math.max(1, Math.round(k.forcaMax * i / 5)); l.push([String(n), ['Bem fraca', 'Fraca', 'Média', 'Forte', 'Máxima'][i - 1]]); }
+    opcoes($('aj-forca'), l); $('aj-forca').value = c.forca || String(k.forcaMax);
+  }
+  // zoom
+  const zs = [];
+  const zmin = k.zoomMin || 1, zmax = k.zoomMax || 1;
+  if (zmin < 0.95) zs.push([String(zmin), virg(zmin) + ' vez: grande angular, pega mais coisa']);
+  for (const z of [1, 1.5, 2, 3, 5, 10]) if (z <= zmax + 0.01) zs.push([String(z), z === 1 ? 'Normal (1 vez)' : virg(z) + ' vezes, mais perto']);
+  if (zmax > 10.5) zs.push([String(zmax), virg(zmax) + ' vezes, o máximo']);
+  opcoes($('aj-zoom'), zs);
+  mostrarCampo('aj-zoom', zs.length > 1);
+  if (!zs.some(z => z[0] === c.zoom)) c.zoom = '1';
+  $('aj-zoom').value = c.zoom;
+  // claridade
+  const es = [];
+  if (k.evMin !== undefined) for (let v = 2; v >= -2; v -= 0.5) if (v <= k.evMax + 0.01 && v >= k.evMin - 0.01) es.push([String(v), v === 0 ? 'Normal' : (v > 0 ? 'Mais clara, ' : 'Mais escura, ') + virg(Math.abs(v))]);
+  opcoes($('aj-exposicao'), es); mostrarCampo('aj-exposicao', es.length > 1);
+  if (!es.some(e => e[0] === c.exposicao)) c.exposicao = '0';
+  $('aj-exposicao').value = c.exposicao;
+  // foco
+  opcoes($('aj-foco'), k.gravacao
+    ? [['auto', 'Automático'], ['centro', 'Focar no centro agora'], ['rosto', 'Focar no rosto agora'], ['travar', 'Travar o foco e a luz no centro']]
+    : [['auto', 'Automático'], ['travar', 'Travar o foco onde está']]);
+  if (!['auto', 'travar'].includes(c.foco)) c.foco = 'auto';
+  $('aj-foco').value = c.foco;
+  $('aj-brancos').value = c.brancos;
+  mostrarCampo('aj-estabilizacao', !!k.estabilizacao); $('aj-estabilizacao').value = c.estabilizacao;
+  mostrarCampo('aj-sessenta', painelEm === 'gravar' && !!k.sessenta); $('aj-sessenta').value = c.sessenta;
+  mostrarCampo('aj-espelhar', painelEm === 'gravar' && !!k.frente); $('aj-espelhar').value = c.espelhar;
+  $('aj-temporizador').value = c.temporizador; $('aj-luz-tela').value = c.luzTela;
+  luzTela(c.luzTela === 'sim');
+  // aplica o que estava guardado
+  const aj = ajustesDeAgora(live);
+  for (const [n, v] of Object.entries(aj)) if (!(n === 'forca' && !(k.forcaMax > 1))) A.ajustarCamera(n, String(v));
+  const tem = [];
+  if (k.flash) tem.push('lanterna'); else tem.push('sem lanterna nesta câmera; para o rosto, use a luz da tela');
+  if (zs.length > 1) tem.push('zoom de ' + virg(zmin) + ' a ' + virg(zmax) + ' vezes');
+  if (k.estabilizacao) tem.push('estabilização');
+  if (painelEm === 'gravar' && k.sessenta) tem.push('60 quadros');
+  $('aj-resumo').textContent = 'Esta câmera tem: ' + tem.join(', ') + '.';
+}
+function luzTela(sim) {
+  $('luz-tela').hidden = !sim;
+  if (A) A.luzDaTela(sim);
+}
+window.cameraAviso = t => anunciar(t);
+function guardarAjuste(nome, valor, frase) {
+  CFG.camera[nome] = valor; salvar();
+  if (A && AJ_VIVOS.includes(nome)) A.ajustarCamera(nome, valor);
+  if (frase) anunciar(frase);
+}
+const textoDe = id => $(id).options[$(id).selectedIndex].text;
+$('aj-lanterna').onchange = () => guardarAjuste('lanterna', $('aj-lanterna').value, 'Lanterna ' + textoDe('aj-lanterna').split(':')[0].toLowerCase() + '.');
+$('aj-forca').onchange = () => guardarAjuste('forca', $('aj-forca').value, 'Força ' + textoDe('aj-forca').toLowerCase() + '.' + (CFG.camera.lanterna === 'desligada' ? ' Ligue a lanterna para usar.' : ''));
+$('aj-zoom').onchange = () => guardarAjuste('zoom', $('aj-zoom').value, 'Zoom ' + textoDe('aj-zoom').split(':')[0].toLowerCase() + '.');
+$('aj-exposicao').onchange = () => guardarAjuste('exposicao', $('aj-exposicao').value, 'Claridade: ' + textoDe('aj-exposicao').toLowerCase() + '.');
+$('aj-foco').onchange = () => {
+  const v = $('aj-foco').value;
+  if (v === 'centro' || v === 'rosto') {
+    if (A) A.ajustarCamera('foco', v);
+    anunciar(v === 'rosto' ? (ultimoGuia && ultimoGuia.rostos ? 'Focando no rosto. Depois de uns segundos, volta ao automático.' : 'Não estou vendo rosto; focando no centro.') : 'Focando no centro. Depois de uns segundos, volta ao automático.');
+    $('aj-foco').value = CFG.camera.foco; return;
+  }
+  guardarAjuste('foco', v, v === 'travar' ? 'Foco travado: não muda mais até você voltar ao automático.' : 'Foco automático.');
+};
+$('aj-brancos').onchange = () => guardarAjuste('brancos', $('aj-brancos').value, 'Cor da luz: ' + textoDe('aj-brancos').toLowerCase() + '.');
+$('aj-luz-tela').onchange = () => { CFG.camera.luzTela = $('aj-luz-tela').value; salvar(); luzTela(CFG.camera.luzTela === 'sim'); anunciar(CFG.camera.luzTela === 'sim' ? 'Luz da tela ligada. A tela fica branca; o leitor de tela continua funcionando.' : 'Luz da tela desligada.'); };
+$('aj-temporizador').onchange = () => { CFG.camera.temporizador = $('aj-temporizador').value; salvar(); anunciar(CFG.camera.temporizador === '0' ? 'Sem temporizador.' : 'Ao tocar em gravar, espera ' + CFG.camera.temporizador + ' segundos, contando os 3 últimos.'); };
+for (const [id, nome] of [['aj-estabilizacao', 'estabilizacao'], ['aj-sessenta', 'sessenta'], ['aj-espelhar', 'espelhar']]) $(id).onchange = () => {
+  CFG.camera[nome] = $(id).value; salvar();
+  if (liveNoAr) { if (nome === 'estabilizacao' && A) A.ajustarCamera('estabilizacao', CFG.camera[nome]); anunciar('Estabilização ' + (CFG.camera[nome] === 'sim' ? 'ligada.' : 'desligada.')); return; }
+  if (gravando) { anunciar('Pare a gravação para mudar isso.'); return; }
+  anunciar(textoDe(id).split(':')[0] + '. Reabrindo a câmera…');
+  calarCamera = false;
+  abrirCam(CFG.frente, telaAtual === 'live' ? '720' : CFG.qualidade);
+};
+$('b-aj-normal').onclick = () => {
+  const precisaReabrir = ['estabilizacao', 'sessenta', 'espelhar'].some(n => CFG.camera[n] !== CAMERA_PADRAO[n]);
+  CFG.camera = { ...CAMERA_PADRAO }; salvar();
+  if (A) for (const [n, v] of Object.entries(ajustesDeAgora(liveNoAr))) if (n !== 'forca') A.ajustarCamera(n, String(v));
+  luzTela(false);
+  if (precisaReabrir && !liveNoAr && !gravando) abrirCam(CFG.frente, telaAtual === 'live' ? '720' : CFG.qualidade);
+  else montarAjustes();
+  anunciar('Ajustes da câmera de volta ao normal.');
+};
+
 // ---------- live ----------
 const REDES = [
   { id: 'youtube', nome: 'YouTube', servidor: 'ytServidor', chave: 'ytChave' },
@@ -1082,18 +1275,19 @@ function desenharLive() {
   $('lv-comentarios-modo').value = CFG.liveComentarios; $('lv-vel-voz').value = CFG.liveVelVoz;
   for (const id of ['lv-formato', 'lv-qualidade', 'lv-copia']) $(id).disabled = liveNoAr || liveComecando;
   $('b-live').textContent = liveNoAr || liveComecando ? 'Encerrar a live' : 'Entrar ao vivo';
-  $('b-live-mudo').hidden = $('b-live-lanterna').hidden = !liveNoAr;
+  $('b-live-mudo').hidden = !liveNoAr;
   $('b-live-mudo').textContent = liveMudo ? 'Ligar o microfone' : 'Silenciar o microfone';
   $('b-live-camera').textContent = CFG.frente ? 'Usar a câmera de trás' : 'Usar a câmera da frente';
 }
 function abrirLive() {
+  $('lugar-ajustes-live').appendChild($('ajustes-camera')); prepararPainel('live');
   mostrar('live');
   desenharLive(); desenharComentarios();
   if (liveNoAr) return;
   $('lv-situacao').textContent = 'Abrindo a câmera…';
   if (!A) return;
   if (!A.temPermissoes()) { A.pedirPermissoes(); return; }
-  A.abrirCamera(CFG.frente, '720');
+  abrirCam(CFG.frente, '720');
 }
 function situacaoLive(t, falar = true) { $('lv-situacao').textContent = t; if (falar) anunciar(t); }
 function entrarAoVivo() {
@@ -1104,7 +1298,7 @@ function entrarAoVivo() {
   desenharLive(); desenharComentarios();
   cameraAberta = false;
   situacaoLive('Entrando ao vivo em ' + destinos.map(d => d.nome).join(', ') + '…');
-  A.comecarLive(JSON.stringify({ destinos, emPe: CFG.liveFormato === 'pe', qualidade: CFG.liveQualidade, frente: CFG.frente, copia: CFG.liveCopia === 'sim', filtro: CFG.liveFiltro }));
+  A.comecarLive(JSON.stringify({ ajustes: ajustesDeAgora(true), destinos, emPe: CFG.liveFormato === 'pe', qualidade: CFG.liveQualidade, frente: CFG.frente, copia: CFG.liveCopia === 'sim', filtro: CFG.liveFiltro }));
   const yt = destinos.some(d => d.id === 'youtube') ? CFG.ytCanal : '', tw = destinos.some(d => d.id === 'twitch') ? CFG.twCanal : '';
   if (CFG.liveComentarios !== 'nao' && (yt || tw)) A.lerComentarios(tw, yt, CFG.ytApi);
 }
@@ -1123,7 +1317,7 @@ window.aoVivoEvento = o => {
   switch (o.estado) {
     case 'conectando': situacaoLive('Conectando ' + naRede(o.rede).replace(/^no /, 'ao ').replace(/^na /, 'à ') + '…', false); break;
     case 'no ar':
-      if (!liveNoAr) { liveNoAr = true; liveComecando = false; desenharLive(); if (A) A.vibrar('0,300'); }
+      if (!liveNoAr) { liveNoAr = true; liveComecando = false; desenharLive(); if (A) A.vibrar('0,300'); setTimeout(montarAjustes, 3000); }
       situacaoLive('Ao vivo ' + naRede(o.rede) + '.'); break;
     case 'reconectando': situacaoLive(r + 'a conexão caiu, tentando voltar.' + motivo); if (A) A.vibrar('0,200,100,200,100,200'); break;
     case 'caiu': situacaoLive(r + 'não consegui reconectar.' + motivo); break;
@@ -1133,7 +1327,7 @@ window.aoVivoEvento = o => {
     case 'erro':
       liveNoAr = liveComecando = false; desenharLive();
       situacaoLive('Não consegui começar a live: ' + o.motivo);
-      if (A) { A.pararLive(); if (telaAtual === 'live') A.abrirCamera(CFG.frente, '720'); }
+      if (A) { A.pararLive(); if (telaAtual === 'live') abrirCam(CFG.frente, '720'); }
       break;
     default: break;
   }
@@ -1159,7 +1353,7 @@ window.aoVivoTerminou = o => {
   desenharLive();
   if (estava || o.uri) situacaoLive(t);
   // reabre a câmera do guia sem atropelar o aviso do fim
-  if (telaAtual === 'live' && A) { calarCamera = true; setTimeout(() => { if (telaAtual === 'live' && !liveNoAr && !liveComecando) A.abrirCamera(CFG.frente, '720'); }, 1500); }
+  if (telaAtual === 'live' && A) { calarCamera = true; setTimeout(() => { if (telaAtual === 'live' && !liveNoAr && !liveComecando) abrirCam(CFG.frente, '720'); }, 1500); }
 };
 function guiaLive(g) {
   if (!g.aoVivo) {
@@ -1244,6 +1438,7 @@ function montarCamposLive() {
   }
 }
 montarCamposLive();
+$('lugar-ajustes-gravar').appendChild($('ajustes-camera'));
 
 // ---------- exportar ----------
 let exportado = null, exportandoAgora = false;
@@ -1317,10 +1512,9 @@ $('b-live-mudo').onclick = () => { liveMudo = !liveMudo; if (A) A.microfoneMudo(
 $('b-live-camera').onclick = () => {
   CFG.frente = !CFG.frente; salvar(); desenharLive();
   if (!A) return;
-  if (liveNoAr) { A.trocarCameraLive(); anunciar(CFG.frente ? 'Câmera da frente.' : 'Câmera de trás.'); }
-  else if (!liveComecando) A.abrirCamera(CFG.frente, '720');
+  if (liveNoAr) { A.trocarCameraLive(); anunciar(CFG.frente ? 'Câmera da frente.' : 'Câmera de trás.'); setTimeout(montarAjustes, 2500); }
+  else if (!liveComecando) abrirCam(CFG.frente, '720');
 };
-$('b-live-lanterna').onclick = () => { const l = A ? A.lanternaLive() : false; $('b-live-lanterna').textContent = l ? 'Desligar a lanterna' : 'Ligar a lanterna'; anunciar(l ? 'Lanterna ligada.' : 'Lanterna desligada.' + (CFG.frente ? ' A câmera da frente não tem lanterna.' : '')); };
 $('b-live-ultimo').onclick = () => anunciar(comentariosLive.length ? textoComentario(comentariosLive[comentariosLive.length - 1]) : 'Nenhum comentário ainda.');
 for (const r of REDES) $('lv-d-' + r.id).onchange = () => {
   const lista = new Set(CFG.liveDestinos);
@@ -1333,7 +1527,7 @@ $('lv-alvo').onchange = () => { CFG.alvo = $('lv-alvo').value; salvar(); };
 $('lv-filtro').onchange = () => { CFG.liveFiltro = $('lv-filtro').value; salvar(); if (A && liveNoAr) A.filtroLive(CFG.liveFiltro); anunciar(liveNoAr ? 'Filtro trocado na live.' : 'Filtro guardado.'); };
 $('b-voltar-live').onclick = () => {
   if (liveNoAr || liveComecando) { anunciar('Encerre a live antes de sair desta tela.'); return; }
-  fecharCamera(); desenharInicio(); mostrar('inicio', 'b-live-abrir');
+  luzTela(false); fecharCamera(); desenharInicio(); mostrar('inicio', 'b-live-abrir');
 };
 $('b-ajuda').onclick = () => mostrar('ajuda');
 $('b-voltar-ajuda').onclick = () => mostrar('inicio', 'b-ajuda');
@@ -1370,7 +1564,7 @@ $('b-trocar-camera').onclick = () => {
   if (gravando) return;
   CFG.frente = !CFG.frente; salvar();
   $('b-trocar-camera').textContent = CFG.frente ? 'Usar a câmera de trás' : 'Usar a câmera da frente';
-  if (A) A.abrirCamera(CFG.frente, CFG.qualidade);
+  if (A) abrirCam(CFG.frente, CFG.qualidade);
 };
 $('gr-alvo').onchange = () => { CFG.alvo = $('gr-alvo').value; salvar(); };
 $('gr-guia').onchange = () => { CFG.guiaGravando = $('gr-guia').value; salvar(); };

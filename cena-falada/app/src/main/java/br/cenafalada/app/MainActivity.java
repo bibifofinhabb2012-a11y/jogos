@@ -175,6 +175,14 @@ public class MainActivity extends ComponentActivity {
         runOnUiThread(() -> { if (web != null) web.evaluateJavascript(codigo, null); });
     }
 
+    void luzDaTela(boolean ligada) {
+        runOnUiThread(() -> {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.screenBrightness = ligada ? 1f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            getWindow().setAttributes(lp);
+        });
+    }
+
     void manterTela(boolean ligada) {
         runOnUiThread(() -> {
             if (ligada) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

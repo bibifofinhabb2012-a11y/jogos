@@ -46,6 +46,26 @@ public class Ponte {
 
     @JavascriptInterface public void fecharCamera() { tela.gravador.fechar(); }
 
+    /** Ajustes que pedem religar a câmera de gravar: {estabilizacao, sessenta, espelhar}. Chamar antes de abrirCamera. */
+    @JavascriptInterface public void configurarCamera(String json) { tela.gravador.configurar(json); }
+
+    /** O que a câmera aberta oferece (a da live, se estiver no ar). */
+    @JavascriptInterface
+    public String opcoesCamera() {
+        FutureTask<String> f = new FutureTask<>(() -> tela.aoVivo.ativo() ? tela.aoVivo.opcoes() : tela.gravador.opcoes());
+        tela.runOnUiThread(f);
+        try { return f.get(3, TimeUnit.SECONDS); } catch (Exception e) { return "{}"; }
+    }
+
+    /** lanterna (desligada|ligada|auto), forca, zoom, exposicao (EV), foco (auto|centro|rosto|travar), brancos, estabilizacao (live). */
+    @JavascriptInterface
+    public void ajustarCamera(String nome, String valor) {
+        if (tela.aoVivo.ativo()) tela.aoVivo.ajustar(nome, valor); else tela.gravador.ajustar(nome, valor);
+    }
+
+    /** Tela branca no brilho máximo, para iluminar o rosto na câmera da frente. */
+    @JavascriptInterface public void luzDaTela(boolean ligada) { tela.luzDaTela(ligada); }
+
     @JavascriptInterface
     public String gravar() {
         FutureTask<String> f = new FutureTask<>(tela.gravador::gravar);

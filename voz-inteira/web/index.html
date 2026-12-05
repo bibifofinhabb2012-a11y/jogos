@@ -46,6 +46,7 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <h2>Mais</h2>
   <button id="b-ultima" hidden>Detalhes da última ligação</button>
   <p id="ultima-texto" class="caixa" hidden></p>
+  <button id="b-copia">Cópia de segurança: guardar e trazer de volta os contatos</button>
   <button id="b-config">Qualidade do som e configurações</button>
   <button id="b-ajuda">Como funciona</button>
 </section>
@@ -127,6 +128,29 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <button id="b-voltar-config">Voltar</button>
 </section>
 
+<section id="tela-copia" class="tela" aria-labelledby="t-copia" hidden>
+  <h1 id="t-copia" tabindex="-1">Cópia de segurança</h1>
+  <p class="ajuda">A cópia guarda o seu código, os contatos e as configurações. Depois de reinstalar o app ou trocar de celular, você traz a cópia e tudo volta: os contatos continuam ligando para você sem trocar códigos de novo.</p>
+  <p class="ajuda">A cópia é trancada com uma senha que você escolhe. Sem a senha, ninguém abre a cópia, nem você: não existe recuperar senha. Quem tiver a cópia e a senha consegue se passar por você no Voz Inteira, então guarde as duas com cuidado e em lugares diferentes.</p>
+  <p id="cp-ultima" class="caixa"></p>
+  <h2>Guardar uma cópia</h2>
+  <label for="cp-senha">Senha da cópia, pelo menos 6 letras ou números</label>
+  <input type="password" id="cp-senha" autocomplete="new-password">
+  <label for="cp-senha2">Repita a senha</label>
+  <input type="password" id="cp-senha2" autocomplete="new-password">
+  <label class="marcar"><input type="checkbox" id="cp-mostrar"> Mostrar as senhas enquanto digito</label>
+  <button class="principal" id="b-cp-arquivo">Guardar num arquivo: Downloads, Google Drive ou outra pasta</button>
+  <button id="b-cp-mandar">Mandar a cópia por e-mail ou mensagem, para guardar lá</button>
+  <h2>Trazer uma cópia de volta</h2>
+  <button id="b-cp-abrir">Abrir o arquivo da cópia</button>
+  <button id="b-cp-colar">Colar o texto da cópia</button>
+  <p id="cp-lida" class="caixa" hidden></p>
+  <label for="cp-senha-trazer" id="r-cp-senha-trazer" hidden>Senha da cópia</label>
+  <input type="password" id="cp-senha-trazer" autocomplete="current-password" hidden>
+  <button class="principal" id="b-cp-trazer" hidden>Trazer a cópia</button>
+  <button id="b-voltar-copia">Voltar</button>
+</section>
+
 <section id="tela-ajuda" class="tela" aria-labelledby="t-ajuda" hidden>
   <h1 id="t-ajuda" tabindex="-1">Como funciona</h1>
   <h2>Ligar para alguém</h2>
@@ -143,6 +167,8 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <p>Com o microfone do celular, o fone Bluetooth recebe o som em qualidade de música, e o TalkBack fala no fone junto com a ligação. Com o microfone do fone, o Bluetooth passa para o modo de chamada: o TalkBack e a ligação continuam no fone, mas o som dos dois lados vira de ligação comum, porque o Bluetooth não manda microfone e som de música ao mesmo tempo. O botão "Usar o microfone do fone", na ligação, troca na hora.</p>
   <h2>Compartilhar o som do celular</h2>
   <p>Na ligação, o botão "Compartilhar o som do celular" manda para a outra pessoa o que estiver tocando em outro app, como música, vídeo ou áudio, junto com a sua voz, em estéreo. O Android pede autorização de gravar ou transmitir a tela, porque é a mesma permissão, mas só o som é enviado. Não passam: ligações de outros apps, o TalkBack, notificações e toques, e apps que bloqueiam a gravação, em geral os de filme e série. Se o som chegar mudo, o app avisa. Use fone: no alto-falante, o microfone pega a música de novo.</p>
+  <h2>Cópia de segurança</h2>
+  <p>Ao desinstalar o app, o seu código e os contatos somem junto. Para não perder, guarde uma cópia de segurança, no botão de mesmo nome na tela inicial: o app tranca tudo com uma senha sua e grava um arquivo onde você escolher (Downloads, Google Drive), ou manda o texto para o seu e-mail ou uma conversa. Depois de reinstalar, ou num celular novo, toque em Cópia de segurança, abra o arquivo ou cole o texto, digite a senha, e o seu código e os contatos voltam. Como o código é o mesmo, ninguém precisa trocar códigos de novo. Guarde outra cópia sempre que adicionar contatos.</p>
   <h2>Quando a ligação cai</h2>
   <p>Se a conexão cair no meio (troca de wi-fi para dados, sinal que some), o app avisa "A conexão caiu. Tentando reconectar" e refaz o caminho sozinho, por até 1 minuto. Quando volta, avisa "Reconectado". Depois de qualquer ligação, o botão "Detalhes da última ligação", na tela inicial, diz quanto durou, como terminou e o que aconteceu com a conexão.</p>
   <button id="b-voltar-ajuda">Voltar</button>
@@ -1039,6 +1065,129 @@ $('ch-vol-partilha').onchange = () => { if (L && L.partilha) L.partilha.volume.g
 $('b-mic').onclick = () => { if (L && L.conectada) trocarMicrofone(L.querFone ? 'celular' : 'fone'); };
 $('b-bateria').onclick = () => { if (temAndroid) Android.liberarBateria(); };
 
+// ---------- cópia de segurança ----------
+// Formato: texto livre explicando + "VOZCOPIA1." + base64url(sal 16 | iv 12 | AES-GCM do JSON {v, quando, eu, contatos, config}).
+// A chave sai da senha por PBKDF2-SHA-256 com 600 mil voltas.
+const VOLTAS_COPIA = 600000;
+async function chaveDaSenha(senha, sal) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: VOLTAS_COPIA }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function fazerCopia(senha) {
+  const quando = Date.now();
+  const dados = new TextEncoder().encode(JSON.stringify({ v: 1, quando, eu: EU, contatos, config: CFG }));
+  const sal = aleatorio(16), iv = aleatorio(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveDaSenha(senha, sal), dados));
+  const tudo = new Uint8Array(28 + ct.length); tudo.set(sal, 0); tudo.set(iv, 16); tudo.set(ct, 28);
+  const n = contatos.length;
+  return 'Cópia de segurança do Voz Inteira, de ' + new Date(quando).toLocaleString('pt-BR') + ', com ' + (n === 1 ? '1 contato' : n + ' contatos') + '. '
+    + 'Para trazer de volta: no Voz Inteira, toque em Cópia de segurança e depois em Abrir o arquivo da cópia ou Colar o texto da cópia. Precisa da senha.\n\n'
+    + 'VOZCOPIA1.' + b64.de(tudo) + '\n';
+}
+async function abrirCopia(texto, senha) {
+  const m = /VOZCOPIA1\.([A-Za-z0-9_-]+)/.exec(texto || '');
+  if (!m) throw new Error('formato');
+  const u = b64.para(m[1]);
+  let pt;
+  try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(16, 28) }, await chaveDaSenha(senha, u.subarray(0, 16)), u.subarray(28)); }
+  catch (e) { throw new Error('senha'); }
+  const o = JSON.parse(new TextDecoder().decode(pt));
+  if (!o.eu || !/^vi[a-z2-7]{24}$/.test(o.eu.id) || !o.eu.privada || !o.eu.publica || !Array.isArray(o.contatos)) throw new Error('formato');
+  return o;
+}
+const temCopia = t => /VOZCOPIA1\.[A-Za-z0-9_-]+/.test(t || '');
+let copiaLida = '';
+function desenharCopia() {
+  let u = 0; try { u = +localStorage.getItem('voz.copiaEm') || 0; } catch (e) { /* nada */ }
+  $('cp-ultima').textContent = u ? 'Última cópia guardada em ' + new Date(u).toLocaleString('pt-BR') + '.' + (contatos.length !== (+localStorage.getItem('voz.copiaContatos') || 0) ? ' Os contatos mudaram depois dela; vale guardar outra.' : '') : 'Nenhuma cópia guardada ainda neste celular.';
+  for (const id of ['cp-senha', 'cp-senha2', 'cp-senha-trazer']) $(id).value = '';
+  mostrarLida(false);
+}
+function mostrarLida(sim, texto) {
+  for (const id of ['cp-lida', 'r-cp-senha-trazer', 'cp-senha-trazer', 'b-cp-trazer']) $(id).hidden = !sim;
+  if (!sim) copiaLida = ''; else $('cp-lida').textContent = texto;
+}
+function senhaParaGuardar() {
+  const a = $('cp-senha').value, b = $('cp-senha2').value;
+  if (a.length < 6) { anunciar('A senha precisa de pelo menos 6 letras ou números.'); $('cp-senha').focus(); return null; }
+  if (a !== b) { anunciar('As duas senhas estão diferentes. Digite de novo.'); $('cp-senha2').value = ''; $('cp-senha2').focus(); return null; }
+  return a;
+}
+function marcarCopia() { try { localStorage.setItem('voz.copiaEm', String(Date.now())); localStorage.setItem('voz.copiaContatos', String(contatos.length)); } catch (e) { /* nada */ } }
+$('b-copia').onclick = () => { desenharCopia(); mostrar('copia'); };
+$('b-voltar-copia').onclick = () => { desenharInicio(); mostrar('inicio', 'b-copia'); };
+$('cp-mostrar').onchange = () => { for (const id of ['cp-senha', 'cp-senha2', 'cp-senha-trazer']) $(id).type = $('cp-mostrar').checked ? 'text' : 'password'; };
+$('b-cp-arquivo').onclick = async () => {
+  const senha = senhaParaGuardar(); if (!senha) return;
+  anunciar('Trancando a cópia…');
+  const t = await fazerCopia(senha);
+  const nome = 'voz-inteira-copia-' + new Date().toISOString().slice(0, 10) + '.txt';
+  if (!temAndroid) { window.ultimaCopia = t; window.arquivoGuardado(''); return; }
+  Android.guardarArquivo(nome, t);
+  anunciar('Escolha onde guardar o arquivo ' + nome + '.');
+};
+window.arquivoGuardado = erro => {
+  if (erro === 'cancelado') { anunciar('Cópia não guardada.'); return; }
+  if (erro) { anunciar(erro); return; }
+  marcarCopia(); desenharCopia();
+  anunciar('Cópia guardada. Lembre a senha: sem ela a cópia não abre.');
+};
+$('b-cp-mandar').onclick = async () => {
+  const senha = senhaParaGuardar(); if (!senha) return;
+  anunciar('Trancando a cópia…');
+  const t = await fazerCopia(senha);
+  if (!temAndroid) { window.ultimaCopia = t; anunciar('Cópia pronta.'); return; }
+  Android.mandarTexto('Cópia de segurança do Voz Inteira', t);
+  marcarCopia(); desenharCopia();
+  anunciar('Escolha o app para mandar. Mande para você, no e-mail ou numa conversa, para poder copiar depois.');
+};
+function copiaRecebida(texto) {
+  if (!temCopia(texto)) { anunciar('Não achei uma cópia do Voz Inteira aí. O texto da cópia começa com "Cópia de segurança do Voz Inteira" e tem uma parte que começa com VOZCOPIA1.'); return; }
+  copiaLida = texto;
+  const resumo = (/Voz Inteira, de (.+?), com ([0-9]+ contatos?)/.exec(texto) || []);
+  mostrarLida(true, 'Cópia encontrada' + (resumo[1] ? ', de ' + resumo[1] + ', com ' + resumo[2] : '') + '. Digite a senha dela e toque em Trazer a cópia.');
+  anunciar($('cp-lida').textContent);
+  setTimeout(() => $('cp-senha-trazer').focus(), 60);
+}
+$('b-cp-abrir').onclick = () => { if (temAndroid) Android.abrirArquivo(); else copiaRecebida(window.ultimaCopia || ''); };
+window.arquivoAberto = (texto, erro) => {
+  if (erro === 'cancelado') { anunciar('Nenhum arquivo escolhido.'); return; }
+  if (erro) { anunciar(erro); return; }
+  copiaRecebida(texto);
+};
+$('b-cp-colar').onclick = () => copiaRecebida(temAndroid ? Android.colar() : (window.ultimaCopia || ''));
+$('b-cp-trazer').onclick = async () => {
+  if (!copiaLida) return;
+  if (L) { anunciar('Termine a ligação antes de trazer a cópia.'); return; }
+  const senha = $('cp-senha-trazer').value;
+  if (!senha) { anunciar('Digite a senha da cópia.'); $('cp-senha-trazer').focus(); return; }
+  anunciar('Abrindo a cópia…');
+  let o;
+  try { o = await abrirCopia(copiaLida, senha); }
+  catch (e) {
+    if (e.message === 'senha') { anunciar('Senha errada. Confira maiúsculas e minúsculas e tente de novo.'); $('cp-senha-trazer').select(); $('cp-senha-trazer').focus(); }
+    else anunciar('Esta cópia está estragada ou incompleta. Copie o texto inteiro, ou use o arquivo.');
+    return;
+  }
+  const outraIdentidade = o.eu.id !== EU.id;
+  const perdidos = contatos.filter(c => !o.contatos.some(x => x.id === c.id));
+  if (outraIdentidade && perdidos.length && $('b-cp-trazer').dataset.confirmar !== 'sim') {
+    confirmarDuasVezes($('b-cp-trazer'), 'Confirmar: trazer a cópia e trocar o meu código', () => {});
+    anunciar('Atenção: a cópia traz de volta o seu código antigo. Quem adicionou o código deste celular nos últimos tempos (' + perdidos.map(c => c.nome).join(', ') + ') vai precisar dele de novo. Esses contatos ficam na lista. Toque de novo para confirmar.');
+    return;
+  }
+  $('b-cp-trazer').dataset.confirmar = '';
+  // junta: tudo o que está na cópia, mais os contatos que só existem aqui
+  const juntos = o.contatos.slice();
+  for (const c of contatos) if (!juntos.some(x => x.id === c.id) && c.id !== o.eu.id) juntos.push(c);
+  EU = o.eu; contatos = juntos; CFG = Object.assign({}, CFG_PADRAO, o.config || {});
+  salvarTudo();
+  try { localStorage.setItem('voz.copiaEm', String(o.quando || Date.now())); localStorage.setItem('voz.copiaContatos', String(o.contatos.length)); } catch (e) { /* nada */ }
+  const n = juntos.length;
+  try { localStorage.setItem('voz.avisoInicial', 'Cópia trazida de volta: ' + (EU.nome ? EU.nome + ', ' : '') + (n === 1 ? '1 contato' : n + ' contatos') + '. Os contatos já podem ligar para você.'); } catch (e) { /* nada */ }
+  location.reload();
+};
+
 window.voltarAndroid = () => {
   if (telaAtual === 'chamada') return false; // a ligação continua com o app em segundo plano
   if (telaAtual !== 'inicio') { desenharInicio(); mostrar('inicio'); return true; }
@@ -1053,7 +1202,10 @@ window.voltarAndroid = () => {
   mostrarBotaoUltima();
   desenharInicio();
   mostrar('inicio');
-  if (!EU.nome) anunciar('Bem-vindo ao Voz Inteira. Comece pondo o seu nome em Configurações.');
+  let aviso = ''; try { aviso = localStorage.getItem('voz.avisoInicial') || ''; localStorage.removeItem('voz.avisoInicial'); } catch (e) { /* nada */ }
+  if (aviso) anunciar(aviso);
+  else if (!EU.nome && !contatos.length) anunciar('Boas-vindas ao Voz Inteira. Comece pondo o seu nome em Configurações. Se você já usava o app e guardou uma cópia de segurança, traga a cópia em Cópia de segurança.');
+  else if (!EU.nome) anunciar('Comece pondo o seu nome em Configurações.');
   if (temAndroid) await processarPendentes();
   else escutarNoNavegador();
 })();

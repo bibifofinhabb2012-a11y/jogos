@@ -55,6 +55,14 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - Certificado da chave fixa (SHA-256): `0315565991c5c3232fb0ce45a07efa18c131fe78d94e969f32cb98abfa15e470`. Se `chave.txt` vier com outro, a frase mudou: não publicar e avisar.
 - A partir da primeira versão com a chave fixa, as próximas instalam por cima. A troca de depuração para fixa exige desinstalar uma última vez.
 
+## Cópia de segurança (versão 1.4)
+
+- Tela `tela-copia`, botão "Cópia de segurança" no início. Guarda `{v, quando, eu, contatos, config}` (inclui a chave privada: é a identidade) trancado com senha: PBKDF2-SHA-256, 600 mil voltas, sal 16 + iv 12 + AES-GCM. Texto do arquivo: uma frase explicando (data e número de contatos, sem nomes) + `VOZCOPIA1.` + base64url.
+- Guardar: `Android.guardarArquivo(nome, texto)` (ACTION_CREATE_DOCUMENT, a pessoa escolhe Downloads, Drive...; resposta `window.arquivoGuardado(erro)`) ou `Android.mandarTexto` (compartilhar). Trazer: `Android.abrirArquivo()` (ACTION_OPEN_DOCUMENT, `*/*`, até 512 KB; `window.arquivoAberto(texto, erro)`) ou colar.
+- Ao trazer: identidade da cópia volta (mesmo `id` e chaves, então os contatos não trocam códigos), contatos da cópia + os que só existem no celular, configurações da cópia. Se a identidade atual for outra e houver contatos que não estão na cópia, pede confirmação (quem recebeu o código novo vai precisar do antigo). Recarrega a página; o aviso vai por `voz.avisoInicial`. Bloqueado durante ligação.
+- `voz.copiaEm` e `voz.copiaContatos`: a tela avisa quando os contatos mudaram depois da última cópia.
+- Também nesta versão: "Bem-vindo" virou "Boas-vindas" (não supor gênero).
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.
@@ -72,6 +80,5 @@ Suba `versionCode`/`versionName` em `app/build.gradle` (última: 1, 1.0). Push. 
 ## Ideias para depois
 
 - TURN (Cloudflare) para as redes que não conectam direto.
-- Exportar e importar a identidade e os contatos, para não perder ao reinstalar.
 - Gravar a ligação.
 - Mostrar e escolher o dispositivo de entrada (microfone USB, interface de áudio).

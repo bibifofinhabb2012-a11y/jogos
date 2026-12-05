@@ -173,4 +173,22 @@ public class Ponte {
 
     @JavascriptInterface
     public void manterTela(boolean ligada) { tela.manterTela(ligada); }
+
+    /** Cópia de segurança: a pessoa escolhe onde guardar; resposta em window.arquivoGuardado(erro). */
+    @JavascriptInterface
+    public void guardarArquivo(String nome, String texto) { tela.guardarArquivo(nome, texto); }
+
+    /** Abre um arquivo de cópia; resposta em window.arquivoAberto(texto, erro). */
+    @JavascriptInterface
+    public void abrirArquivo() { tela.abrirArquivo(); }
+
+    /** Manda um texto por outro app (a si mesmo por e-mail ou mensagem, por exemplo). */
+    @JavascriptInterface
+    public void mandarTexto(String assunto, String texto) {
+        tela.runOnUiThread(() -> {
+            Intent envio = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, assunto).putExtra(Intent.EXTRA_TEXT, texto);
+            try { tela.startActivity(Intent.createChooser(envio, assunto)); } catch (Exception e) { /* nada */ }
+        });
+    }
 }

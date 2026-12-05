@@ -27,7 +27,8 @@ import java.io.InputStream;
  * A escuta de chamadas com o app fechado fica no serviço Escuta.
  */
 public class MainActivity extends Activity {
-    static final int PEDIDO_MICROFONE = 1, PEDIDO_NOTIFICACAO = 2, PEDIDO_CAPTURA = 3;
+    static final int PEDIDO_MICROFONE = 1, PEDIDO_NOTIFICACAO = 2, PEDIDO_CAPTURA = 3, PEDIDO_GUARDAR = 4, PEDIDO_ABRIR = 5;
+    private String textoParaGuardar;
     static MainActivity atual;
     static volatile boolean visivel;
 
@@ -159,9 +160,53 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
+        if (pedido == PEDIDO_GUARDAR || pedido == PEDIDO_ABRIR) { arquivoEscolhido(pedido, resultado, dados); return; }
         if (pedido != PEDIDO_CAPTURA) return;
         String erro = resultado == RESULT_OK && dados != null ? Partilha.iniciar(this, resultado, dados) : "Você não autorizou.";
         js("window.partilhaResposta && window.partilhaResposta(" + JSONObject.quote(erro) + ")");
+    }
+
+    // ---------- Cópia de segurança (arquivo que a pessoa escolhe onde fica: Downloads, Drive...) ----------
+
+    void guardarArquivo(String nome, String texto) {
+        textoParaGuardar = texto;
+        runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("text/plain").putExtra(Intent.EXTRA_TITLE, nome);
+            try { startActivityForResult(i, PEDIDO_GUARDAR); }
+            catch (Exception e) { js("window.arquivoGuardado && window.arquivoGuardado(" + JSONObject.quote("Este celular não abriu a escolha de pasta.") + ")"); }
+        });
+    }
+
+    void abrirArquivo() {
+        runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            try { startActivityForResult(i, PEDIDO_ABRIR); }
+            catch (Exception e) { js("window.arquivoAberto && window.arquivoAberto('', " + JSONObject.quote("Este celular não abriu a escolha de arquivo.") + ")"); }
+        });
+    }
+
+    private void arquivoEscolhido(int pedido, int resultado, Intent dados) {
+        Uri u = resultado == RESULT_OK && dados != null ? dados.getData() : null;
+        if (pedido == PEDIDO_GUARDAR) {
+            String erro = "";
+            if (u == null) erro = "cancelado";
+            else try (java.io.OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+                o.write((textoParaGuardar == null ? "" : textoParaGuardar).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (Exception e) { erro = "Não consegui gravar o arquivo: " + e.getMessage(); }
+            textoParaGuardar = null;
+            js("window.arquivoGuardado && window.arquivoGuardado(" + JSONObject.quote(erro) + ")");
+            return;
+        }
+        String texto = "", erro = "";
+        if (u == null) erro = "cancelado";
+        else try (InputStream in = getContentResolver().openInputStream(u)) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) > 0) { b.write(buf, 0, n); if (b.size() > 512 * 1024) throw new Exception("arquivo grande demais para ser uma cópia"); }
+            texto = b.toString("UTF-8");
+        } catch (Exception e) { erro = "Não consegui ler o arquivo: " + e.getMessage(); }
+        js("window.arquivoAberto && window.arquivoAberto(" + JSONObject.quote(texto) + "," + JSONObject.quote(erro) + ")");
     }
 
     void js(String codigo) {

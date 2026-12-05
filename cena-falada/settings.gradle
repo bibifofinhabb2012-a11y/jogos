@@ -10,6 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // RootEncoder (transmissão RTMP para as lives)
+        maven { url 'https://jitpack.io' }
     }
 }
 rootProject.name = "CenaFalada"

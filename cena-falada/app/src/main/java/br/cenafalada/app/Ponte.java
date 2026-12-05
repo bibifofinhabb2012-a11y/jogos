@@ -61,6 +61,55 @@ public class Ponte {
 
     @JavascriptInterface public long tempoGravado() { return tela.gravador.tempo(); }
 
+    // ---------- Live ----------
+
+    /** pedido: {destinos:[{nome,url}], emPe, qualidade, frente, copia, filtro}. Fecha a câmera de gravar antes. */
+    @JavascriptInterface
+    public void comecarLive(String pedido) {
+        tela.gravador.fechar();
+        tela.runOnUiThread(() -> {
+            ServicoLive.ligar(tela);
+            tela.manterTela(true);
+            // dá tempo da outra câmera soltar
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> tela.aoVivo.comecar(pedido), 900);
+        });
+    }
+
+    @JavascriptInterface
+    public void pararLive() {
+        tela.aoVivo.parar();
+        tela.comentarios.parar();
+        tela.voz.calar();
+        tela.runOnUiThread(() -> { ServicoLive.desligar(tela); tela.manterTela(false); });
+    }
+
+    @JavascriptInterface public String estadoLive() { return tela.aoVivo.estado(); }
+
+    @JavascriptInterface public boolean liveAtiva() { return tela.aoVivo.ativo(); }
+
+    @JavascriptInterface public void microfoneMudo(boolean mudo) { tela.aoVivo.mudo(mudo); }
+
+    @JavascriptInterface public void trocarCameraLive() { tela.aoVivo.trocarCamera(); }
+
+    @JavascriptInterface
+    public boolean lanternaLive() {
+        FutureTask<Boolean> f = new FutureTask<>(tela.aoVivo::lanterna);
+        tela.runOnUiThread(f);
+        try { return f.get(3, TimeUnit.SECONDS); } catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface public void filtroLive(String nome) { tela.aoVivo.filtro(nome); }
+
+    /** Começa a ler os comentários. youtube: canal (@nome) ou link da live. */
+    @JavascriptInterface
+    public void lerComentarios(String canalTwitch, String youtube, String chaveYoutube) { tela.comentarios.comecar(canalTwitch, youtube, chaveYoutube); }
+
+    @JavascriptInterface public void pararComentarios() { tela.comentarios.parar(); }
+
+    @JavascriptInterface public void falar(String texto, double velocidade) { tela.voz.falar(texto, velocidade); }
+
+    @JavascriptInterface public void calar() { tela.voz.calar(); }
+
     // ---------- Tocador ----------
 
     @JavascriptInterface public void abrirTocador(String uri, double ini, double fim, double volume) { tela.tocador.abrir(uri, (long) ini, (long) fim, (float) volume); }

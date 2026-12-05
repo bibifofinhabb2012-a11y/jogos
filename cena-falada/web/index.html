@@ -24,6 +24,10 @@ label { display: block; margin-top: 8px; }
 .caixa { white-space: pre-wrap; background: #1b2133; border: 1px solid var(--borda); border-radius: 8px; padding: 10px; }
 .lado { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 .tela[hidden] { display: none; }
+label.marcar { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 6px 0; padding: 8px 12px; background: var(--botao); border: 1px solid var(--borda); border-radius: 10px; }
+label.marcar input { width: 28px; height: 28px; margin: 0; }
+label.marcar:has(input:disabled) { opacity: 0.6; }
+#lv-comentarios p { margin: 4px 0; padding: 6px 8px; background: #1b2133; border-radius: 6px; }
 #status { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 </style>
 </head>
@@ -36,6 +40,7 @@ label { display: block; margin-top: 8px; }
   <h1 id="t-inicio" tabindex="-1">Cena Falada</h1>
   <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
   <button id="b-importar-novo">Editar um vídeo da galeria</button>
+  <button id="b-live-abrir">Fazer uma live</button>
   <h2>Meus projetos</h2>
   <div id="lista-projetos"></div>
   <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Cada vídeo que você grava ou traz da galeria vira um projeto, que pode ter vários clipes.</p>
@@ -66,6 +71,65 @@ label { display: block; margin-top: 8px; }
     <option value="desligado">Desligado</option>
   </select>
   <button id="b-voltar-gravar">Voltar</button>
+</section>
+
+<!-- ============ LIVE ============ -->
+<section id="tela-live" class="tela" aria-labelledby="t-live" hidden>
+  <h1 id="t-live" tabindex="-1">Live</h1>
+  <p id="lv-situacao" class="caixa">Abrindo a câmera…</p>
+  <button class="grande" id="b-live">Entrar ao vivo</button>
+  <button id="b-live-como">Como está a live</button>
+  <button id="b-live-enquadramento">Como está o enquadramento</button>
+  <button id="b-live-descrever">Descrever o que a câmera vê</button>
+  <button id="b-live-mudo" hidden>Silenciar o microfone</button>
+  <button id="b-live-camera">Usar a câmera da frente</button>
+  <button id="b-live-lanterna" hidden>Ligar a lanterna</button>
+  <h2>Comentários</h2>
+  <button id="b-live-ultimo">Repetir o último comentário</button>
+  <label for="lv-comentarios-modo">Como saber dos comentários</label>
+  <select id="lv-comentarios-modo">
+    <option value="voz">Voz do app lendo (use fone, senão a voz entra na live)</option>
+    <option value="leitor">Leitor de tela lendo (use fone)</option>
+    <option value="vibrar">Só vibrar; eu leio na lista quando quiser</option>
+    <option value="nao">Não avisar</option>
+  </select>
+  <label for="lv-vel-voz">Velocidade da voz do app</label>
+  <select id="lv-vel-voz"><option value="1">Normal</option><option value="1.3">Rápida</option><option value="1.7">Muito rápida</option><option value="2.2">Rapidíssima</option></select>
+  <div id="lv-comentarios" aria-label="Últimos comentários, o mais novo primeiro"></div>
+  <h2>Antes de entrar</h2>
+  <p id="lv-destinos-aviso" class="ajuda"></p>
+  <label class="marcar"><input type="checkbox" id="lv-d-youtube"> YouTube</label>
+  <label class="marcar"><input type="checkbox" id="lv-d-twitch"> Twitch</label>
+  <label class="marcar"><input type="checkbox" id="lv-d-facebook"> Facebook</label>
+  <label class="marcar"><input type="checkbox" id="lv-d-outro"> <span id="lv-nome-outro">Outro servidor</span></label>
+  <label for="lv-formato">Formato</label>
+  <select id="lv-formato"><option value="pe">Em pé (celular em pé)</option><option value="deitado">Deitado (celular deitado, como TV)</option></select>
+  <label for="lv-qualidade">Qualidade</label>
+  <select id="lv-qualidade">
+    <option value="480">480p: internet fraca ou 4G ruim</option>
+    <option value="720">720p (padrão)</option>
+    <option value="1080">1080p: só com internet boa</option>
+  </select>
+  <label for="lv-filtro">Filtro de cor</label>
+  <select id="lv-filtro">
+    <option value="nenhum">Nenhum</option><option value="pb">Preto e branco</option><option value="sepia">Sépia</option>
+    <option value="quente">Quente</option><option value="frio">Frio</option><option value="vivo">Cores vivas</option>
+    <option value="suave">Cores suaves</option><option value="claro">Mais claro</option>
+  </select>
+  <label for="lv-alvo">O que vou filmar</label>
+  <select id="lv-alvo">
+    <option value="pessoas">Pessoas: o guia acompanha o rosto</option>
+    <option value="coisas">Coisas e lugares: o guia só avisa luz e celular torto</option>
+  </select>
+  <label for="lv-guia">Guia durante a live</label>
+  <select id="lv-guia">
+    <option value="vibracao">Vibração</option>
+    <option value="falado">Falado (use fone)</option>
+    <option value="desligado">Desligado</option>
+  </select>
+  <label for="lv-copia">Cópia no celular</label>
+  <select id="lv-copia"><option value="sim">Guardar uma cópia, que vira um projeto para editar depois</option><option value="nao">Não guardar</option></select>
+  <button id="b-voltar-live">Voltar</button>
 </section>
 
 <!-- ============ PROJETO ============ -->
@@ -288,6 +352,9 @@ label { display: block; margin-top: 8px; }
     <option value="gemini-nano-banana-2.1">Nano Banana 2.1 (o recomendado pelo Google)</option>
     <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite (mais barato)</option>
   </select>
+  <h2>Lives</h2>
+  <p class="ajuda">As chaves de transmissão dão acesso a transmitir no seu canal: não mostre a ninguém. Ficam só neste celular. Em "Como usar" explica onde achar cada uma.</p>
+  <div id="cf-lives"></div>
   <h2>Bancos de imagens e vídeos grátis</h2>
   <label for="cf-pixabay">Chave do Pixabay</label>
   <input type="password" id="cf-pixabay" autocomplete="off">
@@ -326,6 +393,13 @@ label { display: block; margin-top: 8px; }
   <p>"Descrever este momento" diz o que aparece na imagem naquele ponto. "Descrever o clipe inteiro" faz uma linha do tempo, com os tempos, e aponta trechos ruins para cortar: tela preta, câmera no chão, tremido. Com IA, a descrição é completa, mas pode errar. Sem internet, o app diz só quantos rostos, onde, se sorriem, texto escrito, luz, cor e se está tremido.</p>
   <h2>Texto e música</h2>
   <p>Pare no ponto onde o texto deve aparecer e use "Pôr um texto a partir daqui". A música de fundo toca do começo ao fim do vídeo, repetindo se for curta, com o volume que você escolher. O som de cada clipe tem volume próprio.</p>
+  <h2>Live</h2>
+  <p>"Fazer uma live" transmite a câmera e o microfone para o YouTube, a Twitch e o Facebook, numa rede ou em várias ao mesmo tempo. Antes de entrar, a câmera já fica ligada e o guia de enquadramento funciona como na gravação. Durante a live, o guia avisa por vibração, e "Como está a live" diz há quanto tempo está no ar, como está cada rede e a qualidade. Se a internet piorar, a qualidade baixa sozinha; se a conexão cair, o app tenta voltar por uns minutos. A live continua com a tela apagada (fica um aviso na barra de notificações). Transmitir para várias redes ao mesmo tempo gasta a internet de cada uma somada: em 720p, perto de 1,2 GB por hora para cada rede.</p>
+  <p>Comentários: o app lê os da Twitch e os do YouTube. Os do Facebook não, porque a Meta só libera para apps aprovados por ela. A voz do app ou o leitor de tela saem pelo alto-falante se não tiver fone, e aí entram na live.</p>
+  <p>Onde achar as chaves:</p>
+  <p>YouTube: no computador ou no navegador, entre em studio.youtube.com, toque em Criar, Entrar ao vivo, e escolha transmitir com software (codificador). Na página aparece a chave de transmissão, com um botão de copiar. Na primeira vez, o YouTube pode levar até 24 horas para liberar lives no canal. Para ler o chat do YouTube, é preciso outra chave, a da API do YouTube: em console.cloud.google.com, crie um projeto, ative a "YouTube Data API v3" e crie uma chave de API em Credenciais. Ela é grátis, mas tem limite diário: dá para umas 3 horas de chat por dia.</p>
+  <p>Twitch: em dashboard.twitch.tv, Configurações, Transmissão, "Chave de transmissão principal", botão Copiar. O nome do canal é o seu nome de usuário da Twitch.</p>
+  <p>Facebook: em facebook.com/live/producer, escolha usar uma chave de transmissão. Ali aparecem a URL do servidor e a chave; dá para marcar a chave como permanente, para não ter que trocar a cada live. Se o servidor mostrado for diferente do que está aqui, cole o de lá.</p>
   <h2>Efeitos</h2>
   <p>Cada clipe tem filtro de cor, brilho, contraste, zoom, velocidade, entrada e saída. Entrada e saída escurecem a imagem e baixam o som juntos, nos segundos que você escolher: é a transição entre um clipe e outro. Velocidade e volume dá para ouvir no editor; os outros efeitos aparecem no vídeo exportado.</p>
   <h2>Fundo</h2>
@@ -369,7 +443,14 @@ function mostrar(nome, foco) {
 }
 
 // ---------- dados ----------
-const CFG_PADRAO = { descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
+const CFG_LIVE = {
+  ytServidor: 'rtmps://a.rtmps.youtube.com:443/live2', ytChave: '', ytCanal: '', ytApi: '',
+  twServidor: 'rtmps://ingest.global-contribute.live-video.net:443/app', twChave: '', twCanal: '',
+  fbServidor: 'rtmps://live-api-s.facebook.com:443/rtmp/', fbChave: '',
+  outroNome: '', outroServidor: '', outroChave: '',
+  liveDestinos: [], liveFormato: 'pe', liveQualidade: '720', liveComentarios: 'voz', liveVelVoz: '1.3', liveCopia: 'sim', liveGuia: 'vibracao', liveFiltro: 'nenhum'
+};
+const CFG_PADRAO = { ...CFG_LIVE, descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
 let CFG = Object.assign({}, CFG_PADRAO);
 let projetos = [];
 try { CFG = Object.assign(CFG, JSON.parse(localStorage.getItem('cena.config') || '{}')); } catch (e) { /* padrão */ }
@@ -687,14 +768,21 @@ function abrirGravacao(projeto) {
   A.abrirCamera(CFG.frente, CFG.qualidade);
 }
 window.permissoesRespondidas = ok => {
+  if (telaAtual === 'live') {
+    if (ok) A.abrirCamera(CFG.frente, '720');
+    else situacaoLive('Sem permissão de câmera e microfone não dá para fazer live.');
+    return;
+  }
   if (telaAtual !== 'gravar') return;
   if (ok) A.abrirCamera(CFG.frente, CFG.qualidade);
   else { $('gr-situacao').textContent = 'Sem permissão de câmera e microfone não dá para gravar.'; anunciar('Sem permissão de câmera e microfone não dá para gravar.'); }
 };
 window.cameraPronta = erro => {
   cameraAberta = !erro;
+  if (calarCamera && !erro) { calarCamera = false; return; }
+  calarCamera = false;
   const t = erro || ('Câmera ' + (CFG.frente ? 'da frente' : 'de trás') + ' pronta.');
-  $('gr-situacao').textContent = t; anunciar(t);
+  $(telaAtual === 'live' ? 'lv-situacao' : 'gr-situacao').textContent = t; anunciar(t);
 };
 window.semGuia = () => anunciar('Este celular não consegue gravar e analisar a imagem ao mesmo tempo. Vai gravar sem guia de enquadramento.');
 function fecharCamera() {
@@ -710,7 +798,7 @@ function guiaTexto(g) {
   else if (Math.abs(g.desvio) > 9) { problemas.push('Celular torto, endireite'); tipo = 'torto'; }
   if (g.luz < 35) { problemas.push('Muito escuro'); if (tipo === 'bom') tipo = 'escuro'; }
   else if (g.luz > 232) { problemas.push('Claro demais'); }
-  if ($('gr-alvo').value === 'pessoas') {
+  if ((telaAtual === 'live' ? $('lv-alvo') : $('gr-alvo')).value === 'pessoas') {
     if (!g.rostos) { problemas.push('Nenhum rosto na imagem'); tipo = 'semrosto'; }
     else {
       const quem = g.rostos > 1 ? g.rostos + ' rostos. O maior' : 'Rosto';
@@ -731,6 +819,7 @@ function guiaTexto(g) {
 const VIBRAR = { semrosto: '0,550', fora: '0,120,120,120', escuro: '0,70,70,70,70,70', torto: '0,280,160,280', bom: '0,35' };
 window.guia = g => {
   ultimoGuia = g;
+  if (telaAtual === 'live') return guiaLive(g);
   if (telaAtual !== 'gravar') return;
   const { texto, tipo } = guiaTexto(g);
   const agora = Date.now();
@@ -962,6 +1051,200 @@ window.fundoBaixado = (id, caminho, erro) => {
   usarFundo(f);
 };
 
+// ---------- live ----------
+const REDES = [
+  { id: 'youtube', nome: 'YouTube', servidor: 'ytServidor', chave: 'ytChave' },
+  { id: 'twitch', nome: 'Twitch', servidor: 'twServidor', chave: 'twChave' },
+  { id: 'facebook', nome: 'Facebook', servidor: 'fbServidor', chave: 'fbChave' },
+  { id: 'outro', nome: 'Outro', servidor: 'outroServidor', chave: 'outroChave' }
+];
+const naRede = nome => (/^(Twitch|Kick)$/i.test(nome) ? 'na ' : 'no ') + nome;
+let calarCamera = false;
+const nomeRede = r => r.id === 'outro' ? (CFG.outroNome || 'outro servidor') : r.nome;
+let liveNoAr = false, liveComecando = false, liveInicio = 0, confirmaLive = 0, comentariosLive = [], publicoLive = {}, ultimoAvisoTaxa = 0, taxaBaixa = false, liveMudo = false;
+function urlDe(r) {
+  const serv = (CFG[r.servidor] || '').trim().replace(/\/+$/, ''), chave = (CFG[r.chave] || '').trim();
+  return serv && chave ? serv + '/' + chave : '';
+}
+function desenharLive() {
+  const faltam = [];
+  for (const r of REDES) {
+    const cx = $('lv-d-' + r.id), pronto = !!urlDe(r);
+    cx.disabled = !pronto || liveNoAr || liveComecando;
+    cx.checked = pronto && CFG.liveDestinos.includes(r.id);
+    if (!pronto && r.id !== 'outro') faltam.push(r.nome);
+  }
+  $('lv-nome-outro').textContent = CFG.outroNome || 'Outro servidor';
+  $('lv-d-outro').parentElement.hidden = !urlDe(REDES[3]);
+  $('lv-destinos-aviso').textContent = faltam.length ? 'Sem chave de transmissão: ' + faltam.join(', ') + '. Ponha em Configurações, na parte Lives.' : '';
+  $('lv-formato').value = CFG.liveFormato; $('lv-qualidade').value = CFG.liveQualidade; $('lv-filtro').value = CFG.liveFiltro;
+  $('lv-alvo').value = CFG.alvo; $('lv-guia').value = CFG.liveGuia; $('lv-copia').value = CFG.liveCopia;
+  $('lv-comentarios-modo').value = CFG.liveComentarios; $('lv-vel-voz').value = CFG.liveVelVoz;
+  for (const id of ['lv-formato', 'lv-qualidade', 'lv-copia']) $(id).disabled = liveNoAr || liveComecando;
+  $('b-live').textContent = liveNoAr || liveComecando ? 'Encerrar a live' : 'Entrar ao vivo';
+  $('b-live-mudo').hidden = $('b-live-lanterna').hidden = !liveNoAr;
+  $('b-live-mudo').textContent = liveMudo ? 'Ligar o microfone' : 'Silenciar o microfone';
+  $('b-live-camera').textContent = CFG.frente ? 'Usar a câmera de trás' : 'Usar a câmera da frente';
+}
+function abrirLive() {
+  mostrar('live');
+  desenharLive(); desenharComentarios();
+  if (liveNoAr) return;
+  $('lv-situacao').textContent = 'Abrindo a câmera…';
+  if (!A) return;
+  if (!A.temPermissoes()) { A.pedirPermissoes(); return; }
+  A.abrirCamera(CFG.frente, '720');
+}
+function situacaoLive(t, falar = true) { $('lv-situacao').textContent = t; if (falar) anunciar(t); }
+function entrarAoVivo() {
+  const destinos = REDES.filter(r => $('lv-d-' + r.id).checked && urlDe(r)).map(r => ({ nome: nomeRede(r), url: urlDe(r), id: r.id }));
+  if (!destinos.length) { anunciar(REDES.some(r => urlDe(r)) ? 'Marque pelo menos uma rede.' : 'Falta pôr a chave de transmissão em Configurações, na parte Lives.'); return; }
+  if (!A) return;
+  liveComecando = true; liveInicio = Date.now(); comentariosLive = []; publicoLive = {}; taxaBaixa = false; liveMudo = false;
+  desenharLive(); desenharComentarios();
+  cameraAberta = false;
+  situacaoLive('Entrando ao vivo em ' + destinos.map(d => d.nome).join(', ') + '…');
+  A.comecarLive(JSON.stringify({ destinos, emPe: CFG.liveFormato === 'pe', qualidade: CFG.liveQualidade, frente: CFG.frente, copia: CFG.liveCopia === 'sim', filtro: CFG.liveFiltro }));
+  const yt = destinos.some(d => d.id === 'youtube') ? CFG.ytCanal : '', tw = destinos.some(d => d.id === 'twitch') ? CFG.twCanal : '';
+  if (CFG.liveComentarios !== 'nao' && (yt || tw)) A.lerComentarios(tw, yt, CFG.ytApi);
+}
+function encerrarLive() {
+  if (Date.now() - confirmaLive > 6000) {
+    confirmaLive = Date.now(); $('b-live').textContent = 'Confirmar: encerrar a live';
+    anunciar('Toque de novo para encerrar a live.'); return;
+  }
+  confirmaLive = 0;
+  situacaoLive('Encerrando…');
+  if (A) A.pararLive();
+}
+window.aoVivoEvento = o => {
+  const r = o.rede ? o.rede + ': ' : '';
+  const motivo = o.motivo ? ' (' + o.motivo + ')' : '';
+  switch (o.estado) {
+    case 'conectando': situacaoLive('Conectando ' + naRede(o.rede).replace(/^no /, 'ao ').replace(/^na /, 'à ') + '…', false); break;
+    case 'no ar':
+      if (!liveNoAr) { liveNoAr = true; liveComecando = false; desenharLive(); if (A) A.vibrar('0,300'); }
+      situacaoLive('Ao vivo ' + naRede(o.rede) + '.'); break;
+    case 'reconectando': situacaoLive(r + 'a conexão caiu, tentando voltar.' + motivo); if (A) A.vibrar('0,200,100,200,100,200'); break;
+    case 'caiu': situacaoLive(r + 'não consegui reconectar.' + motivo); break;
+    case 'chave recusada': situacaoLive(o.rede + ' recusou a chave de transmissão. Confira em Configurações; no Facebook a chave pode ter mudado.'); break;
+    case 'copia': situacaoLive(o.motivo); break;
+    case 'todas caíram': situacaoLive('Nenhuma rede ficou no ar. A live acabou.'); break;
+    case 'erro':
+      liveNoAr = liveComecando = false; desenharLive();
+      situacaoLive('Não consegui começar a live: ' + o.motivo);
+      if (A) { A.pararLive(); if (telaAtual === 'live') A.abrirCamera(CFG.frente, '720'); }
+      break;
+    default: break;
+  }
+};
+window.aoVivoTaxa = kbps => {
+  if (!liveNoAr) return;
+  const max = { '480': 1200, '720': 2500, '1080': 4500 }[CFG.liveQualidade] || 2500;
+  const agora = Date.now();
+  if (!taxaBaixa && kbps < max * 0.6 && agora - ultimoAvisoTaxa > 30000) { taxaBaixa = true; ultimoAvisoTaxa = agora; anunciar('Internet fraca: baixei a qualidade da imagem.'); }
+  else if (taxaBaixa && kbps > max * 0.85 && agora - ultimoAvisoTaxa > 30000) { taxaBaixa = false; ultimoAvisoTaxa = agora; anunciar('A qualidade voltou ao normal.'); }
+};
+window.aoVivoTerminou = o => {
+  const estava = liveNoAr || liveComecando;
+  liveNoAr = liveComecando = false; confirmaLive = 0;
+  if (A) A.pararComentarios();
+  let t = 'Live encerrada' + (o.tempo ? ', depois de ' + falarTempo(o.tempo) : '') + '.';
+  if (o.uri) {
+    const d = new Date(liveInicio || Date.now());
+    const p = novoProjeto('Live de ' + d.getDate() + '/' + (d.getMonth() + 1) + ' às ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'));
+    p.clipes.push(clipeDe(o, 'gravado')); salvar(); desenharInicio();
+    t += ' A cópia virou o projeto ' + p.nome + ', com ' + falarTempo(o.duracao || 0) + '.';
+  }
+  desenharLive();
+  if (estava || o.uri) situacaoLive(t);
+  // reabre a câmera do guia sem atropelar o aviso do fim
+  if (telaAtual === 'live' && A) { calarCamera = true; setTimeout(() => { if (telaAtual === 'live' && !liveNoAr && !liveComecando) A.abrirCamera(CFG.frente, '720'); }, 1500); }
+};
+function guiaLive(g) {
+  if (!g.aoVivo) {
+    // antes de entrar: igual à gravação
+    if (liveNoAr || liveComecando) return;
+    const { texto } = guiaTexto(g);
+    if (CFG.guiaAntes === 'falado' && texto !== ultimaFalaGuia && Date.now() - ultimoAnuncio > 2500) { $('lv-situacao').textContent = texto; anunciar(texto); ultimaFalaGuia = texto; }
+    return;
+  }
+  const { texto, tipo } = guiaTexto(g), agora = Date.now(), modo = CFG.liveGuia;
+  if (modo === 'vibracao' && A) {
+    if (tipo !== 'bom' && agora - ultimaVibra > 4000) { A.vibrar(VIBRAR[tipo]); ultimaVibra = agora; problemaAntes = true; }
+    else if (tipo === 'bom' && problemaAntes) { A.vibrar(VIBRAR.bom); problemaAntes = false; }
+  } else if (modo === 'falado' && texto !== ultimaFalaGuia && agora - ultimaVibra > 4000) { anunciar(texto); ultimaFalaGuia = texto; ultimaVibra = agora; }
+}
+function comoEstaLive() {
+  if (!A) return;
+  let e; try { e = JSON.parse(A.estadoLive()); } catch (x) { e = { ativo: false }; }
+  if (!e.ativo) { anunciar(liveComecando ? 'Ainda entrando ao vivo.' : 'Não está ao vivo.'); return; }
+  const partes = ['No ar há ' + falarTempo(e.tempo) + '.'];
+  for (const d of e.destinos) partes.push(d.rede + ': ' + d.estado + (d.estado === 'no ar' && d.enviando ? ', enviando ' + d.enviando + ' kilobits por segundo' : '') + '.');
+  partes.push('Qualidade da imagem: ' + Math.round(100 * e.taxa / e.taxaMax) + ' por cento do máximo.');
+  partes.push(e.mudo ? 'Microfone silenciado.' : 'Microfone ligado.');
+  partes.push(comentariosLive.length === 1 ? '1 comentário.' : comentariosLive.length + ' comentários.');
+  for (const [rede, n] of Object.entries(publicoLive)) partes.push(n + (n === 1 ? ' pessoa assistindo ' : ' pessoas assistindo ') + naRede(rede) + '.');
+  if (!e.copia && CFG.liveCopia === 'sim') partes.push('Sem cópia no celular.');
+  anunciar(partes.join(' '));
+}
+window.aoVivoPublico = (rede, n) => { publicoLive[rede] = n; };
+function textoComentario(c) {
+  const varias = new Set(comentariosLive.map(x => x.rede)).size > 1;
+  return (c.autor || 'Alguém') + (varias ? ', ' + naRede(c.rede) : '') + ': ' + c.texto;
+}
+function desenharComentarios() {
+  const l = $('lv-comentarios'); l.textContent = '';
+  for (const c of comentariosLive.slice(-30).reverse()) { const p = document.createElement('p'); p.textContent = textoComentario(c); l.appendChild(p); }
+  if (!comentariosLive.length) { const p = document.createElement('p'); p.textContent = 'Nenhum comentário ainda.'; l.appendChild(p); }
+}
+window.comentario = c => {
+  comentariosLive.push(c);
+  if (comentariosLive.length > 500) comentariosLive.shift();
+  if (telaAtual === 'live') desenharComentarios();
+  const t = textoComentario(c);
+  if (CFG.liveComentarios === 'voz' && A) A.falar(t, +CFG.liveVelVoz);
+  else if (CFG.liveComentarios === 'leitor') anunciar(t);
+  else if (CFG.liveComentarios === 'vibrar' && A) A.vibrar('0,40,60,40');
+};
+window.comentariosEstado = (rede, t) => { situacaoLive(t); };
+const CAMPOS_LIVE = [
+  { t: 'YouTube' },
+  { c: 'ytChave', r: 'Chave de transmissão do YouTube', senha: true },
+  { c: 'ytServidor', r: 'Servidor do YouTube (já vem certo; só troque se o YouTube mostrar outro)' },
+  { c: 'ytCanal', r: 'Seu canal do YouTube, como @nome, ou o link da live, para ler o chat' },
+  { c: 'ytApi', r: 'Chave da API do YouTube, para ler o chat', senha: true },
+  { t: 'Twitch' },
+  { c: 'twChave', r: 'Chave de transmissão da Twitch', senha: true },
+  { c: 'twServidor', r: 'Servidor da Twitch' },
+  { c: 'twCanal', r: 'Nome do seu canal na Twitch, para ler o chat' },
+  { t: 'Facebook' },
+  { c: 'fbChave', r: 'Chave de transmissão do Facebook', senha: true },
+  { c: 'fbServidor', r: 'Servidor do Facebook (se o Live Producer mostrar outro, cole o de lá)' },
+  { t: 'Outro servidor (Instagram, Kick, X ou qualquer RTMP)' },
+  { c: 'outroNome', r: 'Nome para chamar' },
+  { c: 'outroServidor', r: 'Servidor (começa com rtmp:// ou rtmps://)' },
+  { c: 'outroChave', r: 'Chave de transmissão', senha: true }
+];
+function montarCamposLive() {
+  const div = $('cf-lives');
+  for (const f of CAMPOS_LIVE) {
+    if (f.t) { const h = document.createElement('h3'); h.textContent = f.t; div.appendChild(h); continue; }
+    const l = document.createElement('label'); l.htmlFor = 'cf-' + f.c; l.textContent = f.r; div.appendChild(l);
+    const i = document.createElement('input'); i.type = f.senha ? 'password' : 'text'; i.id = 'cf-' + f.c; i.autocomplete = 'off';
+    i.onchange = () => { CFG[f.c] = i.value.trim(); salvar(); anunciar(CFG[f.c] ? 'Guardado.' : 'Apagado.'); };
+    div.appendChild(i);
+    const b = document.createElement('button'); b.textContent = 'Colar: ' + f.r.split(' (')[0].split(',')[0].toLowerCase();
+    b.onclick = () => {
+      const t = A ? A.colar().trim() : '';
+      if (!t) { anunciar('A área de transferência está vazia.'); return; }
+      CFG[f.c] = t; i.value = t; salvar(); anunciar('Colado e guardado.');
+    };
+    div.appendChild(b);
+  }
+}
+montarCamposLive();
+
 // ---------- exportar ----------
 let exportado = null, exportandoAgora = false;
 function abrirExportar() {
@@ -1014,6 +1297,7 @@ window.exportErro = motivo => {
 function desenharConfig() {
   $('cf-descricao').value = CFG.descricao; $('cf-chave').value = CFG.chave; $('cf-modelo').value = CFG.modelo;
   $('cf-qualidade').value = CFG.qualidade; $('cf-guia-antes').value = CFG.guiaAntes;
+  for (const f of CAMPOS_LIVE) if (f.c) $('cf-' + f.c).value = CFG[f.c] || '';
   $('cf-modelo-imagem').value = CFG.modeloImagem; $('cf-pixabay').value = CFG.pixabay; $('cf-pexels').value = CFG.pexels;
 }
 
@@ -1021,6 +1305,36 @@ function desenharConfig() {
 $('b-gravar-novo').onclick = () => abrirGravacao(null);
 $('b-importar-novo').onclick = () => { destinoArquivos = null; if (A) A.escolherVideos(); };
 $('b-config').onclick = () => { desenharConfig(); mostrar('config'); };
+$('b-live-abrir').onclick = abrirLive;
+$('b-live').onclick = () => { if (liveNoAr || liveComecando) encerrarLive(); else entrarAoVivo(); };
+$('b-live-como').onclick = comoEstaLive;
+$('b-live-enquadramento').onclick = () => {
+  if (!ultimoGuia) { anunciar('Ainda sem imagem da câmera.'); return; }
+  const t = guiaTexto(ultimoGuia).texto; ultimaFalaGuia = t; anunciar(t);
+};
+$('b-live-descrever').onclick = () => descrever('camera');
+$('b-live-mudo').onclick = () => { liveMudo = !liveMudo; if (A) A.microfoneMudo(liveMudo); desenharLive(); anunciar(liveMudo ? 'Microfone silenciado: a live segue sem som.' : 'Microfone ligado.'); };
+$('b-live-camera').onclick = () => {
+  CFG.frente = !CFG.frente; salvar(); desenharLive();
+  if (!A) return;
+  if (liveNoAr) { A.trocarCameraLive(); anunciar(CFG.frente ? 'Câmera da frente.' : 'Câmera de trás.'); }
+  else if (!liveComecando) A.abrirCamera(CFG.frente, '720');
+};
+$('b-live-lanterna').onclick = () => { const l = A ? A.lanternaLive() : false; $('b-live-lanterna').textContent = l ? 'Desligar a lanterna' : 'Ligar a lanterna'; anunciar(l ? 'Lanterna ligada.' : 'Lanterna desligada.' + (CFG.frente ? ' A câmera da frente não tem lanterna.' : '')); };
+$('b-live-ultimo').onclick = () => anunciar(comentariosLive.length ? textoComentario(comentariosLive[comentariosLive.length - 1]) : 'Nenhum comentário ainda.');
+for (const r of REDES) $('lv-d-' + r.id).onchange = () => {
+  const lista = new Set(CFG.liveDestinos);
+  if ($('lv-d-' + r.id).checked) lista.add(r.id); else lista.delete(r.id);
+  CFG.liveDestinos = [...lista]; salvar();
+};
+for (const [id, chave] of [['lv-formato', 'liveFormato'], ['lv-qualidade', 'liveQualidade'], ['lv-guia', 'liveGuia'], ['lv-copia', 'liveCopia'], ['lv-comentarios-modo', 'liveComentarios'], ['lv-vel-voz', 'liveVelVoz']])
+  $(id).onchange = () => { CFG[chave] = $(id).value; salvar(); if (id === 'lv-comentarios-modo' && CFG[chave] !== 'voz' && A) A.calar(); };
+$('lv-alvo').onchange = () => { CFG.alvo = $('lv-alvo').value; salvar(); };
+$('lv-filtro').onchange = () => { CFG.liveFiltro = $('lv-filtro').value; salvar(); if (A && liveNoAr) A.filtroLive(CFG.liveFiltro); anunciar(liveNoAr ? 'Filtro trocado na live.' : 'Filtro guardado.'); };
+$('b-voltar-live').onclick = () => {
+  if (liveNoAr || liveComecando) { anunciar('Encerre a live antes de sair desta tela.'); return; }
+  fecharCamera(); desenharInicio(); mostrar('inicio', 'b-live-abrir');
+};
 $('b-ajuda').onclick = () => mostrar('ajuda');
 $('b-voltar-ajuda').onclick = () => mostrar('inicio', 'b-ajuda');
 $('b-voltar-config').onclick = () => mostrar('inicio', 'b-config');
@@ -1216,7 +1530,7 @@ $('b-voltar-exportar').onclick = () => {
 
 // voltar do Android
 window.voltarAndroid = () => {
-  const mapa = { fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda' };
+  const mapa = { live: 'b-voltar-live', fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda' };
   if (!mapa[telaAtual]) return false;
   $(mapa[telaAtual]).click();
   return true;

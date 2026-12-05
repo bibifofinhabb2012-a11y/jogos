@@ -30,6 +30,9 @@ public class MainActivity extends ComponentActivity {
 
     WebView web;
     Gravador gravador;
+    AoVivo aoVivo;
+    Comentarios comentarios;
+    Voz voz;
     Tocador tocador;
     Exportador exportador;
     private String videoRecebido = "";
@@ -38,6 +41,9 @@ public class MainActivity extends ComponentActivity {
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
         gravador = new Gravador(this);
+        aoVivo = new AoVivo(this);
+        comentarios = new Comentarios(this);
+        voz = new Voz(this);
         tocador = new Tocador(this);
         exportador = new Exportador(this);
         receber(getIntent());
@@ -187,6 +193,10 @@ public class MainActivity extends ComponentActivity {
     protected void onDestroy() {
         gravador.fechar();
         tocador.fechar();
+        aoVivo.parar();
+        comentarios.parar();
+        voz.soltar();
+        ServicoLive.desligar(this);
         super.onDestroy();
     }
 

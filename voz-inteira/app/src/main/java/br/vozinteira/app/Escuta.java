@@ -44,7 +44,7 @@ import java.util.List;
 public class Escuta extends Service {
     static final String SERVIDOR = "https://ntfy.sh/";
     static final String CANAL_ESCUTA = "escuta", CANAL_CHAMADA = "chamada3", CANAL_PERDIDA = "perdida";
-    static final int NOTIF_ESCUTA = 1, NOTIF_CHAMADA = 2, NOTIF_PERDIDA = 3;
+    static final int NOTIF_ESCUTA = 1, NOTIF_CHAMADA = 2, NOTIF_PERDIDA = 3, NOTIF_PEDIDO = 4;
 
     static Escuta atual;
     static final List<String> filaParaPagina = new ArrayList<>();
@@ -257,6 +257,18 @@ public class Escuta extends Service {
         // em ligação, a página continua viva mesmo com a tela apagada: entrega na hora
         boolean paginaAberta = MainActivity.atual != null && (MainActivity.visivel || emLigacao);
 
+        // bloqueados não tocam nem deixam pedido; quem não é contato só toca se a pessoa aceitar estranhos
+        boolean ehContato = ehContato(this, de);
+        if (("chamada".equals(tipo) || "pedido".equals(tipo)) && bloqueado(this, de)) return;
+        if ("chamada".equals(tipo) && !ehContato && !aceitaEstranhos(this) && !paginaAberta) {
+            enviarSimples(this, de, "recusou", cid);
+            return;
+        }
+        if ("pedido".equals(tipo) && !paginaAberta && !ehContato) {
+            synchronized (filaParaPagina) { filaParaPagina.add(corpo); }
+            avisoDePedido(this);
+            return;
+        }
         if ("chamada".equals(tipo) && !paginaAberta) {
             if (emLigacao) { // já em ligação: avisa que está ocupado
                 enviarSimples(this, de, "ocupado", cid);
@@ -286,6 +298,20 @@ public class Escuta extends Service {
         }
         if (paginaAberta) MainActivity.atual.js("window.sinal && window.sinal(" + JSONObject.quote(corpo) + ")");
         else synchronized (filaParaPagina) { filaParaPagina.add(corpo); }
+    }
+
+    static boolean ehContato(Context c, String id) {
+        try { return new JSONObject(prefs(c).getString("contatos", "{}")).has(id); } catch (Exception e) { return false; }
+    }
+    static boolean bloqueado(Context c, String id) {
+        try {
+            JSONArray a = new JSONObject(prefs(c).getString("regras", "{}")).optJSONArray("bloqueados");
+            if (a != null) for (int i = 0; i < a.length(); i++) if (id.equals(a.optString(i))) return true;
+        } catch (Exception e) { /* sem regras */ }
+        return false;
+    }
+    static boolean aceitaEstranhos(Context c) {
+        try { return new JSONObject(prefs(c).getString("regras", "{}")).optBoolean("estranhos", true); } catch (Exception e) { return true; }
     }
 
     static String nomeDe(Context c, String id) {
@@ -406,6 +432,17 @@ public class Escuta extends Service {
                 .setContentIntent(abrirApp(c, null, null))
                 .build();
         c.getSystemService(NotificationManager.class).notify(NOTIF_PERDIDA, n);
+    }
+
+    static void avisoDePedido(Context c) {
+        Notification n = construtor(c, CANAL_PERDIDA)
+                .setSmallIcon(android.R.drawable.ic_menu_add)
+                .setContentTitle("Pedido de contato")
+                .setContentText("Alguém te adicionou pelo nome de usuário. Abra o Voz Inteira para ver quem é.")
+                .setAutoCancel(true)
+                .setContentIntent(abrirApp(c, null, null))
+                .build();
+        c.getSystemService(NotificationManager.class).notify(NOTIF_PEDIDO, n);
     }
 
     static void cancelarNotificacao(Context c, int id) { c.getSystemService(NotificationManager.class).cancel(id); }

@@ -35,14 +35,16 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
 <section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
   <h1 id="t-inicio" tabindex="-1">Voz Inteira</h1>
   <p id="situacao" class="caixa"></p>
+  <button class="principal" id="b-pedidos" hidden></button>
   <h2>Contatos</h2>
   <ul class="lista" id="lista-contatos"></ul>
-  <p id="sem-contatos">Nenhum contato ainda. Para ligar para alguém, as duas pessoas trocam seus códigos.</p>
-  <button class="principal" id="b-add">Adicionar contato: colar o código da pessoa</button>
-  <h2>Meu código</h2>
-  <p class="ajuda">Mande o seu código para quem vai falar com você. Com ele, a pessoa consegue te ligar.</p>
+  <p id="sem-contatos">Nenhum contato ainda. Para ligar para alguém, adicione a pessoa pelo nome de usuário ou pelo código dela.</p>
+  <button class="principal" id="b-add">Adicionar contato: pelo nome de usuário ou pelo código</button>
+  <h2>Como as pessoas me acham</h2>
+  <p id="meu-usuario" class="caixa"></p>
+  <p class="ajuda">Mande o seu nome de usuário ou o seu código para quem vai falar com você. Com qualquer um dos dois, a pessoa consegue te ligar.</p>
   <button id="b-compartilhar">Mandar meu código por mensagem</button>
-  <button id="b-copiar">Copiar meu código</button>
+  <button id="b-copiar">Copiar só o meu código</button>
   <h2>Mais</h2>
   <button id="b-ultima" hidden>Detalhes da última ligação</button>
   <p id="ultima-texto" class="caixa" hidden></p>
@@ -51,12 +53,43 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <button id="b-ajuda">Como funciona</button>
 </section>
 
+<section id="tela-adicionar" class="tela" aria-labelledby="t-adicionar" hidden>
+  <h1 id="t-adicionar" tabindex="-1">Adicionar contato</h1>
+  <label for="ad-usuario">Nome de usuário da pessoa</label>
+  <input type="text" id="ad-usuario" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+  <button class="principal" id="b-procurar">Procurar</button>
+  <div id="ad-achado" class="caixa" hidden>
+    <p id="ad-texto"></p>
+    <button class="principal" id="b-ad-confirmar">Adicionar e avisar a pessoa</button>
+  </div>
+  <h2>Ou pelo código</h2>
+  <p class="ajuda">Se a pessoa mandou um código do Voz Inteira por mensagem, copie a mensagem inteira e toque aqui.</p>
+  <button id="b-colar-codigo">Colar o código copiado</button>
+  <button id="b-voltar-adicionar">Voltar</button>
+</section>
+
+<section id="tela-pedidos" class="tela" aria-labelledby="t-pedidos" hidden>
+  <h1 id="t-pedidos" tabindex="-1">Pedidos de contato</h1>
+  <p class="ajuda">Gente que te adicionou pelo nome de usuário. Aceitar põe a pessoa nos seus contatos e avisa que deu certo. Recusar só apaga o pedido, sem avisar. Bloquear apaga e não deixa mais essa pessoa te ligar nem pedir de novo.</p>
+  <ul class="lista" id="lista-pedidos"></ul>
+  <p id="sem-pedidos" hidden>Nenhum pedido.</p>
+  <button id="b-voltar-pedidos">Voltar</button>
+</section>
+
 <section id="tela-contato" class="tela" aria-labelledby="t-contato" hidden>
   <h1 id="t-contato" tabindex="-1">Contato</h1>
   <button class="verde" id="b-ligar">Ligar</button>
+  <p id="c-usuario" class="ajuda" hidden></p>
   <label for="c-nome">Nome do contato</label>
   <input type="text" id="c-nome" autocomplete="off">
+  <h2>Número de segurança</h2>
+  <p class="ajuda">Para ter certeza de que ninguém está no meio da conversa, leiam este número um para o outro numa ligação. Se for igual nos dois aparelhos, a ligação é só entre vocês.</p>
+  <p id="c-seguranca" class="caixa"></p>
+  <button id="b-conferido">Conferimos: o número é igual nos dois</button>
+  <button id="b-atualizar-nome" hidden>Buscar de novo pelo nome de usuário</button>
+  <h2>Apagar</h2>
   <button class="perigo" id="b-apagar-contato">Apagar este contato</button>
+  <button class="perigo" id="b-bloquear-contato">Bloquear: apaga e não deixa mais ligar</button>
   <button id="b-voltar-contato">Voltar</button>
 </section>
 
@@ -88,12 +121,21 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
     <video id="tela-remota" autoplay playsinline muted aria-labelledby="t-tela-remota"></video>
   </div>
   <button id="b-add-desconhecido" hidden>Salvar esta pessoa nos contatos</button>
+  <button class="perigo" id="b-bloquear-desconhecido" hidden>Bloquear esta pessoa</button>
 </section>
 
 <section id="tela-config" class="tela" aria-labelledby="t-config" hidden>
   <h1 id="t-config" tabindex="-1">Configurações</h1>
   <label for="cf-nome">Meu nome, como aparece para quem eu ligo</label>
   <input type="text" id="cf-nome" autocomplete="off">
+  <h2>Nome de usuário</h2>
+  <p id="cf-usuario-situacao" class="caixa"></p>
+  <label for="cf-usuario">Nome de usuário que eu quero</label>
+  <input type="text" id="cf-usuario" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <p class="ajuda">De 3 a 24 letras, começando com letra. Vale letra sem acento, número, ponto, traço e sublinhado. Maiúsculas e acentos viram minúsculas sem acento. Para achar você, a pessoa digita o nome com ou sem os pontos.</p>
+  <button class="principal" id="b-registrar">Registrar este nome de usuário</button>
+  <button class="perigo" id="b-apagar-usuario" hidden>Largar o meu nome de usuário</button>
+  <p class="ajuda">O nome é seu enquanto o app guardar a sua chave. Para não perder o nome ao trocar de celular, faça a cópia de segurança. Nome largado fica guardado só para você por 30 dias.</p>
   <h2>Qualidade do som</h2>
   <label for="cf-kbps">Qualidade</label>
   <select id="cf-kbps">
@@ -114,6 +156,10 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <div class="marcar"><input type="checkbox" id="cf-ganho"><label for="cf-ganho">Controle automático de volume do microfone</label></div>
   <h2>Quem pode ligar</h2>
   <div class="marcar"><input type="checkbox" id="cf-estranhos"><label for="cf-estranhos">Aceitar ligações de quem não está nos meus contatos</label></div>
+  <p class="ajuda">Com um nome de usuário, qualquer pessoa que souber o nome consegue ligar, se isto estiver marcado. Desmarcado, só os contatos tocam; os outros podem mandar pedido de contato.</p>
+  <h2>Pessoas bloqueadas</h2>
+  <ul class="lista" id="lista-bloqueados"></ul>
+  <p id="sem-bloqueados">Ninguém bloqueado.</p>
   <div id="cf-pc" hidden>
   <h2>Microfone e saída do som</h2>
   <label for="cf-mic-pc">Microfone ou entrada de áudio</label>
@@ -177,7 +223,13 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
 <section id="tela-ajuda" class="tela" aria-labelledby="t-ajuda" hidden>
   <h1 id="t-ajuda" tabindex="-1">Como funciona</h1>
   <h2>Ligar para alguém</h2>
-  <p>As duas pessoas instalam o app e trocam os códigos: cada uma toca em Mandar meu código e manda por WhatsApp, e a outra copia e toca em Adicionar contato. Depois é só tocar no nome e em Ligar.</p>
+  <p>Jeito mais fácil: cada pessoa registra um nome de usuário em Configurações. Depois, em Adicionar contato, você digita o nome de usuário da outra pessoa e toca em Procurar. Ela recebe um pedido de contato; quando aceita, as duas já estão nos contatos uma da outra. Depois é só tocar no nome e em Ligar.</p>
+  <p>Jeito sem nome de usuário: cada pessoa toca em Mandar meu código e manda por WhatsApp; a outra copia a mensagem inteira e, em Adicionar contato, toca em Colar o código copiado.</p>
+  <h2>Nome de usuário</h2>
+  <p>Os nomes ficam num servidor do Voz Inteira na Cloudflare. Ele guarda só o nome de usuário, o seu nome que aparece, o seu canal de recados e as suas chaves públicas. Não tem senha nem e-mail: quem prova que o nome é seu é uma chave que fica no aparelho e vai junto na cópia de segurança. Nomes parecidos demais com um que já existe, como trocar i por 1 ou o por 0, não são aceitos, para ninguém se passar por outra pessoa.</p>
+  <p>O servidor só serve para achar a pessoa. Depois de adicionada, a ligação não passa mais por ele.</p>
+  <h2>Número de segurança</h2>
+  <p>Cada contato tem um número de 20 algarismos que sai das chaves das duas pessoas. Se o número for igual nos dois aparelhos, ninguém, nem o servidor de nomes, consegue ficar no meio da conversa. Leiam um para o outro uma vez, numa ligação, e toquem em Conferimos.</p>
   <h2>Receber ligações</h2>
   <p>O app fica esperando ligações mesmo fechado, com um aviso fixo nas notificações. Quando alguém liga, o celular toca com o seu toque de chamada. Para isso funcionar com a tela apagada, libere o app na economia de bateria, em Configurações.</p>
   <h2>O som</h2>
@@ -215,6 +267,9 @@ let AP = ''; try { AP = localStorage.getItem('voz.aparelho') || ''; if (!AP) { A
 const params = new URLSearchParams(location.search);
 // fora do app (testes no computador) dá para apontar outro servidor de recados
 const SERVIDOR = params.get('servidor') || 'https://ntfy.sh/';
+// servidor de nomes de usuário (Cloudflare Worker em voz-inteira/nomes); vazio = ainda não publicado
+const NOMES_PADRAO = '';
+const NOMES = params.get('nomes') || NOMES_PADRAO;
 
 let ultimoAviso = '';
 function anunciar(t) { const s = $('status'); s.textContent = t === ultimoAviso ? t + ' ' : t; ultimoAviso = s.textContent; }
@@ -280,8 +335,10 @@ async function decifrar(publicaDele, texto) {
 }
 
 // ---------- contatos e configurações ----------
-let contatos = [];
+let contatos = [], bloqueados = [], pedidos = [];
 try { contatos = JSON.parse(localStorage.getItem('voz.contatos') || '[]'); } catch (e) { contatos = []; }
+try { bloqueados = JSON.parse(localStorage.getItem('voz.bloqueados') || '[]'); } catch (e) { bloqueados = []; }
+try { pedidos = JSON.parse(localStorage.getItem('voz.pedidos') || '[]'); } catch (e) { pedidos = []; }
 const CFG_PADRAO = { kbps: 510, estereo: true, eco: false, ruido: false, ganho: false, saida: 'musica', entrada: 'celular', estranhos: true };
 let CFG = Object.assign({}, CFG_PADRAO);
 try { Object.assign(CFG, JSON.parse(localStorage.getItem('voz.config') || '{}')); } catch (e) { /* padrão */ }
@@ -290,11 +347,72 @@ function salvarTudo() {
     localStorage.setItem('voz.contatos', JSON.stringify(contatos));
     localStorage.setItem('voz.config', JSON.stringify(CFG));
     localStorage.setItem('voz.eu', JSON.stringify(EU));
+    localStorage.setItem('voz.bloqueados', JSON.stringify(bloqueados));
+    localStorage.setItem('voz.pedidos', JSON.stringify(pedidos));
   } catch (e) { /* cheio */ }
   if (temAndroid && EU) {
     const mapa = {}; for (const c of contatos) mapa[c.id] = c.nome;
     Android.configurar(EU.id, JSON.stringify(mapa));
+    // o serviço do Android e o programa do Windows não tocam para bloqueados (nem para estranhos, se desligado)
+    if (typeof Android.regras === 'function') Android.regras(JSON.stringify({ bloqueados: bloqueados.map(b => b.id), estranhos: !!CFG.estranhos }));
   }
+}
+const bloqueado = id => bloqueados.some(b => b.id === id);
+function bloquear(c) {
+  if (!bloqueado(c.id)) bloqueados.push({ id: c.id, nome: c.nome, pk: c.pk, quando: Date.now() });
+  contatos = contatos.filter(x => x.id !== c.id);
+  pedidos = pedidos.filter(x => x.id !== c.id);
+  salvarTudo();
+}
+
+// ---------- nomes de usuário (mesmas regras do servidor, em nomes/nomes.js) ----------
+function normalizarUsuario(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/^@+/, '').replace(/\s+/g, '.');
+}
+function problemaNoUsuario(n) {
+  if (n.length < 3) return 'O nome de usuário precisa ter pelo menos 3 letras.';
+  if (n.length > 24) return 'O nome de usuário pode ter no máximo 24 letras.';
+  if (!/^[a-z]/.test(n)) return 'O nome de usuário começa com uma letra.';
+  if (!/^[a-z][a-z0-9]*([._-][a-z0-9]+)*$/.test(n)) return 'Use só letras sem acento, números, ponto, traço ou sublinhado, sem dois sinais seguidos e sem sinal no fim.';
+  return '';
+}
+const soletrar = n => n.replace(/\./g, ' ponto ').replace(/_/g, ' sublinhado ').replace(/-/g, ' traço ').replace(/\s+/g, ' ').trim();
+async function chaveDeAssinatura() {
+  if (!EU.assina) {
+    const par = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    EU.assina = { privada: await crypto.subtle.exportKey('jwk', par.privateKey), publica: b64.de(new Uint8Array(await crypto.subtle.exportKey('raw', par.publicKey))) };
+    salvarTudo();
+  }
+  return crypto.subtle.importKey('jwk', EU.assina.privada, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+}
+async function assinar(texto) {
+  const k = await chaveDeAssinatura();
+  return b64.de(new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, new TextEncoder().encode(texto))));
+}
+async function pedirAoServidorDeNomes(caminho, corpo) {
+  if (!NOMES) throw new Error('O servidor de nomes ainda não está ligado nesta versão do app. Por enquanto, use o código.');
+  let r;
+  try { r = await fetch(NOMES + caminho, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : {}); }
+  catch (e) { throw new Error('Sem internet, ou o servidor de nomes não respondeu.'); }
+  let o = {}; try { o = await r.json(); } catch (e) { /* resposta vazia */ }
+  if (!r.ok) { const e = new Error(o.erro || 'O servidor de nomes respondeu com erro ' + r.status + '.'); e.status = r.status; throw e; }
+  return o;
+}
+async function registrarUsuario(nome) {
+  await chaveDeAssinatura();
+  const quando = Date.now(), exibir = EU.nome;
+  const assinatura = await assinar(['voz-nomes-1', 'registrar', nome, exibir, EU.id, EU.publica, EU.assina.publica, quando].join('\n'));
+  return pedirAoServidorDeNomes('registrar', { nome, exibir, id: EU.id, pk: EU.publica, sk: EU.assina.publica, quando, assinatura });
+}
+async function buscarUsuario(texto) { return pedirAoServidorDeNomes('nome/' + encodeURIComponent(normalizarUsuario(texto))); }
+
+// ---------- número de segurança ----------
+async function numeroDeSeguranca(pkDele) {
+  const par = [EU.publica, pkDele].sort().join('|');
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('voz-seguranca-1|' + par)));
+  let n = 0n; for (let i = 0; i < 9; i++) n = n * 256n + BigInt(h[i]);
+  const d = (n % 10n ** 20n).toString().padStart(20, '0');
+  return [0, 5, 10, 15].map(i => d.slice(i, i + 5).split('').join(' ')).join(', ');
 }
 function meuCodigo() { return 'VOZ1-' + b64.de(new TextEncoder().encode(JSON.stringify({ n: EU.nome || 'Sem nome', id: EU.id, pk: EU.publica }))); }
 function lerCodigo(texto) {
@@ -307,6 +425,12 @@ function lerCodigo(texto) {
   } catch (e) { return null; }
 }
 function acharContato(id) { return contatos.find(c => c.id === id); }
+function guardarPedidos() { salvarTudo(); desenharBotaoPedidos(); }
+function desenharBotaoPedidos() {
+  const n = pedidos.length, b = $('b-pedidos');
+  b.hidden = !n;
+  b.textContent = n === 1 ? 'Pedido de contato: ' + pedidos[0].nome : n + ' pedidos de contato';
+}
 function guardarContato(novo) {
   const ja = acharContato(novo.id);
   if (ja) { ja.pk = novo.pk; salvarTudo(); return { contato: ja, novo: false }; }
@@ -331,6 +455,8 @@ function desenharInicio() {
     li.appendChild(b); ul.appendChild(li);
   });
   $('sem-contatos').hidden = contatos.length > 0;
+  $('meu-usuario').textContent = EU.usuario ? 'Meu nome de usuário: ' + EU.usuario + '.' : 'Você ainda não tem nome de usuário. Dá para registrar um em Configurações, ou mandar o seu código.';
+  desenharBotaoPedidos();
   atualizarSituacao();
 }
 function atualizarSituacao() {
@@ -345,10 +471,27 @@ function abrirContato(id) {
   $('b-ligar').textContent = 'Ligar para ' + contatoAberto.nome;
   $('c-nome').value = contatoAberto.nome;
   $('b-apagar-contato').dataset.confirmar = ''; $('b-apagar-contato').textContent = 'Apagar este contato';
+  $('b-bloquear-contato').dataset.confirmar = ''; $('b-bloquear-contato').textContent = 'Bloquear: apaga e não deixa mais ligar';
+  $('c-usuario').hidden = !contatoAberto.usuario; $('c-usuario').textContent = contatoAberto.usuario ? 'Nome de usuário: ' + contatoAberto.usuario : '';
+  $('b-atualizar-nome').hidden = !contatoAberto.usuario || !NOMES;
+  desenharSeguranca();
   mostrar('contato', 'b-ligar');
+}
+async function desenharSeguranca() {
+  const c = contatoAberto; if (!c) return;
+  const num = await numeroDeSeguranca(c.pk);
+  const ok = c.conferido === c.pk;
+  $('c-seguranca').textContent = num + (ok ? '. Vocês já conferiram este número.' : '. Ainda não conferido.');
+  $('b-conferido').hidden = ok;
 }
 function desenharConfig() {
   $('cf-nome').value = EU.nome || '';
+  $('cf-usuario').value = EU.usuario || '';
+  $('cf-usuario-situacao').textContent = !NOMES ? 'O servidor de nomes ainda não está ligado nesta versão do app.'
+    : EU.usuario ? 'Seu nome de usuário: ' + EU.usuario + '. Para trocar, escreva outro aqui embaixo e registre.' : 'Você ainda não tem nome de usuário.';
+  $('b-registrar').textContent = EU.usuario ? 'Trocar para este nome de usuário' : 'Registrar este nome de usuário';
+  $('b-apagar-usuario').hidden = !EU.usuario; $('b-apagar-usuario').dataset.confirmar = ''; $('b-apagar-usuario').textContent = 'Largar o meu nome de usuário';
+  desenharBloqueados();
   $('cf-kbps').value = String(CFG.kbps);
   $('cf-estereo').checked = CFG.estereo; $('cf-eco').checked = CFG.eco; $('cf-ruido').checked = CFG.ruido; $('cf-ganho').checked = CFG.ganho;
   $('cf-saida').value = CFG.saida; $('cf-entrada').value = CFG.entrada || 'celular'; $('cf-estranhos').checked = CFG.estranhos;
@@ -358,6 +501,46 @@ function desenharConfig() {
   $('b-bateria').hidden = livre;
   $('cf-pc').hidden = !PC; $('cf-android').hidden = PC;
   if (PC) { listarAparelhosDeSom(); listarToques(); }
+}
+function desenharBloqueados() {
+  const ul = $('lista-bloqueados'); ul.textContent = '';
+  for (const b of bloqueados) {
+    const li = document.createElement('li'), bt = document.createElement('button');
+    bt.textContent = 'Desbloquear ' + b.nome;
+    bt.onclick = () => {
+      bloqueados = bloqueados.filter(x => x.id !== b.id); salvarTudo(); desenharBloqueados();
+      anunciar(b.nome + ' saiu da lista de bloqueio. Para falar com essa pessoa, adicione de novo.');
+      setTimeout(() => (ul.querySelector('button') || $('cf-estranhos')).focus(), 60);
+    };
+    li.appendChild(bt); ul.appendChild(li);
+  }
+  $('sem-bloqueados').hidden = bloqueados.length > 0;
+}
+function desenharPedidos() {
+  const ul = $('lista-pedidos'); ul.textContent = '';
+  pedidos.forEach((p, i) => {
+    const li = document.createElement('li'); li.className = 'caixa';
+    const t = document.createElement('p');
+    t.textContent = p.nome + (p.usuario ? ', nome de usuário ' + p.usuario + ',' : '') + ' quer falar com você. Pedido de ' + new Date(p.quando).toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.';
+    t.id = 'pd-' + i; t.tabIndex = -1;
+    const bt = (rotulo, classe, f) => { const b = document.createElement('button'); b.textContent = rotulo; if (classe) b.className = classe; b.onclick = f; li.appendChild(b); };
+    li.appendChild(t);
+    bt('Aceitar ' + p.nome, 'principal', () => {
+      const r = guardarContato({ id: p.id, nome: p.nome, pk: p.pk, usuario: p.usuario || undefined });
+      pedidos = pedidos.filter(x => x.id !== p.id); guardarPedidos();
+      mandar(r.contato, 'aceito', b64.de(aleatorio(12)), { nome: EU.nome, usuario: EU.usuario || '' }).catch(() => {});
+      depoisDoPedido('Pedido aceito: ' + p.nome + ' está nos seus contatos.');
+    });
+    bt('Recusar', '', () => { pedidos = pedidos.filter(x => x.id !== p.id); guardarPedidos(); depoisDoPedido('Pedido de ' + p.nome + ' recusado.'); });
+    bt('Bloquear ' + p.nome, 'perigo', () => { bloquear(p); desenharBotaoPedidos(); depoisDoPedido('Bloqueio feito: ' + p.nome + ' não consegue mais te ligar nem mandar pedido.'); });
+    ul.appendChild(li);
+  });
+  $('sem-pedidos').hidden = pedidos.length > 0;
+}
+function depoisDoPedido(aviso) {
+  anunciar(aviso);
+  if (!pedidos.length) { desenharInicio(); mostrar('inicio', 'b-add'); return; }
+  desenharPedidos(); setTimeout(() => $('pd-0').focus(), 60);
 }
 function listarToques() {
   const sel = $('cf-toque-pc'); sel.textContent = '';
@@ -530,7 +713,7 @@ function telaLigacao(modo) {
   $('ch-recebendo').hidden = modo !== 'recebendo';
   $('ch-ativa').hidden = modo === 'recebendo';
   $('b-alto').hidden = CFG.saida !== 'chamada' || modo === 'recebendo';
-  $('b-add-desconhecido').hidden = true;
+  $('b-add-desconhecido').hidden = true; $('b-bloquear-desconhecido').hidden = true;
 }
 
 let tomTimer = null, tomCtx = null;
@@ -718,6 +901,26 @@ async function ligar(contato) {
   }
 }
 
+async function chegouPedido(env) {
+  if (!env.dados || !env.pk || !/^vi[a-z2-7]{24}$/.test(env.de)) return;
+  let s; try { s = await decifrar(env.pk, env.dados); } catch (e) { return; }
+  if (Date.now() - s.t > 30 * 86400000) return;
+  const nome = String(s.nome || 'Sem nome').slice(0, 60), usuario = normalizarUsuario(s.usuario || '').slice(0, 24);
+  const ja = acharContato(env.de);
+  if (ja) {
+    // a pessoa já estava nos contatos: confirma de volta, sem perguntar
+    if (ja.pk !== env.pk) return; // chave diferente da que eu conheço: ignora
+    mandar(ja, 'aceito', b64.de(aleatorio(12)), { nome: EU.nome, usuario: EU.usuario || '' }).catch(() => {});
+    anunciar(ja.nome + ', que já está nos seus contatos, te adicionou também.');
+    return;
+  }
+  const p = { id: env.de, pk: env.pk, nome, usuario, quando: s.t };
+  pedidos = pedidos.filter(x => x.id !== env.de).concat([p]).slice(-50);
+  guardarPedidos();
+  if (telaAtual === 'pedidos') desenharPedidos();
+  if (!L) anunciar('Pedido de contato: ' + nome + (usuario && usuario !== normalizarUsuario(nome) ? ', ' + usuario : '') + ', quer falar com você. Veja no botão Pedidos de contato, no início.');
+}
+
 const recebidas = {}; // cid -> {env, contato, segredo}
 async function chegouChamada(env) {
   let contato = acharContato(env.de);
@@ -733,6 +936,7 @@ async function chegouChamada(env) {
   L = { cid: env.cid, contato, papel: 'recebi', estado: 'tocando' };
   $('t-chamada').textContent = contato.nome;
   telaLigacao('recebendo');
+  if (contato.desconhecido) $('b-bloquear-desconhecido').hidden = false;
   situacao((contato.desconhecido ? contato.nome + ', que não está nos seus contatos, ' : contato.nome + ' ') + 'está ligando.');
   mostrar('chamada', 'b-atender');
   anunciar($('ch-situacao').textContent);
@@ -801,7 +1005,7 @@ async function conectou() {
     Android.modoAudio(CFG.saida);
     if (CFG.entrada === 'fone') trocarMicrofone('fone', true);
   }
-  if (L && L.contato.desconhecido) $('b-add-desconhecido').hidden = false;
+  if (L && L.contato.desconhecido) { $('b-add-desconhecido').hidden = false; $('b-bloquear-desconhecido').hidden = false; }
 }
 
 // ---------- microfone do celular ou do fone ----------
@@ -1038,7 +1242,14 @@ window.sinal = async texto => {
       encerrar(env.tipo === 'atendidaAqui' ? 'Atendida no outro aparelho.' : 'Recusada no outro aparelho.', false);
     return;
   }
+  if (bloqueado(env.de)) return;
   if (env.tipo === 'chamada') { await chegouChamada(env); return; }
+  if (env.tipo === 'pedido') { await chegouPedido(env); return; }
+  if (env.tipo === 'aceito') {
+    const c = acharContato(env.de); if (!c || !env.dados) return;
+    try { const s = await decifrar(c.pk, env.dados); if (Date.now() - s.t < 7 * 86400000) anunciar(c.nome + ' aceitou o seu pedido. Já podem se ligar.'); } catch (e) { /* recado ruim */ }
+    return;
+  }
   if (!L || L.cid !== env.cid || L.contato.id !== env.de) return;
   if (env.tipo === 'atendeu' && L.papel === 'liguei' && L.pc) {
     try {
@@ -1137,19 +1348,59 @@ function confirmarDuasVezes(botao, textoConfirmar, acao) {
   anunciar('Toque de novo para confirmar.');
   setTimeout(() => { if (botao.dataset.confirmar === 'sim') { botao.dataset.confirmar = ''; botao.textContent = original; } }, 8000);
 }
+let achado = null;
 $('b-add').onclick = () => {
+  achado = null; $('ad-achado').hidden = true; $('ad-usuario').value = '';
+  mostrar('adicionar', NOMES ? 'ad-usuario' : 'b-colar-codigo');
+  if (!NOMES) anunciar('O servidor de nomes ainda não está ligado nesta versão. Use o código.');
+};
+$('b-voltar-adicionar').onclick = () => { desenharInicio(); mostrar('inicio', 'b-add'); };
+$('ad-usuario').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('b-procurar').click(); } });
+$('b-procurar').onclick = async () => {
+  const n = normalizarUsuario($('ad-usuario').value);
+  $('ad-achado').hidden = true; achado = null;
+  if (!n) { anunciar('Escreva o nome de usuário da pessoa.'); $('ad-usuario').focus(); return; }
+  anunciar('Procurando ' + soletrar(n) + '…');
+  let r;
+  try { r = await buscarUsuario(n); }
+  catch (e) { anunciar(e.status === 404 ? 'Ninguém usa o nome ' + soletrar(n) + '. Confira com a pessoa como ela escreveu.' : e.message); $('ad-usuario').focus(); return; }
+  if (r.id === EU.id) { anunciar('Esse é o seu próprio nome de usuário.'); return; }
+  const ja = acharContato(r.id);
+  if (ja) { anunciar(r.nome + ' já está nos seus contatos, como ' + ja.nome + '.'); return; }
+  if (bloqueado(r.id)) { anunciar('Você bloqueou essa pessoa. Para adicionar, desbloqueie em Configurações.'); return; }
+  achado = r;
+  $('ad-texto').textContent = 'Achei: ' + r.exibir + ', nome de usuário ' + r.nome + ', no Voz Inteira desde ' + new Date(r.desde).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) + '.';
+  $('ad-achado').hidden = false;
+  $('b-ad-confirmar').textContent = 'Adicionar ' + r.exibir + ' e avisar';
+  anunciar($('ad-texto').textContent);
+  setTimeout(() => $('b-ad-confirmar').focus(), 60);
+};
+$('b-ad-confirmar').onclick = async () => {
+  if (!achado) return;
+  const a = achado; achado = null;
+  const r = guardarContato({ id: a.id, nome: a.exibir, pk: a.pk, usuario: a.nome });
+  desenharInicio(); mostrar('inicio', 'ct-' + a.id);
+  try {
+    await mandar(r.contato, 'pedido', b64.de(aleatorio(12)), { nome: EU.nome || 'Sem nome', usuario: EU.usuario || '' });
+    anunciar(a.exibir + ' está nos seus contatos. Mandei um pedido de contato; quando a pessoa aceitar, cada uma vai estar nos contatos da outra.');
+  } catch (e) { anunciar(a.exibir + ' está nos seus contatos, mas o pedido não foi: ' + e.message + ' Dá para ligar mesmo assim, se a pessoa aceitar ligações de fora dos contatos.'); }
+};
+$('b-pedidos').onclick = () => { desenharPedidos(); mostrar('pedidos'); };
+$('b-voltar-pedidos').onclick = () => { desenharInicio(); mostrar('inicio', pedidos.length ? 'b-pedidos' : 'b-add'); };
+$('b-colar-codigo').onclick = () => {
   const texto = temAndroid ? Android.colar() : prompt('Cole o código');
   const c = lerCodigo(texto);
   if (!c) { anunciar('Não achei um código do Voz Inteira na área de transferência. Copie a mensagem com o código e tente de novo.'); return; }
   if (c.id === EU.id) { anunciar('Esse é o seu próprio código.'); return; }
+  if (bloqueado(c.id)) { anunciar('Você bloqueou essa pessoa. Para adicionar, desbloqueie em Configurações.'); return; }
   const r = guardarContato(c);
-  desenharInicio();
-  anunciar(r.novo ? c.nome + ' adicionado aos contatos.' : c.nome + ' já estava nos contatos; atualizei o código.');
+  desenharInicio(); mostrar('inicio');
+  anunciar(r.novo ? c.nome + ' está nos seus contatos.' : c.nome + ' já estava nos contatos; atualizei o código.');
   setTimeout(() => { const b = $('ct-' + c.id); if (b) b.focus(); }, 60);
 };
 $('b-compartilhar').onclick = () => {
   if (!EU.nome) { anunciar('Antes, ponha o seu nome em Configurações, para a pessoa saber quem é.'); return; }
-  const t = 'Fale comigo pelo Voz Inteira. Copie esta mensagem inteira e, no app, toque em Adicionar contato. ' + meuCodigo();
+  const t = 'Fale comigo pelo Voz Inteira. ' + (EU.usuario ? 'Meu nome de usuário lá é ' + EU.usuario + '. Ou copie' : 'Copie') + ' esta mensagem inteira e, no app, toque em Adicionar contato e depois em Colar o código copiado. ' + meuCodigo();
   if (PC) { Android.copiar(t); anunciar('Mensagem com o seu código copiada. Cole no WhatsApp, no e-mail ou onde quiser.'); }
   else if (temAndroid) Android.compartilhar(t); else anunciar(t);
 };
@@ -1173,8 +1424,25 @@ $('c-nome').addEventListener('change', () => {
 $('b-apagar-contato').onclick = () => confirmarDuasVezes($('b-apagar-contato'), 'Confirmar: apagar ' + contatoAberto.nome, () => {
   const n = contatoAberto.nome;
   contatos = contatos.filter(c => c !== contatoAberto); salvarTudo();
-  desenharInicio(); mostrar('inicio'); anunciar(n + ' apagado.');
+  desenharInicio(); mostrar('inicio'); anunciar('Contato apagado: ' + n + '.');
 });
+$('b-bloquear-contato').onclick = () => confirmarDuasVezes($('b-bloquear-contato'), 'Confirmar: bloquear ' + contatoAberto.nome, () => {
+  const n = contatoAberto.nome; bloquear(contatoAberto);
+  desenharInicio(); mostrar('inicio'); anunciar('Bloqueio feito: ' + n + ' não consegue mais te ligar. Para desfazer, vá em Configurações, Pessoas bloqueadas.');
+});
+$('b-conferido').onclick = async () => {
+  contatoAberto.conferido = contatoAberto.pk; salvarTudo(); await desenharSeguranca();
+  anunciar('Anotado: número conferido com ' + contatoAberto.nome + '.'); $('c-seguranca').tabIndex = -1; $('c-seguranca').focus();
+};
+$('b-atualizar-nome').onclick = async () => {
+  const c = contatoAberto; if (!c || !c.usuario) return;
+  anunciar('Buscando ' + soletrar(c.usuario) + '…');
+  let r; try { r = await buscarUsuario(c.usuario); } catch (e) { anunciar(e.status === 404 ? 'Esse nome de usuário não existe mais. O contato continua funcionando com o que já está guardado.' : e.message); return; }
+  if (r.id === c.id && r.pk === c.pk) { anunciar('Nada mudou: o nome continua apontando para ' + c.nome + '.'); return; }
+  if (r.id !== c.id && acharContato(r.id)) { anunciar('Esse nome agora é de ' + r.exibir + ', que já está nos seus contatos.'); return; }
+  c.id = r.id; c.pk = r.pk; c.conferido = null; salvarTudo(); desenharSeguranca();
+  anunciar('Atualizado: o nome ' + soletrar(r.nome) + ' agora aponta para outro aparelho ou outra instalação. Confiram o número de segurança de novo numa ligação.');
+};
 $('b-voltar-contato').onclick = () => { desenharInicio(); mostrar('inicio', contatoAberto ? 'ct-' + contatoAberto.id : null); };
 $('b-atender').onclick = atender;
 $('b-recusar').onclick = recusar;
@@ -1195,15 +1463,50 @@ $('b-alto').onclick = () => {
 };
 $('b-estado').onclick = estadoDaLigacao;
 $('b-tempo').onclick = () => anunciar(L && L.inicio ? 'Ligação de ' + duracao(Date.now() - L.inicio) + '.' : 'A ligação ainda não começou.');
+$('b-bloquear-desconhecido').onclick = () => {
+  const c = (L && L.contato) || (ultimaLigacao && ultimaLigacao.contato);
+  if (!c) return;
+  bloquear(c); $('b-bloquear-desconhecido').hidden = true; $('b-add-desconhecido').hidden = true;
+  if (L) { if (L.papel === 'recebi' && L.estado === 'tocando') recusar(); else desligar(); }
+  anunciar('Bloqueio feito: ' + c.nome + ' não consegue mais te ligar. Para desfazer, vá em Configurações, Pessoas bloqueadas.');
+};
 $('b-add-desconhecido').onclick = () => {
   const c = (L && L.contato) || (ultimaLigacao && ultimaLigacao.contato);
   if (!c) return;
   delete c.desconhecido;
   guardarContato({ id: c.id, nome: c.nome, pk: c.pk });
   $('b-add-desconhecido').hidden = true;
-  anunciar(c.nome + ' salvo nos contatos.');
+  anunciar(c.nome + ' está nos seus contatos.');
 };
-$('cf-nome').addEventListener('change', () => { EU.nome = $('cf-nome').value.trim().slice(0, 60); salvarTudo(); anunciar('Nome guardado.'); });
+$('cf-nome').addEventListener('change', () => {
+  EU.nome = $('cf-nome').value.trim().slice(0, 60); salvarTudo(); anunciar('Nome guardado.');
+  // o nome que aparece também vai para o servidor de nomes
+  if (EU.usuario && EU.nome && NOMES) registrarUsuario(EU.usuario).catch(e => anunciar('Nome guardado aqui, mas não consegui atualizar no servidor de nomes: ' + e.message));
+});
+$('b-registrar').onclick = async () => {
+  const n = normalizarUsuario($('cf-usuario').value);
+  $('cf-usuario').value = n;
+  const prob = problemaNoUsuario(n);
+  if (prob) { anunciar(prob); $('cf-usuario').focus(); return; }
+  if (!EU.nome) { anunciar('Antes, ponha o seu nome, logo acima. É ele que aparece para quem te achar.'); $('cf-nome').focus(); return; }
+  if (n === EU.usuario) { anunciar('Esse já é o seu nome de usuário.'); return; }
+  anunciar('Registrando ' + soletrar(n) + '…');
+  try {
+    await registrarUsuario(n);
+    EU.usuario = n; salvarTudo(); desenharConfig();
+    anunciar('Pronto: o seu nome de usuário é ' + soletrar(n) + '. Quem souber esse nome consegue te achar.' + (CFG.estranhos ? ' Hoje você aceita ligações de quem não está nos contatos; para mudar, veja Quem pode ligar, mais abaixo.' : '') + ' Faça uma cópia de segurança nova para não perder o nome ao trocar de aparelho.');
+  } catch (e) { anunciar(e.message); $('cf-usuario').focus(); }
+};
+$('cf-usuario').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('b-registrar').click(); } });
+$('b-apagar-usuario').onclick = () => confirmarDuasVezes($('b-apagar-usuario'), 'Confirmar: largar o nome ' + EU.usuario, async () => {
+  const n = EU.usuario, quando = Date.now();
+  try {
+    await pedirAoServidorDeNomes('apagar', { nome: n, quando, assinatura: await assinar(['voz-nomes-1', 'apagar', n, quando].join('\n')) });
+  } catch (e) { if (e.status !== 404) { anunciar(e.message); return; } }
+  EU.usuario = ''; salvarTudo(); desenharConfig();
+  anunciar('Nome ' + soletrar(n) + ' largado. Ninguém acha mais você por ele. Os contatos que você já tem continuam funcionando.');
+  $('cf-usuario').focus();
+});
 $('cf-kbps').onchange = () => { CFG.kbps = +$('cf-kbps').value; salvarTudo(); gastoInternet(); anunciar('Qualidade trocada. Vale a partir da próxima ligação.'); };
 for (const [id, k] of [['cf-estereo', 'estereo'], ['cf-eco', 'eco'], ['cf-ruido', 'ruido'], ['cf-ganho', 'ganho'], ['cf-estranhos', 'estranhos']]) {
   $(id).onchange = () => { CFG[k] = $(id).checked; salvarTudo(); };
@@ -1254,7 +1557,7 @@ async function chaveDaSenha(senha, sal) {
 }
 async function fazerCopia(senha) {
   const quando = Date.now();
-  const dados = new TextEncoder().encode(JSON.stringify({ v: 1, quando, eu: EU, contatos, config: CFG }));
+  const dados = new TextEncoder().encode(JSON.stringify({ v: 1, quando, eu: EU, contatos, config: CFG, bloqueados }));
   const sal = aleatorio(16), iv = aleatorio(12);
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveDaSenha(senha, sal), dados));
   const tudo = new Uint8Array(28 + ct.length); tudo.set(sal, 0); tudo.set(iv, 16); tudo.set(ct, 28);
@@ -1361,6 +1664,7 @@ $('b-cp-trazer').onclick = async () => {
   const juntos = o.contatos.slice();
   for (const c of contatos) if (!juntos.some(x => x.id === c.id) && c.id !== o.eu.id) juntos.push(c);
   EU = o.eu; contatos = juntos; CFG = Object.assign({}, CFG_PADRAO, o.config || {});
+  for (const b of o.bloqueados || []) if (!bloqueado(b.id)) bloqueados.push(b);
   salvarTudo();
   try { localStorage.setItem('voz.copiaEm', String(o.quando || Date.now())); localStorage.setItem('voz.copiaContatos', String(o.contatos.length)); } catch (e) { /* nada */ }
   const n = juntos.length;

@@ -1,0 +1,77 @@
+name: Voz Inteira - servidor de nomes
+
+# Publica o servidor de nomes de usuário na Cloudflare (Workers + D1, plano grátis).
+# Precisa de um único segredo no repositório: CLOUDFLARE_API_TOKEN.
+# O fluxo acha a conta, cria o banco e o endereço workers.dev se faltarem, e diz o endereço no fim.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'voz-inteira/nomes/**'
+      - '.github/workflows/voz-inteira-nomes.yml'
+
+concurrency: voz-inteira-nomes
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: voz-inteira/nomes
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Conferir o segredo
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Falta o segredo CLOUDFLARE_API_TOKEN no repositório (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - name: Achar a conta
+        run: |
+          set -e
+          r=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=5")
+          conta=$(echo "$r" | jq -r '.result[0].id // empty')
+          if [ -z "$conta" ]; then echo "::error::O token não enxerga nenhuma conta. Confira as permissões."; exit 1; fi
+          echo "::add-mask::$conta"
+          echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"
+      - run: npm install --no-audit --no-fund
+      - name: Banco de dados (cria se faltar)
+        run: |
+          set -e
+          id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="voz-inteira-nomes") | .uuid')
+          if [ -z "$id" ]; then
+            npx wrangler d1 create voz-inteira-nomes
+            id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="voz-inteira-nomes") | .uuid')
+          fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.toml
+          npx wrangler d1 execute voz-inteira-nomes --remote --file schema.sql
+      - name: Endereço workers.dev (cria se faltar)
+        run: |
+          set -e
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          sub=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then
+            novo="vozinteira-$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+            curl -fsS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$novo\"}" "$api" > /dev/null
+            sub=$novo
+          fi
+          echo "SUBDOMINIO=$sub" >> "$GITHUB_ENV"
+      - name: Publicar
+        run: npx wrangler deploy
+      - name: Conferir e dizer o endereço
+        run: |
+          url="https://voz-inteira-nomes.$SUBDOMINIO.workers.dev/"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS "$url" | grep -q voz-nomes; then break; fi
+            sleep 10
+          done
+          curl -fsS "$url"
+          echo
+          echo "ENDERECO_DO_SERVIDOR_DE_NOMES=$url"
+          echo "Servidor de nomes: $url" >> "$GITHUB_STEP_SUMMARY"

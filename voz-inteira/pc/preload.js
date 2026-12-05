@@ -48,6 +48,7 @@ function toqueDoApp() {
 contextBridge.exposeInMainWorld('Android', {
   plataforma: () => 'pc',
   configurar: (id, contatos) => ipcRenderer.send('configurar', id, contatos),
+  regras: json => ipcRenderer.send('regras', json),
   pendentes: () => ipcRenderer.sendSync('pendentes'),
   acaoInicial: () => '',
   paginaMorreu: () => ipcRenderer.sendSync('paginaMorreu'),

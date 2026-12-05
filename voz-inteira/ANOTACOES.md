@@ -80,6 +80,21 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - O app serve os sons por `app://voz/som/windows/RingNN.wav` e `app://voz/som/meu`. A escolha fica em `CFG.toquePc` (localStorage). Se o arquivo falhar ao tocar, volta para o toque do app.
 - "Ouvir o toque" liga e desliga a prévia; não funciona durante ligação; para ao sair das configurações ou quando chega chamada.
 
+## Nome de usuário (versão 1.6)
+
+- **Servidor de nomes:** `nomes/nomes.js`, um Cloudflare Worker com banco D1 (`nomes/schema.sql`), no plano grátis. Guarda só nome → {exibir, id do canal, pk da conversa, sk de assinatura}. Sem senha nem e-mail: o dono prova com assinatura ECDSA P-256 (`EU.assina`, gerada na primeira vez e levada na cópia de segurança).
+  - `GET /nome/<nome>` procura pelo "esqueleto" (sem `._-`, `0→o`, `1` e `i→l`, `rn→m` etc.), então "bia costa", "@biacosta" e "Bía.Costa" acham o mesmo.
+  - `POST /registrar` `{nome, exibir, id, pk, sk, quando, assinatura}` assina `voz-nomes-1\nregistrar\nnome\nexibir\nid\npk\nsk\nquando`. A mesma sk só tem um nome: trocar larga o anterior.
+  - `POST /apagar` `{nome, quando, assinatura}` assina `voz-nomes-1\napagar\nnome\nquando`.
+  - Nome largado fica reservado para a mesma sk por 30 dias. Nomes reservados (admin, suporte, vozinteira…) e parecidos com existentes são recusados.
+  - Limites por endereço: 40 buscas a cada 10 min, 10 escritas por hora (tabela `limites`). Relógio do aparelho precisa estar a menos de 10 min da hora certa.
+- **Publicar:** fluxo `voz-inteira-nomes.yml` (roda em push em `voz-inteira/nomes/**` ou à mão). Precisa só do segredo `CLOUDFLARE_API_TOKEN` (permissões: Workers Scripts Edit, D1 Edit, Account Settings Read). Acha a conta, cria o banco e o subdomínio workers.dev se faltarem, aplica o schema e publica. O endereço sai no log e no resumo (`ENDERECO_DO_SERVIDOR_DE_NOMES=`).
+- **No app:** `NOMES_PADRAO` em `web/index.html` tem o endereço (vazio = recurso desligado; `?nomes=` troca para testes). Configurações → Nome de usuário (registrar, trocar, largar). Adicionar contato virou tela própria: procurar pelo nome ou colar código.
+- **Pedido de contato:** ao adicionar pelo nome, o app manda `pedido` (cifrado: nome e usuário). Quem recebe vê "Pedidos de contato" no início: Aceitar (salva e manda `aceito`), Recusar, Bloquear. Se a pessoa já era contato, responde `aceito` sozinho.
+- **Bloqueio:** `voz.bloqueados` (vai na cópia). Bloqueados são ignorados na página; `Android.regras({bloqueados, estranhos})` leva a lista ao serviço do Android (`Escuta`) e ao programa do Windows, que não tocam nem guardam pedido. Com "aceitar estranhos" desligado, o serviço responde `recusou` sozinho. Pedido com o app fechado vira notificação genérica (o conteúdo é cifrado).
+- **Número de segurança:** SHA-256 de `voz-seguranca-1|` + as duas pk em ordem; 20 algarismos em 4 grupos de 5, com espaço entre os algarismos para o TalkBack ler um por um. "Conferimos" guarda a pk conferida; se a chave mudar, volta a "não conferido". "Buscar de novo pelo nome de usuário" atualiza id e pk de um contato.
+- **Testar aqui:** em `nomes/`, `npx wrangler d1 execute voz-inteira-nomes --local --file schema.sql` e `npx wrangler dev`; a página com `?nomes=http://127.0.0.1:8787/`.
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.

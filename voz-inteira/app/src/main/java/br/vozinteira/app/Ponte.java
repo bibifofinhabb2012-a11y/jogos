@@ -28,6 +28,10 @@ public class Ponte {
         Escuta.iniciar(tela);
     }
 
+    /** {bloqueados: [ids], estranhos: bool}: o serviço não toca para bloqueados nem, se desligado, para quem não é contato. */
+    @JavascriptInterface
+    public void regras(String json) { Escuta.prefs(tela).edit().putString("regras", json).apply(); }
+
     @JavascriptInterface
     public String pendentes() { return Escuta.pegarFila(); }
 

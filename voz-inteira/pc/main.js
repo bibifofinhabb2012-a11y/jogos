@@ -143,7 +143,16 @@ async function linhaChegou(linha) {
   if (Date.now() / 1000 - ev.time > 120) return; // ligação que já passou
   let corpo = ev.message || '';
   if (ev.attachment && ev.attachment.url) { try { corpo = await (await fetch(ev.attachment.url)).text(); } catch (e) { return; } }
-  try { const env = JSON.parse(corpo); if (env.tipo === 'chamada') chamador = estado.contatos[env.de] || 'Alguém fora dos seus contatos'; } catch (e) { return; }
+  let env; try { env = JSON.parse(corpo); } catch (e) { return; }
+  const regras = estado.regras || {}, ehContato = !!estado.contatos[env.de];
+  // bloqueados não tocam nem deixam pedido; quem não é contato só toca se a pessoa aceitar estranhos
+  if ((env.tipo === 'chamada' || env.tipo === 'pedido') && (regras.bloqueados || []).includes(env.de)) return;
+  if (env.tipo === 'chamada' && !ehContato && regras.estranhos === false && !pronta) { enviar(env.de, JSON.stringify({ v: 1, tipo: 'recusou', de: estado.meuId, cid: env.cid })); return; }
+  if (env.tipo === 'chamada') chamador = estado.contatos[env.de] || 'Alguém fora dos seus contatos';
+  if (env.tipo === 'pedido' && !ehContato && !(janela && janela.isVisible() && janela.isFocused())) {
+    const aviso = new Notification({ title: 'Pedido de contato', body: 'Alguém te adicionou pelo nome de usuário. Abra o Voz Inteira para ver quem é.' });
+    aviso.on('click', mostrar); aviso.show();
+  }
   if (pronta) js('window.sinal && window.sinal(' + q(corpo) + ')');
   else fila.push(corpo);
 }
@@ -162,6 +171,7 @@ ipcMain.on('configurar', (e, id, contatos) => {
   if (id !== estado.meuId) estado.ultimo = '';
   estado.meuId = id; estado.contatos = mapa; guardarEstado();
 });
+ipcMain.on('regras', (e, json) => { try { estado.regras = JSON.parse(json || '{}'); guardarEstado(); } catch (x) { /* nada */ } });
 ipcMain.on('pendentes', e => { pronta = true; e.returnValue = JSON.stringify(fila.splice(0)); });
 ipcMain.on('paginaMorreu', e => { e.returnValue = morreu; morreu = ''; });
 ipcMain.on('enviar', async (e, id, topico, texto) => { const erro = await enviar(topico, texto); js('window.enviado && window.enviado(' + q(id) + ',' + q(erro) + ')'); });

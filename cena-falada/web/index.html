@@ -70,7 +70,8 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   </select>
   <label for="gr-guia">Guia enquanto grava</label>
   <select id="gr-guia">
-    <option value="vibracao">Vibração (a fala do leitor de tela não entra no vídeo)</option>
+    <option value="bipes">Bipes (com fone só você ouve; sem fone saem no alto-falante e entram no vídeo)</option>
+    <option value="vibracao">Vibração (com o celular na mão)</option>
     <option value="falado">Falado (use fone, senão a fala entra no vídeo)</option>
     <option value="desligado">Desligado</option>
   </select>
@@ -113,6 +114,20 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <label for="aj-temporizador" id="r-aj-temporizador">Temporizador: espera antes de começar a gravar</label>
   <select id="aj-temporizador"><option value="0">Sem espera</option><option value="3">3 segundos</option><option value="5">5 segundos</option><option value="10">10 segundos</option></select>
   <button id="b-aj-normal">Voltar todos os ajustes da câmera ao normal</button>
+  <h2>Bipes</h2>
+  <p id="aj-fone" class="ajuda"></p>
+  <label for="aj-direcao">Bipes de direção no fone</label>
+  <select id="aj-direcao"><option value="sim">Ligados: com fone, um bipe mostra para onde ir</option><option value="nao">Desligados</option></select>
+  <label for="aj-volume-bipes">Volume dos bipes</label>
+  <select id="aj-volume-bipes"><option value="baixo">Baixo</option><option value="medio">Médio</option><option value="alto">Alto</option></select>
+  <label for="aj-exemplo">Ouvir um exemplo de bipe</label>
+  <select id="aj-exemplo">
+    <option value="">Escolha um para ouvir</option>
+    <option value="esquerda">Ir para a esquerda</option><option value="direita">Ir para a direita</option>
+    <option value="subir">Subir</option><option value="descer">Descer</option>
+    <option value="borda">Saindo do quadro pela direita</option><option value="centro">Ficou no centro</option>
+    <option value="semrosto">Nenhum rosto</option><option value="escuro">Escuro</option><option value="torto">Celular torto</option>
+  </select>
   <h2>Controle Bluetooth</h2>
   <p class="ajuda">Disparador de selfie ou controle de câmera: a maioria manda o mesmo sinal do botão de aumentar volume. Enquanto esta tela estiver aberta, com o controle ligado, os botões de volume do próprio celular também passam a disparar. Se o seu controle não funcionar, use "Ensinar o botão do controle".</p>
   <label for="aj-controle">Controle</label>
@@ -177,6 +192,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   </select>
   <label for="lv-guia">Guia durante a live</label>
   <select id="lv-guia">
+    <option value="bipes">Bipes (com fone só você ouve; sem fone entram na live)</option>
     <option value="vibracao">Vibração</option>
     <option value="falado">Falado (use fone)</option>
     <option value="desligado">Desligado</option>
@@ -439,7 +455,9 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <h2>Gravar</h2>
   <p>Antes de gravar, a câmera fica olhando e o app diz como está o enquadramento: se tem rosto, se está no centro, perto ou longe, se está escuro, se o celular está torto. Com a câmera da frente, as direções são do seu ponto de vista: "vá para a sua esquerda". Com a de trás, o app diz para onde virar o celular.</p>
   <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>
-  <p>Uma vibração longa: nenhum rosto na imagem.<br>Duas curtas: o rosto saiu do centro, ou está perto ou longe demais.<br>Três curtinhas: escuro.<br>Duas médias: celular torto ou deitado.<br>Um toque bem curto: voltou a ficar bom.</p>
+  <p>O padrão é avisar por bipes, para usar com o celular no suporte. Com fone, só você ouve; sem fone, os bipes saem no alto-falante e entram no vídeo. Com o celular na mão, dá para trocar por vibração.</p>
+  <p>Duas notas descendo, longas: nenhum rosto na imagem.<br>Dois bipes agudos: o rosto saiu do centro, ou está perto ou longe demais.<br>Três bipes graves e curtos: escuro.<br>Duas notas médias descendo: celular torto ou deitado.<br>Duas notas subindo, rápidas: voltou a ficar bom.<br>Na vibração, a mesma ordem: uma longa, duas curtas, três curtinhas, duas médias, um toque curto.</p>
+  <p>Bipes de direção, só com fone: além da fala, um bipe mostra para onde ir. O som vem do lado para onde você deve ir, com a câmera da frente, ou para onde virar o celular, com a de trás. Mais agudo: suba ou incline para cima. Mais grave: desça. Quanto mais longe do centro, mais para o lado o som fica. Bipes rápidos e ásperos: o rosto está saindo do quadro. Duas notas subindo: ficou no centro, e os bipes param. Duas notas descendo: sumiu o rosto. Em Ajustes da câmera, "Ouvir um exemplo de bipe" toca cada um.</p>
   <p>A tela fica acesa enquanto grava. Se apagar a tela no botão, a gravação para e o que já foi gravado é guardado. O vídeo sai em pé ou deitado conforme o celular estava quando começou a gravar.</p>
   <p>Controle Bluetooth: disparadores de selfie funcionam na tela de gravar (começam e param a gravação, respeitando o temporizador) e na de live (dizem como está a live, ou silenciam o microfone, ou repetem o último comentário). Enquanto uma dessas telas está aberta, os botões de volume do celular também disparam; para mudar o volume, desligue o controle nos ajustes. Se o controle mandar um sinal diferente, "Ensinar o botão do controle" aprende qualquer botão.</p>
   <p>Ajustes da câmera, na tela de gravar e na de live, mostrando só o que a câmera daquele celular tem: lanterna ligada ou automática (acende sozinha quando fica escuro) e a força dela, luz da tela para a câmera da frente, zoom (inclusive grande angular, se houver), claridade, foco automático, no centro, no rosto ou travado, cor da luz do lugar, estabilização, 60 quadros por segundo, vídeo espelhado da câmera da frente e temporizador de 3, 5 ou 10 segundos, que conta em voz os 3 últimos. Os ajustes ficam guardados para a próxima vez. Estabilização, 60 quadros e espelhar reabrem a câmera, então só mudam fora da gravação.</p>
@@ -512,14 +530,16 @@ const CFG_LIVE = {
   twServidor: 'rtmps://ingest.global-contribute.live-video.net:443/app', twChave: '', twCanal: '',
   fbServidor: 'rtmps://live-api-s.facebook.com:443/rtmp/', fbChave: '',
   outroNome: '', outroServidor: '', outroChave: '',
-  liveDestinos: [], liveFormato: 'pe', liveQualidade: '720', liveComentarios: 'voz', liveVelVoz: '1.3', liveCopia: 'sim', liveGuia: 'vibracao', liveFiltro: 'nenhum'
+  liveDestinos: [], liveFormato: 'pe', liveQualidade: '720', liveComentarios: 'voz', liveVelVoz: '1.3', liveCopia: 'sim', liveGuia: 'bipes', liveFiltro: 'nenhum'
 };
 const CAMERA_PADRAO = { lanterna: 'desligada', forca: '', zoom: '1', exposicao: '0', foco: 'auto', brancos: 'auto', estabilizacao: 'nao', sessenta: 'nao', espelhar: 'nao', temporizador: '0', luzTela: 'nao' };
-const CFG_PADRAO = { controle: 'sim', controleLive: 'estado', teclasAprendidas: [], ...CFG_LIVE, camera: { ...CAMERA_PADRAO }, descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
+const CFG_PADRAO = { controle: 'sim', controleLive: 'estado', teclasAprendidas: [], ...CFG_LIVE, camera: { ...CAMERA_PADRAO }, descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'bipes', bipesDirecao: 'sim', volumeBipes: 'medio', alvo: 'pessoas', frente: false };
 let CFG = Object.assign({}, CFG_PADRAO);
 let projetos = [];
 try { CFG = Object.assign(CFG, JSON.parse(localStorage.getItem('cena.config') || '{}')); } catch (e) { /* padrão */ }
 CFG.camera = Object.assign({ ...CAMERA_PADRAO }, CFG.camera || {});
+// 1.5: vibração deu lugar aos bipes (celular no suporte)
+if (!CFG.migrouBipes) { if (CFG.guiaGravando === 'vibracao') CFG.guiaGravando = 'bipes'; if (CFG.liveGuia === 'vibracao') CFG.liveGuia = 'bipes'; CFG.migrouBipes = true; }
 try { projetos = JSON.parse(localStorage.getItem('cena.projetos') || '[]'); } catch (e) { projetos = []; }
 function salvar() {
   try {
@@ -886,6 +906,7 @@ function guiaTexto(g) {
 }
 const VIBRAR = { semrosto: '0,550', fora: '0,120,120,120', escuro: '0,70,70,70,70,70', torto: '0,280,160,280', bom: '0,35' };
 window.guia = g => {
+  g.em = Date.now();
   ultimoGuia = g;
   if (telaAtual === 'live') return guiaLive(g);
   if (telaAtual !== 'gravar') return;
@@ -893,10 +914,8 @@ window.guia = g => {
   const agora = Date.now();
   if (g.gravando && !pausado) {
     const modo = $('gr-guia').value;
-    if (modo === 'vibracao' && A) {
-      if (tipo !== 'bom' && agora - ultimaVibra > 3000) { A.vibrar(VIBRAR[tipo]); ultimaVibra = agora; problemaAntes = true; }
-      else if (tipo === 'bom' && problemaAntes) { A.vibrar(VIBRAR.bom); problemaAntes = false; }
-    } else if (modo === 'falado' && texto !== ultimaFalaGuia && agora - ultimaVibra > 3000) {
+    if (modo === 'vibracao' || modo === 'bipes') avisoDurante(tipo, modo, 3000);
+    else if (modo === 'falado' && texto !== ultimaFalaGuia && agora - ultimaVibra > 3000) {
       anunciar(texto); ultimaFalaGuia = texto; ultimaVibra = agora;
     }
     return;
@@ -1142,6 +1161,104 @@ window.fundoBaixado = (id, caminho, erro) => {
   usarFundo(f);
 };
 
+// ---------- bipes ----------
+let ctxSom = null, foneLigado = false;
+function som() {
+  if (!ctxSom) { try { ctxSom = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (ctxSom.state === 'suspended') ctxSom.resume();
+  return ctxSom;
+}
+document.addEventListener('click', () => som(), { once: true });
+const VOL_BIPE = { baixo: 0.1, medio: 0.25, alto: 0.55 };
+/** freq em Hz, dur em ms, quando em s, pan de -1 (esquerda) a 1 (direita) */
+function tom(freq, dur, quando = 0, pan = 0, tipo = 'sine') {
+  const c = som(); if (!c) return;
+  const t0 = c.currentTime + quando + 0.01, t1 = t0 + dur / 1000;
+  const v = VOL_BIPE[CFG.volumeBipes] || 0.25;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = tipo; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(tipo === 'square' ? v * 0.5 : v, t0 + 0.008);
+  g.gain.setValueAtTime(tipo === 'square' ? v * 0.5 : v, Math.max(t0 + 0.009, t1 - 0.02)); g.gain.linearRampToValueAtTime(0, t1);
+  o.connect(g);
+  if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(c.destination); } else g.connect(c.destination);
+  o.start(t0); o.stop(t1 + 0.02);
+}
+// os mesmos avisos que a vibração dava, em som
+const BIPES = {
+  semrosto: [[330, 300, 0], [247, 380, 0.34]],
+  fora: [[880, 80, 0], [880, 80, 0.16]],
+  escuro: [[392, 60, 0], [392, 60, 0.12], [392, 60, 0.24]],
+  torto: [[660, 170, 0], [550, 170, 0.25]],
+  bom: [[988, 70, 0], [1319, 110, 0.09]]
+};
+function alerta(tipo) { for (const [f, d, q] of BIPES[tipo] || []) tom(f, d, q); }
+/** aviso durante a gravação ou a live, no modo escolhido */
+function avisoDurante(tipo, modo, espera) {
+  const agora = Date.now();
+  // com fone e bipes de direção, a posição já vai pelos bipes de direção
+  if (modo === 'bipes' && direcaoAtiva() && (tipo === 'fora' || tipo === 'semrosto')) { problemaAntes = true; return; }
+  if (tipo !== 'bom' && agora - ultimaVibra > espera) {
+    if (modo === 'bipes') alerta(tipo); else if (A) A.vibrar(VIBRAR[tipo]);
+    ultimaVibra = agora; problemaAntes = true;
+  } else if (tipo === 'bom' && problemaAntes) {
+    if (modo === 'bipes') { if (!direcaoAtiva()) alerta('bom'); } else if (A) A.vibrar(VIBRAR.bom);
+    problemaAntes = false;
+  }
+}
+// bipes de direção: o som vem do lado para onde ir (câmera da frente: você; de trás: virar o celular);
+// mais agudo = subir, mais grave = descer; rápido e áspero = saindo do quadro; duas notas subindo = no centro
+function direcaoAtiva() {
+  if (!foneLigado || CFG.bipesDirecao !== 'sim' || CFG.alvo !== 'pessoas') return false;
+  if (telaAtual === 'gravar') return cameraAberta && !pausado;
+  if (telaAtual === 'live') return cameraAberta || liveNoAr;
+  return false;
+}
+const direcao = { ultimo: 0, centrado: false, semRosto: 0 };
+function bipeDirecao(g) {
+  const dx = g.x - 0.5;
+  const borda = g.x < 0.12 || g.x > 0.88 || g.y < 0.1 || g.y > 0.9;
+  const pan = Math.max(-1, Math.min(1, dx * 2.4));
+  const freq = 660 * Math.pow(2, Math.max(-1, Math.min(1, (0.47 - g.y) * 2.2)));
+  tom(freq, borda ? 45 : 70, 0, pan, borda ? 'square' : 'sine');
+  return borda;
+}
+setInterval(() => {
+  if (!direcaoAtiva()) { direcao.centrado = false; return; }
+  const g = ultimoGuia, agora = Date.now();
+  if (!g || !g.em || agora - g.em > 2000) return;
+  if (!g.rostos) {
+    direcao.centrado = false;
+    if (agora - direcao.semRosto > 2500) { direcao.semRosto = agora; alerta('semrosto'); }
+    return;
+  }
+  const centro = g.x >= 0.33 && g.x <= 0.67 && g.y >= 0.22 && g.y <= 0.72;
+  if (centro) { if (!direcao.centrado) { direcao.centrado = true; alerta('bom'); } return; }
+  direcao.centrado = false;
+  const borda = g.x < 0.12 || g.x > 0.88 || g.y < 0.1 || g.y > 0.9;
+  if (agora - direcao.ultimo < (borda ? 260 : 650)) return;
+  direcao.ultimo = agora;
+  bipeDirecao(g);
+}, 50);
+function exemploBipe(v) {
+  const ex = { esquerda: { x: 0.15, y: 0.47 }, direita: { x: 0.85, y: 0.47 }, subir: { x: 0.5, y: 0.12 }, descer: { x: 0.5, y: 0.85 }, borda: { x: 0.95, y: 0.47 } }[v];
+  if (ex) { const n = v === 'borda' ? 6 : 3; for (let i = 0; i < n; i++) setTimeout(() => bipeDirecao(ex), i * (v === 'borda' ? 260 : 650)); return; }
+  alerta(v === 'centro' ? 'bom' : v);
+}
+function textoFone() {
+  return foneLigado
+    ? 'Fone conectado: bipes e fala só no fone.' + (CFG.bipesDirecao === 'sim' ? ' Bipes de direção ligados.' : '')
+    : 'Sem fone: os bipes saem no alto-falante e entram no vídeo. Os bipes de direção só tocam com fone.';
+}
+window.foneMudou = sim => {
+  const mudou = sim !== foneLigado;
+  foneLigado = !!sim;
+  $('aj-fone').textContent = textoFone();
+  if (mudou && (telaAtual === 'gravar' || telaAtual === 'live')) anunciar(foneLigado ? 'Fone conectado.' + (CFG.bipesDirecao === 'sim' ? ' Bipes de direção ligados.' : '') : 'Fone desconectado. Bipes de direção pausados.');
+};
+$('aj-direcao').onchange = () => { CFG.bipesDirecao = $('aj-direcao').value; salvar(); $('aj-fone').textContent = textoFone(); anunciar(CFG.bipesDirecao === 'sim' ? 'Bipes de direção ligados.' + (foneLigado ? '' : ' Tocam quando houver fone.') : 'Bipes de direção desligados.'); };
+$('aj-volume-bipes').onchange = () => { CFG.volumeBipes = $('aj-volume-bipes').value; salvar(); alerta('bom'); };
+$('aj-exemplo').onchange = () => { const v = $('aj-exemplo').value; if (v) exemploBipe(v); };
+
 // ---------- ajustes da câmera ----------
 let painelEm = 'gravar', capsCamera = {};
 const AJ_VIVOS = ['lanterna', 'forca', 'zoom', 'exposicao', 'foco', 'brancos'];
@@ -1166,6 +1283,9 @@ function mostrarCampo(id, sim) { $(id).hidden = !sim; const r = $('r-' + id); if
 function prepararPainel(onde) {
   painelEm = onde;
   $('aj-controle').value = CFG.controle; $('aj-controle-live').value = CFG.controleLive;
+  $('aj-direcao').value = CFG.bipesDirecao; $('aj-volume-bipes').value = CFG.volumeBipes;
+  if (A && A.temFone) foneLigado = A.temFone();
+  $('aj-fone').textContent = textoFone();
   mostrarCampo('aj-controle-live', onde === 'live');
   for (const id of ['aj-sessenta', 'aj-espelhar', 'aj-temporizador']) mostrarCampo(id, onde === 'gravar');
 }
@@ -1414,10 +1534,8 @@ function guiaLive(g) {
     return;
   }
   const { texto, tipo } = guiaTexto(g), agora = Date.now(), modo = CFG.liveGuia;
-  if (modo === 'vibracao' && A) {
-    if (tipo !== 'bom' && agora - ultimaVibra > 4000) { A.vibrar(VIBRAR[tipo]); ultimaVibra = agora; problemaAntes = true; }
-    else if (tipo === 'bom' && problemaAntes) { A.vibrar(VIBRAR.bom); problemaAntes = false; }
-  } else if (modo === 'falado' && texto !== ultimaFalaGuia && agora - ultimaVibra > 4000) { anunciar(texto); ultimaFalaGuia = texto; ultimaVibra = agora; }
+  if (modo === 'vibracao' || modo === 'bipes') avisoDurante(tipo, modo, 4000);
+  else if (modo === 'falado' && texto !== ultimaFalaGuia && agora - ultimaVibra > 4000) { anunciar(texto); ultimaFalaGuia = texto; ultimaVibra = agora; }
 }
 function comoEstaLive() {
   if (!A) return;

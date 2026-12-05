@@ -41,6 +41,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        vigiarFone();
         gravador = new Gravador(this);
         aoVivo = new AoVivo(this);
         comentarios = new Comentarios(this);
@@ -174,6 +175,35 @@ public class MainActivity extends ComponentActivity {
 
     void js(String codigo) {
         runOnUiThread(() -> { if (web != null) web.evaluateJavascript(codigo, null); });
+    }
+
+    /** Fone com fio, Bluetooth ou USB ligado agora. */
+    boolean temFone() {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) return false;
+        for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+            switch (d.getType()) {
+                case android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+                case android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET:
+                case android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
+                case android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO:
+                case android.media.AudioDeviceInfo.TYPE_USB_HEADSET:
+                case android.media.AudioDeviceInfo.TYPE_BLE_HEADSET:
+                case android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER:
+                    return true;
+                default: break;
+            }
+        }
+        return false;
+    }
+
+    private void vigiarFone() {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) return;
+        am.registerAudioDeviceCallback(new android.media.AudioDeviceCallback() {
+            @Override public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] d) { js("window.foneMudou && window.foneMudou(" + temFone() + ")"); }
+            @Override public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] d) { js("window.foneMudou && window.foneMudou(" + temFone() + ")"); }
+        }, null);
     }
 
     void luzDaTela(boolean ligada) {

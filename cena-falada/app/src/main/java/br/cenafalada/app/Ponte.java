@@ -228,6 +228,8 @@ public class Ponte {
 
     @JavascriptInterface public void manterTela(boolean ligada) { tela.manterTela(ligada); }
 
+    @JavascriptInterface public boolean temFone() { return tela.temFone(); }
+
     /** Códigos de tecla (separados por vírgula) que o controle Bluetooth usa e a página quer receber agora. */
     @JavascriptInterface public void capturarControle(String lista) { tela.capturarControle(lista == null ? "" : lista); }
 

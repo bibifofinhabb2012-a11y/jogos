@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.cenafalada.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'br.cenafalada.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // a interface vem direto de web/
+    sourceSets {
+        main {
+            assets.srcDirs = ['../web']
+        }
+    }
+
+    // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).
+    // Sem ela (aqui na máquina, ou sem o segredo), assina com a de depuração.
+    signingConfigs {
+        fixa {
+            def ks = System.getenv('CENA_CHAVE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('CENA_CHAVE_SENHA')
+                keyAlias 'cena'
+                keyPassword System.getenv('CENA_CHAVE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('CENA_CHAVE') ? signingConfigs.fixa : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    def camerax = '1.5.0'
+    def media3 = '1.8.0'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation "androidx.camera:camera-core:$camerax"
+    implementation "androidx.camera:camera-camera2:$camerax"
+    implementation "androidx.camera:camera-lifecycle:$camerax"
+    implementation "androidx.camera:camera-video:$camerax"
+    implementation "androidx.media3:media3-common:$media3"
+    implementation "androidx.media3:media3-exoplayer:$media3"
+    implementation "androidx.media3:media3-transformer:$media3"
+    implementation "androidx.media3:media3-effect:$media3"
+    // sem internet: achar rostos (enquadramento) e ler texto na imagem; modelos dentro do app
+    implementation 'com.google.mlkit:face-detection:16.1.7'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

@@ -1,0 +1,41 @@
+# Cena Falada: anotações
+
+Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um gravador e editor de vídeo totalmente acessível", para gravar vídeos em geral e mandar para amigos.
+
+## Como funciona
+
+- Interface em `web/index.html` (o app lê `web/` direto como assets, servido em https://cena.local/). Ponte Java em `window.Android` (`Ponte.java`).
+- Projeto = lista de clipes; clipe = {uri, ini, fim (ms da fonte), volume (0–200), textos[], desc}. Nada mexe no arquivo original: cortar só muda ini/fim; "tirar trecho" divide em dois clipes da mesma fonte. Desfazer: pilha de cópias do projeto em memória (40).
+- Dados em `localStorage`: `cena.projetos`, `cena.config` (chave do Gemini fica só aí).
+- Gravações em `getExternalFilesDir()/gravacoes/`; vídeos da galeria por content:// com permissão persistente. Exportados em Filmes/Cena Falada (MediaStore).
+
+## Java
+
+- `Gravador`: CameraX (VideoCapture + ImageAnalysis RGBA 640x480, sem Preview). Análise a cada 400 ms: rostos (ML Kit, modo rápido), luz, inclinação (acelerômetro), manda `window.guia(json)`. Se o aparelho não aguentar os dois casos de uso juntos, grava sem guia (`window.semGuia`). Rotação do vídeo segue o giro do celular até começar a gravar. Tela fica acesa durante a gravação; o bind é no ciclo de vida da Activity, então apagar a tela para a gravação (o arquivo fica).
+- Direções do guia: câmera da frente, do ponto de vista da pessoa (imagem não espelhada: rosto à esquerda da imagem = pessoa para a própria direita); câmera de trás, para onde virar o celular.
+- `Analise`: sem internet. Rostos (ML Kit preciso, sorriso, olhos), texto (ML Kit latino), luz, cor predominante, nitidez (laplaciano em 96x96).
+- `Descritor`: momento, clipe inteiro (linha do tempo) e câmera. IA = Gemini `generateContent` (`/v1beta/models/MODELO:generateContent`, `inline_data` JPEG, resposta em `candidates[0].content.parts[].text`), modelo padrão `gemini-4-hydrogen` (grátis); opções `gemini-3.5-flash-lite`, `gemini-3.8-flash`. Clipe com IA: até 24 quadros de 512 px; sem IA: 1 quadro a cada 2 s (até 60), juntando quadros parecidos.
+- `Tocador`: ExoPlayer com ClippingConfiguration (tempos relativos ao clipe), posição guardada a cada 100 ms; `trecho(a,b)` para no fim.
+- `Exportador`: Media3 Transformer. Sequência de clipes (Presentation para o tamanho final + OverlayEffect com `TextoNaTela`), volume por `ChannelMixingAudioProcessor` (1 ou 2 canais → 2), música em sequência com `setIsLooping(true)`. H.264 + AAC. `TextoNaTela` desenha o próprio bitmap (quebra de linha, centralizado, contorno e fundo) e mede o tempo a partir do primeiro quadro que o clipe desenha, para não depender da contagem de tempo da biblioteca.
+
+## Não testado em aparelho (conferir quando ela usar)
+
+- CameraX gravando + analisando junto em celulares mais simples.
+- Texto na tela no tempo certo depois de cortes.
+- Exportação com clipes de tamanhos diferentes e música curta repetindo.
+
+## Testes aqui
+
+- O Android SDK pode ser instalado nesta máquina (cmdline-tools em /opt/android; `sdkmanager "platforms;android-35" "build-tools;35.0.0"`) e `./gradlew assembleDebug` compila. Gradle baixa o resto.
+- Página: Playwright com `window.Android` simulado (script do teste na sessão: grava, corta, divide, tira trecho, textos, desfazer, descrever, exportar).
+
+## Publicar
+
+- Fluxo `cena-falada-apk.yml` (item `cena-falada-apk`), assinatura fixa pelo segredo `VOZ_FRASE` (mesma frase, script com outro sal: `ferramentas/chave_assinatura.py`). Conferir `chave.txt` no artefato.
+- APK em `downloads/cena-falada.apk`, link direto pela branch.
+
+## Ideias para depois
+
+- Ouvir a emenda entre dois clipes; tocar o projeto inteiro antes de exportar.
+- Narração gravada por cima; fotos no meio do vídeo; transições.
+- Revisão automática do vídeo pronto (tela preta, som estourado).

@@ -1,0 +1,152 @@
+package br.cenafalada.app;
+
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.webkit.JavascriptInterface;
+
+import java.io.File;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+
+/** Métodos que a página chama pelo objeto window.Android. */
+public class Ponte {
+    private final MainActivity tela;
+
+    Ponte(MainActivity tela) { this.tela = tela; }
+
+    // ---------- Permissões e entrada ----------
+
+    @JavascriptInterface public boolean temPermissoes() { return tela.temPermissoes(); }
+
+    @JavascriptInterface public void pedirPermissoes() { tela.pedirPermissoes(); }
+
+    @JavascriptInterface public String videoRecebido() { return tela.pegarVideoRecebido(); }
+
+    @JavascriptInterface public void escolherVideos() { tela.escolher(true); }
+
+    @JavascriptInterface public void escolherMusica() { tela.escolher(false); }
+
+    /** {duracao, largura, altura, temVideo, temAudio} ou {erro}. */
+    @JavascriptInterface
+    public String info(String uri) {
+        try { return Midia.info(tela, Midia.uri(uri)).toString(); }
+        catch (Exception e) { return "{\"erro\":" + org.json.JSONObject.quote(String.valueOf(e.getMessage())) + "}"; }
+    }
+
+    // ---------- Câmera ----------
+
+    @JavascriptInterface public void abrirCamera(boolean frente, String qualidade) { tela.gravador.abrir(frente, qualidade); }
+
+    @JavascriptInterface public void fecharCamera() { tela.gravador.fechar(); }
+
+    @JavascriptInterface
+    public String gravar() {
+        FutureTask<String> f = new FutureTask<>(tela.gravador::gravar);
+        tela.runOnUiThread(f);
+        try { return f.get(5, TimeUnit.SECONDS); } catch (Exception e) { return "Não consegui começar a gravar."; }
+    }
+
+    @JavascriptInterface public void pausarGravacao() { tela.runOnUiThread(tela.gravador::pausar); }
+
+    @JavascriptInterface public void continuarGravacao() { tela.runOnUiThread(tela.gravador::continuar); }
+
+    @JavascriptInterface public void pararGravacao() { tela.runOnUiThread(tela.gravador::parar); }
+
+    @JavascriptInterface public long tempoGravado() { return tela.gravador.tempo(); }
+
+    // ---------- Tocador ----------
+
+    @JavascriptInterface public void abrirTocador(String uri, double ini, double fim, double volume) { tela.tocador.abrir(uri, (long) ini, (long) fim, (float) volume); }
+
+    @JavascriptInterface public void tocar() { tela.tocador.tocar(); }
+
+    @JavascriptInterface public void pausar() { tela.tocador.pausar(); }
+
+    @JavascriptInterface public void irPara(double ms) { tela.tocador.irPara((long) ms); }
+
+    @JavascriptInterface public void volumeTocador(double v) { tela.tocador.volume((float) v); }
+
+    @JavascriptInterface public void trecho(double a, double b) { tela.tocador.trecho((long) a, (long) b); }
+
+    @JavascriptInterface public double posicao() { return tela.tocador.posicao; }
+
+    @JavascriptInterface public boolean tocando() { return tela.tocador.tocando; }
+
+    @JavascriptInterface public void fecharTocador() { tela.tocador.fechar(); }
+
+    // ---------- Descrever ----------
+
+    @JavascriptInterface
+    public void descreverMomento(String id, String uri, double ms, String modo, String chave, String modelo) {
+        Descritor.momento(tela, id, uri, (long) ms, modo, chave, modelo);
+    }
+
+    @JavascriptInterface
+    public void descreverClipe(String id, String uri, double ini, double fim, String modo, String chave, String modelo) {
+        Descritor.clipe(tela, id, uri, (long) ini, (long) fim, modo, chave, modelo);
+    }
+
+    @JavascriptInterface
+    public void descreverCamera(String id, String modo, String chave, String modelo) { Descritor.camera(tela, id, modo, chave, modelo); }
+
+    // ---------- Exportar e compartilhar ----------
+
+    @JavascriptInterface public void exportar(String json) { tela.exportador.exportar(json); }
+
+    @JavascriptInterface public void cancelarExportacao() { tela.exportador.cancelar(); }
+
+    @JavascriptInterface
+    public void compartilhar(String uri) {
+        tela.runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("video/mp4")
+                    .putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try { tela.startActivity(Intent.createChooser(i, "Mandar o vídeo")); } catch (Exception e) { /* nada */ }
+        });
+    }
+
+    /** Apaga um arquivo gravado pelo próprio app (nunca da galeria). */
+    @JavascriptInterface
+    public boolean apagarGravacao(String caminho) {
+        File f = new File(caminho);
+        File pasta = tela.getExternalFilesDir(null);
+        if (pasta == null || !f.getAbsolutePath().startsWith(pasta.getAbsolutePath())) return false;
+        return f.delete();
+    }
+
+    // ---------- Utilidades ----------
+
+    /** Padrão em milissegundos: "0,200,100,200" (espera, vibra, espera, vibra…). */
+    @JavascriptInterface
+    @SuppressWarnings("deprecation")
+    public void vibrar(String padrao) {
+        try {
+            String[] p = padrao.split(",");
+            long[] t = new long[p.length];
+            for (int i = 0; i < p.length; i++) t[i] = Long.parseLong(p[i].trim());
+            Vibrator v = (Vibrator) tela.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null) return;
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(t, -1));
+            else v.vibrate(t, -1);
+        } catch (Exception e) { /* sem vibração */ }
+    }
+
+    @JavascriptInterface public void manterTela(boolean ligada) { tela.manterTela(ligada); }
+
+    @JavascriptInterface
+    public String colar() {
+        FutureTask<String> ler = new FutureTask<>(() -> {
+            ClipboardManager cm = (ClipboardManager) tela.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip().getItemCount() == 0) return "";
+            CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(tela);
+            return t == null ? "" : t.toString();
+        });
+        tela.runOnUiThread(ler);
+        try { return ler.get(3, TimeUnit.SECONDS); } catch (Exception e) { return ""; }
+    }
+}

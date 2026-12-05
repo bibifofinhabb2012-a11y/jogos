@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cena Falada</title>
+<style>
+:root { --fundo: #10131c; --texto: #f2f2f2; --suave: #b8bccb; --botao: #24304d; --borda: #4d5b85; --destaque: #ffc43d; --vermelho: #8f2430; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 1.05rem/1.45 system-ui, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 12px 16px 48px; }
+h1 { font-size: 1.5rem; margin: 8px 0 12px; }
+h2 { font-size: 1.15rem; margin: 22px 0 8px; color: var(--destaque); }
+button, select, input { font: inherit; color: var(--texto); }
+button { display: block; width: 100%; min-height: 52px; margin: 6px 0; padding: 10px 14px; text-align: left;
+  background: var(--botao); border: 1px solid var(--borda); border-radius: 10px; }
+button:focus, select:focus, input:focus { outline: 3px solid var(--destaque); outline-offset: 2px; }
+button.vermelho { background: var(--vermelho); }
+button.grande { min-height: 72px; font-size: 1.2rem; font-weight: 600; }
+select, input[type=text], input[type=password] { display: block; width: 100%; min-height: 48px; margin: 4px 0 10px; padding: 8px 10px;
+  background: #1b2133; border: 1px solid var(--borda); border-radius: 8px; }
+label { display: block; margin-top: 8px; }
+.ajuda { color: var(--suave); font-size: 0.95rem; }
+.caixa { white-space: pre-wrap; background: #1b2133; border: 1px solid var(--borda); border-radius: 8px; padding: 10px; }
+.lado { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.tela[hidden] { display: none; }
+#status { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="status" role="status" aria-live="polite"></div>
+<main>
+
+<!-- ============ INÍCIO ============ -->
+<section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
+  <h1 id="t-inicio" tabindex="-1">Cena Falada</h1>
+  <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
+  <button id="b-importar-novo">Editar um vídeo da galeria</button>
+  <h2>Meus projetos</h2>
+  <div id="lista-projetos"></div>
+  <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Cada vídeo que você grava ou traz da galeria vira um projeto, que pode ter vários clipes.</p>
+  <h2>Mais</h2>
+  <button id="b-config">Configurações e descrição por IA</button>
+  <button id="b-ajuda">Como usar</button>
+</section>
+
+<!-- ============ GRAVAR ============ -->
+<section id="tela-gravar" class="tela" aria-labelledby="t-gravar" hidden>
+  <h1 id="t-gravar" tabindex="-1">Gravar</h1>
+  <p id="gr-situacao" class="caixa">Abrindo a câmera…</p>
+  <button class="grande" id="b-gravar">Começar a gravar</button>
+  <button id="b-pausar" hidden>Pausar</button>
+  <button id="b-enquadramento">Como está o enquadramento</button>
+  <button id="b-descrever-camera">Descrever o que a câmera vê</button>
+  <button id="b-tempo-gravado">Quanto tempo já gravei</button>
+  <button id="b-trocar-camera">Usar a câmera da frente</button>
+  <label for="gr-alvo">O que vou filmar</label>
+  <select id="gr-alvo">
+    <option value="pessoas">Pessoas: o guia acompanha o rosto</option>
+    <option value="coisas">Coisas e lugares: o guia só avisa luz e celular torto</option>
+  </select>
+  <label for="gr-guia">Guia enquanto grava</label>
+  <select id="gr-guia">
+    <option value="vibracao">Vibração (a fala do leitor de tela não entra no vídeo)</option>
+    <option value="falado">Falado (use fone, senão a fala entra no vídeo)</option>
+    <option value="desligado">Desligado</option>
+  </select>
+  <button id="b-voltar-gravar">Voltar</button>
+</section>
+
+<!-- ============ PROJETO ============ -->
+<section id="tela-projeto" class="tela" aria-labelledby="t-projeto" hidden>
+  <h1 id="t-projeto" tabindex="-1">Projeto</h1>
+  <p id="pr-resumo"></p>
+  <h2>Clipes, na ordem do vídeo</h2>
+  <div id="lista-clipes"></div>
+  <button id="b-pr-gravar">Gravar mais um clipe</button>
+  <button id="b-pr-importar">Trazer clipes da galeria</button>
+  <h2>Música de fundo</h2>
+  <p id="pr-musica"></p>
+  <button id="b-musica">Escolher a música</button>
+  <button id="b-tirar-musica" hidden>Tirar a música</button>
+  <button id="b-ouvir-musica" hidden>Ouvir a música</button>
+  <label for="pr-vol-musica">Volume da música</label>
+  <select id="pr-vol-musica"></select>
+  <h2>Terminar</h2>
+  <button class="grande" id="b-exportar">Exportar o vídeo</button>
+  <button id="b-desfazer">Desfazer a última mudança</button>
+  <button id="b-renomear">Renomear o projeto</button>
+  <button id="b-apagar-projeto" class="vermelho">Apagar o projeto</button>
+  <button id="b-voltar-projeto">Voltar aos projetos</button>
+</section>
+
+<!-- ============ CLIPE ============ -->
+<section id="tela-clipe" class="tela" aria-labelledby="t-clipe" hidden>
+  <h1 id="t-clipe" tabindex="-1">Clipe</h1>
+  <p id="cl-resumo"></p>
+  <button class="grande" id="b-tocar">Tocar</button>
+  <div class="lado">
+    <button id="b-v5">Voltar 5 segundos</button>
+    <button id="b-a5">Avançar 5 segundos</button>
+    <button id="b-v1">Voltar 1 segundo</button>
+    <button id="b-a1">Avançar 1 segundo</button>
+  </div>
+  <button id="b-onde">Onde estou</button>
+  <button id="b-ir">Ir para um tempo</button>
+  <button id="b-inicio-clipe">Ir para o começo</button>
+  <h2>Ver</h2>
+  <button id="b-desc-momento">Descrever este momento</button>
+  <button id="b-desc-clipe">Descrever o clipe inteiro</button>
+  <p id="cl-descricao" class="caixa" hidden tabindex="-1"></p>
+  <h2>Cortar</h2>
+  <button id="b-comecar-aqui">Começar o clipe aqui (tira o que vem antes)</button>
+  <button id="b-terminar-aqui">Terminar o clipe aqui (tira o que vem depois)</button>
+  <button id="b-dividir">Dividir em dois clipes aqui</button>
+  <button id="b-marca-a">Marcar o começo de um trecho para tirar</button>
+  <button id="b-marca-b">Marcar o fim do trecho</button>
+  <button id="b-ouvir-trecho" hidden>Ouvir o trecho marcado</button>
+  <button id="b-tirar-trecho" hidden class="vermelho">Tirar o trecho marcado</button>
+  <h2>Som do clipe</h2>
+  <label for="cl-volume">Volume do som original deste clipe</label>
+  <select id="cl-volume"></select>
+  <h2>Texto na tela</h2>
+  <div id="lista-textos"></div>
+  <button id="b-novo-texto">Pôr um texto a partir daqui</button>
+  <h2>Organizar</h2>
+  <button id="b-mover-antes">Mover para antes</button>
+  <button id="b-mover-depois">Mover para depois</button>
+  <button id="b-apagar-clipe" class="vermelho">Apagar este clipe</button>
+  <button id="b-desfazer-clipe">Desfazer a última mudança</button>
+  <button id="b-voltar-clipe">Voltar ao projeto</button>
+</section>
+
+<!-- ============ TEXTO ============ -->
+<section id="tela-texto" class="tela" aria-labelledby="t-texto" hidden>
+  <h1 id="t-texto" tabindex="-1">Texto na tela</h1>
+  <p id="tx-quando"></p>
+  <label for="tx-texto">O que vai aparecer escrito</label>
+  <input type="text" id="tx-texto" autocomplete="off">
+  <label for="tx-dur">Por quanto tempo</label>
+  <select id="tx-dur">
+    <option value="2000">2 segundos</option><option value="3000" selected>3 segundos</option><option value="5000">5 segundos</option>
+    <option value="8000">8 segundos</option><option value="12000">12 segundos</option><option value="0">Até o fim do clipe</option>
+  </select>
+  <label for="tx-pos">Onde</label>
+  <select id="tx-pos">
+    <option value="base">Embaixo, como legenda</option><option value="centro">No meio</option><option value="topo">Em cima, como título</option>
+  </select>
+  <label for="tx-tam">Tamanho da letra</label>
+  <select id="tx-tam">
+    <option value="pequeno">Pequena</option><option value="medio" selected>Média</option><option value="grande">Grande</option>
+  </select>
+  <button class="grande" id="b-salvar-texto">Guardar o texto</button>
+  <button id="b-apagar-texto" class="vermelho" hidden>Apagar este texto</button>
+  <button id="b-voltar-texto">Cancelar</button>
+</section>
+
+<!-- ============ EXPORTAR ============ -->
+<section id="tela-exportar" class="tela" aria-labelledby="t-exportar" hidden>
+  <h1 id="t-exportar" tabindex="-1">Exportar</h1>
+  <p id="ex-resumo"></p>
+  <label for="ex-nome">Nome do arquivo</label>
+  <input type="text" id="ex-nome" autocomplete="off">
+  <label for="ex-formato">Formato</label>
+  <select id="ex-formato">
+    <option value="original">Como o primeiro clipe foi gravado</option>
+    <option value="vertical">Em pé, 9 por 16: status, Reels, TikTok, Shorts</option>
+    <option value="horizontal">Deitado, 16 por 9: YouTube, televisão</option>
+    <option value="quadrado">Quadrado</option>
+  </select>
+  <label for="ex-altura">Qualidade</label>
+  <select id="ex-altura">
+    <option value="1080">Alta, 1080p</option>
+    <option value="720">Média, 720p: arquivo menor, bom para WhatsApp</option>
+  </select>
+  <p class="ajuda">Se um clipe não tiver o mesmo formato, ele aparece inteiro com faixas pretas nas sobras.</p>
+  <button class="grande" id="b-comecar-export">Começar a exportar</button>
+  <button id="b-cancelar-export" class="vermelho" hidden>Cancelar a exportação</button>
+  <p id="ex-progresso" class="caixa" hidden></p>
+  <button id="b-compartilhar" hidden>Mandar o vídeo para alguém</button>
+  <button id="b-ouvir-pronto" hidden>Ouvir o vídeo pronto</button>
+  <button id="b-voltar-exportar">Voltar ao projeto</button>
+</section>
+
+<!-- ============ CONFIGURAÇÕES ============ -->
+<section id="tela-config" class="tela" aria-labelledby="t-config" hidden>
+  <h1 id="t-config" tabindex="-1">Configurações</h1>
+  <h2>Descrição das imagens</h2>
+  <label for="cf-descricao">Como descrever</label>
+  <select id="cf-descricao">
+    <option value="ia">Com IA (Gemini): descrição completa, precisa de internet e da chave</option>
+    <option value="rapido">Rápida, sem internet: rostos, texto escrito, luz e cor</option>
+  </select>
+  <label for="cf-chave">Chave do Gemini</label>
+  <input type="password" id="cf-chave" autocomplete="off">
+  <button id="b-colar-chave">Colar a chave</button>
+  <p class="ajuda">A chave é a mesma do Estúdio Subliminal; dá para criar grátis no Google AI Studio. Ela fica só neste celular e vai direto para o Google.</p>
+  <label for="cf-modelo">Modelo</label>
+  <select id="cf-modelo">
+    <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (padrão, grátis)</option>
+    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (estável, grátis, mais simples)</option>
+    <option value="gemini-3.8-flash">Gemini 3.8 Flash (estável; grátis até o fim de 2026)</option>
+  </select>
+  <h2>Gravação</h2>
+  <label for="cf-qualidade">Qualidade da gravação</label>
+  <select id="cf-qualidade">
+    <option value="1080">1080p (padrão)</option><option value="720">720p: arquivos menores</option><option value="4k">4K, se o celular tiver</option>
+  </select>
+  <label for="cf-guia-antes">Guia antes de começar a gravar</label>
+  <select id="cf-guia-antes">
+    <option value="falado">Falado: avisa sempre que o enquadramento muda</option>
+    <option value="pedido">Só quando eu tocar em "Como está o enquadramento"</option>
+  </select>
+  <button id="b-voltar-config">Voltar</button>
+</section>
+
+<!-- ============ AJUDA ============ -->
+<section id="tela-ajuda" class="tela" aria-labelledby="t-ajuda" hidden>
+  <h1 id="t-ajuda" tabindex="-1">Como usar</h1>
+  <h2>Projetos e clipes</h2>
+  <p>Cada vídeo é um projeto, que tem um ou mais clipes em sequência. Um clipe é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Cena Falada, que aparece na galeria.</p>
+  <h2>Gravar</h2>
+  <p>Antes de gravar, a câmera fica olhando e o app diz como está o enquadramento: se tem rosto, se está no centro, perto ou longe, se está escuro, se o celular está torto. Com a câmera da frente, as direções são do seu ponto de vista: "vá para a sua esquerda". Com a de trás, o app diz para onde virar o celular.</p>
+  <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>
+  <p>Uma vibração longa: nenhum rosto na imagem.<br>Duas curtas: o rosto saiu do centro, ou está perto ou longe demais.<br>Três curtinhas: escuro.<br>Duas médias: celular torto ou deitado.<br>Um toque bem curto: voltou a ficar bom.</p>
+  <p>A tela fica acesa enquanto grava. Se apagar a tela no botão, a gravação para e o que já foi gravado é guardado. O vídeo sai em pé ou deitado conforme o celular estava quando começou a gravar.</p>
+  <h2>Editar ouvindo</h2>
+  <p>Dentro de um clipe, toque e pare, ande de 1 em 1 ou de 5 em 5 segundos, e pergunte "Onde estou". Para cortar, pare no ponto certo e use "Começar o clipe aqui", "Terminar o clipe aqui" ou "Dividir em dois". Para tirar um pedaço do meio, marque o começo e o fim, ouça o trecho marcado e tire. Nada mexe no arquivo original: dá para desfazer.</p>
+  <h2>Saber o que aparece</h2>
+  <p>"Descrever este momento" diz o que aparece na imagem naquele ponto. "Descrever o clipe inteiro" faz uma linha do tempo, com os tempos, e aponta trechos ruins para cortar: tela preta, câmera no chão, tremido. Com IA, a descrição é completa, mas pode errar. Sem internet, o app diz só quantos rostos, onde, se sorriem, texto escrito, luz, cor e se está tremido.</p>
+  <h2>Texto e música</h2>
+  <p>Pare no ponto onde o texto deve aparecer e use "Pôr um texto a partir daqui". A música de fundo toca do começo ao fim do vídeo, repetindo se for curta, com o volume que você escolher. O som de cada clipe tem volume próprio.</p>
+  <button id="b-voltar-ajuda">Voltar</button>
+</section>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const temAndroid = typeof window.Android !== 'undefined';
+const A = temAndroid ? window.Android : null;
+
+// ---------- falar ----------
+let ultimoAnuncio = 0;
+function anunciar(t) {
+  const s = $('status');
+  // muda o texto mesmo se for igual, para o leitor de tela falar de novo
+  s.textContent = '';
+  setTimeout(() => { s.textContent = t; }, 50);
+  ultimoAnuncio = Date.now();
+}
+function falarTempo(ms) {
+  const s = Math.max(0, ms) / 1000;
+  const fmt = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
+  if (s < 60) return fmt(s) + (s >= 1 && s < 2 ? ' segundo' : ' segundos');
+  const m = Math.floor(s / 60), r = s - m * 60;
+  return m + (m === 1 ? ' minuto' : ' minutos') + (r >= 0.05 ? ' e ' + fmt(r) + ' segundos' : '');
+}
+function relogio(ms) { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+// ---------- telas ----------
+let telaAtual = 'inicio';
+function mostrar(nome, foco) {
+  for (const t of document.querySelectorAll('.tela')) t.hidden = t.id !== 'tela-' + nome;
+  telaAtual = nome;
+  const alvo = foco ? $(foco) : $('t-' + nome);
+  if (alvo) setTimeout(() => alvo.focus(), 60);
+}
+
+// ---------- dados ----------
+const CFG_PADRAO = { descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
+let CFG = Object.assign({}, CFG_PADRAO);
+let projetos = [];
+try { CFG = Object.assign(CFG, JSON.parse(localStorage.getItem('cena.config') || '{}')); } catch (e) { /* padrão */ }
+try { projetos = JSON.parse(localStorage.getItem('cena.projetos') || '[]'); } catch (e) { projetos = []; }
+function salvar() {
+  try {
+    localStorage.setItem('cena.config', JSON.stringify(CFG));
+    localStorage.setItem('cena.projetos', JSON.stringify(projetos));
+  } catch (e) { anunciar('Não consegui guardar: a memória do app está cheia.'); }
+}
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+let P = null;        // projeto aberto
+let iClipe = -1;     // clipe aberto
+const historico = {}; // desfazer, por projeto
+function lembrar() {
+  if (!P) return;
+  const h = historico[P.id] = historico[P.id] || [];
+  h.push(JSON.stringify(P));
+  if (h.length > 40) h.shift();
+}
+function desfazer() {
+  const h = P && historico[P.id];
+  if (!h || !h.length) { anunciar('Nada para desfazer.'); return false; }
+  const antigo = JSON.parse(h.pop());
+  Object.keys(P).forEach(k => delete P[k]);
+  Object.assign(P, antigo);
+  salvar();
+  anunciar('Desfeito.');
+  return true;
+}
+
+function duracaoClipe(c) { return Math.max(0, c.fim - c.ini); }
+function duracaoProjeto(p) { return p.clipes.reduce((s, c) => s + duracaoClipe(c), 0); }
+function novoProjeto(nome) {
+  const d = new Date();
+  const p = { id: novoId(), nome: nome || 'Vídeo de ' + d.getDate() + '/' + (d.getMonth() + 1) + ' às ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'), criado: Date.now(), clipes: [], musica: null };
+  projetos.unshift(p); salvar();
+  return p;
+}
+function clipeDe(info, origem) {
+  return {
+    id: novoId(), uri: info.uri, nome: info.nome || '', ini: 0, fim: info.duracao || 0, fonteDur: info.duracao || 0,
+    largura: info.largura || 0, altura: info.altura || 0, temAudio: info.temAudio !== false,
+    volume: 100, textos: [], origem, quando: Date.now(), desc: ''
+  };
+}
+
+// ---------- início ----------
+function desenharInicio() {
+  const l = $('lista-projetos'); l.textContent = '';
+  for (const p of projetos) {
+    const b = document.createElement('button');
+    b.textContent = p.nome + ': ' + (p.clipes.length === 1 ? '1 clipe' : p.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(p)) + '.';
+    b.onclick = () => abrirProjeto(p);
+    l.appendChild(b);
+  }
+  $('sem-projetos').hidden = projetos.length > 0;
+}
+
+// ---------- projeto ----------
+function abrirProjeto(p, foco) {
+  P = p; desenharProjeto(); mostrar('projeto', foco);
+}
+function descricaoCurta(c) {
+  if (!c.desc) return '';
+  const s = c.desc.replace(/\s+/g, ' ');
+  return ' ' + (s.length > 140 ? s.slice(0, 140) + '…' : s);
+}
+function desenharProjeto() {
+  $('t-projeto').textContent = P.nome;
+  $('pr-resumo').textContent = (P.clipes.length ? (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + ' no total.' : 'Ainda sem clipes. Grave ou traga da galeria.');
+  const l = $('lista-clipes'); l.textContent = '';
+  P.clipes.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.id = 'clipe-' + c.id;
+    const textos = c.textos.length ? ', ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '';
+    const vol = c.volume !== 100 ? ', som em ' + c.volume + ' por cento' : '';
+    b.textContent = 'Clipe ' + (i + 1) + ': ' + falarTempo(duracaoClipe(c)) + (c.origem === 'galeria' ? ', da galeria' : '') + textos + vol + '.' + descricaoCurta(c);
+    b.onclick = () => abrirClipe(i);
+    l.appendChild(b);
+  });
+  $('pr-musica').textContent = P.musica ? 'Música: ' + P.musica.nome + ', ' + falarTempo(P.musica.duracao || 0) + '.' : 'Sem música de fundo.';
+  $('b-musica').textContent = P.musica ? 'Trocar a música' : 'Escolher a música';
+  $('b-tirar-musica').hidden = $('b-ouvir-musica').hidden = !P.musica;
+  $('pr-vol-musica').value = String(P.musica ? P.musica.volume : 30);
+  $('pr-vol-musica').disabled = !P.musica;
+  $('b-exportar').disabled = !P.clipes.length;
+}
+function opcoesVolume(sel, max) {
+  sel.textContent = '';
+  for (let v = max; v >= 0; v -= 5) {
+    const o = document.createElement('option'); o.value = v;
+    o.textContent = v === 0 ? 'Mudo' : v + ' por cento'; sel.appendChild(o);
+  }
+}
+opcoesVolume($('pr-vol-musica'), 100);
+opcoesVolume($('cl-volume'), 200);
+
+// ---------- clipe ----------
+let marcaA = null, marcaB = null;
+function C() { return P.clipes[iClipe]; }
+function abrirClipe(i, foco) {
+  iClipe = i; marcaA = marcaB = null;
+  const c = C();
+  if (A) A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100));
+  desenharClipe();
+  $('cl-descricao').hidden = !c.desc; $('cl-descricao').textContent = c.desc || '';
+  mostrar('clipe', foco);
+}
+function desenharClipe() {
+  const c = C();
+  $('t-clipe').textContent = 'Clipe ' + (iClipe + 1) + ' de ' + P.clipes.length;
+  $('cl-resumo').textContent = falarTempo(duracaoClipe(c)) + (c.fonteDur && duracaoClipe(c) < c.fonteDur - 200 ? ', cortado de uma gravação de ' + falarTempo(c.fonteDur) : '') + '.';
+  $('cl-volume').value = String(c.volume);
+  $('b-ouvir-trecho').hidden = $('b-tirar-trecho').hidden = !(marcaA !== null && marcaB !== null);
+  $('b-mover-antes').disabled = iClipe === 0;
+  $('b-mover-depois').disabled = iClipe === P.clipes.length - 1;
+  const l = $('lista-textos'); l.textContent = '';
+  c.textos.sort((a, b) => a.ini - b.ini).forEach((t, k) => {
+    const b = document.createElement('button');
+    const ate = t.dur ? ' a ' + relogio(t.ini + t.dur) : ' até o fim';
+    b.textContent = 'Texto "' + t.texto + '", de ' + relogio(t.ini) + ate + ', ' + ({ base: 'embaixo', centro: 'no meio', topo: 'em cima' })[t.posicao] + '. Editar.';
+    b.onclick = () => abrirTexto(k);
+    l.appendChild(b);
+  });
+}
+function pos() { return A ? Math.min(Math.max(0, A.posicao()), duracaoClipe(C())) : 0; }
+function andar(ms) {
+  const alvo = Math.min(Math.max(0, pos() + ms), duracaoClipe(C()));
+  if (A) A.irPara(alvo);
+  anunciar(falarTempo(alvo));
+}
+function recarregarTocador(posicaoNova) {
+  const c = C();
+  if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); if (posicaoNova) A.irPara(posicaoNova); }
+}
+// textos acompanham os cortes
+function moverTextos(c, desloc, limite) {
+  c.textos = c.textos.map(t => Object.assign({}, t, { ini: t.ini - desloc }))
+    .filter(t => t.ini + (t.dur || 1) > 0 && t.ini < limite)
+    .map(t => {
+      if (t.ini < 0) { if (t.dur) t.dur += t.ini; t.ini = 0; }
+      return t;
+    });
+}
+function comecarAqui() {
+  const p = pos(), c = C();
+  if (p < 100) { anunciar('Você está no começo do clipe. Avance até o ponto onde ele deve começar.'); return; }
+  lembrar();
+  c.ini += p; moverTextos(c, p, duracaoClipe(c));
+  salvar(); recarregarTocador(0); desenharClipe();
+  anunciar('Cortado. Tirei ' + falarTempo(p) + ' do começo. O clipe agora tem ' + falarTempo(duracaoClipe(c)) + '.');
+}
+function terminarAqui() {
+  const p = pos(), c = C();
+  if (duracaoClipe(c) - p < 100) { anunciar('Você está no fim do clipe. Volte até o ponto onde ele deve terminar.'); return; }
+  if (p < 100) { anunciar('Você está no começo: o clipe ficaria vazio. Para tirar o clipe todo, use Apagar este clipe.'); return; }
+  lembrar();
+  const tirado = duracaoClipe(c) - p;
+  c.fim = c.ini + p; moverTextos(c, 0, p);
+  salvar(); recarregarTocador(Math.max(0, p - 3000)); desenharClipe();
+  anunciar('Cortado. Tirei ' + falarTempo(tirado) + ' do fim. O clipe agora tem ' + falarTempo(duracaoClipe(c)) + '.');
+}
+function dividirEm(c, p) {
+  const b = Object.assign({}, c, { id: novoId(), ini: c.ini + p, textos: c.textos.map(t => Object.assign({}, t)), desc: '' });
+  moverTextos(b, p, duracaoClipe(b));
+  c.fim = c.ini + p; moverTextos(c, 0, p); c.desc = '';
+  return b;
+}
+function dividir() {
+  const p = pos(), c = C();
+  if (p < 100 || duracaoClipe(c) - p < 100) { anunciar('Pare num ponto do meio do clipe para dividir.'); return; }
+  lembrar();
+  const b = dividirEm(c, p);
+  P.clipes.splice(iClipe + 1, 0, b);
+  salvar(); recarregarTocador(0); desenharClipe();
+  anunciar('Dividido. Este clipe ficou com ' + falarTempo(duracaoClipe(c)) + ', e o clipe ' + (iClipe + 2) + ' com ' + falarTempo(duracaoClipe(b)) + '.');
+}
+function tirarTrecho() {
+  if (marcaA === null || marcaB === null) return;
+  let a = Math.min(marcaA, marcaB), b = Math.max(marcaA, marcaB);
+  const c = C(), d = duracaoClipe(c);
+  if (b - a < 100) { anunciar('O trecho marcado é curto demais.'); return; }
+  lembrar();
+  const tirado = b - a;
+  if (a < 100 && d - b < 100) { anunciar('O trecho é o clipe inteiro. Use Apagar este clipe.'); historico[P.id].pop(); return; }
+  if (a < 100) { c.ini += b; moverTextos(c, b, duracaoClipe(c)); }
+  else if (d - b < 100) { c.fim = c.ini + a; moverTextos(c, 0, a); }
+  else {
+    const resto = dividirEm(c, b);           // c = [0, b], resto = [b, fim]
+    c.fim = c.ini + a; moverTextos(c, 0, a); // c = [0, a]
+    P.clipes.splice(iClipe + 1, 0, resto);
+  }
+  marcaA = marcaB = null;
+  salvar(); recarregarTocador(Math.max(0, Math.min(a, duracaoClipe(c)) - 3000)); desenharClipe();
+  anunciar('Tirei ' + falarTempo(tirado) + '.' + (P.clipes[iClipe + 1] && a >= 100 && d - b >= 100 ? ' O que vinha depois do trecho virou o clipe ' + (iClipe + 2) + ', logo em seguida.' : ''));
+}
+
+// ---------- descrever ----------
+let pedidoDescricao = 0;
+const esperando = {};
+function descrever(tipo) {
+  const id = 'd' + (++pedidoDescricao);
+  const modo = CFG.descricao === 'ia' && CFG.chave ? 'ia' : 'rapido';
+  if (CFG.descricao === 'ia' && !CFG.chave) anunciar('Sem chave do Gemini: usando a descrição rápida.');
+  else anunciar(modo === 'ia' ? 'Descrevendo com IA…' : 'Olhando…');
+  if (!A) return;
+  if (tipo === 'momento') {
+    const c = C(), p = pos();
+    esperando[id] = { tipo, clipe: c.id, quando: p, modo };
+    A.descreverMomento(id, c.uri, c.ini + p, modo, CFG.chave, CFG.modelo);
+  } else if (tipo === 'clipe') {
+    const c = C();
+    esperando[id] = { tipo, clipe: c.id, modo };
+    A.descreverClipe(id, c.uri, c.ini, c.fim, modo, CFG.chave, CFG.modelo);
+  } else {
+    esperando[id] = { tipo, modo };
+    A.descreverCamera(id, modo, CFG.chave, CFG.modelo);
+  }
+}
+window.descricaoProgresso = (id, texto) => { if (esperando[id]) anunciar(texto); };
+window.descricao = (id, texto, erro) => {
+  const e = esperando[id]; delete esperando[id];
+  if (!e) return;
+  if (erro) {
+    // sem internet: tenta de novo sem IA
+    if (e.modo === 'ia' && /internet/i.test(erro)) { anunciar(erro + ' Usando a descrição rápida.'); return redescrever(e); }
+    anunciar(erro); return;
+  }
+  if (e.tipo === 'camera') { anunciar(texto); $('gr-situacao').textContent = texto; return; }
+  const c = P && P.clipes.find(x => x.id === e.clipe);
+  if (e.tipo === 'clipe' && c) { c.desc = texto; salvar(); }
+  if (telaAtual === 'clipe' && c === C()) {
+    const caixa = $('cl-descricao');
+    caixa.textContent = (e.tipo === 'momento' ? 'Em ' + relogio(e.quando) + ': ' : '') + texto;
+    caixa.hidden = false;
+  }
+  anunciar(texto);
+};
+function redescrever(e) {
+  const salvo = CFG.descricao; CFG.descricao = 'rapido';
+  descrever(e.tipo);
+  CFG.descricao = salvo;
+}
+
+// ---------- textos ----------
+let iTexto = -1, textoEm = 0;
+function abrirTexto(k) {
+  const c = C(); iTexto = k;
+  if (k < 0) {
+    textoEm = pos();
+    $('tx-texto').value = ''; $('tx-dur').value = '3000'; $('tx-pos').value = 'base'; $('tx-tam').value = 'medio';
+    $('tx-quando').textContent = 'Começa em ' + falarTempo(textoEm) + ' do clipe.';
+  } else {
+    const t = c.textos[k]; textoEm = t.ini;
+    $('tx-texto').value = t.texto; $('tx-dur').value = String(t.dur); $('tx-pos').value = t.posicao; $('tx-tam').value = t.tamanho;
+    $('tx-quando').textContent = 'Começa em ' + falarTempo(t.ini) + ' do clipe.';
+  }
+  $('b-apagar-texto').hidden = k < 0;
+  if (A) A.pausar();
+  mostrar('texto', 'tx-texto');
+}
+function guardarTexto() {
+  const texto = $('tx-texto').value.trim();
+  if (!texto) { anunciar('Escreva o texto primeiro.'); $('tx-texto').focus(); return; }
+  const c = C(); lembrar();
+  const t = { texto: texto.slice(0, 200), ini: textoEm, dur: +$('tx-dur').value, posicao: $('tx-pos').value, tamanho: $('tx-tam').value };
+  if (iTexto < 0) c.textos.push(t); else c.textos[iTexto] = t;
+  salvar(); desenharClipe(); mostrar('clipe', 'b-novo-texto');
+  anunciar('Texto guardado.');
+}
+
+// ---------- gravar ----------
+let gravando = false, pausado = false, cameraAberta = false, destinoGravacao = null, ultimoGuia = null, ultimaFalaGuia = '', ultimaVibra = 0, problemaAntes = false;
+function abrirGravacao(projeto) {
+  destinoGravacao = projeto;
+  mostrar('gravar');
+  $('gr-situacao').textContent = 'Abrindo a câmera…';
+  $('gr-alvo').value = CFG.alvo; $('gr-guia').value = CFG.guiaGravando;
+  $('b-trocar-camera').textContent = CFG.frente ? 'Usar a câmera de trás' : 'Usar a câmera da frente';
+  $('b-gravar').textContent = 'Começar a gravar'; $('b-pausar').hidden = true;
+  if (!A) return;
+  if (!A.temPermissoes()) { A.pedirPermissoes(); return; }
+  A.abrirCamera(CFG.frente, CFG.qualidade);
+}
+window.permissoesRespondidas = ok => {
+  if (telaAtual !== 'gravar') return;
+  if (ok) A.abrirCamera(CFG.frente, CFG.qualidade);
+  else { $('gr-situacao').textContent = 'Sem permissão de câmera e microfone não dá para gravar.'; anunciar('Sem permissão de câmera e microfone não dá para gravar.'); }
+};
+window.cameraPronta = erro => {
+  cameraAberta = !erro;
+  const t = erro || ('Câmera ' + (CFG.frente ? 'da frente' : 'de trás') + ' pronta.');
+  $('gr-situacao').textContent = t; anunciar(t);
+};
+window.semGuia = () => anunciar('Este celular não consegue gravar e analisar a imagem ao mesmo tempo. Vai gravar sem guia de enquadramento.');
+function fecharCamera() {
+  if (gravando) return false;
+  if (A) A.fecharCamera();
+  cameraAberta = false; ultimoGuia = null;
+  return true;
+}
+function guiaTexto(g) {
+  const problemas = [];
+  let tipo = 'bom';
+  if (g.deitado) { problemas.push('Celular deitado, apontando para o chão ou para o teto'); tipo = 'torto'; }
+  else if (Math.abs(g.desvio) > 9) { problemas.push('Celular torto, endireite'); tipo = 'torto'; }
+  if (g.luz < 35) { problemas.push('Muito escuro'); if (tipo === 'bom') tipo = 'escuro'; }
+  else if (g.luz > 232) { problemas.push('Claro demais'); }
+  if ($('gr-alvo').value === 'pessoas') {
+    if (!g.rostos) { problemas.push('Nenhum rosto na imagem'); tipo = 'semrosto'; }
+    else {
+      const quem = g.rostos > 1 ? g.rostos + ' rostos. O maior' : 'Rosto';
+      const partes = [];
+      if (g.x < 0.33) partes.push(g.frente ? 'você está mais para a sua direita: vá um pouco para a sua esquerda' : 'está à esquerda da imagem: vire o celular um pouco para a esquerda');
+      else if (g.x > 0.67) partes.push(g.frente ? 'você está mais para a sua esquerda: vá um pouco para a sua direita' : 'está à direita da imagem: vire o celular um pouco para a direita');
+      if (g.y < 0.22) partes.push(g.frente ? 'muito em cima: levante um pouco o celular' : 'muito em cima: incline o celular para cima');
+      else if (g.y > 0.72) partes.push(g.frente ? 'muito embaixo: abaixe um pouco o celular' : 'muito embaixo: incline o celular para baixo');
+      if (g.tamanho > 0.55) partes.push('muito perto: afaste o celular');
+      else if (g.tamanho < 0.1) partes.push('longe: chegue mais perto');
+      if (partes.length) { problemas.push(quem + ' ' + partes.join('; ')); if (tipo === 'bom') tipo = 'fora'; }
+      else problemas.unshift(quem + ' no centro' + (g.sorriso > 0.7 ? ', sorrindo' : ''));
+    }
+  }
+  if (!problemas.length) problemas.push('Enquadramento bom');
+  return { texto: problemas.join('. ') + '.', tipo };
+}
+const VIBRAR = { semrosto: '0,550', fora: '0,120,120,120', escuro: '0,70,70,70,70,70', torto: '0,280,160,280', bom: '0,35' };
+window.guia = g => {
+  ultimoGuia = g;
+  if (telaAtual !== 'gravar') return;
+  const { texto, tipo } = guiaTexto(g);
+  const agora = Date.now();
+  if (g.gravando && !pausado) {
+    const modo = $('gr-guia').value;
+    if (modo === 'vibracao' && A) {
+      if (tipo !== 'bom' && agora - ultimaVibra > 3000) { A.vibrar(VIBRAR[tipo]); ultimaVibra = agora; problemaAntes = true; }
+      else if (tipo === 'bom' && problemaAntes) { A.vibrar(VIBRAR.bom); problemaAntes = false; }
+    } else if (modo === 'falado' && texto !== ultimaFalaGuia && agora - ultimaVibra > 3000) {
+      anunciar(texto); ultimaFalaGuia = texto; ultimaVibra = agora;
+    }
+    return;
+  }
+  if (CFG.guiaAntes === 'falado' && texto !== ultimaFalaGuia && agora - ultimoAnuncio > 2500) {
+    $('gr-situacao').textContent = texto;
+    anunciar(texto); ultimaFalaGuia = texto;
+  }
+};
+function botaoGravar() {
+  if (!A) return;
+  if (!gravando) {
+    if (!cameraAberta) { anunciar('A câmera ainda não está pronta.'); return; }
+    const erro = A.gravar();
+    if (erro) { anunciar(erro); return; }
+    gravando = true; pausado = false;
+    A.manterTela(true);
+    $('b-gravar').textContent = 'Parar e guardar'; $('b-pausar').hidden = false; $('b-pausar').textContent = 'Pausar';
+    $('b-trocar-camera').disabled = true;
+  } else {
+    A.pararGravacao();
+    anunciar('Parando…');
+  }
+}
+window.gravacaoComecou = () => { $('gr-situacao').textContent = 'Gravando.'; anunciar('Gravando.'); };
+window.gravacaoTerminou = json => {
+  gravando = false; pausado = false;
+  if (A) A.manterTela(false);
+  $('b-gravar').textContent = 'Começar a gravar'; $('b-pausar').hidden = true; $('b-trocar-camera').disabled = false;
+  let o; try { o = JSON.parse(json); } catch (e) { o = { erro: 'Resposta estranha da câmera.' }; }
+  if (!o.uri) { anunciar('A gravação falhou. ' + (o.erro || '')); $('gr-situacao').textContent = 'A gravação falhou. ' + (o.erro || ''); return; }
+  let p = destinoGravacao && projetos.includes(destinoGravacao) ? destinoGravacao : null;
+  if (!p) { p = novoProjeto(); destinoGravacao = p; }
+  P = p; lembrar();
+  p.clipes.push(clipeDe(o, 'gravado')); salvar();
+  const t = 'Guardado: clipe ' + p.clipes.length + ', de ' + falarTempo(o.duracao) + ', no projeto ' + p.nome + '.' + (o.erro ? ' Aviso da câmera: ' + o.erro : '') + ' Pode gravar outro, ou voltar para editar.';
+  $('gr-situacao').textContent = t; anunciar(t);
+};
+function botaoPausar() {
+  if (!gravando || !A) return;
+  if (!pausado) { A.pausarGravacao(); pausado = true; $('b-pausar').textContent = 'Continuar'; anunciar('Pausado. O que vier depois continua no mesmo clipe.'); }
+  else { A.continuarGravacao(); pausado = false; $('b-pausar').textContent = 'Pausar'; anunciar('Gravando de novo.'); }
+}
+function sairDaGravacao() {
+  if (gravando) { anunciar('Pare a gravação antes de sair.'); return; }
+  fecharCamera();
+  if (destinoGravacao && destinoGravacao.clipes.length) abrirProjeto(destinoGravacao);
+  else { if (destinoGravacao && !destinoGravacao.clipes.length) { projetos = projetos.filter(x => x !== destinoGravacao); salvar(); } desenharInicio(); mostrar('inicio'); }
+}
+
+// ---------- arquivos ----------
+let destinoArquivos = null;
+window.arquivosEscolhidos = (tipo, json) => {
+  let lista; try { lista = JSON.parse(json); } catch (e) { lista = []; }
+  if (tipo === 'musica') {
+    if (!lista.length || !P) return;
+    const m = lista[0]; lembrar();
+    P.musica = { uri: m.uri, nome: m.nome, duracao: m.duracao, volume: P.musica ? P.musica.volume : 30 };
+    salvar(); desenharProjeto(); anunciar('Música: ' + m.nome + '.');
+    return;
+  }
+  const videos = lista.filter(v => v.temVideo);
+  if (!videos.length) { if (lista.length) anunciar('Esse arquivo não tem imagem de vídeo.'); else anunciar('Nenhum vídeo escolhido.'); return; }
+  let p = destinoArquivos && projetos.includes(destinoArquivos) ? destinoArquivos : null;
+  if (!p) p = novoProjeto(videos[0].nome ? videos[0].nome.replace(/\.[^.]+$/, '') : null);
+  P = p; lembrar();
+  for (const v of videos) p.clipes.push(clipeDe(v, 'galeria'));
+  salvar();
+  abrirProjeto(p);
+  anunciar((videos.length === 1 ? '1 vídeo trazido' : videos.length + ' vídeos trazidos') + ' para o projeto ' + p.nome + '.');
+};
+window.videoRecebido = json => { destinoArquivos = null; window.arquivosEscolhidos('video', json); };
+
+// ---------- exportar ----------
+let exportado = null, exportandoAgora = false;
+function abrirExportar() {
+  if (!P.clipes.length) return;
+  $('ex-nome').value = P.nome;
+  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (P.musica ? ', com música.' : '.');
+  $('ex-progresso').hidden = true; $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = true;
+  $('b-comecar-export').hidden = false; $('b-cancelar-export').hidden = true;
+  if (A) A.fecharTocador();
+  mostrar('exportar');
+}
+function comecarExport() {
+  if (!A || exportandoAgora) return;
+  const pedido = {
+    nome: $('ex-nome').value.trim() || P.nome, formato: $('ex-formato').value, altura: +$('ex-altura').value,
+    clipes: P.clipes.map(c => ({ uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, textos: c.textos, largura: c.largura, altura: c.altura })),
+    musica: P.musica
+  };
+  exportandoAgora = true; exportado = null;
+  $('b-comecar-export').hidden = true; $('b-cancelar-export').hidden = false;
+  $('ex-progresso').hidden = false; $('ex-progresso').textContent = 'Exportando…';
+  anunciar('Exportando. Deixe o app aberto; eu aviso o andamento de 10 em 10 por cento.');
+  A.exportar(JSON.stringify(pedido));
+}
+let ultimaDezena = -1;
+window.exportando = pct => {
+  $('ex-progresso').textContent = 'Exportando: ' + pct + ' por cento.';
+  const d = Math.floor(pct / 10);
+  if (d !== ultimaDezena && pct > 0) { ultimaDezena = d; anunciar(d * 10 + ' por cento.'); }
+};
+window.exportou = json => {
+  exportandoAgora = false; ultimaDezena = -1;
+  exportado = JSON.parse(json);
+  const mb = (exportado.bytes / 1048576).toFixed(1).replace('.', ',');
+  const t = 'Pronto: ' + exportado.nome + ', ' + falarTempo(exportado.duracao) + ', ' + mb + ' megabytes, na pasta Filmes, Cena Falada.';
+  $('ex-progresso').textContent = t;
+  $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false; $('b-comecar-export').textContent = 'Exportar de novo';
+  $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = false;
+  anunciar(t);
+  setTimeout(() => $('b-compartilhar').focus(), 300);
+};
+window.exportErro = motivo => {
+  exportandoAgora = false; ultimaDezena = -1;
+  $('ex-progresso').textContent = motivo;
+  $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false;
+  anunciar(motivo);
+};
+
+// ---------- configurações ----------
+function desenharConfig() {
+  $('cf-descricao').value = CFG.descricao; $('cf-chave').value = CFG.chave; $('cf-modelo').value = CFG.modelo;
+  $('cf-qualidade').value = CFG.qualidade; $('cf-guia-antes').value = CFG.guiaAntes;
+}
+
+// ---------- botões ----------
+$('b-gravar-novo').onclick = () => abrirGravacao(null);
+$('b-importar-novo').onclick = () => { destinoArquivos = null; if (A) A.escolherVideos(); };
+$('b-config').onclick = () => { desenharConfig(); mostrar('config'); };
+$('b-ajuda').onclick = () => mostrar('ajuda');
+$('b-voltar-ajuda').onclick = () => mostrar('inicio', 'b-ajuda');
+$('b-voltar-config').onclick = () => mostrar('inicio', 'b-config');
+$('cf-descricao').onchange = () => { CFG.descricao = $('cf-descricao').value; salvar(); if (CFG.descricao === 'ia' && !CFG.chave) anunciar('Falta pôr a chave do Gemini, logo abaixo.'); };
+$('cf-chave').onchange = () => { CFG.chave = $('cf-chave').value.trim(); if (CFG.chave) CFG.descricao = 'ia'; salvar(); desenharConfig(); anunciar(CFG.chave ? 'Chave guardada. A descrição passa a usar IA.' : 'Chave apagada.'); };
+$('b-colar-chave').onclick = () => {
+  const t = A ? A.colar().trim() : '';
+  if (!t) { anunciar('A área de transferência está vazia.'); return; }
+  CFG.chave = t; CFG.descricao = 'ia'; salvar(); desenharConfig(); anunciar('Chave colada e guardada. A descrição passa a usar IA.');
+};
+$('cf-modelo').onchange = () => { CFG.modelo = $('cf-modelo').value; salvar(); };
+$('cf-qualidade').onchange = () => { CFG.qualidade = $('cf-qualidade').value; salvar(); };
+$('cf-guia-antes').onchange = () => { CFG.guiaAntes = $('cf-guia-antes').value; salvar(); };
+
+$('b-gravar').onclick = botaoGravar;
+$('b-pausar').onclick = botaoPausar;
+$('b-enquadramento').onclick = () => {
+  if (!ultimoGuia) { anunciar(cameraAberta ? 'Ainda sem imagem da câmera.' : 'A câmera não está aberta.'); return; }
+  const t = guiaTexto(ultimoGuia).texto; ultimaFalaGuia = t; $('gr-situacao').textContent = t; anunciar(t);
+};
+$('b-descrever-camera').onclick = () => descrever('camera');
+$('b-tempo-gravado').onclick = () => anunciar(gravando && A ? falarTempo(A.tempoGravado()) + (pausado ? ', pausado' : '') + '.' : 'Não está gravando.');
+$('b-trocar-camera').onclick = () => {
+  if (gravando) return;
+  CFG.frente = !CFG.frente; salvar();
+  $('b-trocar-camera').textContent = CFG.frente ? 'Usar a câmera de trás' : 'Usar a câmera da frente';
+  if (A) A.abrirCamera(CFG.frente, CFG.qualidade);
+};
+$('gr-alvo').onchange = () => { CFG.alvo = $('gr-alvo').value; salvar(); };
+$('gr-guia').onchange = () => { CFG.guiaGravando = $('gr-guia').value; salvar(); };
+$('b-voltar-gravar').onclick = sairDaGravacao;
+
+$('b-pr-gravar').onclick = () => abrirGravacao(P);
+$('b-pr-importar').onclick = () => { destinoArquivos = P; if (A) A.escolherVideos(); };
+$('b-musica').onclick = () => { if (A) A.escolherMusica(); };
+$('b-tirar-musica').onclick = () => { lembrar(); P.musica = null; salvar(); desenharProjeto(); anunciar('Música tirada.'); };
+let ouvindoMusica = false;
+$('b-ouvir-musica').onclick = () => {
+  if (!A || !P.musica) return;
+  if (!ouvindoMusica) { A.abrirTocador(P.musica.uri, 0, 0, P.musica.volume / 100); A.tocar(); ouvindoMusica = true; $('b-ouvir-musica').textContent = 'Parar a música'; }
+  else { A.fecharTocador(); ouvindoMusica = false; $('b-ouvir-musica').textContent = 'Ouvir a música'; }
+};
+$('pr-vol-musica').onchange = () => {
+  if (!P.musica) return;
+  lembrar(); P.musica.volume = +$('pr-vol-musica').value; salvar();
+  if (ouvindoMusica && A) A.volumeTocador(P.musica.volume / 100);
+};
+$('b-exportar').onclick = () => { pararMusica(); abrirExportar(); };
+$('b-desfazer').onclick = () => { if (desfazer()) desenharProjeto(); };
+$('b-renomear').onclick = () => {
+  const n = prompt('Novo nome do projeto', P.nome);
+  if (n === null || !n.trim()) return;
+  lembrar(); P.nome = n.trim().slice(0, 80); salvar(); desenharProjeto(); anunciar('Nome trocado.');
+};
+let confirmaApagar = 0;
+$('b-apagar-projeto').onclick = () => {
+  if (Date.now() - confirmaApagar > 6000) { confirmaApagar = Date.now(); $('b-apagar-projeto').textContent = 'Confirmar: apagar o projeto ' + P.nome; anunciar('Toque de novo para confirmar. As gravações deste projeto também serão apagadas; os vídeos da galeria não.'); return; }
+  confirmaApagar = 0;
+  for (const c of P.clipes) if (c.origem === 'gravado' && A && !projetos.some(p => p !== P && p.clipes.some(x => x.uri === c.uri))) A.apagarGravacao(c.uri);
+  const n = P.nome;
+  projetos = projetos.filter(p => p !== P); P = null; salvar();
+  $('b-apagar-projeto').textContent = 'Apagar o projeto';
+  desenharInicio(); mostrar('inicio'); anunciar('Projeto ' + n + ' apagado.');
+};
+function pararMusica() { if (ouvindoMusica && A) { A.fecharTocador(); ouvindoMusica = false; $('b-ouvir-musica').textContent = 'Ouvir a música'; } }
+$('b-voltar-projeto').onclick = () => { pararMusica(); desenharInicio(); mostrar('inicio'); };
+
+$('b-tocar').onclick = () => {
+  if (!A) return;
+  if (A.tocando()) { A.pausar(); $('b-tocar').textContent = 'Tocar'; anunciar('Parado em ' + falarTempo(pos()) + '.'); }
+  else { A.tocar(); $('b-tocar').textContent = 'Parar'; }
+};
+window.clipeAcabou = () => { $('b-tocar').textContent = 'Tocar'; if (telaAtual === 'clipe') anunciar('Fim do clipe.'); };
+window.trechoAcabou = () => { $('b-tocar').textContent = 'Tocar'; anunciar('Fim do trecho.'); };
+window.tocadorErro = m => anunciar('Não consegui tocar: ' + m);
+$('b-v5').onclick = () => andar(-5000);
+$('b-a5').onclick = () => andar(5000);
+$('b-v1').onclick = () => andar(-1000);
+$('b-a1').onclick = () => andar(1000);
+$('b-onde').onclick = () => anunciar(falarTempo(pos()) + ' de ' + falarTempo(duracaoClipe(C())) + '.' + (marcaA !== null ? ' Trecho marcado desde ' + falarTempo(marcaA) + (marcaB !== null ? ' até ' + falarTempo(marcaB) : '') + '.' : ''));
+$('b-ir').onclick = () => {
+  const r = prompt('Ir para qual tempo? Escreva minutos e segundos, como 1:30, ou só os segundos, como 45.');
+  if (r === null) return;
+  const m = /^\s*(?:(\d+)\s*[:.,h ]\s*)?(\d+(?:[.,]\d+)?)\s*$/.exec(r);
+  if (!m) { anunciar('Não entendi o tempo.'); return; }
+  const ms = ((+m[1] || 0) * 60 + parseFloat(m[2].replace(',', '.'))) * 1000;
+  const alvo = Math.min(ms, duracaoClipe(C()));
+  if (A) A.irPara(alvo);
+  anunciar(falarTempo(alvo) + '.');
+};
+$('b-inicio-clipe').onclick = () => { if (A) A.irPara(0); anunciar('Começo do clipe.'); };
+$('b-desc-momento').onclick = () => descrever('momento');
+$('b-desc-clipe').onclick = () => descrever('clipe');
+$('b-comecar-aqui').onclick = comecarAqui;
+$('b-terminar-aqui').onclick = terminarAqui;
+$('b-dividir').onclick = dividir;
+$('b-marca-a').onclick = () => { marcaA = pos(); desenharClipe(); anunciar('Começo do trecho em ' + falarTempo(marcaA) + '.' + (marcaB === null ? ' Agora ande até o fim do trecho e marque o fim.' : '')); };
+$('b-marca-b').onclick = () => {
+  marcaB = pos(); desenharClipe();
+  anunciar('Fim do trecho em ' + falarTempo(marcaB) + '.' + (marcaA === null ? ' Falta marcar o começo.' : ' Trecho de ' + falarTempo(Math.abs(marcaB - marcaA)) + '. Ouça para conferir, ou tire.'));
+};
+$('b-ouvir-trecho').onclick = () => { if (A && marcaA !== null && marcaB !== null) A.trecho(Math.min(marcaA, marcaB), Math.max(marcaA, marcaB)); };
+$('b-tirar-trecho').onclick = tirarTrecho;
+$('cl-volume').onchange = () => {
+  lembrar(); C().volume = +$('cl-volume').value; salvar();
+  if (A) A.volumeTocador(Math.min(1, C().volume / 100));
+  anunciar(C().volume > 100 ? 'O som vai sair mais alto no vídeo final. Aqui no editor, toca no máximo do celular.' : 'Volume trocado.');
+};
+$('b-novo-texto').onclick = () => abrirTexto(-1);
+$('b-salvar-texto').onclick = guardarTexto;
+$('b-apagar-texto').onclick = () => {
+  lembrar(); C().textos.splice(iTexto, 1); salvar(); desenharClipe(); mostrar('clipe', 'b-novo-texto'); anunciar('Texto apagado.');
+};
+$('b-voltar-texto').onclick = () => mostrar('clipe', 'b-novo-texto');
+function trocarDeLugar(d) {
+  const j = iClipe + d;
+  if (j < 0 || j >= P.clipes.length) return;
+  lembrar();
+  [P.clipes[iClipe], P.clipes[j]] = [P.clipes[j], P.clipes[iClipe]];
+  iClipe = j; salvar(); desenharClipe();
+  anunciar('Agora é o clipe ' + (iClipe + 1) + ' de ' + P.clipes.length + '.');
+}
+$('b-mover-antes').onclick = () => trocarDeLugar(-1);
+$('b-mover-depois').onclick = () => trocarDeLugar(1);
+let confirmaClipe = 0;
+$('b-apagar-clipe').onclick = () => {
+  if (Date.now() - confirmaClipe > 6000) { confirmaClipe = Date.now(); $('b-apagar-clipe').textContent = 'Confirmar: apagar este clipe'; anunciar('Toque de novo para confirmar. Dá para desfazer depois.'); return; }
+  confirmaClipe = 0; $('b-apagar-clipe').textContent = 'Apagar este clipe';
+  lembrar(); P.clipes.splice(iClipe, 1); salvar();
+  if (A) A.fecharTocador();
+  abrirProjeto(P); anunciar('Clipe apagado.');
+};
+$('b-desfazer-clipe').onclick = () => {
+  const id = C().id;
+  if (!desfazer()) return;
+  const i = P.clipes.findIndex(c => c.id === id);
+  if (i < 0) { if (A) A.fecharTocador(); abrirProjeto(P); return; }
+  iClipe = i; recarregarTocador(0); desenharClipe();
+};
+$('b-voltar-clipe').onclick = () => {
+  if (A) A.fecharTocador();
+  $('b-tocar').textContent = 'Tocar';
+  const c = C(); abrirProjeto(P, c ? 'clipe-' + c.id : null);
+};
+
+$('b-comecar-export').onclick = comecarExport;
+$('b-cancelar-export').onclick = () => { if (A) A.cancelarExportacao(); exportandoAgora = false; $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false; $('ex-progresso').textContent = 'Exportação cancelada.'; anunciar('Exportação cancelada.'); };
+$('b-compartilhar').onclick = () => { if (A && exportado) A.compartilhar(exportado.uri); };
+let ouvindoPronto = false;
+$('b-ouvir-pronto').onclick = () => {
+  if (!A || !exportado) return;
+  if (!ouvindoPronto) { A.abrirTocador(exportado.uri, 0, 0, 1); A.tocar(); ouvindoPronto = true; $('b-ouvir-pronto').textContent = 'Parar'; }
+  else { A.fecharTocador(); ouvindoPronto = false; $('b-ouvir-pronto').textContent = 'Ouvir o vídeo pronto'; }
+};
+$('b-voltar-exportar').onclick = () => {
+  if (exportandoAgora) { anunciar('A exportação continua. Para parar, use Cancelar.'); return; }
+  if (ouvindoPronto && A) { A.fecharTocador(); ouvindoPronto = false; $('b-ouvir-pronto').textContent = 'Ouvir o vídeo pronto'; }
+  abrirProjeto(P, 'b-exportar');
+};
+
+// voltar do Android
+window.voltarAndroid = () => {
+  const mapa = { gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda' };
+  if (!mapa[telaAtual]) return false;
+  $(mapa[telaAtual]).click();
+  return true;
+};
+window.aoSair = () => { $('b-tocar').textContent = 'Tocar'; };
+
+// ---------- começo ----------
+desenharInicio();
+mostrar('inicio');
+if (A) {
+  const r = A.videoRecebido();
+  if (r) window.videoRecebido(r);
+}
+</script>
+</body>
+</html>

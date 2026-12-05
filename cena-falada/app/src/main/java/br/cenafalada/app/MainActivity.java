@@ -1,0 +1,190 @@
+package br.cenafalada.app;
+
+import android.Manifest;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.WindowManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import androidx.activity.ComponentActivity;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.InputStream;
+
+/**
+ * Tela única: a interface roda numa WebView servida em https://cena.local/ (pasta web/).
+ * Câmera, tocador, descrição de imagens e exportação ficam no Java (Gravador, Tocador, Quadros, Exportador).
+ */
+public class MainActivity extends ComponentActivity {
+    static final int PEDIDO_PERMISSOES = 1, ESCOLHER_VIDEOS = 10, ESCOLHER_MUSICA = 11;
+
+    WebView web;
+    Gravador gravador;
+    Tocador tocador;
+    Exportador exportador;
+    private String videoRecebido = "";
+
+    @Override
+    protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+        gravador = new Gravador(this);
+        tocador = new Tocador(this);
+        exportador = new Exportador(this);
+        receber(getIntent());
+
+        web = new WebView(this);
+        WebSettings ws = web.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        ws.setAllowFileAccess(false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!"cena.local".equals(u.getHost())) return null;
+                String caminho = u.getPath();
+                if (caminho == null || caminho.equals("/") || caminho.isEmpty()) caminho = "/index.html";
+                try {
+                    InputStream in = getAssets().open(caminho.substring(1));
+                    String tipo = caminho.endsWith(".html") ? "text/html" : caminho.endsWith(".js") ? "application/javascript"
+                            : caminho.endsWith(".css") ? "text/css" : "application/octet-stream";
+                    return new WebResourceResponse(tipo, "utf-8", in);
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if ("cena.local".equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* sem navegador */ }
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Ponte(this), "Android");
+        setContentView(web);
+        web.loadUrl("https://cena.local/index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        receber(i);
+        if (!videoRecebido.isEmpty()) js("window.videoRecebido && window.videoRecebido(" + JSONObject.quote(pegarVideoRecebido()) + ")");
+    }
+
+    /** Vídeo mandado por outro app ("Compartilhar com Cena Falada"). */
+    private void receber(Intent i) {
+        if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
+        Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (u == null) return;
+        try {
+            JSONObject o = Midia.info(this, u);
+            o.put("uri", u.toString()).put("nome", Midia.nome(this, u));
+            videoRecebido = new JSONArray().put(o).toString();
+        } catch (Exception e) { videoRecebido = ""; }
+    }
+
+    String pegarVideoRecebido() { String v = videoRecebido; videoRecebido = ""; return v; }
+
+    // ---------- Permissões ----------
+
+    boolean temPermissoes() {
+        return Build.VERSION.SDK_INT < 23 || (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
+    }
+
+    void pedirPermissoes() {
+        runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, PEDIDO_PERMISSOES));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int pedido, String[] permissoes, int[] resultados) {
+        super.onRequestPermissionsResult(pedido, permissoes, resultados);
+        if (pedido == PEDIDO_PERMISSOES) js("window.permissoesRespondidas && window.permissoesRespondidas(" + temPermissoes() + ")");
+    }
+
+    // ---------- Escolher arquivos ----------
+
+    void escolher(boolean video) {
+        runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(video ? "video/*" : "audio/*")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            if (video) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try { startActivityForResult(i, video ? ESCOLHER_VIDEOS : ESCOLHER_MUSICA); }
+            catch (Exception e) { js("window.arquivosEscolhidos && window.arquivosEscolhidos(" + (video ? "'video'" : "'musica'") + ",'[]')"); }
+        });
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int pedido, int resultado, Intent dados) {
+        super.onActivityResult(pedido, resultado, dados);
+        if (pedido != ESCOLHER_VIDEOS && pedido != ESCOLHER_MUSICA) return;
+        String tipo = pedido == ESCOLHER_VIDEOS ? "video" : "musica";
+        JSONArray lista = new JSONArray();
+        if (resultado == RESULT_OK && dados != null) {
+            java.util.List<Uri> uris = new java.util.ArrayList<>();
+            ClipData cd = dados.getClipData();
+            if (cd != null) for (int k = 0; k < cd.getItemCount(); k++) uris.add(cd.getItemAt(k).getUri());
+            else if (dados.getData() != null) uris.add(dados.getData());
+            for (Uri u : uris) {
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { /* só desta vez */ }
+                try {
+                    JSONObject o = Midia.info(this, u);
+                    o.put("uri", u.toString()).put("nome", Midia.nome(this, u));
+                    lista.put(o);
+                } catch (Exception e) { /* arquivo ilegível */ }
+            }
+        }
+        js("window.arquivosEscolhidos && window.arquivosEscolhidos(" + JSONObject.quote(tipo) + "," + JSONObject.quote(lista.toString()) + ")");
+    }
+
+    // ---------- Utilidades ----------
+
+    void js(String codigo) {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(codigo, null); });
+    }
+
+    void manterTela(boolean ligada) {
+        runOnUiThread(() -> {
+            if (ligada) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        tocador.pausar();
+        js("window.aoSair && window.aoSair()");
+    }
+
+    @Override
+    protected void onDestroy() {
+        gravador.fechar();
+        tocador.fechar();
+        super.onDestroy();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        web.evaluateJavascript("window.voltarAndroid ? String(window.voltarAndroid()) : 'false'", v -> {
+            if (!"\"true\"".equals(v)) moveTaskToBack(true);
+        });
+    }
+}

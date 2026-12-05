@@ -1,0 +1,221 @@
+package br.cenafalada.app;
+
+import android.graphics.Bitmap;
+import android.media.MediaMetadataRetriever;
+import android.util.Base64;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Descreve imagens: um momento do vídeo, o clipe inteiro (linha do tempo) ou o que a câmera vê agora.
+ * Modo "rapido": sem internet (Analise). Modo "ia": Gemini, com a chave de quem usa, que fica só no celular.
+ * Resposta: window.descricao(id, texto, erro).
+ */
+final class Descritor {
+    private Descritor() {}
+
+    private static final ExecutorService fila = Executors.newSingleThreadExecutor();
+
+    static final String INSTRUCOES = "Você descreve vídeo para uma pessoa cega que está editando este vídeo no celular com leitor de tela. "
+            + "Responda em português do Brasil, frases curtas e diretas, sem introdução e sem formatação (sem asteriscos, sem listas com símbolos). "
+            + "Diga o que importa para editar: quem aparece e o que faz, expressão do rosto, ambiente, texto escrito na imagem, "
+            + "e problemas de imagem (tela preta, escuro, estourado, tremido, desfocado, pessoa cortada pela borda, câmera apontando para o chão, dedo na lente). "
+            + "Não invente: se não der para ver algo, diga que não dá.";
+
+    static void momento(MainActivity tela, String id, String uri, long ms, String modo, String chave, String modelo) {
+        fila.execute(() -> {
+            MediaMetadataRetriever r = null;
+            try {
+                r = Midia.abrir(tela, Midia.uri(uri));
+                Bitmap b = Midia.quadro(r, ms, 1024);
+                if (b == null) throw new Exception("Não consegui tirar a imagem deste ponto do vídeo.");
+                String texto;
+                if ("ia".equals(modo)) {
+                    List<Object> partes = new ArrayList<>();
+                    partes.add("Descreva esta imagem, um quadro de vídeo, em até 4 frases.");
+                    partes.add(Midia.reduzir(b, 1024));
+                    texto = gemini(chave, modelo, partes);
+                } else {
+                    texto = Analise.fatos(b).frase();
+                }
+                responder(tela, id, texto, "");
+            } catch (Exception e) {
+                responder(tela, id, "", e.getMessage());
+            } finally {
+                if (r != null) try { r.release(); } catch (Exception ignorado) { /* nada */ }
+            }
+        });
+    }
+
+    static void camera(MainActivity tela, String id, String modo, String chave, String modelo) {
+        fila.execute(() -> {
+            try {
+                Bitmap b = tela.gravador.ultimoQuadro;
+                if (b == null) throw new Exception("A câmera ainda não mandou imagem.");
+                String texto;
+                if ("ia".equals(modo)) {
+                    List<Object> partes = new ArrayList<>();
+                    partes.add("Esta é a imagem que a câmera do celular está vendo agora, antes ou durante uma gravação. "
+                            + "Descreva em até 4 frases o que aparece e diga como melhorar o enquadramento, se precisar "
+                            + "(por exemplo: mover o celular para a esquerda, afastar, levantar, mais luz).");
+                    partes.add(b);
+                    texto = gemini(chave, modelo, partes);
+                } else {
+                    texto = Analise.fatos(b).frase();
+                }
+                responder(tela, id, texto, "");
+            } catch (Exception e) {
+                responder(tela, id, "", e.getMessage());
+            }
+        });
+    }
+
+    /** Linha do tempo do trecho [ini, fim] do vídeo (ms da fonte), com os tempos contados do começo do clipe. */
+    static void clipe(MainActivity tela, String id, String uri, long ini, long fim, String modo, String chave, String modelo) {
+        fila.execute(() -> {
+            MediaMetadataRetriever r = null;
+            try {
+                r = Midia.abrir(tela, Midia.uri(uri));
+                long dur = Math.max(1, fim - ini);
+                String texto;
+                if ("ia".equals(modo)) {
+                    // até 24 quadros, no mínimo 1,5 s entre eles
+                    int n = (int) Math.max(2, Math.min(24, dur / 1500));
+                    List<Object> partes = new ArrayList<>();
+                    partes.add("Estes são " + n + " quadros de um clipe de vídeo de " + Analise.tempo(dur)
+                            + ", em ordem, cada um com o seu tempo. Faça uma linha do tempo do clipe: para cada trecho, o tempo de início "
+                            + "(minutos:segundos) e o que acontece. Junte quadros parecidos num trecho só. Aponte trechos ruins que valeria cortar "
+                            + "(tela preta, câmera no chão, tremido, desfocado, ninguém na imagem quando devia ter). No fim, uma frase com o resumo do clipe.");
+                    for (int i = 0; i < n; i++) {
+                        long t = ini + dur * i / n + (i == 0 ? 100 : 0);
+                        Bitmap b = Midia.quadro(r, t, 512);
+                        if (b == null) continue;
+                        partes.add("Quadro em " + Analise.tempo(t - ini) + ":");
+                        partes.add(b);
+                        progresso(tela, id, "Juntando imagens: " + (i + 1) + " de " + n + ".");
+                    }
+                    progresso(tela, id, "Mandando para a IA…");
+                    texto = gemini(chave, modelo, partes);
+                } else {
+                    texto = linhaRapida(tela, id, r, ini, dur);
+                }
+                responder(tela, id, texto, "");
+            } catch (Exception e) {
+                responder(tela, id, "", e.getMessage());
+            } finally {
+                if (r != null) try { r.release(); } catch (Exception ignorado) { /* nada */ }
+            }
+        });
+    }
+
+    /** Sem internet: um quadro a cada 2 s (no máximo 60), juntando trechos iguais. */
+    private static String linhaRapida(MainActivity tela, String id, MediaMetadataRetriever r, long ini, long dur) {
+        int n = (int) Math.max(1, Math.min(60, dur / 2000));
+        StringBuilder sb = new StringBuilder();
+        String chaveAnterior = null;
+        for (int i = 0; i < n; i++) {
+            long t = ini + dur * i / n + (i == 0 ? 100 : 0);
+            Bitmap b = Midia.quadro(r, t, 640);
+            if (b == null) continue;
+            Analise.Fatos f = Analise.fatos(b);
+            String ch = f.chave();
+            if (!ch.equals(chaveAnterior)) {
+                sb.append(Analise.tempo(t - ini)).append(": ").append(f.frase()).append('\n');
+                chaveAnterior = ch;
+            }
+            if (i % 5 == 4) progresso(tela, id, "Olhando o clipe: " + (i + 1) + " de " + n + " imagens.");
+        }
+        if (sb.length() == 0) return "Não consegui tirar imagens deste clipe.";
+        return sb.toString().trim();
+    }
+
+    private static void progresso(MainActivity tela, String id, String texto) {
+        tela.js("window.descricaoProgresso && window.descricaoProgresso(" + JSONObject.quote(id) + "," + JSONObject.quote(texto) + ")");
+    }
+
+    private static void responder(MainActivity tela, String id, String texto, String erro) {
+        tela.js("window.descricao && window.descricao(" + JSONObject.quote(id) + "," + JSONObject.quote(texto == null ? "" : texto)
+                + "," + JSONObject.quote(erro == null ? "" : erro) + ")");
+    }
+
+    // ---------- Gemini (generateContent) ----------
+
+    /** partes: String (texto) ou Bitmap (vai como JPEG). */
+    static String gemini(String chave, String modelo, List<Object> partes) throws Exception {
+        if (chave == null || chave.trim().isEmpty()) throw new Exception("Falta a chave do Gemini. Ponha em Configurações, ou use a descrição rápida, sem internet.");
+        JSONArray ps = new JSONArray();
+        for (Object o : partes) {
+            if (o instanceof Bitmap) {
+                String b64 = Base64.encodeToString(Midia.jpeg((Bitmap) o, 75), Base64.NO_WRAP);
+                ps.put(new JSONObject().put("inline_data", new JSONObject().put("mime_type", "image/jpeg").put("data", b64)));
+            } else ps.put(new JSONObject().put("text", String.valueOf(o)));
+        }
+        JSONObject corpo = new JSONObject()
+                .put("system_instruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", INSTRUCOES))))
+                .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", ps)));
+        String end = "https://generativelanguage.googleapis.com/v1beta/models/" + modelo.trim() + ":generateContent";
+        HttpURLConnection c = (HttpURLConnection) new URL(end).openConnection();
+        c.setRequestMethod("POST");
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(180000);
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        c.setRequestProperty("x-goog-api-key", chave.trim());
+        try (OutputStream out = c.getOutputStream()) { out.write(corpo.toString().getBytes(StandardCharsets.UTF_8)); }
+        int cod;
+        try { cod = c.getResponseCode(); }
+        catch (java.net.UnknownHostException e) { throw new Exception("Sem internet. A descrição rápida funciona sem internet."); }
+        String resp = ler(cod >= 400 ? c.getErrorStream() : c.getInputStream());
+        c.disconnect();
+        if (cod == 429) throw new Exception("O Gemini pediu para esperar (limite do plano grátis). Tente daqui a um minuto. " + mensagem(resp));
+        if (cod == 400 && resp.contains("API_KEY_INVALID")) throw new Exception("A chave do Gemini não é válida. Confira se colou a chave inteira.");
+        if (cod == 404) throw new Exception("O modelo " + modelo + " não foi encontrado. Troque o modelo em Configurações.");
+        if (cod >= 400) throw new Exception("O Gemini respondeu com erro " + cod + ": " + mensagem(resp));
+        JSONObject r = new JSONObject(resp);
+        JSONArray cand = r.optJSONArray("candidates");
+        if (cand == null || cand.length() == 0) {
+            JSONObject fb = r.optJSONObject("promptFeedback");
+            throw new Exception("O Gemini não respondeu" + (fb != null ? " (" + fb.optString("blockReason") + ")" : "") + ".");
+        }
+        JSONObject cont = cand.getJSONObject(0).optJSONObject("content");
+        JSONArray rp = cont == null ? null : cont.optJSONArray("parts");
+        StringBuilder sb = new StringBuilder();
+        if (rp != null) for (int i = 0; i < rp.length(); i++) {
+            JSONObject p = rp.optJSONObject(i);
+            if (p != null && !p.optBoolean("thought") && p.has("text")) sb.append(p.optString("text"));
+        }
+        String t = sb.toString().replace("*", "").trim();
+        if (t.isEmpty()) throw new Exception("O Gemini respondeu vazio. Tente de novo.");
+        return t;
+    }
+
+    private static String mensagem(String resposta) {
+        try {
+            JSONObject e = new JSONObject(resposta).optJSONObject("error");
+            if (e != null) return e.optString("message", resposta);
+        } catch (Exception ignorado) { /* não é JSON */ }
+        return resposta.length() > 300 ? resposta.substring(0, 300) : resposta;
+    }
+
+    private static String ler(InputStream in) throws Exception {
+        if (in == null) return "";
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[1 << 16];
+        int n;
+        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        in.close();
+        return b.toString("UTF-8");
+    }
+}

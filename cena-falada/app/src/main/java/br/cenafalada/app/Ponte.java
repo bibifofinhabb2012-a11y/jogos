@@ -228,6 +228,12 @@ public class Ponte {
 
     @JavascriptInterface public void manterTela(boolean ligada) { tela.manterTela(ligada); }
 
+    /** Códigos de tecla (separados por vírgula) que o controle Bluetooth usa e a página quer receber agora. */
+    @JavascriptInterface public void capturarControle(String lista) { tela.capturarControle(lista == null ? "" : lista); }
+
+    /** O próximo botão apertado é avisado em window.botaoAprendido(codigo, nome). */
+    @JavascriptInterface public void aprenderBotao(boolean sim) { tela.aprenderBotao(sim); }
+
     @JavascriptInterface
     public String colar() {
         FutureTask<String> ler = new FutureTask<>(() -> {

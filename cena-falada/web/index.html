@@ -113,6 +113,18 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <label for="aj-temporizador" id="r-aj-temporizador">Temporizador: espera antes de começar a gravar</label>
   <select id="aj-temporizador"><option value="0">Sem espera</option><option value="3">3 segundos</option><option value="5">5 segundos</option><option value="10">10 segundos</option></select>
   <button id="b-aj-normal">Voltar todos os ajustes da câmera ao normal</button>
+  <h2>Controle Bluetooth</h2>
+  <p class="ajuda">Disparador de selfie ou controle de câmera: a maioria manda o mesmo sinal do botão de aumentar volume. Enquanto esta tela estiver aberta, com o controle ligado, os botões de volume do próprio celular também passam a disparar. Se o seu controle não funcionar, use "Ensinar o botão do controle".</p>
+  <label for="aj-controle">Controle</label>
+  <select id="aj-controle"><option value="sim">Ligado: o botão começa e para a gravação</option><option value="nao">Desligado: os botões de volume voltam a mudar o volume</option></select>
+  <label for="aj-controle-live" id="r-aj-controle-live">Na live, o botão do controle</label>
+  <select id="aj-controle-live">
+    <option value="estado">Diz como está a live</option>
+    <option value="mudo">Silencia e liga o microfone</option>
+    <option value="comentario">Repete o último comentário</option>
+    <option value="nada">Não faz nada</option>
+  </select>
+  <button id="b-aprender">Ensinar o botão do controle</button>
 </div>
 
 <!-- ============ LIVE ============ -->
@@ -429,6 +441,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>
   <p>Uma vibração longa: nenhum rosto na imagem.<br>Duas curtas: o rosto saiu do centro, ou está perto ou longe demais.<br>Três curtinhas: escuro.<br>Duas médias: celular torto ou deitado.<br>Um toque bem curto: voltou a ficar bom.</p>
   <p>A tela fica acesa enquanto grava. Se apagar a tela no botão, a gravação para e o que já foi gravado é guardado. O vídeo sai em pé ou deitado conforme o celular estava quando começou a gravar.</p>
+  <p>Controle Bluetooth: disparadores de selfie funcionam na tela de gravar (começam e param a gravação, respeitando o temporizador) e na de live (dizem como está a live, ou silenciam o microfone, ou repetem o último comentário). Enquanto uma dessas telas está aberta, os botões de volume do celular também disparam; para mudar o volume, desligue o controle nos ajustes. Se o controle mandar um sinal diferente, "Ensinar o botão do controle" aprende qualquer botão.</p>
   <p>Ajustes da câmera, na tela de gravar e na de live, mostrando só o que a câmera daquele celular tem: lanterna ligada ou automática (acende sozinha quando fica escuro) e a força dela, luz da tela para a câmera da frente, zoom (inclusive grande angular, se houver), claridade, foco automático, no centro, no rosto ou travado, cor da luz do lugar, estabilização, 60 quadros por segundo, vídeo espelhado da câmera da frente e temporizador de 3, 5 ou 10 segundos, que conta em voz os 3 últimos. Os ajustes ficam guardados para a próxima vez. Estabilização, 60 quadros e espelhar reabrem a câmera, então só mudam fora da gravação.</p>
   <h2>Editar ouvindo</h2>
   <p>Dentro de um clipe, toque e pare, ande de 1 em 1 ou de 5 em 5 segundos, e pergunte "Onde estou". Para cortar, pare no ponto certo e use "Começar o clipe aqui", "Terminar o clipe aqui" ou "Dividir em dois". Para tirar um pedaço do meio, marque o começo e o fim, ouça o trecho marcado e tire. Nada mexe no arquivo original: dá para desfazer.</p>
@@ -478,9 +491,17 @@ function relogio(ms) { const s = Math.round(ms / 1000); return Math.floor(s / 60
 
 // ---------- telas ----------
 let telaAtual = 'inicio';
+// volume +, volume −, câmera, botão de fone, tocar/pausar, tocar
+const TECLAS_CONTROLE = [24, 25, 27, 79, 85, 126];
+function atualizarControle() {
+  if (!A || !A.capturarControle) return;
+  const quer = (telaAtual === 'gravar' || telaAtual === 'live') && CFG.controle === 'sim';
+  A.capturarControle(quer ? TECLAS_CONTROLE.concat(CFG.teclasAprendidas || []).join(',') : '');
+}
 function mostrar(nome, foco) {
   for (const t of document.querySelectorAll('.tela')) t.hidden = t.id !== 'tela-' + nome;
   telaAtual = nome;
+  atualizarControle();
   const alvo = foco ? $(foco) : $('t-' + nome);
   if (alvo) setTimeout(() => alvo.focus(), 60);
 }
@@ -494,7 +515,7 @@ const CFG_LIVE = {
   liveDestinos: [], liveFormato: 'pe', liveQualidade: '720', liveComentarios: 'voz', liveVelVoz: '1.3', liveCopia: 'sim', liveGuia: 'vibracao', liveFiltro: 'nenhum'
 };
 const CAMERA_PADRAO = { lanterna: 'desligada', forca: '', zoom: '1', exposicao: '0', foco: 'auto', brancos: 'auto', estabilizacao: 'nao', sessenta: 'nao', espelhar: 'nao', temporizador: '0', luzTela: 'nao' };
-const CFG_PADRAO = { ...CFG_LIVE, camera: { ...CAMERA_PADRAO }, descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
+const CFG_PADRAO = { controle: 'sim', controleLive: 'estado', teclasAprendidas: [], ...CFG_LIVE, camera: { ...CAMERA_PADRAO }, descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
 let CFG = Object.assign({}, CFG_PADRAO);
 let projetos = [];
 try { CFG = Object.assign(CFG, JSON.parse(localStorage.getItem('cena.config') || '{}')); } catch (e) { /* padrão */ }
@@ -1144,6 +1165,8 @@ const virg = n => String(Math.round(n * 10) / 10).replace('.', ',');
 function mostrarCampo(id, sim) { $(id).hidden = !sim; const r = $('r-' + id); if (r) r.hidden = !sim; }
 function prepararPainel(onde) {
   painelEm = onde;
+  $('aj-controle').value = CFG.controle; $('aj-controle-live').value = CFG.controleLive;
+  mostrarCampo('aj-controle-live', onde === 'live');
   for (const id of ['aj-sessenta', 'aj-espelhar', 'aj-temporizador']) mostrarCampo(id, onde === 'gravar');
 }
 function montarAjustes() {
@@ -1204,6 +1227,33 @@ function luzTela(sim) {
   if (A) A.luzDaTela(sim);
 }
 window.cameraAviso = t => anunciar(t);
+window.botaoControle = codigo => {
+  if (A) A.vibrar('0,40');
+  if (telaAtual === 'gravar') { botaoGravar(); return; }
+  if (telaAtual !== 'live') return;
+  if (!liveNoAr) { anunciar(liveComecando ? 'Entrando ao vivo.' : 'Não está ao vivo. Para entrar, use o botão Entrar ao vivo na tela.'); return; }
+  if (CFG.controleLive === 'estado') comoEstaLive();
+  else if (CFG.controleLive === 'mudo') $('b-live-mudo').click();
+  else if (CFG.controleLive === 'comentario') $('b-live-ultimo').click();
+};
+let esperaAprender = null;
+window.botaoAprendido = (codigo, nome) => {
+  clearTimeout(esperaAprender); esperaAprender = null;
+  $('b-aprender').textContent = 'Ensinar o botão do controle';
+  if (TECLAS_CONTROLE.includes(codigo) || (CFG.teclasAprendidas || []).includes(codigo)) { anunciar('Esse botão (' + nome.toLowerCase().replace(/_/g, ' ') + ') já funciona como disparador.'); return; }
+  CFG.teclasAprendidas = (CFG.teclasAprendidas || []).concat(codigo); salvar(); atualizarControle();
+  anunciar('Aprendi o botão ' + nome.toLowerCase().replace(/_/g, ' ') + '. Agora ele dispara.');
+};
+$('b-aprender').onclick = () => {
+  if (!A) return;
+  if (esperaAprender) { clearTimeout(esperaAprender); esperaAprender = null; A.aprenderBotao(false); $('b-aprender').textContent = 'Ensinar o botão do controle'; anunciar('Cancelado.'); return; }
+  A.aprenderBotao(true);
+  $('b-aprender').textContent = 'Cancelar: esperando o botão do controle';
+  anunciar('Aperte o botão do controle agora.');
+  esperaAprender = setTimeout(() => { esperaAprender = null; A.aprenderBotao(false); $('b-aprender').textContent = 'Ensinar o botão do controle'; anunciar('Nenhum botão chegou em 15 segundos. Confira se o controle está ligado e pareado no Bluetooth do celular.'); }, 15000);
+};
+$('aj-controle').onchange = () => { CFG.controle = $('aj-controle').value; salvar(); atualizarControle(); anunciar(CFG.controle === 'sim' ? 'Controle ligado.' : 'Controle desligado.'); };
+$('aj-controle-live').onchange = () => { CFG.controleLive = $('aj-controle-live').value; salvar(); anunciar('Guardado.'); };
 function guardarAjuste(nome, valor, frase) {
   CFG.camera[nome] = valor; salvar();
   if (A && AJ_VIVOS.includes(nome)) A.ajustarCamera(nome, valor);

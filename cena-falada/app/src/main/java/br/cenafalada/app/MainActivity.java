@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -206,6 +207,46 @@ public class MainActivity extends ComponentActivity {
         voz.soltar();
         ServicoLive.desligar(this);
         super.onDestroy();
+    }
+
+    // ---------- Controle Bluetooth (disparador de câmera) ----------
+
+    /** Teclas que a página quer receber agora (vazio = nenhuma; o celular trata como sempre). */
+    private volatile java.util.Set<Integer> teclasControle = new java.util.HashSet<>();
+    private volatile boolean aprendendo;
+    private long ultimaTecla;
+
+    void capturarControle(String lista) {
+        java.util.Set<Integer> t = new java.util.HashSet<>();
+        for (String p : lista.split(",")) { try { if (!p.trim().isEmpty()) t.add(Integer.parseInt(p.trim())); } catch (Exception e) { /* ignora */ } }
+        teclasControle = t;
+    }
+
+    void aprenderBotao(boolean sim) { aprendendo = sim; }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_HOME || k == KeyEvent.KEYCODE_POWER) return super.dispatchKeyEvent(e);
+        if (aprendendo) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                aprendendo = false;
+                js("window.botaoAprendido && window.botaoAprendido(" + k + "," + JSONObject.quote(KeyEvent.keyCodeToString(k).replace("KEYCODE_", "")) + ")");
+            }
+            return true;
+        }
+        if (teclasControle.contains(k)) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                long agora = System.currentTimeMillis();
+                // alguns controles mandam dois códigos por toque (por exemplo volume e Enter): conta um só
+                if (agora - ultimaTecla > 600) {
+                    ultimaTecla = agora;
+                    js("window.botaoControle && window.botaoControle(" + k + ")");
+                }
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     @Override

@@ -118,6 +118,9 @@ final class Exportador {
                     video.add(Fundo.efeito("imagem", Fundo.preencher(fonteFundo, Math.max(2, Math.round(cw * f)), Math.max(2, Math.round(ch * f)))));
                 }
             }
+            // máscara de bicho e acessório: depois do fundo (para as orelhas não serem apagadas), antes da cor
+            String bicho = ef.optString("mascara", "nenhuma"), acessorio = ef.optString("acessorio", "nenhum");
+            if (Mascara.temAlgo(bicho, acessorio)) video.add(Mascara.efeito(bicho, acessorio));
             Efeitos.filtros(ef, video);
             video.add(Presentation.createForWidthAndHeight(w, hh, Presentation.LAYOUT_SCALE_TO_FIT));
             ImmutableList.Builder<TextureOverlay> ov = ImmutableList.builder();

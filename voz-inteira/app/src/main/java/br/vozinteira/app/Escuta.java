@@ -134,7 +134,7 @@ public class Escuta extends Service {
         emLigacao = ligado;
         comQuem = nome == null ? "" : nome;
         if (atual != null) atual.primeiroPlano(); else iniciar(c);
-        if (ligado) segurarAcordado(c.getApplicationContext()); else soltar(c.getApplicationContext());
+        if (ligado) segurarAcordado(c.getApplicationContext()); else { soltar(c.getApplicationContext()); Som.definir(c, "normal"); }
     }
 
     /**

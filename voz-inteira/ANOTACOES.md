@@ -29,6 +29,17 @@ Ela relatou queda perto dos 40 minutos. O que mudou:
 - Registro: `L.registro` (estados, rede, reconexões, medida a cada 30 s quando há perda), salvo em `voz.ultima` no fim e em `voz.emAndamento` durante (para quando o app é fechado no meio). Botão "Detalhes da última ligação" lê em voz alta.
 - Se cair de novo: pedir o texto dos detalhes, se estava no wi-fi ou dados, tela apagada, marca do celular. Sem TURN, uma rede que bloqueie o caminho direto depois de mudar de IP ainda derruba.
 
+## Áudio, Bluetooth e TalkBack (versão 1.2)
+
+Relato: com fone Bluetooth, ao mexer no TalkBack a voz da ligação travava e o TalkBack ia para o alto-falante.
+Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o microfone; nesse modo, sem SCO, a política de áudio manda voz e acessibilidade para auricular/alto-falante (no modo normal, a estratégia de telefone usa A2DP).
+- `Som.java`: guarda o modo escolhido durante a ligação, reaplica a cada 1,5 s, no OnModeChangedListener (31+) e quando um fone conecta/desconecta. Conta as correções (`Android.correcoesDeAudio()`, vai para o registro).
+- Microfone: "celular" (padrão, modo normal, fone BT em A2DP) ou "fone" (MODE_IN_COMMUNICATION + setCommunicationDevice SCO/BLE; antes do 31, startBluetoothSco). Fone BT com microfone é sempre som de chamada (HFP) nos dois sentidos: limite do Bluetooth clássico. Fone com fio: o Android escolhe o microfone dele sozinho, a WebView não deixa forçar.
+- Depois de trocar o caminho, a página pega um microfone novo e faz `replaceTrack` (`reabrirMicrofone`), sem derrubar.
+- O `<audio>` da ligação volta a tocar se o sistema pausar.
+- Bateria: `Android.bateria()` no começo e no fim; aparece nos detalhes da última ligação.
+- Compartilhamento de tela: NÃO feito. WebView não tem getDisplayMedia; seria MediaProjection nativo. Para duas pessoas com leitor de tela a imagem não serve, e o Android não deixa capturar a fala do TalkBack (só usos MEDIA/GAME/UNKNOWN). Perguntado a ela o que quer mostrar.
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.

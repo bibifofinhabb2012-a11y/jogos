@@ -70,6 +70,7 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
     <button class="vermelho" id="b-desligar">Desligar</button>
     <button id="b-mudo">Silenciar meu microfone</button>
     <button id="b-alto" hidden>Ligar o alto-falante</button>
+    <button id="b-mic" hidden>Usar o microfone do fone</button>
     <button id="b-estado">Como está a ligação</button>
     <button id="b-tempo">Quanto tempo de ligação</button>
   </div>
@@ -104,6 +105,12 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
     <option value="musica">Como música: no fone, ou no alto-falante se não tiver fone. Melhor qualidade.</option>
     <option value="chamada">Como ligação: no auricular, perto do ouvido, com botão de viva-voz.</option>
   </select>
+  <label for="cf-entrada">Microfone</label>
+  <select id="cf-entrada">
+    <option value="celular">Do celular. Com fone Bluetooth, o som chega nele em qualidade de música.</option>
+    <option value="fone">Do fone Bluetooth. O fone entra em modo de chamada: som de ligação comum, nos dois sentidos.</option>
+  </select>
+  <p class="ajuda">Fone com fio que tem microfone: o Android usa o microfone do fone sozinho, nas duas opções. Dá para trocar também durante a ligação.</p>
   <h2>Quem pode ligar</h2>
   <div class="marcar"><input type="checkbox" id="cf-estranhos"><label for="cf-estranhos">Aceitar ligações de quem não está nos meus contatos</label></div>
   <h2>Bateria</h2>
@@ -124,6 +131,8 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <p>Para os celulares se acharem, o app manda recados curtos pelo serviço gratuito ntfy.sh. Esses recados vão criptografados: o serviço só vê que houve um recado, não o que ele diz. O som da ligação não passa por ele.</p>
   <h2>Quando não conecta</h2>
   <p>Algumas redes de celular escondem o aparelho de um jeito que impede a ligação direta. Se a ligação tocar mas não conectar, tentem com uma das duas pessoas no wi-fi.</p>
+  <h2>Fone Bluetooth e TalkBack</h2>
+  <p>Com o microfone do celular, o fone Bluetooth recebe o som em qualidade de música, e o TalkBack fala no fone junto com a ligação. Com o microfone do fone, o Bluetooth passa para o modo de chamada: o TalkBack e a ligação continuam no fone, mas o som dos dois lados vira de ligação comum, porque o Bluetooth não manda microfone e som de música ao mesmo tempo. O botão "Usar o microfone do fone", na ligação, troca na hora.</p>
   <h2>Quando a ligação cai</h2>
   <p>Se a conexão cair no meio (troca de wi-fi para dados, sinal que some), o app avisa "A conexão caiu. Tentando reconectar" e refaz o caminho sozinho, por até 1 minuto. Quando volta, avisa "Reconectado". Depois de qualquer ligação, o botão "Detalhes da última ligação", na tela inicial, diz quanto durou, como terminou e o que aconteceu com a conexão.</p>
   <button id="b-voltar-ajuda">Voltar</button>
@@ -205,7 +214,7 @@ async function decifrar(publicaDele, texto) {
 // ---------- contatos e configurações ----------
 let contatos = [];
 try { contatos = JSON.parse(localStorage.getItem('voz.contatos') || '[]'); } catch (e) { contatos = []; }
-const CFG_PADRAO = { kbps: 510, estereo: true, eco: false, ruido: false, ganho: false, saida: 'musica', estranhos: true };
+const CFG_PADRAO = { kbps: 510, estereo: true, eco: false, ruido: false, ganho: false, saida: 'musica', entrada: 'celular', estranhos: true };
 let CFG = Object.assign({}, CFG_PADRAO);
 try { Object.assign(CFG, JSON.parse(localStorage.getItem('voz.config') || '{}')); } catch (e) { /* padrão */ }
 function salvarTudo() {
@@ -274,7 +283,7 @@ function desenharConfig() {
   $('cf-nome').value = EU.nome || '';
   $('cf-kbps').value = String(CFG.kbps);
   $('cf-estereo').checked = CFG.estereo; $('cf-eco').checked = CFG.eco; $('cf-ruido').checked = CFG.ruido; $('cf-ganho').checked = CFG.ganho;
-  $('cf-saida').value = CFG.saida; $('cf-estranhos').checked = CFG.estranhos;
+  $('cf-saida').value = CFG.saida; $('cf-entrada').value = CFG.entrada || 'celular'; $('cf-estranhos').checked = CFG.estranhos;
   gastoInternet();
   const livre = !temAndroid || Android.bateriaLivre();
   $('cf-bateria').textContent = livre ? 'O app já pode funcionar com a tela apagada.' : 'O Android está economizando bateria neste app. Com isso, ligações podem não tocar quando o celular fica parado com a tela apagada.';
@@ -370,6 +379,8 @@ function novaConexao() {
     if (!a.isConnected) document.body.appendChild(a);
     a.srcObject = e.streams[0] || new MediaStream([e.track]);
     a.play().catch(() => {});
+    // se o sistema pausar o som (o TalkBack falando, outro app pedindo o áudio), volta a tocar
+    a.onpause = () => { if (L && L.conectada && a.srcObject) { registrar('o sistema pausou o som; voltando'); a.play().catch(() => {}); } };
   };
   pc.onconnectionstatechange = () => {
     if (!L || L.pc !== pc) return;
@@ -532,6 +543,11 @@ async function medirEmSilencio() {
     const rtt = par && par.currentRoundTripTime !== undefined ? Math.round(par.currentRoundTripTime * 1000) : null;
     L.resumo = 'perda ' + perda.toFixed(1) + '%, atraso ' + (rtt === null ? '?' : rtt + ' ms') + ', pacotes recebidos no último meio minuto: ' + novos;
     if (novos === 0 || perda > 5 || (rtt && rtt > 800)) registrar(L.resumo);
+    if (temAndroid) {
+      const c = Android.correcoesDeAudio();
+      if (c > (L.correcoes || 0)) { registrar('o Android mudou o modo de áudio e o app corrigiu (' + c + ' vezes até agora)'); L.correcoes = c; }
+      const b = Android.bateria(); if (b > 0) L.bateriaFim = b;
+    }
     // guarda um retrato, para saber o que houve se o app for fechado no meio
     localStorage.setItem('voz.emAndamento', JSON.stringify({ quando: L.inicio, com: L.contato.nome, papel: L.papel, registro: L.registro, resumo: L.resumo, ate: Date.now() }));
   } catch (e) { /* sem medida */ }
@@ -539,7 +555,7 @@ async function medirEmSilencio() {
 function guardarUltima(l, motivo) {
   const u = {
     quando: l.inicio || Date.now(), com: l.contato.nome, papel: l.papel, motivo,
-    duracao: l.inicio ? Date.now() - l.inicio : 0, quedas: l.quedas || 0, resumo: l.resumo || '', registro: l.registro || []
+    duracao: l.inicio ? Date.now() - l.inicio : 0, quedas: l.quedas || 0, bateria: [l.bateriaInicio, l.bateriaFim], resumo: l.resumo || '', registro: l.registro || []
   };
   try { localStorage.setItem('voz.ultima', JSON.stringify(u)); localStorage.removeItem('voz.emAndamento'); } catch (e) { /* cheio */ }
 }
@@ -550,6 +566,7 @@ function textoUltima() {
   if (u.duracao) t += 'Durou ' + duracao(u.duracao) + '. ';
   t += 'Como terminou: ' + u.motivo + ' ';
   if (u.quedas) t += 'A conexão caiu e voltou ' + (u.quedas === 1 ? '1 vez' : u.quedas + ' vezes') + '. ';
+  if (u.bateria && u.bateria[0] > 0 && u.bateria[1] > 0) t += 'Bateria: de ' + u.bateria[0] + ' para ' + u.bateria[1] + ' por cento. ';
   if (u.resumo) t += 'Última medida: ' + u.resumo + '. ';
   if (u.registro && u.registro.length) t += 'Registro: ' + u.registro.slice(-12).join('; ') + '.';
   return t;
@@ -665,12 +682,61 @@ async function conectou() {
   situacao('Em ligação com ' + L.contato.nome + '.');
   anunciar('Ligação conectada com ' + L.contato.nome + '.');
   registrar('conectada');
+  if (temAndroid) { L.bateriaInicio = Android.bateria(); $('b-mic').hidden = false; desenharBotaoMic(); }
   const cid = L.cid;
   L.monitor = setInterval(() => { if (L && L.cid === cid) medirEmSilencio(); }, 30000);
   await ajustarEnvio(L.pc);
-  if (temAndroid) Android.modoAudio(CFG.saida);
-  if (L.contato.desconhecido) $('b-add-desconhecido').hidden = false;
+  if (temAndroid) {
+    Android.modoAudio(CFG.saida);
+    if (CFG.entrada === 'fone') trocarMicrofone('fone', true);
+  }
+  if (L && L.contato.desconhecido) $('b-add-desconhecido').hidden = false;
 }
+
+// ---------- microfone do celular ou do fone ----------
+function desenharBotaoMic() { $('b-mic').textContent = L && L.querFone ? 'Usar o microfone do celular' : 'Usar o microfone do fone'; }
+async function trocarMicrofone(qual, inicio) {
+  if (!L || !temAndroid) return;
+  const cid = L.cid;
+  if (qual === 'fone' && !Android.temFoneBluetooth()) {
+    if (!inicio) anunciar('Não achei fone Bluetooth conectado. Fone com fio já usa o próprio microfone sozinho.');
+    else registrar('pediu microfone do fone, mas não há fone Bluetooth');
+    return;
+  }
+  L.querFone = qual === 'fone'; desenharBotaoMic();
+  if (!inicio) anunciar(qual === 'fone' ? 'Passando para o microfone do fone…' : 'Passando para o microfone do celular…');
+  const ativo = await new Promise(ok => { window.microfoneTrocado = ok; Android.microfone(qual); setTimeout(() => ok(null), 5000); });
+  if (!L || L.cid !== cid) return;
+  await reabrirMicrofone();
+  if (qual === 'fone' && !ativo) { L.querFone = false; Android.microfone('celular'); desenharBotaoMic(); anunciar('O fone não aceitou o modo de chamada. Continua o microfone do celular.'); registrar('fone recusou o modo de chamada'); return; }
+  registrar('microfone: ' + (L.querFone ? 'fone Bluetooth' : 'celular'));
+  anunciar(L.querFone ? 'Microfone do fone. O som agora é de ligação comum.' : 'Microfone do celular.');
+}
+// pega um microfone novo (o caminho do som mudou) e troca na ligação sem derrubar
+async function reabrirMicrofone() {
+  if (!L || !L.pc) return;
+  const cid = L.cid;
+  try {
+    const novo = await pegarMicrofone();
+    if (!L || L.cid !== cid) { for (const t of novo.getTracks()) t.stop(); return; }
+    const mudo = L.stream && L.stream.getAudioTracks().some(t => !t.enabled);
+    const faixa = novo.getAudioTracks()[0];
+    faixa.enabled = !mudo;
+    for (const s of L.pc.getSenders()) if (s.track && s.track.kind === 'audio') await s.replaceTrack(faixa);
+    if (L.stream) for (const t of L.stream.getTracks()) t.stop();
+    L.stream = novo;
+  } catch (e) { registrar('falha ao reabrir o microfone: ' + e.message); }
+}
+// o Android avisa quando um fone conecta ou desconecta durante a ligação
+window.somMudou = (temFone, foneAtivo) => {
+  if (!L || !L.conectada) return;
+  registrar('fone ' + (temFone ? 'conectado' : 'desconectado'));
+  if (L.querFone && !foneAtivo) {
+    L.querFone = false; desenharBotaoMic(); Android.microfone('celular');
+    anunciar('O fone Bluetooth saiu. Agora é o microfone do celular.');
+    reabrirMicrofone();
+  }
+};
 
 function encerrar(motivo, avisar) {
   if (!L) return;
@@ -678,7 +744,8 @@ function encerrar(motivo, avisar) {
   registrar('fim: ' + (motivo || 'encerrada').replace(/\.$/, ''));
   L = null;
   clearTimeout(l.tempoLimite); clearTimeout(l.limiteReconexao); clearInterval(l.repetirReconexao); clearInterval(l.monitor);
-  if (l.conectada) guardarUltima(l, motivo || 'Ligação encerrada.');
+  if (l.conectada) { if (temAndroid) l.bateriaFim = Android.bateria(); guardarUltima(l, motivo || 'Ligação encerrada.'); }
+  $('b-mic').hidden = true;
   tomDeChamada(false);
   if (temAndroid) { Android.tocar(false); Android.emLigacao(false, ''); }
   try { if (l.pc) l.pc.close(); } catch (e) { /* nada */ }
@@ -880,6 +947,8 @@ for (const [id, k] of [['cf-estereo', 'estereo'], ['cf-eco', 'eco'], ['cf-ruido'
   $(id).onchange = () => { CFG[k] = $(id).checked; salvarTudo(); };
 }
 $('cf-saida').onchange = () => { CFG.saida = $('cf-saida').value; salvarTudo(); };
+$('cf-entrada').onchange = () => { CFG.entrada = $('cf-entrada').value; salvarTudo(); };
+$('b-mic').onclick = () => { if (L && L.conectada) trocarMicrofone(L.querFone ? 'celular' : 'fone'); };
 $('b-bateria').onclick = () => { if (temAndroid) Android.liberarBateria(); };
 
 window.voltarAndroid = () => {

@@ -4,8 +4,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioDeviceInfo;
-import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -61,37 +59,34 @@ public class Ponte {
     /**
      * "musica": modo normal do Android, som como mídia (fone ou alto-falante), sem caminho de voz.
      * "chamada": modo de comunicação, como uma ligação comum (auricular ou viva-voz).
+     * "normal": fim da ligação, devolve o áudio do celular como estava.
+     * O modo fica vigiado durante a ligação (ver Som).
      */
     @JavascriptInterface
-    public void modoAudio(String modo) {
-        tela.runOnUiThread(() -> {
-            AudioManager am = tela.audio();
-            if (am == null) return;
-            if ("chamada".equals(modo)) am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-            else { am.setMode(AudioManager.MODE_NORMAL); limparDispositivo(am); }
-        });
+    public void modoAudio(String modo) { Som.definir(tela, modo); }
+
+    @JavascriptInterface
+    public void altoFalante(boolean ligado) { Som.altoFalante(tela, ligado); }
+
+    /** Troca o microfone; a resposta chega por window.microfoneTrocado(foneAtivo). */
+    @JavascriptInterface
+    public void microfone(String qual) {
+        Som.microfoneDoFone(tela, "fone".equals(qual), () -> tela.js("window.microfoneTrocado && window.microfoneTrocado(" + Som.foneAtivo() + ")"));
     }
 
     @JavascriptInterface
-    @SuppressWarnings("deprecation")
-    public void altoFalante(boolean ligado) {
-        tela.runOnUiThread(() -> {
-            AudioManager am = tela.audio();
-            if (am == null) return;
-            if (Build.VERSION.SDK_INT >= 31) {
-                if (!ligado) { limparDispositivo(am); return; }
-                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                    if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { am.setCommunicationDevice(d); return; }
-                }
-            } else {
-                am.setSpeakerphoneOn(ligado);
-            }
-        });
-    }
+    public boolean temFoneBluetooth() { return Som.temFoneBluetooth(tela); }
 
-    @SuppressWarnings("deprecation")
-    private void limparDispositivo(AudioManager am) {
-        if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else am.setSpeakerphoneOn(false);
+    @JavascriptInterface
+    public int correcoesDeAudio() { return Som.correcoes; }
+
+    /** Porcentagem da bateria agora, ou -1. */
+    @JavascriptInterface
+    public int bateria() {
+        try {
+            android.os.BatteryManager b = (android.os.BatteryManager) tela.getSystemService(Context.BATTERY_SERVICE);
+            return b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        } catch (Exception e) { return -1; }
     }
 
     @JavascriptInterface

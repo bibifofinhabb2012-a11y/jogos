@@ -32,6 +32,7 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 ## Publicar
 
 - Fluxo `cena-falada-apk.yml` (item `cena-falada-apk`), assinatura fixa pelo segredo `VOZ_FRASE` (mesma frase, script com outro sal: `ferramentas/chave_assinatura.py`). Conferir `chave.txt` no artefato.
+- Certificado da chave fixa (SHA-256): `b65a439106b19132a7a82d1212e03dc91a01edd19ee88b26e9ee102efb2d890d`. Se vier outro, a frase mudou: não publicar.
 - APK em `downloads/cena-falada.apk`, link direto pela branch.
 
 ## Ideias para depois

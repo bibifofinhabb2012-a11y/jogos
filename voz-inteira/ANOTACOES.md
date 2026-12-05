@@ -52,6 +52,7 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - Segredo do repositório `VOZ_FRASE` (frase que só ela sabe, 20+ caracteres). O fluxo roda `ferramentas/chave_assinatura.py`: scrypt da frase → sorteio HMAC → primos RSA 2048 gerados no próprio script (não depende de como a biblioteca sorteia) → certificado com datas e número de série fixos. Mesma frase = mesmo certificado (conferido com cryptography 43 e 50). A chave só existe no runner, apagada no fim.
 - O artefato traz `chave.txt` com a impressão digital SHA-256 do certificado, ou o aviso de que saiu com a chave de depuração (sem o segredo).
 - A sessão do Claude não consegue gravar segredos (o proxy bloqueia /actions/secrets): quem cria é ela, em Settings > Secrets and variables > Actions.
+- Certificado da chave fixa (SHA-256): `0315565991c5c3232fb0ce45a07efa18c131fe78d94e969f32cb98abfa15e470`. Se `chave.txt` vier com outro, a frase mudou: não publicar e avisar.
 - A partir da primeira versão com a chave fixa, as próximas instalam por cima. A troca de depuração para fixa exige desinstalar uma última vez.
 
 ## Testes aqui

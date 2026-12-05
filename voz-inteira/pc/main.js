@@ -63,6 +63,14 @@ app.whenReady().then(() => {
   protocol.handle('app', req => {
     let p = decodeURIComponent(new URL(req.url).pathname);
     if (!p || p === '/') p = '/index.html';
+    // toques: os do Windows (pasta Media) e o arquivo da pessoa (cópia em userData)
+    const w = /^\/som\/windows\/(Ring\d\d\.wav)$/i.exec(p);
+    if (w) return net.fetch(pathToFileURL(path.join(pastaSons(), w[1])).toString());
+    if (p === '/som/meu') {
+      const f = estado.toqueMeu && path.join(app.getPath('userData'), estado.toqueMeu.arquivo);
+      if (!f || !fs.existsSync(f)) return new Response('', { status: 404 });
+      return net.fetch(pathToFileURL(f).toString());
+    }
     const f = path.normalize(path.join(raiz, p));
     if (!f.startsWith(raiz)) return new Response('', { status: 404 });
     return net.fetch(pathToFileURL(f).toString());
@@ -179,6 +187,32 @@ ipcMain.on('emLigacao', (e, ligado, nome) => {
 ipcMain.on('colar', e => { e.returnValue = clipboard.readText(); });
 ipcMain.on('copiar', (e, t) => clipboard.writeText(t));
 ipcMain.on('sair', sair);
+const pastaSons = () => path.join(process.env.WINDIR || 'C:\\Windows', 'Media');
+ipcMain.on('toquesWindows', e => {
+  const l = [];
+  for (let i = 1; i <= 10; i++) { const n = 'Ring' + String(i).padStart(2, '0'); if (fs.existsSync(path.join(pastaSons(), n + '.wav'))) l.push(n); }
+  e.returnValue = JSON.stringify(l);
+});
+ipcMain.on('toqueMeu', e => {
+  const m = estado.toqueMeu;
+  e.returnValue = m && fs.existsSync(path.join(app.getPath('userData'), m.arquivo)) ? m.nome : '';
+});
+ipcMain.on('escolherToque', async () => {
+  const r = await dialog.showOpenDialog(janela, { title: 'Escolher o som do toque', defaultPath: app.getPath('music'), properties: ['openFile'],
+    filters: [{ name: 'Sons', extensions: ['mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'flac', 'webm'] }, { name: 'Todos', extensions: ['*'] }] });
+  if (r.canceled || !r.filePaths.length) { js('window.toqueEscolhido && window.toqueEscolhido("", "cancelado")'); return; }
+  try {
+    const origem = r.filePaths[0];
+    if (fs.statSync(origem).size > 30 * 1024 * 1024) throw new Error('arquivo grande demais (mais de 30 MB)');
+    const ext = (path.extname(origem) || '.som').toLowerCase();
+    if (estado.toqueMeu) { try { fs.unlinkSync(path.join(app.getPath('userData'), estado.toqueMeu.arquivo)); } catch (x) { /* já foi */ } }
+    const arquivo = 'toque-meu' + ext;
+    fs.copyFileSync(origem, path.join(app.getPath('userData'), arquivo));
+    estado.toqueMeu = { arquivo, nome: path.basename(origem, path.extname(origem)) };
+    guardarEstado();
+    js('window.toqueEscolhido && window.toqueEscolhido(' + q(estado.toqueMeu.nome) + ', "")');
+  } catch (x) { js('window.toqueEscolhido && window.toqueEscolhido("", ' + q('Não consegui usar esse arquivo: ' + x.message) + ')'); }
+});
 ipcMain.on('guardarArquivo', async (e, nome, texto) => {
   const r = await dialog.showSaveDialog(janela, { title: 'Guardar a cópia de segurança', defaultPath: path.join(app.getPath('documents'), nome), filters: [{ name: 'Texto', extensions: ['txt'] }] });
   if (r.canceled || !r.filePath) { js('window.arquivoGuardado && window.arquivoGuardado("cancelado")'); return; }

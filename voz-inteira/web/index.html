@@ -121,6 +121,12 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <label for="cf-saida-pc">Saída da voz da outra pessoa</label>
   <select id="cf-saida-pc"></select>
   <p class="ajuda">Mesa de som, interface de áudio e microfone USB aparecem aqui. "Padrão do Windows" segue o que estiver escolhido no Windows. Dá para trocar o microfone durante a ligação.</p>
+  <h2>Toque das ligações</h2>
+  <label for="cf-toque-pc">Toque quando alguém liga</label>
+  <select id="cf-toque-pc"></select>
+  <button id="b-ouvir-toque">Ouvir o toque</button>
+  <button id="b-arquivo-toque">Escolher um arquivo de som meu</button>
+  <p class="ajuda">O arquivo pode ser MP3, WAV, OGG, M4A ou FLAC. O app guarda uma cópia dele, então pode apagar ou mover o original. O toque repete até atender, recusar ou a pessoa desistir.</p>
   <h2>Programa</h2>
   <p class="ajuda">Fechar a janela não desliga o Voz Inteira: ele continua perto do relógio, para as ligações tocarem. Para abrir a janela de qualquer lugar: Control, Alt, Shift e V. Ele também abre sozinho quando o Windows liga.</p>
   <button id="b-sair-pc">Fechar o Voz Inteira de vez (não recebe ligações até abrir de novo)</button>
@@ -351,8 +357,20 @@ function desenharConfig() {
   $('cf-bateria').textContent = livre ? 'O app já pode funcionar com a tela apagada.' : 'O Android está economizando bateria neste app. Com isso, ligações podem não tocar quando o celular fica parado com a tela apagada.';
   $('b-bateria').hidden = livre;
   $('cf-pc').hidden = !PC; $('cf-android').hidden = PC;
-  if (PC) listarAparelhosDeSom();
+  if (PC) { listarAparelhosDeSom(); listarToques(); }
 }
+function listarToques() {
+  const sel = $('cf-toque-pc'); sel.textContent = '';
+  const op = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+  op('voz', 'Toque do Voz Inteira: campainha eletrônica, duas vezes a cada 3 segundos');
+  let lista = []; try { lista = JSON.parse(Android.toquesWindows() || '[]'); } catch (e) { lista = []; }
+  for (const n of lista) op(n, 'Toque ' + (+n.replace(/\D/g, '')) + ' do Windows');
+  const meu = Android.toqueMeu ? Android.toqueMeu() : '';
+  if (meu) op('meu', 'Meu arquivo: ' + meu);
+  sel.value = [...sel.options].some(o => o.value === CFG.toquePc) ? CFG.toquePc : 'voz';
+}
+let ouvindoToque = false;
+function pararDeOuvirToque() { if (ouvindoToque) { ouvindoToque = false; Android.ouvirToque(false, ''); $('b-ouvir-toque').textContent = 'Ouvir o toque'; } }
 async function listarAparelhosDeSom() {
   try {
     let l = await navigator.mediaDevices.enumerateDevices();
@@ -718,6 +736,7 @@ async function chegouChamada(env) {
   situacao((contato.desconhecido ? contato.nome + ', que não está nos seus contatos, ' : contato.nome + ' ') + 'está ligando.');
   mostrar('chamada', 'b-atender');
   anunciar($('ch-situacao').textContent);
+  if (PC) pararDeOuvirToque();
   if (temAndroid) Android.tocar(true);
   L.tempoLimite = setTimeout(() => { if (L && L.cid === env.cid && L.estado === 'tocando') encerrar('Ligação perdida de ' + contato.nome + '.', true); }, 50000);
 }
@@ -1143,7 +1162,7 @@ $('b-ultima').onclick = () => {
 };
 $('b-ajuda').onclick = () => mostrar('ajuda');
 $('b-voltar-ajuda').onclick = () => { desenharInicio(); mostrar('inicio', 'b-ajuda'); };
-$('b-voltar-config').onclick = () => { desenharInicio(); mostrar('inicio', 'b-config'); };
+$('b-voltar-config').onclick = () => { if (PC) pararDeOuvirToque(); desenharInicio(); mostrar('inicio', 'b-config'); };
 $('b-ligar').onclick = () => ligar(contatoAberto);
 $('c-nome').addEventListener('change', () => {
   const v = $('c-nome').value.trim(); if (!v) { $('c-nome').value = contatoAberto.nome; return; }
@@ -1200,6 +1219,24 @@ $('cf-saida-pc').onchange = () => {
   CFG.saidaPc = $('cf-saida-pc').value; salvarTudo();
   const a = $('som'); if (a && a.setSinkId) a.setSinkId(CFG.saidaPc).catch(() => {});
   anunciar('Saída: ' + $('cf-saida-pc').selectedOptions[0].textContent + '.');
+};
+$('cf-toque-pc').onchange = () => {
+  CFG.toquePc = $('cf-toque-pc').value; salvarTudo();
+  if (ouvindoToque) Android.ouvirToque(true, CFG.toquePc);
+  else anunciar('Toque escolhido. Use Ouvir o toque para ouvir.');
+};
+$('b-ouvir-toque').onclick = () => {
+  if (ouvindoToque) { pararDeOuvirToque(); anunciar('Parado.'); return; }
+  if (L) { anunciar('Em ligação não dá para ouvir o toque.'); return; }
+  ouvindoToque = true; Android.ouvirToque(true, $('cf-toque-pc').value);
+  $('b-ouvir-toque').textContent = 'Parar o toque';
+};
+$('b-arquivo-toque').onclick = () => { pararDeOuvirToque(); Android.escolherToque(); };
+window.toqueEscolhido = (nome, erro) => {
+  if (erro === 'cancelado') { anunciar('Nenhum arquivo escolhido.'); return; }
+  if (erro) { anunciar(erro); return; }
+  CFG.toquePc = 'meu'; salvarTudo(); listarToques();
+  anunciar('Toque: ' + nome + '. Use Ouvir o toque para ouvir.');
 };
 $('b-sair-pc').onclick = () => confirmarDuasVezes($('b-sair-pc'), 'Confirmar: fechar de vez', () => { if (L) { anunciar('Termine a ligação antes.'); return; } Android.sair(); });
 $('b-partilha').onclick = compartilharSom;

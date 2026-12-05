@@ -73,6 +73,13 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - Fluxo `voz-inteira-pc.yml` (windows-latest): compila a captura, monta o instalador e publica na release `voz-inteira-pc` (link fixo `releases/download/voz-inteira-pc/VozInteira-instalar.exe`). Sem assinatura de código: o Windows mostra o aviso do SmartScreen na primeira vez.
 - Não testado aqui: nada do Windows de verdade (bandeja, notificação, atalhos, captura de som, foco ao tocar). A página foi testada no Chromium com o objeto Android falso de PC (`teste-pc.js`): dois aparelhos com o mesmo código, um atende e o outro para, tela chegando com imagem, só imagem quando o som falha.
 
+## Toque no Windows (versão do PC, sem mudar o APK)
+
+- Configurações → "Toque das ligações" (só aparece no PC): toque do próprio app (campainha sintetizada), Ring01–Ring10 de `%WINDIR%\Media` (só os que existem) ou arquivo próprio.
+- "Escolher um arquivo de som meu" abre a janela do Windows (mp3, wav, ogg, opus, m4a, aac, flac, webm; até 30 MB). O app copia para `userData/toque-meu<ext>`; o nome fica em `escuta.json` (`toqueMeu`).
+- O app serve os sons por `app://voz/som/windows/RingNN.wav` e `app://voz/som/meu`. A escolha fica em `CFG.toquePc` (localStorage). Se o arquivo falhar ao tocar, volta para o toque do app.
+- "Ouvir o toque" liga e desliga a prévia; não funciona durante ligação; para ao sair das configurações ou quando chega chamada.
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.

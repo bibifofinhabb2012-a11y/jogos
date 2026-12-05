@@ -212,10 +212,12 @@ final class Gravador implements SensorEventListener {
                     o = Midia.info(tela, android.net.Uri.fromFile(a));
                     o.put("uri", a.getAbsolutePath()).put("nome", a.getName());
                 }
+                if (porBloqueio) { o.put("bloqueio", true); erro = ""; }
                 o.put("erro", erro);
             } catch (Exception e) {
                 try { o.put("erro", erro.isEmpty() ? "O arquivo gravado não abriu: " + e.getMessage() : erro); } catch (Exception ignorado) { /* nada */ }
             }
+            porBloqueio = false;
             tela.js("window.gravacaoTerminou && window.gravacaoTerminou(" + JSONObject.quote(o.toString()) + ")");
         }
     }
@@ -227,6 +229,14 @@ final class Gravador implements SensorEventListener {
     void parar() { if (gravacao != null) gravacao.stop(); }
 
     long tempo() { return gravacao == null ? 0 : System.currentTimeMillis() - inicioGravacao; }
+
+    private volatile boolean porBloqueio;
+
+    /** Tela bloqueada: para a gravação (o clipe é guardado e marcado) e solta a câmera. */
+    void fecharPorBloqueio() {
+        if (gravacao != null) porBloqueio = true;
+        fechar();
+    }
 
     void fechar() {
         tela.runOnUiThread(() -> {

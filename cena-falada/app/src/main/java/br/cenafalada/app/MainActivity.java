@@ -228,6 +228,22 @@ public class MainActivity extends ComponentActivity {
         js("window.aoSair && window.aoSair()");
     }
 
+    /** Tela bloqueada ou app escondido: fora da live, a câmera desliga (a página guarda o clipe, se gravava). */
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!aoVivo.ativo()) {
+            js("window.telaApagou && window.telaApagou()");
+            gravador.fecharPorBloqueio(); // a câmera desliga aqui, mesmo que a página não responda
+        }
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        js("window.telaVoltou && window.telaVoltou()");
+    }
+
     @Override
     protected void onDestroy() {
         gravador.fechar();

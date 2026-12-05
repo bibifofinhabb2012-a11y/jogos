@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cena Falada</title>
 <style>
+dialog#pergunta { width: min(92vw, 34rem); border: 2px solid var(--borda); border-radius: 12px; padding: 1rem; background: var(--fundo); color: var(--texto); }
+dialog#pergunta::backdrop { background: rgba(0, 0, 0, 0.7); }
+dialog#pergunta input { width: 100%; box-sizing: border-box; font-size: 1.2rem; padding: 0.6rem; margin: 0.5rem 0 1rem; }
 :root { --fundo: #10131c; --texto: #f2f2f2; --suave: #b8bccb; --botao: #24304d; --borda: #4d5b85; --destaque: #ffc43d; --vermelho: #8f2430; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--fundo); color: var(--texto); font: 1.05rem/1.45 system-ui, sans-serif; }
@@ -52,6 +55,16 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <button id="b-ajuda">Como usar</button>
 </section>
 
+<!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->
+<dialog id="pergunta" aria-labelledby="pg-titulo">
+  <form method="dialog" id="pg-form">
+    <label id="pg-titulo" for="pg-valor"></label>
+    <input id="pg-valor" type="text" autocomplete="off">
+    <button id="pg-ok" value="ok">Confirmar</button>
+    <button id="pg-cancelar" value="cancelar" type="button">Cancelar</button>
+  </form>
+</dialog>
+
 <!-- ============ GRAVAR ============ -->
 <section id="tela-gravar" class="tela" aria-labelledby="t-gravar" hidden>
   <h1 id="t-gravar" tabindex="-1">Gravar</h1>
@@ -62,7 +75,17 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <button id="b-descrever-camera">Descrever o que a câmera vê</button>
   <button id="b-tempo-gravado">Quanto tempo já gravei</button>
   <button id="b-trocar-camera">Usar a câmera da frente</button>
-  <div id="lugar-ajustes-gravar"></div>
+  <button id="b-ajustes-gravar">Ajustes: câmera, guia, bipes e controle</button>
+  <button id="b-voltar-gravar">Voltar</button>
+</section>
+
+<!-- ============ AJUSTES (tela à parte, aberta pela tela de gravar ou de live; a câmera segue aberta) ============ -->
+<section id="tela-ajustes" class="tela" aria-labelledby="t-ajustes" hidden>
+  <h1 id="t-ajustes" tabindex="-1">Ajustes</h1>
+  <p class="ajuda">Tudo aqui vale na hora, com a câmera aberta. O botão do controle continua disparando.</p>
+  <button id="b-voltar-ajustes-topo">Voltar para a câmera</button>
+  <div id="aj-so-gravar">
+  <h2>Guia</h2>
   <label for="gr-alvo">O que vou filmar</label>
   <select id="gr-alvo">
     <option value="pessoas">Pessoas: o guia acompanha o rosto</option>
@@ -75,7 +98,24 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
     <option value="falado">Falado (use fone, senão a fala entra no vídeo)</option>
     <option value="desligado">Desligado</option>
   </select>
-  <button id="b-voltar-gravar">Voltar</button>
+  </div>
+  <div id="lugar-ajustes"></div>
+  <button id="b-voltar-ajustes">Voltar para a câmera</button>
+</section>
+
+<!-- ============ CONHECER OS BIPES ============ -->
+<section id="tela-bipes" class="tela" aria-labelledby="t-bipes" hidden>
+  <h1 id="t-bipes" tabindex="-1">Conhecer os bipes</h1>
+  <p id="bp-fone" class="ajuda"></p>
+  <p class="ajuda">Toque em cada um para ouvir. Os de direção usam os dois lados do fone: o lado em que o bipe toca é o lado para onde ir, e quanto mais agudo, mais para cima. Aqui a câmera não guia, para os bipes de verdade não se misturarem com o treino.</p>
+  <div id="bp-lista"></div>
+  <h2>Treino</h2>
+  <p class="ajuda">O app toca um bipe sem dizer qual é, e você escolhe a resposta.</p>
+  <button id="b-treino">Tocar um bipe surpresa</button>
+  <button id="b-treino-repetir" hidden>Ouvir de novo</button>
+  <div id="bp-respostas" role="group" aria-label="Qual bipe foi?"></div>
+  <p id="bp-placar" class="ajuda" aria-live="polite"></p>
+  <button id="b-voltar-bipes">Voltar</button>
 </section>
 
 <!-- ============ AJUSTES DA CÂMERA (vai para a tela de gravar ou de live) ============ -->
@@ -120,14 +160,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <select id="aj-direcao"><option value="sim">Ligados: com fone, um bipe mostra para onde ir</option><option value="nao">Desligados</option></select>
   <label for="aj-volume-bipes">Volume dos bipes</label>
   <select id="aj-volume-bipes"><option value="baixo">Baixo</option><option value="medio">Médio</option><option value="alto">Alto</option></select>
-  <label for="aj-exemplo">Ouvir um exemplo de bipe</label>
-  <select id="aj-exemplo">
-    <option value="">Escolha um para ouvir</option>
-    <option value="esquerda">Ir para a esquerda</option><option value="direita">Ir para a direita</option>
-    <option value="subir">Subir</option><option value="descer">Descer</option>
-    <option value="borda">Saindo do quadro pela direita</option><option value="centro">Ficou no centro</option>
-    <option value="semrosto">Nenhum rosto</option><option value="escuro">Escuro</option><option value="torto">Celular torto</option>
-  </select>
+  <button id="b-bipes">Conhecer os bipes: ouvir cada um e treinar</button>
   <h2>Controle Bluetooth</h2>
   <p class="ajuda">Disparador de selfie ou controle de câmera: a maioria manda o mesmo sinal do botão de aumentar volume. Enquanto esta tela estiver aberta, com o controle ligado, os botões de volume do próprio celular também passam a disparar. Se o seu controle não funcionar, use "Ensinar o botão do controle".</p>
   <label for="aj-controle">Controle</label>
@@ -152,7 +185,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <button id="b-live-descrever">Descrever o que a câmera vê</button>
   <button id="b-live-mudo" hidden>Silenciar o microfone</button>
   <button id="b-live-camera">Usar a câmera da frente</button>
-  <div id="lugar-ajustes-live"></div>
+  <button id="b-ajustes-live">Ajustes: câmera, bipes e controle</button>
   <h2>Comentários</h2>
   <button id="b-live-ultimo">Repetir o último comentário</button>
   <label for="lv-comentarios-modo">Como saber dos comentários</label>
@@ -491,6 +524,9 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <p>Facebook: em facebook.com/live/producer, escolha usar uma chave de transmissão. Ali aparecem a URL do servidor e a chave; dá para marcar a chave como permanente, para não ter que trocar a cada live. Se o servidor mostrado for diferente do que está aqui, cole o de lá.</p>
   <h2>Efeitos</h2>
   <p>Máscaras: em cada clipe dá para pôr máscara de gato, urso ou cachorro e um acessório na cabeça (touca de Papai Noel, chifres de rena, coroa ou óculos escuros). O app acha cada rosto no vídeo e desenha a máscara no lugar, do tamanho e na inclinação da cabeça; se a pessoa virar de perfil ou sair do quadro, a máscara some e volta quando o rosto volta. Funciona melhor com o rosto de frente e com luz. Aparece no vídeo exportado; use "Descrever" nele para conferir.</p>
+  <p>Na tela de gravar e na de live, os ajustes da câmera, do guia, dos bipes e do controle ficam no botão "Ajustes", numa tela à parte; a câmera continua aberta enquanto você ajusta. Lá está também "Conhecer os bipes", para ouvir cada bipe e treinar com bipes surpresa.</p>
+  <button id="b-bipes-ajuda">Conhecer os bipes</button>
+  <p>Se a tela bloquear, ou se você sair do app, com a câmera aberta, a câmera desliga na hora. Se estava gravando, a gravação para e o clipe fica guardado. Ao voltar, a câmera liga de novo. Só a live continua com a tela bloqueada.</p>
   <p>Cada clipe tem filtro de cor, brilho, contraste, zoom, velocidade, entrada e saída. Entrada e saída escurecem a imagem e baixam o som juntos, nos segundos que você escolher: é a transição entre um clipe e outro. Velocidade e volume dá para ouvir no editor; os outros efeitos aparecem no vídeo exportado.</p>
   <h2>Fundo</h2>
   <p>No projeto, "Escolher um fundo" troca o que está atrás da pessoa em todos os clipes: desfocar, cor lisa, foto ou vídeo da galeria, busca no Pixabay ou no Pexels, ou uma imagem criada pela IA. Na busca, a IA descreve cada resultado, se a chave do Gemini estiver posta. Em cada clipe dá para desligar o fundo.</p>
@@ -525,12 +561,28 @@ function relogio(ms) { const s = Math.round(ms / 1000); return Math.floor(s / 60
 
 // ---------- telas ----------
 let telaAtual = 'inicio';
+/** Tela dona da câmera: na tela de ajustes vale a de origem; na de bipes, nenhuma (o guia fica calado). */
+function cam() { return telaAtual === 'ajustes' ? origemAjustes : telaAtual; }
 // volume +, volume −, câmera, botão de fone, tocar/pausar, tocar
 const TECLAS_CONTROLE = [24, 25, 27, 79, 85, 126];
 function atualizarControle() {
   if (!A || !A.capturarControle) return;
-  const quer = (telaAtual === 'gravar' || telaAtual === 'live') && CFG.controle === 'sim';
+  const quer = (cam() === 'gravar' || cam() === 'live') && CFG.controle === 'sim';
   A.capturarControle(quer ? TECLAS_CONTROLE.concat(CFG.teclasAprendidas || []).join(',') : '');
+}
+/** Pergunta com campo de texto; devolve o texto, ou null se cancelar. */
+function perguntar(titulo, valor, tipo) {
+  return new Promise(ok => {
+    const d = $('pergunta');
+    $('pg-titulo').textContent = titulo;
+    $('pg-valor').value = valor || ''; $('pg-valor').inputMode = tipo || 'text';
+    const fim = v => { d.onclose = null; if (d.open) d.close(); ok(v); };
+    $('pg-cancelar').onclick = () => fim(null);
+    d.onclose = () => fim(d.returnValue === 'ok' ? $('pg-valor').value : null);
+    d.returnValue = '';
+    d.showModal();
+    setTimeout(() => $('pg-valor').focus(), 60);
+  });
 }
 function mostrar(nome, foco) {
   for (const t of document.querySelectorAll('.tela')) t.hidden = t.id !== 'tela-' + nome;
@@ -862,7 +914,7 @@ function guardarTexto() {
 let gravando = false, pausado = false, cameraAberta = false, destinoGravacao = null, ultimoGuia = null, ultimaFalaGuia = '', ultimaVibra = 0, problemaAntes = false;
 function abrirGravacao(projeto) {
   destinoGravacao = projeto;
-  $('lugar-ajustes-gravar').appendChild($('ajustes-camera')); prepararPainel('gravar');
+  prepararPainel('gravar');
   mostrar('gravar');
   $('gr-situacao').textContent = 'Abrindo a câmera…';
   $('gr-alvo').value = CFG.alvo; $('gr-guia').value = CFG.guiaGravando;
@@ -873,12 +925,12 @@ function abrirGravacao(projeto) {
   abrirCam(CFG.frente, CFG.qualidade);
 }
 window.permissoesRespondidas = ok => {
-  if (telaAtual === 'live') {
+  if (cam() === 'live') {
     if (ok) abrirCam(CFG.frente, '720');
     else situacaoLive('Sem permissão de câmera e microfone não dá para fazer live.');
     return;
   }
-  if (telaAtual !== 'gravar') return;
+  if (cam() !== 'gravar') return;
   if (ok) abrirCam(CFG.frente, CFG.qualidade);
   else { $('gr-situacao').textContent = 'Sem permissão de câmera e microfone não dá para gravar.'; anunciar('Sem permissão de câmera e microfone não dá para gravar.'); }
 };
@@ -888,7 +940,7 @@ window.cameraPronta = erro => {
   if (calarCamera && !erro) { calarCamera = false; return; }
   calarCamera = false;
   const t = erro || ('Câmera ' + (CFG.frente ? 'da frente' : 'de trás') + ' pronta.');
-  $(telaAtual === 'live' ? 'lv-situacao' : 'gr-situacao').textContent = t; anunciar(t);
+  $(cam() === 'live' ? 'lv-situacao' : 'gr-situacao').textContent = t; anunciar(t);
 };
 window.semGuia = () => anunciar('Este celular não consegue gravar e analisar a imagem ao mesmo tempo. Vai gravar sem guia de enquadramento.');
 function fecharCamera() {
@@ -904,7 +956,7 @@ function guiaTexto(g) {
   else if (Math.abs(g.desvio) > 9) { problemas.push('Celular torto, endireite'); tipo = 'torto'; }
   if (g.luz < 35) { problemas.push('Muito escuro'); if (tipo === 'bom') tipo = 'escuro'; }
   else if (g.luz > 232) { problemas.push('Claro demais'); }
-  if ((telaAtual === 'live' ? $('lv-alvo') : $('gr-alvo')).value === 'pessoas') {
+  if ((cam() === 'live' ? $('lv-alvo') : $('gr-alvo')).value === 'pessoas') {
     if (!g.rostos) { problemas.push('Nenhum rosto na imagem'); tipo = 'semrosto'; }
     else {
       const quem = g.rostos > 1 ? g.rostos + ' rostos. O maior' : 'Rosto';
@@ -926,8 +978,8 @@ const VIBRAR = { semrosto: '0,550', fora: '0,120,120,120', escuro: '0,70,70,70,7
 window.guia = g => {
   g.em = Date.now();
   ultimoGuia = g;
-  if (telaAtual === 'live') return guiaLive(g);
-  if (telaAtual !== 'gravar') return;
+  if (cam() === 'live') return guiaLive(g);
+  if (cam() !== 'gravar') return;
   const { texto, tipo } = guiaTexto(g);
   const agora = Date.now();
   if (g.gravando && !pausado) {
@@ -985,12 +1037,13 @@ window.gravacaoTerminou = json => {
   $('b-gravar').textContent = 'Começar a gravar'; $('b-pausar').hidden = true; $('b-trocar-camera').disabled = false;
   for (const id of ['aj-estabilizacao', 'aj-sessenta', 'aj-espelhar']) $(id).disabled = false;
   let o; try { o = JSON.parse(json); } catch (e) { o = { erro: 'Resposta estranha da câmera.' }; }
+  const bloqueio = !!o.bloqueio;
   if (!o.uri) { anunciar('A gravação falhou. ' + (o.erro || '')); $('gr-situacao').textContent = 'A gravação falhou. ' + (o.erro || ''); return; }
   let p = destinoGravacao && projetos.includes(destinoGravacao) ? destinoGravacao : null;
   if (!p) { p = novoProjeto(); destinoGravacao = p; }
   P = p; lembrar();
   p.clipes.push(clipeDe(o, 'gravado')); salvar();
-  const t = 'Guardado: clipe ' + p.clipes.length + ', de ' + falarTempo(o.duracao) + ', no projeto ' + p.nome + '.' + (o.erro ? ' Aviso da câmera: ' + o.erro : '') + ' Pode gravar outro, ou voltar para editar.';
+  const t = (bloqueio ? 'A tela bloqueou, então a gravação parou e a câmera desligou. ' : '') + 'Guardado: clipe ' + p.clipes.length + ', de ' + falarTempo(o.duracao) + ', no projeto ' + p.nome + '.' + (o.erro ? ' Aviso da câmera: ' + o.erro : '') + ' Pode gravar outro, ou voltar para editar.';
   $('gr-situacao').textContent = t; anunciar(t);
 };
 function botaoPausar() {
@@ -1230,8 +1283,8 @@ function avisoDurante(tipo, modo, espera) {
 // mais agudo = subir, mais grave = descer; rápido e áspero = saindo do quadro; duas notas subindo = no centro
 function direcaoAtiva() {
   if (!foneLigado || CFG.bipesDirecao !== 'sim' || CFG.alvo !== 'pessoas') return false;
-  if (telaAtual === 'gravar') return cameraAberta && !pausado;
-  if (telaAtual === 'live') return cameraAberta || liveNoAr;
+  if (cam() === 'gravar') return cameraAberta && !pausado;
+  if (cam() === 'live') return cameraAberta || liveNoAr;
   return false;
 }
 const direcao = { ultimo: 0, centrado: false, semRosto: 0 };
@@ -1274,11 +1327,87 @@ window.foneMudou = sim => {
   const mudou = sim !== foneLigado;
   foneLigado = !!sim;
   $('aj-fone').textContent = textoFone();
-  if (mudou && (telaAtual === 'gravar' || telaAtual === 'live')) anunciar(foneLigado ? 'Fone conectado.' + (CFG.bipesDirecao === 'sim' ? ' Bipes de direção ligados.' : '') : 'Fone desconectado. Bipes de direção pausados.');
+  if (mudou && (cam() === 'gravar' || cam() === 'live')) anunciar(foneLigado ? 'Fone conectado.' + (CFG.bipesDirecao === 'sim' ? ' Bipes de direção ligados.' : '') : 'Fone desconectado. Bipes de direção pausados.');
 };
 $('aj-direcao').onchange = () => { CFG.bipesDirecao = $('aj-direcao').value; salvar(); $('aj-fone').textContent = textoFone(); anunciar(CFG.bipesDirecao === 'sim' ? 'Bipes de direção ligados.' + (foneLigado ? '' : ' Tocam quando houver fone.') : 'Bipes de direção desligados.'); };
 $('aj-volume-bipes').onchange = () => { CFG.volumeBipes = $('aj-volume-bipes').value; salvar(); alerta('bom'); };
-$('aj-exemplo').onchange = () => { const v = $('aj-exemplo').value; if (v) exemploBipe(v); };
+// ---------- tela de ajustes e de bipes ----------
+let origemAjustes = null, voltarBipes = 'inicio', surpresa = null, acertos = 0, tentativas = 0;
+function abrirAjustes(onde) {
+  origemAjustes = onde;
+  $('lugar-ajustes').appendChild($('ajustes-camera')); prepararPainel(onde);
+  $('aj-so-gravar').hidden = onde !== 'gravar';
+  mostrar('ajustes');
+  montarAjustes();
+}
+function voltarDosAjustes() {
+  const o = origemAjustes; origemAjustes = null;
+  if (o === 'live') { desenharLive(); mostrar('live', 'b-ajustes-live'); } else mostrar('gravar', 'b-ajustes-gravar');
+}
+$('b-ajustes-gravar').onclick = () => abrirAjustes('gravar');
+$('b-ajustes-live').onclick = () => abrirAjustes('live');
+$('b-voltar-ajustes').onclick = $('b-voltar-ajustes-topo').onclick = voltarDosAjustes;
+const BIPES_INFO = [
+  ['esquerda', 'Ir para a esquerda', 'bipe no ouvido esquerdo, um a cada pouco mais de meio segundo'],
+  ['direita', 'Ir para a direita', 'bipe no ouvido direito, no mesmo ritmo'],
+  ['subir', 'Subir', 'bipe agudo, no meio'],
+  ['descer', 'Descer', 'bipe grave, no meio'],
+  ['borda', 'Saindo do quadro pela direita', 'bipes rápidos e ásperos no ouvido direito; pela esquerda, no esquerdo'],
+  ['centro', 'Ficou no centro', 'duas notas subindo, uma vez só'],
+  ['semrosto', 'Nenhum rosto na imagem', 'duas notas graves descendo, a cada dois segundos e meio'],
+  ['fora', 'Saindo do quadro (sem fone)', 'dois bipes agudos iguais'],
+  ['escuro', 'Escuro demais', 'três bipes graves iguais'],
+  ['torto', 'Celular torto', 'duas notas, a segunda mais grave']
+];
+function textoBipesFone() {
+  if (A && A.temFone) foneLigado = A.temFone();
+  return foneLigado ? 'Fone conectado: dá para ouvir os lados.' : 'Sem fone: os bipes de esquerda, direita e borda precisam de fone para se ouvir o lado. Conecte um fone para treinar esses.';
+}
+function abrirBipes(de) {
+  voltarBipes = de;
+  $('bp-fone').textContent = textoBipesFone();
+  const l = $('bp-lista'); l.textContent = '';
+  for (const [v, nome, som] of BIPES_INFO) {
+    const b = document.createElement('button');
+    b.textContent = nome + ': ' + som + '.';
+    b.onclick = () => exemploBipe(v);
+    l.appendChild(b);
+  }
+  surpresa = null; $('bp-respostas').textContent = ''; $('b-treino-repetir').hidden = true;
+  $('bp-placar').textContent = tentativas ? placar() : '';
+  mostrar('bipes');
+}
+const placar = () => acertos + (acertos === 1 ? ' acerto' : ' acertos') + ' em ' + tentativas + (tentativas === 1 ? ' tentativa.' : ' tentativas.');
+$('b-bipes').onclick = () => abrirBipes('ajustes');
+$('b-voltar-bipes').onclick = () => {
+  if (voltarBipes === 'ajustes') mostrar('ajustes', 'b-bipes');
+  else if (voltarBipes === 'ajuda') mostrar('ajuda', 'b-bipes-ajuda');
+  else mostrar('inicio');
+};
+$('b-treino').onclick = () => {
+  const opcoes = foneLigado ? BIPES_INFO : BIPES_INFO.filter(b => !['esquerda', 'direita', 'borda'].includes(b[0]));
+  surpresa = opcoes[Math.floor(Math.random() * opcoes.length)][0];
+  exemploBipe(surpresa);
+  $('b-treino-repetir').hidden = false;
+  const box = $('bp-respostas'); box.textContent = '';
+  for (const [v, nome] of opcoes) {
+    const b = document.createElement('button');
+    b.textContent = nome;
+    b.onclick = () => {
+      if (!surpresa) return;
+      tentativas++;
+      const certo = v === surpresa, era = BIPES_INFO.find(x => x[0] === surpresa)[1];
+      if (certo) acertos++;
+      surpresa = null; box.textContent = ''; $('b-treino-repetir').hidden = true;
+      anunciar((certo ? 'Acertou: ' + era + '.' : 'Não. Era ' + era + '.') + ' ' + placar());
+      $('bp-placar').textContent = placar();
+      $('b-treino').focus();
+    };
+    box.appendChild(b);
+  }
+  anunciar('Tocando. Escolha a resposta abaixo.');
+};
+$('b-treino-repetir').onclick = () => { if (surpresa) exemploBipe(surpresa); };
 
 // ---------- ajustes da câmera ----------
 let painelEm = 'gravar', capsCamera = {};
@@ -1311,7 +1440,7 @@ function prepararPainel(onde) {
   for (const id of ['aj-sessenta', 'aj-espelhar', 'aj-temporizador']) mostrarCampo(id, onde === 'gravar');
 }
 function montarAjustes() {
-  if (!A || (telaAtual !== 'gravar' && telaAtual !== 'live')) return;
+  if (!A || (cam() !== 'gravar' && cam() !== 'live')) return;
   let k; try { k = JSON.parse(A.opcoesCamera()); } catch (e) { k = {}; }
   if (!Object.keys(k).length) return;
   capsCamera = k;
@@ -1370,8 +1499,8 @@ function luzTela(sim) {
 window.cameraAviso = t => anunciar(t);
 window.botaoControle = codigo => {
   if (A) A.vibrar('0,40');
-  if (telaAtual === 'gravar') { botaoGravar(); return; }
-  if (telaAtual !== 'live') return;
+  if (cam() === 'gravar') { botaoGravar(); return; }
+  if (cam() !== 'live') return;
   if (!liveNoAr) { anunciar(liveComecando ? 'Entrando ao vivo.' : 'Não está ao vivo. Para entrar, use o botão Entrar ao vivo na tela.'); return; }
   if (CFG.controleLive === 'estado') comoEstaLive();
   else if (CFG.controleLive === 'mudo') $('b-live-mudo').click();
@@ -1423,14 +1552,14 @@ for (const [id, nome] of [['aj-estabilizacao', 'estabilizacao'], ['aj-sessenta',
   if (gravando) { anunciar('Pare a gravação para mudar isso.'); return; }
   anunciar(textoDe(id).split(':')[0] + '. Reabrindo a câmera…');
   calarCamera = false;
-  abrirCam(CFG.frente, telaAtual === 'live' ? '720' : CFG.qualidade);
+  abrirCam(CFG.frente, cam() === 'live' ? '720' : CFG.qualidade);
 };
 $('b-aj-normal').onclick = () => {
   const precisaReabrir = ['estabilizacao', 'sessenta', 'espelhar'].some(n => CFG.camera[n] !== CAMERA_PADRAO[n]);
   CFG.camera = { ...CAMERA_PADRAO }; salvar();
   if (A) for (const [n, v] of Object.entries(ajustesDeAgora(liveNoAr))) if (n !== 'forca') A.ajustarCamera(n, String(v));
   luzTela(false);
-  if (precisaReabrir && !liveNoAr && !gravando) abrirCam(CFG.frente, telaAtual === 'live' ? '720' : CFG.qualidade);
+  if (precisaReabrir && !liveNoAr && !gravando) abrirCam(CFG.frente, cam() === 'live' ? '720' : CFG.qualidade);
   else montarAjustes();
   anunciar('Ajustes da câmera de volta ao normal.');
 };
@@ -1471,7 +1600,7 @@ function desenharLive() {
   $('b-live-camera').textContent = CFG.frente ? 'Usar a câmera de trás' : 'Usar a câmera da frente';
 }
 function abrirLive() {
-  $('lugar-ajustes-live').appendChild($('ajustes-camera')); prepararPainel('live');
+  prepararPainel('live');
   mostrar('live');
   desenharLive(); desenharComentarios();
   if (liveNoAr) return;
@@ -1518,7 +1647,7 @@ window.aoVivoEvento = o => {
     case 'erro':
       liveNoAr = liveComecando = false; desenharLive();
       situacaoLive('Não consegui começar a live: ' + o.motivo);
-      if (A) { A.pararLive(); if (telaAtual === 'live') abrirCam(CFG.frente, '720'); }
+      if (A) { A.pararLive(); if (cam() === 'live') abrirCam(CFG.frente, '720'); }
       break;
     default: break;
   }
@@ -1544,7 +1673,7 @@ window.aoVivoTerminou = o => {
   desenharLive();
   if (estava || o.uri) situacaoLive(t);
   // reabre a câmera do guia sem atropelar o aviso do fim
-  if (telaAtual === 'live' && A) { calarCamera = true; setTimeout(() => { if (telaAtual === 'live' && !liveNoAr && !liveComecando) abrirCam(CFG.frente, '720'); }, 1500); }
+  if (cam() === 'live' && A) { calarCamera = true; setTimeout(() => { if (cam() === 'live' && !liveNoAr && !liveComecando) abrirCam(CFG.frente, '720'); }, 1500); }
 };
 function guiaLive(g) {
   if (!g.aoVivo) {
@@ -1584,7 +1713,7 @@ function desenharComentarios() {
 window.comentario = c => {
   comentariosLive.push(c);
   if (comentariosLive.length > 500) comentariosLive.shift();
-  if (telaAtual === 'live') desenharComentarios();
+  if (cam() === 'live') desenharComentarios();
   const t = textoComentario(c);
   if (CFG.liveComentarios === 'voz' && A) A.falar(t, +CFG.liveVelVoz);
   else if (CFG.liveComentarios === 'leitor') anunciar(t);
@@ -1627,7 +1756,7 @@ function montarCamposLive() {
   }
 }
 montarCamposLive();
-$('lugar-ajustes-gravar').appendChild($('ajustes-camera'));
+$('lugar-ajustes').appendChild($('ajustes-camera'));
 
 // ---------- exportar ----------
 let exportado = null, exportandoAgora = false;
@@ -1719,6 +1848,7 @@ $('b-voltar-live').onclick = () => {
   luzTela(false); fecharCamera(); desenharInicio(); mostrar('inicio', 'b-live-abrir');
 };
 $('b-ajuda').onclick = () => mostrar('ajuda');
+$('b-bipes-ajuda').onclick = () => abrirBipes('ajuda');
 $('b-voltar-ajuda').onclick = () => mostrar('inicio', 'b-ajuda');
 $('b-voltar-config').onclick = () => mostrar('inicio', 'b-config');
 $('cf-descricao').onchange = () => { CFG.descricao = $('cf-descricao').value; salvar(); if (CFG.descricao === 'ia' && !CFG.chave) anunciar('Falta pôr a chave do Gemini, logo abaixo.'); };
@@ -1787,8 +1917,9 @@ $('fu-termo').onkeydown = ev => { if (ev.key === 'Enter') buscarFundos(); };
 $('b-fu-gerar').onclick = gerarFundo;
 $('b-voltar-fundo').onclick = () => abrirProjeto(P, 'b-fundo');
 $('b-desfazer').onclick = () => { if (desfazer()) desenharProjeto(); };
-$('b-renomear').onclick = () => {
-  const n = prompt('Novo nome do projeto', P.nome);
+$('b-renomear').onclick = async () => {
+  const n = await perguntar('Novo nome do projeto', P.nome);
+  $('b-renomear').focus();
   if (n === null || !n.trim()) return;
   lembrar(); P.nome = n.trim().slice(0, 80); salvar(); desenharProjeto(); anunciar('Nome trocado.');
 };
@@ -1818,8 +1949,9 @@ $('b-a5').onclick = () => andar(5000);
 $('b-v1').onclick = () => andar(-1000);
 $('b-a1').onclick = () => andar(1000);
 $('b-onde').onclick = () => anunciar(falarTempo(pos()) + ' de ' + falarTempo(duracaoClipe(C())) + '.' + (marcaA !== null ? ' Trecho marcado desde ' + falarTempo(marcaA) + (marcaB !== null ? ' até ' + falarTempo(marcaB) : '') + '.' : ''));
-$('b-ir').onclick = () => {
-  const r = prompt('Ir para qual tempo? Escreva minutos e segundos, como 1:30, ou só os segundos, como 45.');
+$('b-ir').onclick = async () => {
+  const r = await perguntar('Ir para qual tempo? Escreva minutos e segundos, como 1:30, ou só os segundos, como 45.', '', 'decimal');
+  $('b-ir').focus();
   if (r === null) return;
   const m = /^\s*(?:(\d+)\s*[:.,h ]\s*)?(\d+(?:[.,]\d+)?)\s*$/.exec(r);
   if (!m) { anunciar('Não entendi o tempo.'); return; }
@@ -1915,12 +2047,29 @@ $('b-voltar-exportar').onclick = () => {
 
 // voltar do Android
 window.voltarAndroid = () => {
-  const mapa = { live: 'b-voltar-live', fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda' };
+  if ($('pergunta').open) { $('pg-cancelar').click(); return true; }
+  const mapa = { ajustes: 'b-voltar-ajustes', bipes: 'b-voltar-bipes', live: 'b-voltar-live', fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda' };
   if (!mapa[telaAtual]) return false;
   $(mapa[telaAtual]).click();
   return true;
 };
 window.aoSair = () => { $('b-tocar').textContent = 'Tocar'; };
+// tela bloqueada ou app em segundo plano: fora da live, a câmera desliga (e a gravação para, guardando o clipe)
+let reabrirEm = null;
+window.telaApagou = () => {
+  if (liveNoAr || liveComecando) return;
+  const onde = telaAtual === 'bipes' ? origemAjustes : cam();
+  if ((onde !== 'gravar' && onde !== 'live') || !cameraAberta) return;
+  if (contagem) { clearInterval(contagem); contagem = null; $('b-gravar').textContent = 'Começar a gravar'; }
+  luzTela(false);
+  cameraAberta = false; ultimoGuia = null; reabrirEm = onde;
+};
+window.telaVoltou = () => {
+  const onde = reabrirEm; reabrirEm = null;
+  if (!onde || liveNoAr || liveComecando) return;
+  if (telaAtual !== onde && telaAtual !== 'ajustes' && telaAtual !== 'bipes') return;
+  setTimeout(() => { if (!cameraAberta && !gravando) abrirCam(CFG.frente, onde === 'live' ? '720' : CFG.qualidade); }, 400);
+};
 
 // ---------- começo ----------
 desenharInicio();

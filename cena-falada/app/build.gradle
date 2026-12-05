@@ -12,6 +12,8 @@ android {
         targetSdk 35
         versionCode 1
         versionName '1.0'
+        // só processadores de celular (ARM); x86 é de emulador
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
 
     // a interface vem direto de web/
@@ -61,7 +63,8 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer:$media3"
     implementation "androidx.media3:media3-transformer:$media3"
     implementation "androidx.media3:media3-effect:$media3"
-    // sem internet: achar rostos (enquadramento) e ler texto na imagem; modelos dentro do app
-    implementation 'com.google.mlkit:face-detection:16.1.7'
-    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    // sem internet: achar rostos (enquadramento) e ler texto na imagem. Versões do Google Play Services:
+    // os modelos ficam no celular (baixados uma vez), fora do APK, que assim fica 60 MB menor
+    implementation 'com.google.android.gms:play-services-mlkit-face-detection:17.1.0'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.2'
 }

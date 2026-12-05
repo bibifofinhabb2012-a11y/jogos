@@ -16,6 +16,9 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
+        <!-- pede ao Play Services os modelos de rosto e de texto logo na instalação -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="face,ocr" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize"

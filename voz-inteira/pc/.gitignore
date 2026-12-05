@@ -1,0 +1,5 @@
+node_modules/
+dist/
+web/
+captura.exe
+captura/build/

@@ -83,6 +83,10 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
     <button id="b-estado">Como está a ligação</button>
     <button id="b-tempo">Quanto tempo de ligação</button>
   </div>
+  <div id="ch-tela-remota" hidden>
+    <h2 id="t-tela-remota">Tela compartilhada</h2>
+    <video id="tela-remota" autoplay playsinline muted aria-labelledby="t-tela-remota"></video>
+  </div>
   <button id="b-add-desconhecido" hidden>Salvar esta pessoa nos contatos</button>
 </section>
 
@@ -108,6 +112,20 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <div class="marcar"><input type="checkbox" id="cf-eco"><label for="cf-eco">Cancelamento de eco</label></div>
   <div class="marcar"><input type="checkbox" id="cf-ruido"><label for="cf-ruido">Supressão de ruído</label></div>
   <div class="marcar"><input type="checkbox" id="cf-ganho"><label for="cf-ganho">Controle automático de volume do microfone</label></div>
+  <h2>Quem pode ligar</h2>
+  <div class="marcar"><input type="checkbox" id="cf-estranhos"><label for="cf-estranhos">Aceitar ligações de quem não está nos meus contatos</label></div>
+  <div id="cf-pc" hidden>
+  <h2>Microfone e saída do som</h2>
+  <label for="cf-mic-pc">Microfone ou entrada de áudio</label>
+  <select id="cf-mic-pc"></select>
+  <label for="cf-saida-pc">Saída da voz da outra pessoa</label>
+  <select id="cf-saida-pc"></select>
+  <p class="ajuda">Mesa de som, interface de áudio e microfone USB aparecem aqui. "Padrão do Windows" segue o que estiver escolhido no Windows. Dá para trocar o microfone durante a ligação.</p>
+  <h2>Programa</h2>
+  <p class="ajuda">Fechar a janela não desliga o Voz Inteira: ele continua perto do relógio, para as ligações tocarem. Para abrir a janela de qualquer lugar: Control, Alt, Shift e V. Ele também abre sozinho quando o Windows liga.</p>
+  <button id="b-sair-pc">Fechar o Voz Inteira de vez (não recebe ligações até abrir de novo)</button>
+  </div>
+  <div id="cf-android">
   <h2>Saída do som</h2>
   <label for="cf-saida">Por onde sai a voz da outra pessoa</label>
   <select id="cf-saida">
@@ -120,11 +138,10 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
     <option value="fone">Do fone Bluetooth. O fone entra em modo de chamada: som de ligação comum, nos dois sentidos.</option>
   </select>
   <p class="ajuda">Fone com fio que tem microfone: o Android usa o microfone do fone sozinho, nas duas opções. Dá para trocar também durante a ligação.</p>
-  <h2>Quem pode ligar</h2>
-  <div class="marcar"><input type="checkbox" id="cf-estranhos"><label for="cf-estranhos">Aceitar ligações de quem não está nos meus contatos</label></div>
   <h2>Bateria</h2>
   <p class="ajuda" id="cf-bateria"></p>
   <button id="b-bateria">Deixar o app funcionar com a tela apagada</button>
+  </div>
   <button id="b-voltar-config">Voltar</button>
 </section>
 
@@ -167,6 +184,11 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <p>Com o microfone do celular, o fone Bluetooth recebe o som em qualidade de música, e o TalkBack fala no fone junto com a ligação. Com o microfone do fone, o Bluetooth passa para o modo de chamada: o TalkBack e a ligação continuam no fone, mas o som dos dois lados vira de ligação comum, porque o Bluetooth não manda microfone e som de música ao mesmo tempo. O botão "Usar o microfone do fone", na ligação, troca na hora.</p>
   <h2>Compartilhar o som do celular</h2>
   <p>Na ligação, o botão "Compartilhar o som do celular" manda para a outra pessoa o que estiver tocando em outro app, como música, vídeo ou áudio, junto com a sua voz, em estéreo. O Android pede autorização de gravar ou transmitir a tela, porque é a mesma permissão, mas só o som é enviado. Não passam: ligações de outros apps, o TalkBack, notificações e toques, e apps que bloqueiam a gravação, em geral os de filme e série. Se o som chegar mudo, o app avisa. Use fone: no alto-falante, o microfone pega a música de novo.</p>
+  <h2>No computador e no celular ao mesmo tempo</h2>
+  <p>O Voz Inteira também existe para Windows. Para usar o mesmo código nos dois, guarde a cópia de segurança num aparelho e traga no outro. Aí, quando alguém liga, tocam os dois; atendeu num, o outro para de tocar e avisa "Atendida no outro aparelho". Recusar num também para o outro.</p>
+  <p>No Windows, fechar a janela não desliga o programa: ele fica perto do relógio, para as ligações tocarem. Atalhos de qualquer lugar: Control, Alt, Shift e V abre a janela; quando estiver tocando, Control, Alt, Shift e A atende, e Control, Alt, Shift e R recusa.</p>
+  <h2>Compartilhar a tela no computador</h2>
+  <p>Na ligação, pelo Windows, o botão "Compartilhar a tela e o som do computador" manda a imagem da tela e todo o som do computador, com a fala do NVDA, menos a própria ligação: a outra pessoa não ouve a voz dela de volta. Ela ouve o NVDA lendo o que você navega e, se enxergar, vê a tela. A imagem aparece na tela da ligação de quem recebe, no celular ou no computador. O som separado precisa do Windows 11 ou de um Windows 10 bem atualizado; sem isso, vai só a imagem e o app avisa.</p>
   <h2>Cópia de segurança</h2>
   <p>Ao desinstalar o app, o seu código e os contatos somem junto. Para não perder, guarde uma cópia de segurança, no botão de mesmo nome na tela inicial: o app tranca tudo com uma senha sua e grava um arquivo onde você escolher (Downloads, Google Drive), ou manda o texto para o seu e-mail ou uma conversa. Depois de reinstalar, ou num celular novo, toque em Cópia de segurança, abra o arquivo ou cole o texto, digite a senha, e o seu código e os contatos voltam. Como o código é o mesmo, ninguém precisa trocar códigos de novo. Guarde outra cópia sempre que adicionar contatos.</p>
   <h2>Quando a ligação cai</h2>
@@ -180,6 +202,10 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
 'use strict';
 const $ = id => document.getElementById(id);
 const temAndroid = typeof window.Android !== 'undefined';
+// no computador, o programa do Windows oferece o mesmo objeto Android (com plataforma() === 'pc')
+const PC = temAndroid && typeof Android.plataforma === 'function' && Android.plataforma() === 'pc';
+// cada aparelho tem um número próprio (não vai na cópia de segurança): o mesmo código pode tocar no celular e no PC
+let AP = ''; try { AP = localStorage.getItem('voz.aparelho') || ''; if (!AP) { AP = Math.random().toString(36).slice(2, 12); localStorage.setItem('voz.aparelho', AP); } } catch (e) { AP = 'x'; }
 const params = new URLSearchParams(location.search);
 // fora do app (testes no computador) dá para apontar outro servidor de recados
 const SERVIDOR = params.get('servidor') || 'https://ntfy.sh/';
@@ -324,6 +350,23 @@ function desenharConfig() {
   const livre = !temAndroid || Android.bateriaLivre();
   $('cf-bateria').textContent = livre ? 'O app já pode funcionar com a tela apagada.' : 'O Android está economizando bateria neste app. Com isso, ligações podem não tocar quando o celular fica parado com a tela apagada.';
   $('b-bateria').hidden = livre;
+  $('cf-pc').hidden = !PC; $('cf-android').hidden = PC;
+  if (PC) listarAparelhosDeSom();
+}
+async function listarAparelhosDeSom() {
+  try {
+    let l = await navigator.mediaDevices.enumerateDevices();
+    if (l.some(d => d.kind === 'audioinput' && !d.label)) { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); l = await navigator.mediaDevices.enumerateDevices(); }
+    const encher = (sel, tipo, atual) => {
+      sel.textContent = '';
+      const op = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+      op('', 'Padrão do Windows');
+      for (const d of l) if (d.kind === tipo && d.deviceId !== 'default' && d.deviceId !== 'communications') op(d.deviceId, d.label || 'Sem nome');
+      sel.value = [...sel.options].some(o => o.value === atual) ? atual : '';
+    };
+    encher($('cf-mic-pc'), 'audioinput', CFG.micPc || '');
+    encher($('cf-saida-pc'), 'audiooutput', CFG.saidaPc || '');
+  } catch (e) { anunciar('Não consegui listar os microfones: ' + e.message); }
 }
 function gastoInternet() {
   const mbHora = Math.round(CFG.kbps * 1000 * 3600 / 8 / 1e6 * 1.1);
@@ -400,20 +443,25 @@ async function pegarMicrofone() {
     const ok = await new Promise(r => { window.microfonePermitido = r; });
     if (!ok) throw new Error('Sem permissão do microfone, não dá para ligar.');
   }
-  return navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: CFG.eco, noiseSuppression: CFG.ruido, autoGainControl: CFG.ganho,
-      channelCount: CFG.estereo ? { ideal: 2 } : 1, sampleRate: { ideal: 48000 }, sampleSize: 16, latency: 0.01
-    }
-  });
+  const audio = {
+    echoCancellation: CFG.eco, noiseSuppression: CFG.ruido, autoGainControl: CFG.ganho,
+    channelCount: CFG.estereo ? { ideal: 2 } : 1, sampleRate: { ideal: 48000 }, sampleSize: 16, latency: 0.01
+  };
+  if (PC && CFG.micPc) {
+    try { return await navigator.mediaDevices.getUserMedia({ audio: Object.assign({ deviceId: { exact: CFG.micPc } }, audio) }); }
+    catch (e) { if (L) registrar('o microfone escolhido não abriu; usando o padrão'); }
+  }
+  return navigator.mediaDevices.getUserMedia({ audio });
 }
 
 function novaConexao() {
   const pc = new RTCPeerConnection({ iceServers: STUN, bundlePolicy: 'max-bundle' });
   pc.ontrack = e => {
+    if (e.track.kind === 'video') { $('tela-remota').srcObject = new MediaStream([e.track]); return; }
     const a = $('som') || Object.assign(document.createElement('audio'), { id: 'som', autoplay: true });
     if (!a.isConnected) document.body.appendChild(a);
-    a.srcObject = e.streams[0] || new MediaStream([e.track]);
+    a.srcObject = new MediaStream([e.track]);
+    if (PC && CFG.saidaPc && a.setSinkId) a.setSinkId(CFG.saidaPc).catch(() => {});
     a.play().catch(() => {});
     // se o sistema pausar o som (o TalkBack falando, outro app pedindo o áudio), volta a tocar
     a.onpause = () => { if (L && L.conectada && a.srcObject) { registrar('o sistema pausou o som; voltando'); a.play().catch(() => {}); } };
@@ -634,6 +682,7 @@ async function ligar(contato) {
     if (!L || L.cid !== cid) return;
     L.pc = novaConexao();
     for (const t of L.stream.getAudioTracks()) L.pc.addTrack(t, L.stream);
+    L.video = L.pc.addTransceiver('video', { direction: 'sendrecv' });
     const oferta = await L.pc.createOffer();
     await L.pc.setLocalDescription({ type: 'offer', sdp: turbinarSdp(oferta.sdp) });
     await juntarCaminhos(L.pc);
@@ -672,6 +721,8 @@ async function chegouChamada(env) {
   if (temAndroid) Android.tocar(true);
   L.tempoLimite = setTimeout(() => { if (L && L.cid === env.cid && L.estado === 'tocando') encerrar('Ligação perdida de ' + contato.nome + '.', true); }, 50000);
 }
+// avisa os meus outros aparelhos (mesmo código) que esta chamada já foi atendida ou recusada aqui
+function avisarMeusAparelhos(tipo, cid) { postar(EU.id, JSON.stringify({ v: 1, tipo, de: EU.id, cid, ap: AP })).catch(() => {}); }
 function postarSimples(env, tipo) { postar(env.de, JSON.stringify({ v: 1, tipo, de: EU.id, cid: env.cid })).catch(() => {}); }
 
 async function atender() {
@@ -679,6 +730,7 @@ async function atender() {
   const r = recebidas[L.cid]; if (!r) return;
   const cid = L.cid;
   L.estado = 'atendendo';
+  avisarMeusAparelhos('atendidaAqui', cid);
   if (temAndroid) Android.tocar(false);
   clearTimeout(L.tempoLimite);
   telaLigacao('ativa'); $('b-desligar').textContent = 'Desligar';
@@ -691,6 +743,8 @@ async function atender() {
     L.pc = novaConexao();
     for (const t of L.stream.getAudioTracks()) L.pc.addTrack(t, L.stream);
     await L.pc.setRemoteDescription({ type: 'offer', sdp: turbinarSdp(r.segredo.sdp) });
+    L.video = L.pc.getTransceivers().find(t => t.receiver && t.receiver.track && t.receiver.track.kind === 'video') || null;
+    if (L.video) L.video.direction = 'sendrecv';
     const resp = await L.pc.createAnswer();
     await L.pc.setLocalDescription({ type: 'answer', sdp: turbinarSdp(resp.sdp) });
     await juntarCaminhos(L.pc);
@@ -706,6 +760,7 @@ function recusar() {
   if (!L || L.estado !== 'tocando') return;
   const r = recebidas[L.cid];
   if (r) postarSimples(r.env, 'recusou');
+  avisarMeusAparelhos('recusadaAqui', L.cid);
   encerrar('Ligação recusada.', false);
 }
 
@@ -718,7 +773,8 @@ async function conectou() {
   situacao('Em ligação com ' + L.contato.nome + '.');
   anunciar('Ligação conectada com ' + L.contato.nome + '.');
   registrar('conectada');
-  if (temAndroid) { L.bateriaInicio = Android.bateria(); $('b-mic').hidden = false; desenharBotaoMic(); $('b-partilha').hidden = !Android.partilhaPossivel(); }
+  if (temAndroid) { L.bateriaInicio = Android.bateria(); $('b-mic').hidden = PC; desenharBotaoMic(); $('b-partilha').hidden = !Android.partilhaPossivel(); }
+  $('b-partilha').textContent = PC ? 'Compartilhar a tela e o som do computador' : 'Compartilhar o som do celular';
   const cid = L.cid;
   L.monitor = setInterval(() => { if (L && L.cid === cid) medirEmSilencio(); }, 30000);
   await ajustarEnvio(L.pc);
@@ -776,17 +832,57 @@ window.addEventListener('message', e => {
 });
 function compartilharSom() {
   if (!L || !L.conectada || !temAndroid) return;
+  if (PC) { compartilharTelaPC(); return; }
   if (L.partilha) { pararPartilha(L); anunciar('Parei de compartilhar o som.'); return; }
   anunciar('O Android vai pedir autorização para gravar ou transmitir a tela. Ela é necessária para captar o som; a imagem não é enviada.');
   setTimeout(() => Android.compartilharSom(), 1500);
 }
+// ---------- no computador: compartilhar a tela (imagem) e o som do computador, com o NVDA ----------
+// A imagem vai pelo canal de vídeo que toda ligação já abre; o som vem do programa de captura do Windows,
+// que pega tudo o que toca no computador menos o próprio Voz Inteira (a voz da outra pessoa não volta).
+async function compartilharTelaPC() {
+  if (L.partilha || L.telaMinha) { pararPartilha(L); anunciar('Parei de compartilhar a tela e o som.'); return; }
+  const cid = L.cid;
+  const podeImagem = L.video && /send/.test(L.video.currentDirection || '');
+  anunciar('Preparando a tela e o som…');
+  if (podeImagem) {
+    try {
+      const tela = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
+      if (!L || L.cid !== cid) { tela.getTracks().forEach(t => t.stop()); return; }
+      const v = tela.getVideoTracks()[0];
+      v.contentHint = 'detail';
+      await L.video.sender.replaceTrack(v);
+      const p = L.video.sender.getParameters();
+      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = 2500000; p.encodings[0].maxFramerate = 15;
+      p.degradationPreference = 'maintain-resolution';
+      try { await L.video.sender.setParameters(p); } catch (e) { /* sem ajuste */ }
+      L.telaMinha = tela;
+      v.onended = () => { if (L && L.telaMinha === tela) { pararPartilha(L); anunciar('O compartilhamento da tela parou.'); } };
+      registrar('compartilhando a tela');
+    } catch (e) { registrar('tela recusada: ' + e.message); anunciar('Não consegui pegar a imagem da tela. Vou compartilhar só o som.'); }
+  } else registrar('a outra pessoa não recebe imagem (app antigo)');
+  Android.compartilharSom();
+  L.avisoTela = { imagem: !!L.telaMinha, semImagemPorqueAntigo: !podeImagem };
+}
 window.partilhaResposta = async erro => {
   if (!L || !L.conectada) { if (temAndroid) Android.pararPartilha(); return; }
+  if (erro && PC) {
+    registrar('som do computador recusado: ' + erro);
+    if (L.telaMinha) { mandar(L.contato, 'tela', L.cid, { ligada: true, som: false }).catch(() => {}); $('b-partilha').textContent = 'Parar de compartilhar a tela'; anunciar('Compartilhando só a imagem da tela, sem o som. ' + erro); }
+    else anunciar('Não deu para compartilhar. ' + erro);
+    return;
+  }
   if (erro) { anunciar('Não deu para compartilhar o som. ' + erro); registrar('partilha recusada: ' + erro); return; }
   try { await montarPartilha(); } catch (e) { Android.pararPartilha(); anunciar('Não consegui misturar o som: ' + e.message); registrar('falha na mistura: ' + e.message); return; }
   registrar('compartilhando o som');
-  $('b-partilha').textContent = 'Parar de compartilhar o som'; $('partilha-volume').hidden = false;
-  anunciar('Compartilhando o som do celular. Ponha para tocar a música ou o vídeo no outro app.');
+  $('b-partilha').textContent = PC ? 'Parar de compartilhar a tela e o som' : 'Parar de compartilhar o som'; $('partilha-volume').hidden = false;
+  if (PC) {
+    const a = L.avisoTela || {};
+    mandar(L.contato, 'tela', L.cid, { ligada: a.imagem, som: true }).catch(() => {});
+    anunciar((a.imagem ? 'Compartilhando a tela e o som do computador' : 'Compartilhando o som do computador') + ', com a fala do NVDA. A voz da ligação não volta para a outra pessoa.'
+      + (a.semImagemPorqueAntigo ? ' A imagem não foi porque o app da outra pessoa é antigo; ela precisa atualizar.' : ''));
+  } else anunciar('Compartilhando o som do celular. Ponha para tocar a música ou o vídeo no outro app.');
 };
 window.partilhaAcabou = motivo => {
   if (!L || !L.partilha) return;
@@ -821,21 +917,44 @@ async function montarPartilha() {
   // em 8 segundos: se não chegou nada, ou chegou só silêncio, explica por quê
   setTimeout(() => {
     if (!L || L.partilha !== P) return;
-    if (!recebidos) anunciar('O som compartilhado não está chegando. Tente parar e compartilhar de novo.');
+    if (!recebidos) anunciar(PC ? 'Nada tocou no computador ainda. Quando o NVDA falar ou algo tocar, o som vai junto.' : 'O som compartilhado não está chegando. Tente parar e compartilhar de novo.');
     else if (pico < 0.0005) anunciar('O som compartilhado está chegando mudo. Ou nada está tocando, ou o app que está tocando não deixa gravar o som dele.');
     registrar('partilha: ' + recebidos + ' pedaços, pico ' + pico.toFixed(4));
   }, 8000);
 }
 function pararPartilha(l, fim) {
-  if (!l || !l.partilha) return;
+  if (!l) return;
+  if (l.telaMinha) {
+    const tela = l.telaMinha; l.telaMinha = null;
+    tela.getTracks().forEach(t => t.stop());
+    if (!fim && l.video) l.video.sender.replaceTrack(null).catch(() => {});
+    if (!l.partilha) {
+      if (temAndroid) Android.pararPartilha();
+      if (!fim) mandar(l.contato, 'tela', l.cid, { ligada: false }).catch(() => {});
+      if (l === L) { registrar('parou de compartilhar a tela'); $('b-partilha').textContent = 'Compartilhar a tela e o som do computador'; }
+    }
+  }
+  if (!l.partilha) return;
   const P = l.partilha; l.partilha = null;
   if (temAndroid) Android.pararPartilha();
+  if (PC && !fim) mandar(l.contato, 'tela', l.cid, { ligada: false }).catch(() => {});
   if (!fim && l.pc && l.stream) {
     const faixa = l.stream.getAudioTracks()[0];
     for (const s of l.pc.getSenders()) if (s.track && s.track.kind === 'audio') s.replaceTrack(faixa).catch(() => {});
   }
   try { P.ctx.close(); } catch (e) { /* nada */ }
-  if (l === L) { registrar('parou de compartilhar o som'); $('b-partilha').textContent = 'Compartilhar o som do celular'; $('partilha-volume').hidden = true; }
+  if (l === L) { registrar('parou de compartilhar o som'); $('b-partilha').textContent = PC ? 'Compartilhar a tela e o som do computador' : 'Compartilhar o som do celular'; $('partilha-volume').hidden = true; }
+}
+
+// a outra pessoa começou ou parou de compartilhar a tela
+function telaRemota(ligada, som) {
+  if (!L) return;
+  $('t-tela-remota').textContent = 'Tela de ' + L.contato.nome;
+  $('ch-tela-remota').hidden = !ligada;
+  registrar(ligada ? 'a outra pessoa compartilhou a tela' : 'a outra pessoa parou de compartilhar a tela');
+  if (ligada) { $('tela-remota').play().catch(() => {}); anunciar(L.contato.nome + ' está compartilhando a tela' + (som ? ' e o som do computador, com o leitor de tela.' : '.') + ' A imagem aparece nesta tela da ligação.'); }
+  else if (som) anunciar(L.contato.nome + ' está compartilhando o som do computador, com o leitor de tela.');
+  else anunciar(L.contato.nome + ' parou de compartilhar.');
 }
 
 // o Android avisa quando um fone conecta ou desconecta durante a ligação
@@ -857,6 +976,7 @@ function encerrar(motivo, avisar) {
   clearTimeout(l.tempoLimite); clearTimeout(l.limiteReconexao); clearInterval(l.repetirReconexao); clearInterval(l.monitor);
   if (l.conectada) { if (temAndroid) l.bateriaFim = Android.bateria(); guardarUltima(l, motivo || 'Ligação encerrada.'); }
   $('b-mic').hidden = true; $('b-partilha').hidden = true; $('partilha-volume').hidden = true;
+  $('ch-tela-remota').hidden = true; $('tela-remota').srcObject = null;
   pararPartilha(l, true);
   tomDeChamada(false);
   if (temAndroid) { Android.tocar(false); Android.emLigacao(false, ''); }
@@ -892,7 +1012,13 @@ function duracao(ms) {
 // recados que chegam (do serviço do Android ou da escuta do navegador)
 window.sinal = async texto => {
   let env; try { env = JSON.parse(texto); } catch (e) { return; }
-  if (!env || !env.tipo || !env.cid || env.de === EU.id) return;
+  if (!env || !env.tipo || !env.cid) return;
+  if (env.de === EU.id) {
+    // recado de outro aparelho meu: a chamada que toca aqui já foi atendida ou recusada lá
+    if ((env.tipo === 'atendidaAqui' || env.tipo === 'recusadaAqui') && env.ap !== AP && L && L.cid === env.cid && L.estado === 'tocando')
+      encerrar(env.tipo === 'atendidaAqui' ? 'Atendida no outro aparelho.' : 'Recusada no outro aparelho.', false);
+    return;
+  }
   if (env.tipo === 'chamada') { await chegouChamada(env); return; }
   if (!L || L.cid !== env.cid || L.contato.id !== env.de) return;
   if (env.tipo === 'atendeu' && L.papel === 'liguei' && L.pc) {
@@ -915,8 +1041,12 @@ window.sinal = async texto => {
     } catch (e) { registrar('falha no novo caminho: ' + e.message); }
   } else if (env.tipo === 'reconectar' && L.papel === 'liguei') {
     try { await decifrar(L.contato.pk, env.dados); registrar('a outra pessoa pediu para reconectar'); reiniciarIce(); } catch (e) { /* recado ruim */ }
-  } else if (env.tipo === 'recusou') encerrar(L.contato.nome + ' recusou a ligação.', true);
-  else if (env.tipo === 'ocupado') encerrar(L.contato.nome + ' está em outra ligação.', true);
+  } else if (env.tipo === 'tela') {
+    try { const s = await decifrar(L.contato.pk, env.dados); telaRemota(!!s.ligada, !!s.som); } catch (e) { /* recado ruim */ }
+  } else if (env.tipo === 'recusou' || env.tipo === 'ocupado') {
+    if (L.papel === 'liguei') mandar(L.contato, 'cancelou', L.cid).catch(() => {});
+    encerrar(L.contato.nome + (env.tipo === 'recusou' ? ' recusou a ligação.' : ' está em outra ligação.'), true);
+  }
   else if (env.tipo === 'cancelou') encerrar('Ligação perdida de ' + L.contato.nome + '.', true);
   else if (env.tipo === 'desligou') encerrar(L.contato.nome + ' desligou.', true);
 };
@@ -958,7 +1088,7 @@ async function estadoDaLigacao() {
     if (entrada.jitter !== undefined) p.push('Oscilação: ' + Math.round(entrada.jitter * 1000) + ' milissegundos.');
   }
   if (par && par.currentRoundTripTime !== undefined) p.push('Atraso de ida e volta: ' + Math.round(par.currentRoundTripTime * 1000) + ' milissegundos.');
-  if (local && remoto) p.push(local.candidateType === 'relay' || remoto.candidateType === 'relay' ? 'O som passa por um servidor no meio.' : 'O som vai direto de um celular para o outro.');
+  if (local && remoto) p.push(local.candidateType === 'relay' || remoto.candidateType === 'relay' ? 'O som passa por um servidor no meio.' : 'O som vai direto de um aparelho para o outro.');
   situacao(p.join(' ')); anunciar(p.join(' ') || 'Sem informações ainda.');
 }
 
@@ -1001,7 +1131,8 @@ $('b-add').onclick = () => {
 $('b-compartilhar').onclick = () => {
   if (!EU.nome) { anunciar('Antes, ponha o seu nome em Configurações, para a pessoa saber quem é.'); return; }
   const t = 'Fale comigo pelo Voz Inteira. Copie esta mensagem inteira e, no app, toque em Adicionar contato. ' + meuCodigo();
-  if (temAndroid) Android.compartilhar(t); else anunciar(t);
+  if (PC) { Android.copiar(t); anunciar('Mensagem com o seu código copiada. Cole no WhatsApp, no e-mail ou onde quiser.'); }
+  else if (temAndroid) Android.compartilhar(t); else anunciar(t);
 };
 $('b-copiar').onclick = () => { if (temAndroid) Android.copiar(meuCodigo()); anunciar('Código copiado.'); };
 $('b-config').onclick = () => { desenharConfig(); mostrar('config'); };
@@ -1060,6 +1191,17 @@ for (const [id, k] of [['cf-estereo', 'estereo'], ['cf-eco', 'eco'], ['cf-ruido'
 }
 $('cf-saida').onchange = () => { CFG.saida = $('cf-saida').value; salvarTudo(); };
 $('cf-entrada').onchange = () => { CFG.entrada = $('cf-entrada').value; salvarTudo(); };
+$('cf-mic-pc').onchange = () => {
+  CFG.micPc = $('cf-mic-pc').value; salvarTudo();
+  anunciar('Microfone: ' + $('cf-mic-pc').selectedOptions[0].textContent + '.');
+  if (L && L.conectada) reabrirMicrofone();
+};
+$('cf-saida-pc').onchange = () => {
+  CFG.saidaPc = $('cf-saida-pc').value; salvarTudo();
+  const a = $('som'); if (a && a.setSinkId) a.setSinkId(CFG.saidaPc).catch(() => {});
+  anunciar('Saída: ' + $('cf-saida-pc').selectedOptions[0].textContent + '.');
+};
+$('b-sair-pc').onclick = () => confirmarDuasVezes($('b-sair-pc'), 'Confirmar: fechar de vez', () => { if (L) { anunciar('Termine a ligação antes.'); return; } Android.sair(); });
 $('b-partilha').onclick = compartilharSom;
 $('ch-vol-partilha').onchange = () => { if (L && L.partilha) L.partilha.volume.gain.value = (+$('ch-vol-partilha').value) / 100; };
 $('b-mic').onclick = () => { if (L && L.conectada) trocarMicrofone(L.querFone ? 'celular' : 'fone'); };
@@ -1137,8 +1279,9 @@ $('b-cp-mandar').onclick = async () => {
   anunciar('Trancando a cópia…');
   const t = await fazerCopia(senha);
   if (!temAndroid) { window.ultimaCopia = t; anunciar('Cópia pronta.'); return; }
-  Android.mandarTexto('Cópia de segurança do Voz Inteira', t);
   marcarCopia(); desenharCopia();
+  if (PC) { Android.copiar(t); anunciar('Cópia copiada. Cole no seu e-mail ou numa conversa, para guardar lá.'); return; }
+  Android.mandarTexto('Cópia de segurança do Voz Inteira', t);
   anunciar('Escolha o app para mandar. Mande para você, no e-mail ou numa conversa, para poder copiar depois.');
 };
 function copiaRecebida(texto) {

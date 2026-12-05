@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(captura CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
+add_executable(captura captura.cpp)
+target_compile_definitions(captura PRIVATE UNICODE _UNICODE _WIN32_WINNT=0x0A00 NTDDI_VERSION=0x0A00000B)
+target_link_libraries(captura PRIVATE mmdevapi ole32)

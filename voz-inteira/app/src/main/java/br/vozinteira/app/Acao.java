@@ -26,5 +26,8 @@ public class Acao extends BroadcastReceiver {
             Escuta.filaParaPagina.removeIf(s -> cid != null && s.contains(cid));
         }
         if (de != null) Escuta.enviarSimples(c, de, "recusou", cid);
+        // o mesmo código pode estar tocando no computador: avisa para parar lá também
+        String meu = Escuta.prefs(c).getString("meuId", "");
+        if (!meu.isEmpty() && cid != null) Escuta.enviarSimples(c, meu, "recusadaAqui", cid);
     }
 }

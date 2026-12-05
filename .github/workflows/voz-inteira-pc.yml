@@ -1,0 +1,48 @@
+name: Voz Inteira para Windows
+
+on:
+  push:
+    paths:
+      - 'voz-inteira/web/**'
+      - 'voz-inteira/pc/**'
+      - '.github/workflows/voz-inteira-pc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar a captura de som (C++)
+        shell: bash
+        working-directory: voz-inteira/pc/captura
+        run: |
+          cmake -S . -B build -A x64
+          cmake --build build --config Release
+          cp build/Release/captura.exe ../captura.exe
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Montar o instalador
+        shell: bash
+        working-directory: voz-inteira/pc
+        run: |
+          rm -rf web && cp -r ../web web
+          npm install --no-audit --no-fund
+          npm run pacote
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voz-inteira-windows
+          path: voz-inteira/pc/dist/VozInteira-instalar.exe
+      # link direto e fixo para baixar: .../releases/download/voz-inteira-pc/VozInteira-instalar.exe
+      - name: Publicar para baixar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view voz-inteira-pc >/dev/null 2>&1 || gh release create voz-inteira-pc --target "$GITHUB_SHA" --title "Voz Inteira para Windows" --notes "Instalador do Voz Inteira para Windows. Baixe VozInteira-instalar.exe e abra: ele instala e já abre."
+          gh release upload voz-inteira-pc voz-inteira/pc/dist/VozInteira-instalar.exe --clobber

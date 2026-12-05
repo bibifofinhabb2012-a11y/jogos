@@ -266,6 +266,17 @@ public class Escuta extends Service {
             mostrarChamada(this, nomeDe(this, de), cid);
             return;
         }
+        // recado de outro aparelho com o mesmo código (o computador): a chamada já foi atendida ou recusada lá
+        if (("atendidaAqui".equals(tipo) || "recusadaAqui".equals(tipo)) && de.equals(prefs(this).getString("meuId", ""))) {
+            if (cid.equals(cidTocando)) {
+                pararToque();
+                cancelarNotificacao(this, NOTIF_CHAMADA);
+                cidTocando = null;
+                synchronized (filaParaPagina) { filaParaPagina.removeIf(s -> s.contains(cid)); }
+            }
+            if (paginaAberta) MainActivity.atual.js("window.sinal && window.sinal(" + JSONObject.quote(corpo) + ")");
+            return;
+        }
         if (("cancelou".equals(tipo) || "desligou".equals(tipo)) && cid.equals(cidTocando)) {
             pararToque();
             cancelarNotificacao(this, NOTIF_CHAMADA);

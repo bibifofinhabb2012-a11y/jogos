@@ -3,8 +3,11 @@ main = "nomes.js"
 compatibility_date = "2024-11-01"
 workers_dev = true
 
-[[d1_databases]]
-binding = "BD"
-database_name = "voz-inteira-nomes"
-# o fluxo voz-inteira-nomes.yml troca isto pelo número do banco na conta da Cloudflare
-database_id = "00000000-0000-0000-0000-000000000000"
+# o banco é o SQLite de um Durable Object: entra no plano grátis e só precisa da permissão de Workers
+[[durable_objects.bindings]]
+name = "NOMES"
+class_name = "Nomes"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Nomes"]

@@ -1,4 +1,5 @@
-// Servidor de nomes do Voz Inteira (Cloudflare Worker + D1).
+// Servidor de nomes do Voz Inteira (Cloudflare Worker com um Durable Object que guarda tudo em SQLite).
+// Um objeto só ("todos") atende todos os pedidos, um de cada vez: não há corrida entre dois registros.
 // Guarda só: nome de usuário → {nome que aparece, canal no ntfy, chave da conversa, chave de assinatura}.
 // Não guarda senha nem e-mail: quem prova que é dono do nome é a assinatura feita com a chave
 // que fica no aparelho (e vai na cópia de segurança do app).
@@ -6,6 +7,8 @@
 //   GET  /nome/<nome>   procura (aceita com ou sem ponto, maiúsculas e acentos)
 //   POST /registrar     {nome, exibir, id, pk, sk, quando, assinatura}  registra ou troca
 //   POST /apagar        {nome, quando, assinatura}                      larga o nome
+
+import { DurableObject } from 'cloudflare:workers';
 
 const VERSAO = 'voz-nomes-1';
 const RESERVA_DIAS = 30;          // nome largado fica guardado para o dono por esse tempo
@@ -103,9 +106,8 @@ async function apagar(env, p) {
   return resposta({ ok: true });
 }
 
-export default {
-  async fetch(req, env) {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+async function atender(req, env) {
+  {
     const url = new URL(req.url), caminho = url.pathname;
     try {
       if (req.method === 'GET' && caminho === '/') return resposta({ servico: 'Voz Inteira: nomes de usuário', versao: VERSAO });
@@ -124,5 +126,47 @@ export default {
     } catch (e) {
       return erro('Erro no servidor de nomes: ' + (e && e.message || e), 500);
     }
+  }
+}
+
+const TABELAS = [
+  `CREATE TABLE IF NOT EXISTS nomes (
+    nome TEXT PRIMARY KEY,          -- como a pessoa escolheu, já normalizado
+    esqueleto TEXT NOT NULL UNIQUE, -- sem pontos e com 0→o, 1 e i→l...: impede nomes que imitam outros
+    exibir TEXT NOT NULL,           -- o nome que aparece
+    id TEXT NOT NULL,               -- canal no ntfy
+    pk TEXT NOT NULL,               -- chave pública da conversa (ECDH P-256)
+    sk TEXT NOT NULL,               -- chave pública de assinatura (ECDSA P-256): quem é dono do nome
+    criado INTEGER NOT NULL, atualizado INTEGER NOT NULL,
+    apagado INTEGER                 -- quando foi largado; fica reservado ao dono por 30 dias
+  )`,
+  'CREATE INDEX IF NOT EXISTS nomes_sk ON nomes(sk)',
+  'CREATE TABLE IF NOT EXISTS limites (chave TEXT PRIMARY KEY, n INTEGER NOT NULL, ate INTEGER NOT NULL)'
+];
+
+// o mesmo jeito de falar com o banco que o D1 tem (prepare/bind/first/run/batch), em cima do SQLite do objeto
+function banco(ctx) {
+  const sql = ctx.storage.sql, q = t => t.replace(/\?\d+/g, '?');
+  return {
+    prepare: t => ({ bind: (...a) => ({ t, a,
+      first: async () => sql.exec(q(t), ...a).toArray()[0] || null,
+      run: async () => { sql.exec(q(t), ...a).toArray(); } }) }),
+    batch: async passos => ctx.storage.transactionSync(() => { for (const p of passos) sql.exec(q(p.t), ...p.a).toArray(); })
+  };
+}
+
+export class Nomes extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    for (const t of TABELAS) ctx.storage.sql.exec(t);
+    this.amb = { BD: banco(ctx) };
+  }
+  async fetch(req) { return atender(req, this.amb); }
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    return env.NOMES.get(env.NOMES.idFromName('todos')).fetch(req);
   }
 };

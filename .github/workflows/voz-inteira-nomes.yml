@@ -1,8 +1,8 @@
 name: Voz Inteira - servidor de nomes
 
-# Publica o servidor de nomes de usuário na Cloudflare (Workers + D1, plano grátis).
-# Precisa de um único segredo no repositório: CLOUDFLARE_API_TOKEN.
-# O fluxo acha a conta, cria o banco e o endereço workers.dev se faltarem, e diz o endereço no fim.
+# Publica o servidor de nomes de usuário na Cloudflare (Worker + Durable Object com SQLite, plano grátis).
+# Precisa de um único segredo no repositório: CLOUDFLARE_API_TOKEN, feito com o modelo "Edit Cloudflare Workers".
+# O fluxo acha a conta, cria o endereço workers.dev se faltar, publica e diz o endereço no fim.
 on:
   workflow_dispatch:
   push:
@@ -41,16 +41,6 @@ jobs:
           echo "::add-mask::$conta"
           echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"
       - run: npm install --no-audit --no-fund
-      - name: Banco de dados (cria se faltar)
-        run: |
-          set -e
-          id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="voz-inteira-nomes") | .uuid')
-          if [ -z "$id" ]; then
-            npx wrangler d1 create voz-inteira-nomes
-            id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="voz-inteira-nomes") | .uuid')
-          fi
-          sed -i "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.toml
-          npx wrangler d1 execute voz-inteira-nomes --remote --file schema.sql
       - name: Endereço workers.dev (cria se faltar)
         run: |
           set -e

@@ -26,7 +26,7 @@ import java.io.InputStream;
  * Câmera, tocador, descrição de imagens e exportação ficam no Java (Gravador, Tocador, Quadros, Exportador).
  */
 public class MainActivity extends ComponentActivity {
-    static final int PEDIDO_PERMISSOES = 1, ESCOLHER_VIDEOS = 10, ESCOLHER_MUSICA = 11;
+    static final int PEDIDO_PERMISSOES = 1, ESCOLHER_VIDEOS = 10, ESCOLHER_MUSICA = 11, ESCOLHER_FUNDO = 12;
 
     WebView web;
     Gravador gravador;
@@ -118,14 +118,17 @@ public class MainActivity extends ComponentActivity {
 
     // ---------- Escolher arquivos ----------
 
-    void escolher(boolean video) {
+    /** tipo: "video" (vários), "musica" ou "fundo" (uma foto ou um vídeo). */
+    void escolher(String tipo) {
         runOnUiThread(() -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType(video ? "video/*" : "audio/*")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            if (video) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-            try { startActivityForResult(i, video ? ESCOLHER_VIDEOS : ESCOLHER_MUSICA); }
-            catch (Exception e) { js("window.arquivosEscolhidos && window.arquivosEscolhidos(" + (video ? "'video'" : "'musica'") + ",'[]')"); }
+            int pedido;
+            if ("video".equals(tipo)) { i.setType("video/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); pedido = ESCOLHER_VIDEOS; }
+            else if ("fundo".equals(tipo)) { i.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"}); pedido = ESCOLHER_FUNDO; }
+            else { i.setType("audio/*"); pedido = ESCOLHER_MUSICA; }
+            try { startActivityForResult(i, pedido); }
+            catch (Exception e) { js("window.arquivosEscolhidos && window.arquivosEscolhidos(" + JSONObject.quote(tipo) + ",'[]')"); }
         });
     }
 
@@ -133,8 +136,8 @@ public class MainActivity extends ComponentActivity {
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
-        if (pedido != ESCOLHER_VIDEOS && pedido != ESCOLHER_MUSICA) return;
-        String tipo = pedido == ESCOLHER_VIDEOS ? "video" : "musica";
+        if (pedido != ESCOLHER_VIDEOS && pedido != ESCOLHER_MUSICA && pedido != ESCOLHER_FUNDO) return;
+        String tipo = pedido == ESCOLHER_VIDEOS ? "video" : pedido == ESCOLHER_FUNDO ? "fundo" : "musica";
         JSONArray lista = new JSONArray();
         if (resultado == RESULT_OK && dados != null) {
             java.util.List<Uri> uris = new java.util.ArrayList<>();
@@ -144,7 +147,14 @@ public class MainActivity extends ComponentActivity {
             for (Uri u : uris) {
                 try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { /* só desta vez */ }
                 try {
-                    JSONObject o = Midia.info(this, u);
+                    String mime = getContentResolver().getType(u);
+                    JSONObject o;
+                    if (mime != null && mime.startsWith("image/")) {
+                        android.graphics.BitmapFactory.Options op = new android.graphics.BitmapFactory.Options();
+                        op.inJustDecodeBounds = true;
+                        try (InputStream in = getContentResolver().openInputStream(u)) { android.graphics.BitmapFactory.decodeStream(in, null, op); }
+                        o = new JSONObject().put("imagem", true).put("largura", op.outWidth).put("altura", op.outHeight);
+                    } else o = Midia.info(this, u);
                     o.put("uri", u.toString()).put("nome", Midia.nome(this, u));
                     lista.put(o);
                 } catch (Exception e) { /* arquivo ilegível */ }

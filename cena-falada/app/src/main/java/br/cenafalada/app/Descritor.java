@@ -59,6 +59,30 @@ final class Descritor {
         });
     }
 
+    /** Uma foto (fundo escolhido, baixado ou gerado). */
+    static void imagem(MainActivity tela, String id, String caminho, String modo, String chave, String modelo) {
+        fila.execute(() -> {
+            try {
+                Bitmap b;
+                try (InputStream in = tela.getContentResolver().openInputStream(Midia.uri(caminho))) {
+                    b = android.graphics.BitmapFactory.decodeStream(in);
+                }
+                if (b == null) throw new Exception("Não consegui abrir a imagem.");
+                b = Midia.reduzir(b, 1024);
+                String texto;
+                if ("ia".equals(modo)) {
+                    List<Object> partes = new ArrayList<>();
+                    partes.add("Esta imagem vai ser o fundo de um vídeo, atrás da pessoa. Descreva em até 4 frases: o lugar, as cores, a luz e o clima.");
+                    partes.add(b);
+                    texto = gemini(chave, modelo, partes);
+                } else texto = Analise.fatos(b).frase();
+                responder(tela, id, texto, "");
+            } catch (Exception e) {
+                responder(tela, id, "", e.getMessage());
+            }
+        });
+    }
+
     static void camera(MainActivity tela, String id, String modo, String chave, String modelo) {
         fila.execute(() -> {
             try {
@@ -154,6 +178,10 @@ final class Descritor {
 
     /** partes: String (texto) ou Bitmap (vai como JPEG). */
     static String gemini(String chave, String modelo, List<Object> partes) throws Exception {
+        return gemini(chave, modelo, partes, INSTRUCOES);
+    }
+
+    static String gemini(String chave, String modelo, List<Object> partes, String instrucoes) throws Exception {
         if (chave == null || chave.trim().isEmpty()) throw new Exception("Falta a chave do Gemini. Ponha em Configurações, ou use a descrição rápida, sem internet.");
         JSONArray ps = new JSONArray();
         for (Object o : partes) {
@@ -163,7 +191,7 @@ final class Descritor {
             } else ps.put(new JSONObject().put("text", String.valueOf(o)));
         }
         JSONObject corpo = new JSONObject()
-                .put("system_instruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", INSTRUCOES))))
+                .put("system_instruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", instrucoes))))
                 .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", ps)));
         String end = "https://generativelanguage.googleapis.com/v1beta/models/" + modelo.trim() + ":generateContent";
         HttpURLConnection c = (HttpURLConnection) new URL(end).openConnection();
@@ -201,7 +229,7 @@ final class Descritor {
         return t;
     }
 
-    private static String mensagem(String resposta) {
+    static String mensagem(String resposta) {
         try {
             JSONObject e = new JSONObject(resposta).optJSONObject("error");
             if (e != null) return e.optString("message", resposta);
@@ -209,7 +237,7 @@ final class Descritor {
         return resposta.length() > 300 ? resposta.substring(0, 300) : resposta;
     }
 
-    private static String ler(InputStream in) throws Exception {
+    static String ler(InputStream in) throws Exception {
         if (in == null) return "";
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         byte[] buf = new byte[1 << 16];

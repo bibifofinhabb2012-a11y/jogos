@@ -83,6 +83,11 @@ label { display: block; margin-top: 8px; }
   <button id="b-ouvir-musica" hidden>Ouvir a música</button>
   <label for="pr-vol-musica">Volume da música</label>
   <select id="pr-vol-musica"></select>
+  <h2>Fundo atrás da pessoa</h2>
+  <p id="pr-fundo"></p>
+  <button id="b-fundo">Escolher um fundo</button>
+  <button id="b-desc-fundo" hidden>Descrever o fundo</button>
+  <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
   <h2>Terminar</h2>
   <button class="grande" id="b-exportar">Exportar o vídeo</button>
   <button id="b-desfazer">Desfazer a última mudança</button>
@@ -120,6 +125,46 @@ label { display: block; margin-top: 8px; }
   <h2>Som do clipe</h2>
   <label for="cl-volume">Volume do som original deste clipe</label>
   <select id="cl-volume"></select>
+  <h2>Efeitos deste clipe</h2>
+  <p id="cl-efeitos" class="ajuda"></p>
+  <label for="cl-filtro">Filtro de cor</label>
+  <select id="cl-filtro">
+    <option value="nenhum">Nenhum</option>
+    <option value="pb">Preto e branco</option>
+    <option value="sepia">Sépia: tons de marrom, como foto antiga</option>
+    <option value="quente">Quente: mais amarelo e vermelho, como fim de tarde</option>
+    <option value="frio">Frio: mais azul</option>
+    <option value="vivo">Cores vivas: cores mais fortes</option>
+    <option value="suave">Cores suaves: cores mais apagadas</option>
+    <option value="noite">Noite: mais escuro e azulado</option>
+  </select>
+  <label for="cl-brilho">Brilho</label>
+  <select id="cl-brilho"></select>
+  <label for="cl-contraste">Contraste: diferença entre claro e escuro</label>
+  <select id="cl-contraste"></select>
+  <label for="cl-zoom">Zoom: aproxima o centro da imagem e corta as bordas</label>
+  <select id="cl-zoom">
+    <option value="100">Sem zoom</option><option value="110">Um pouco mais perto (1,1 vez)</option>
+    <option value="125">Mais perto (1,25 vez)</option><option value="150">Bem mais perto (1,5 vez)</option>
+    <option value="200">O dobro (2 vezes)</option>
+  </select>
+  <label for="cl-velocidade">Velocidade</label>
+  <select id="cl-velocidade">
+    <option value="0.25">Quatro vezes mais devagar</option><option value="0.5">Metade da velocidade, câmera lenta</option>
+    <option value="0.75">Um pouco mais devagar</option><option value="1">Normal</option>
+    <option value="1.25">Um pouco mais rápido</option><option value="1.5">Uma vez e meia mais rápido</option>
+    <option value="2">O dobro da velocidade</option>
+  </select>
+  <label for="cl-entrada">Entrada: imagem e som surgem do escuro e do silêncio</label>
+  <select id="cl-entrada"></select>
+  <label for="cl-saida">Saída: imagem e som somem no escuro e no silêncio</label>
+  <select id="cl-saida"></select>
+  <label for="cl-usa-fundo" id="rot-usa-fundo">Fundo do projeto neste clipe</label>
+  <select id="cl-usa-fundo">
+    <option value="sim">Sim, trocar o fundo neste clipe</option>
+    <option value="nao">Não, manter o fundo real neste clipe</option>
+  </select>
+  <button id="b-tirar-efeitos">Tirar todos os efeitos deste clipe</button>
   <h2>Texto na tela</h2>
   <div id="lista-textos"></div>
   <button id="b-novo-texto">Pôr um texto a partir daqui</button>
@@ -153,6 +198,43 @@ label { display: block; margin-top: 8px; }
   <button class="grande" id="b-salvar-texto">Guardar o texto</button>
   <button id="b-apagar-texto" class="vermelho" hidden>Apagar este texto</button>
   <button id="b-voltar-texto">Cancelar</button>
+</section>
+
+<!-- ============ FUNDO ============ -->
+<section id="tela-fundo" class="tela" aria-labelledby="t-fundo" hidden>
+  <h1 id="t-fundo" tabindex="-1">Fundo atrás da pessoa</h1>
+  <p class="ajuda">O app recorta a pessoa e troca tudo o que está atrás dela. Funciona melhor com uma ou duas pessoas, da cintura para cima, de frente. Objetos na mão podem sumir junto com o fundo. A troca aparece no vídeo exportado; aqui no editor o clipe toca como foi gravado.</p>
+  <p id="fu-atual"></p>
+  <h2>Sem sair do app</h2>
+  <button id="b-fu-desfocar">Desfocar o fundo real (borrado, como câmera profissional)</button>
+  <label for="fu-cor">Cor lisa</label>
+  <select id="fu-cor">
+    <option value="#00a050">Verde</option><option value="#1e5bd8">Azul</option><option value="#101010">Preto</option>
+    <option value="#f4f4f4">Branco</option><option value="#808080">Cinza</option><option value="#d81e3c">Vermelho</option>
+    <option value="#f2c200">Amarelo</option><option value="#e5559a">Rosa</option><option value="#7a3dc8">Roxo</option>
+    <option value="#f07a1a">Laranja</option>
+  </select>
+  <button id="b-fu-cor">Usar esta cor</button>
+  <button id="b-fu-galeria">Foto ou vídeo da galeria</button>
+  <h2>Buscar no Pixabay ou no Pexels</h2>
+  <label for="fu-termo">O que procurar (por exemplo: praia, cidade à noite, biblioteca)</label>
+  <input type="text" id="fu-termo" autocomplete="off">
+  <label for="fu-fonte">Onde</label>
+  <select id="fu-fonte"><option value="pixabay">Pixabay</option><option value="pexels">Pexels</option></select>
+  <label for="fu-tipo">Tipo</label>
+  <select id="fu-tipo"><option value="foto">Foto (fundo parado)</option><option value="video">Vídeo (fundo em movimento, repete se for curto)</option></select>
+  <button id="b-fu-buscar">Buscar</button>
+  <div id="fu-resultados"></div>
+  <p id="fu-creditos" class="ajuda" hidden></p>
+  <h2>Criar com IA</h2>
+  <label for="fu-pedido">Descreva o fundo que você quer</label>
+  <input type="text" id="fu-pedido" autocomplete="off">
+  <label for="fu-proporcao">Formato da imagem</label>
+  <select id="fu-proporcao"><option value="9:16">Em pé (para vídeo em pé)</option><option value="16:9">Deitada (para vídeo deitado)</option><option value="1:1">Quadrada</option></select>
+  <button id="b-fu-gerar">Criar a imagem</button>
+  <p class="ajuda">Criar imagem usa a chave do Gemini, mas o Google não oferece isso no plano grátis: precisa ativar o faturamento no Google AI Studio, e cada imagem é cobrada. Buscar no Pixabay e no Pexels é grátis.</p>
+  <p id="fu-situacao" class="caixa" hidden tabindex="-1"></p>
+  <button id="b-voltar-fundo">Voltar ao projeto</button>
 </section>
 
 <!-- ============ EXPORTAR ============ -->
@@ -201,6 +283,20 @@ label { display: block; margin-top: 8px; }
     <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (estável, grátis, mais simples)</option>
     <option value="gemini-3.8-flash">Gemini 3.8 Flash (estável; grátis até o fim de 2026)</option>
   </select>
+  <label for="cf-modelo-imagem">Modelo para criar fundos com IA</label>
+  <select id="cf-modelo-imagem">
+    <option value="gemini-nano-banana-2.1">Nano Banana 2.1 (o recomendado pelo Google)</option>
+    <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite (mais barato)</option>
+  </select>
+  <h2>Bancos de imagens e vídeos grátis</h2>
+  <label for="cf-pixabay">Chave do Pixabay</label>
+  <input type="password" id="cf-pixabay" autocomplete="off">
+  <button id="b-colar-pixabay">Colar a chave do Pixabay</button>
+  <p class="ajuda">Crie uma conta grátis em pixabay.com, e a chave aparece na página pixabay.com/api/docs, na parte "Parameters", depois de entrar na conta.</p>
+  <label for="cf-pexels">Chave do Pexels</label>
+  <input type="password" id="cf-pexels" autocomplete="off">
+  <button id="b-colar-pexels">Colar a chave do Pexels</button>
+  <p class="ajuda">Crie uma conta grátis em pexels.com e peça a chave em pexels.com/api. As chaves ficam só neste celular.</p>
   <h2>Gravação</h2>
   <label for="cf-qualidade">Qualidade da gravação</label>
   <select id="cf-qualidade">
@@ -230,6 +326,11 @@ label { display: block; margin-top: 8px; }
   <p>"Descrever este momento" diz o que aparece na imagem naquele ponto. "Descrever o clipe inteiro" faz uma linha do tempo, com os tempos, e aponta trechos ruins para cortar: tela preta, câmera no chão, tremido. Com IA, a descrição é completa, mas pode errar. Sem internet, o app diz só quantos rostos, onde, se sorriem, texto escrito, luz, cor e se está tremido.</p>
   <h2>Texto e música</h2>
   <p>Pare no ponto onde o texto deve aparecer e use "Pôr um texto a partir daqui". A música de fundo toca do começo ao fim do vídeo, repetindo se for curta, com o volume que você escolher. O som de cada clipe tem volume próprio.</p>
+  <h2>Efeitos</h2>
+  <p>Cada clipe tem filtro de cor, brilho, contraste, zoom, velocidade, entrada e saída. Entrada e saída escurecem a imagem e baixam o som juntos, nos segundos que você escolher: é a transição entre um clipe e outro. Velocidade e volume dá para ouvir no editor; os outros efeitos aparecem no vídeo exportado.</p>
+  <h2>Fundo</h2>
+  <p>No projeto, "Escolher um fundo" troca o que está atrás da pessoa em todos os clipes: desfocar, cor lisa, foto ou vídeo da galeria, busca no Pixabay ou no Pexels, ou uma imagem criada pela IA. Na busca, a IA descreve cada resultado, se a chave do Gemini estiver posta. Em cada clipe dá para desligar o fundo.</p>
+  <p>Créditos: fotos e vídeos do Pixabay (pixabay.com) e do Pexels (pexels.com), com o nome de quem fez dito em cada resultado. As duas licenças deixam usar de graça e editar; o crédito é bem-vindo, não obrigatório.</p>
   <button id="b-voltar-ajuda">Voltar</button>
 </section>
 </main>
@@ -268,7 +369,7 @@ function mostrar(nome, foco) {
 }
 
 // ---------- dados ----------
-const CFG_PADRAO = { descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
+const CFG_PADRAO = { descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'vibracao', alvo: 'pessoas', frente: false };
 let CFG = Object.assign({}, CFG_PADRAO);
 let projetos = [];
 try { CFG = Object.assign(CFG, JSON.parse(localStorage.getItem('cena.config') || '{}')); } catch (e) { /* padrão */ }
@@ -302,7 +403,9 @@ function desfazer() {
 }
 
 function duracaoClipe(c) { return Math.max(0, c.fim - c.ini); }
-function duracaoProjeto(p) { return p.clipes.reduce((s, c) => s + duracaoClipe(c), 0); }
+function vel(c) { return (c.efeitos && c.efeitos.velocidade) || 1; }
+function duracaoFinal(c) { return duracaoClipe(c) / vel(c); }
+function duracaoProjeto(p) { return p.clipes.reduce((s, c) => s + duracaoFinal(c), 0); }
 function novoProjeto(nome) {
   const d = new Date();
   const p = { id: novoId(), nome: nome || 'Vídeo de ' + d.getDate() + '/' + (d.getMonth() + 1) + ' às ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'), criado: Date.now(), clipes: [], musica: null };
@@ -347,7 +450,8 @@ function desenharProjeto() {
     b.id = 'clipe-' + c.id;
     const textos = c.textos.length ? ', ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '';
     const vol = c.volume !== 100 ? ', som em ' + c.volume + ' por cento' : '';
-    b.textContent = 'Clipe ' + (i + 1) + ': ' + falarTempo(duracaoClipe(c)) + (c.origem === 'galeria' ? ', da galeria' : '') + textos + vol + '.' + descricaoCurta(c);
+    const ef = resumoEfeitos(c);
+    b.textContent = 'Clipe ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
     l.appendChild(b);
   });
@@ -356,6 +460,10 @@ function desenharProjeto() {
   $('b-tirar-musica').hidden = $('b-ouvir-musica').hidden = !P.musica;
   $('pr-vol-musica').value = String(P.musica ? P.musica.volume : 30);
   $('pr-vol-musica').disabled = !P.musica;
+  $('pr-fundo').textContent = textoFundo(P.fundo);
+  $('b-fundo').textContent = P.fundo ? 'Trocar o fundo' : 'Escolher um fundo';
+  $('b-tirar-fundo').hidden = !P.fundo;
+  $('b-desc-fundo').hidden = !(P.fundo && (P.fundo.tipo === 'imagem' || P.fundo.tipo === 'video'));
   $('b-exportar').disabled = !P.clipes.length;
 }
 function opcoesVolume(sel, max) {
@@ -374,7 +482,7 @@ function C() { return P.clipes[iClipe]; }
 function abrirClipe(i, foco) {
   iClipe = i; marcaA = marcaB = null;
   const c = C();
-  if (A) A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100));
+  if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); A.velocidadeTocador(vel(c)); }
   desenharClipe();
   $('cl-descricao').hidden = !c.desc; $('cl-descricao').textContent = c.desc || '';
   mostrar('clipe', foco);
@@ -382,8 +490,20 @@ function abrirClipe(i, foco) {
 function desenharClipe() {
   const c = C();
   $('t-clipe').textContent = 'Clipe ' + (iClipe + 1) + ' de ' + P.clipes.length;
-  $('cl-resumo').textContent = falarTempo(duracaoClipe(c)) + (c.fonteDur && duracaoClipe(c) < c.fonteDur - 200 ? ', cortado de uma gravação de ' + falarTempo(c.fonteDur) : '') + '.';
+  $('cl-resumo').textContent = falarTempo(duracaoClipe(c)) + (vel(c) !== 1 ? ' de gravação, ' + falarTempo(duracaoFinal(c)) + ' no vídeo pela velocidade' : '') + (c.fonteDur && duracaoClipe(c) < c.fonteDur - 200 ? ', cortado de uma gravação de ' + falarTempo(c.fonteDur) : '') + '.';
   $('cl-volume').value = String(c.volume);
+  const ef = c.efeitos || {};
+  $('cl-filtro').value = ef.filtro || 'nenhum';
+  $('cl-brilho').value = String(ef.brilho || 0);
+  $('cl-contraste').value = String(ef.contraste || 0);
+  $('cl-zoom').value = String(ef.zoom || 100);
+  $('cl-velocidade').value = String(ef.velocidade || 1);
+  $('cl-entrada').value = String(ef.entrada || 0);
+  $('cl-saida').value = String(ef.saida || 0);
+  $('cl-usa-fundo').value = c.fundo === false ? 'nao' : 'sim';
+  $('cl-usa-fundo').hidden = $('rot-usa-fundo').hidden = !P.fundo;
+  const r = resumoEfeitos(c);
+  $('cl-efeitos').textContent = r ? 'Neste clipe: ' + r + '.' : 'Sem efeitos.';
   $('b-ouvir-trecho').hidden = $('b-tirar-trecho').hidden = !(marcaA !== null && marcaB !== null);
   $('b-mover-antes').disabled = iClipe === 0;
   $('b-mover-depois').disabled = iClipe === P.clipes.length - 1;
@@ -404,7 +524,7 @@ function andar(ms) {
 }
 function recarregarTocador(posicaoNova) {
   const c = C();
-  if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); if (posicaoNova) A.irPara(posicaoNova); }
+  if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); A.velocidadeTocador(vel(c)); if (posicaoNova) A.irPara(posicaoNova); }
 }
 // textos acompanham os cortes
 function moverTextos(c, desloc, limite) {
@@ -437,6 +557,11 @@ function dividirEm(c, p) {
   const b = Object.assign({}, c, { id: novoId(), ini: c.ini + p, textos: c.textos.map(t => Object.assign({}, t)), desc: '' });
   moverTextos(b, p, duracaoClipe(b));
   c.fim = c.ini + p; moverTextos(c, 0, p); c.desc = '';
+  // a entrada fica no primeiro pedaço e a saída no segundo
+  if (c.efeitos && (c.efeitos.entrada || c.efeitos.saida)) {
+    b.efeitos = Object.assign({}, c.efeitos, { entrada: 0 });
+    c.efeitos = Object.assign({}, c.efeitos, { saida: 0 });
+  }
   return b;
 }
 function dividir() {
@@ -500,6 +625,12 @@ window.descricao = (id, texto, erro) => {
     anunciar(erro); return;
   }
   if (e.tipo === 'camera') { anunciar(texto); $('gr-situacao').textContent = texto; return; }
+  if (e.tipo === 'fundo') {
+    const p = projetos.find(x => x.id === e.projeto);
+    if (!p || !p.fundo || p.fundo.arquivo !== e.arquivo) return;
+    { p.fundo.desc = texto; salvar(); if (P === p) { desenharProjeto(); $('fu-atual').textContent = textoFundo(p.fundo); } }
+    anunciar('Fundo: ' + texto); return;
+  }
   const c = P && P.clipes.find(x => x.id === e.clipe);
   if (e.tipo === 'clipe' && c) { c.desc = texto; salvar(); }
   if (telaAtual === 'clipe' && c === C()) {
@@ -511,7 +642,7 @@ window.descricao = (id, texto, erro) => {
 };
 function redescrever(e) {
   const salvo = CFG.descricao; CFG.descricao = 'rapido';
-  descrever(e.tipo);
+  if (e.tipo === 'fundo') descreverFundo(); else descrever(e.tipo);
   CFG.descricao = salvo;
 }
 
@@ -663,6 +794,14 @@ function sairDaGravacao() {
 let destinoArquivos = null;
 window.arquivosEscolhidos = (tipo, json) => {
   let lista; try { lista = JSON.parse(json); } catch (e) { lista = []; }
+  if (tipo === 'fundo') {
+    if (!lista.length || !P) { anunciar('Nada escolhido.'); return; }
+    const f = lista[0];
+    if (f.imagem) usarFundo({ tipo: 'imagem', arquivo: f.uri, nome: f.nome, origem: 'galeria' });
+    else if (f.temVideo) usarFundo({ tipo: 'video', arquivo: f.uri, nome: f.nome, origem: 'galeria', duracao: f.duracao });
+    else anunciar('Esse arquivo não é foto nem vídeo.');
+    return;
+  }
   if (tipo === 'musica') {
     if (!lista.length || !P) return;
     const m = lista[0]; lembrar();
@@ -682,6 +821,147 @@ window.arquivosEscolhidos = (tipo, json) => {
 };
 window.videoRecebido = json => { destinoArquivos = null; window.arquivosEscolhidos('video', json); };
 
+// ---------- efeitos ----------
+const vezes = v => String(v).replace('.', ',') + (v >= 2 ? ' vezes' : ' vez');
+const segundos = ms => String(ms / 1000).replace('.', ',') + (ms === 1000 ? ' segundo' : ' segundos');
+const NOMES_FILTRO = { pb: 'preto e branco', sepia: 'sépia', quente: 'filtro quente', frio: 'filtro frio', vivo: 'cores vivas', suave: 'cores suaves', noite: 'filtro noite' };
+function resumoEfeitos(c) {
+  const ef = c.efeitos || {}, r = [];
+  if (ef.filtro && ef.filtro !== 'nenhum') r.push(NOMES_FILTRO[ef.filtro]);
+  if (ef.brilho) r.push('brilho ' + (ef.brilho > 0 ? 'mais ' : 'menos ') + Math.abs(ef.brilho));
+  if (ef.contraste) r.push('contraste ' + (ef.contraste > 0 ? 'mais ' : 'menos ') + Math.abs(ef.contraste));
+  if (ef.zoom && ef.zoom > 100) r.push('zoom de ' + vezes(ef.zoom / 100));
+  if (ef.velocidade && ef.velocidade !== 1) r.push('velocidade ' + vezes(ef.velocidade));
+  if (ef.entrada) r.push('entrada de ' + segundos(ef.entrada));
+  if (ef.saida) r.push('saída de ' + segundos(ef.saida));
+  if (P && P.fundo && c.fundo === false) r.push('sem trocar o fundo');
+  return r.join(', ');
+}
+function opcoesMaisMenos(sel) {
+  sel.textContent = '';
+  for (let v = 50; v >= -50; v -= 10) {
+    const o = document.createElement('option'); o.value = v;
+    o.textContent = v === 0 ? 'Normal' : (v > 0 ? 'Mais ' : 'Menos ') + Math.abs(v); sel.appendChild(o);
+  }
+}
+function opcoesFade(sel) {
+  sel.textContent = '';
+  for (const [v, t] of [[0, 'Nenhuma, corte direto'], [500, 'Meio segundo'], [1000, '1 segundo'], [2000, '2 segundos'], [3000, '3 segundos']]) {
+    const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o);
+  }
+}
+opcoesMaisMenos($('cl-brilho')); opcoesMaisMenos($('cl-contraste'));
+opcoesFade($('cl-entrada')); opcoesFade($('cl-saida'));
+function mudarEfeito(nome, valor, frase) {
+  const c = C(); lembrar();
+  c.efeitos = Object.assign({}, c.efeitos || {});
+  c.efeitos[nome] = valor;
+  salvar();
+  if (nome === 'velocidade' && A) A.velocidadeTocador(valor);
+  desenharClipe();
+  anunciar(frase);
+}
+
+// ---------- fundo ----------
+function textoFundo(f) {
+  if (!f) return 'Sem troca de fundo.';
+  if (f.tipo === 'desfocar') return 'Fundo: o real, desfocado.';
+  if (f.tipo === 'cor') return 'Fundo: cor lisa, ' + f.nomeCor + '.';
+  const tipo = f.tipo === 'video' ? 'vídeo' : 'foto';
+  const de = f.origem === 'galeria' ? 'da galeria' : f.origem === 'ia' ? 'criada pela IA' : 'do ' + f.fonte + (f.autor ? ', de ' + f.autor : '');
+  return 'Fundo: ' + tipo + ' ' + de + '.' + (f.desc ? ' ' + f.desc : '');
+}
+function usarFundo(f) {
+  lembrar(); P.fundo = f; salvar(); desenharProjeto();
+  const t = textoFundo(f) + ' Vale para todos os clipes; dá para desligar em cada clipe.';
+  $('fu-atual').textContent = textoFundo(f);
+  situacaoFundo(t);
+  if ((f.tipo === 'imagem' || f.tipo === 'video') && !f.desc && CFG.descricao === 'ia' && CFG.chave) setTimeout(() => { if (P && P.fundo === f) descreverFundo(); }, 1500);
+}
+function situacaoFundo(t, focar) {
+  const s = $('fu-situacao'); s.textContent = t; s.hidden = false;
+  if (telaAtual === 'fundo' && focar) s.focus();
+  anunciar(t);
+}
+let pedidoFundo = 0, buscaAtual = null, resultadosFundo = [];
+function descreverFundo() {
+  if (!A || !P || !P.fundo) return;
+  const id = 'f' + (++pedidoFundo);
+  const modo = CFG.descricao === 'ia' && CFG.chave ? 'ia' : 'rapido';
+  esperando[id] = { tipo: 'fundo', projeto: P.id, arquivo: P.fundo.arquivo, modo };
+  anunciar(modo === 'ia' ? 'Descrevendo o fundo com IA…' : 'Olhando o fundo…');
+  if (P.fundo.tipo === 'video') A.descreverMomento(id, P.fundo.arquivo, 1000, modo, CFG.chave, CFG.modelo);
+  else A.descreverImagem(id, P.fundo.arquivo, modo, CFG.chave, CFG.modelo);
+}
+function abrirFundo() {
+  $('fu-atual').textContent = textoFundo(P.fundo);
+  $('fu-fonte').value = CFG.fonteFundo;
+  $('fu-situacao').hidden = true;
+  mostrar('fundo');
+}
+function buscarFundos() {
+  const termo = $('fu-termo').value.trim();
+  if (!termo) { anunciar('Escreva o que procurar.'); $('fu-termo').focus(); return; }
+  const fonte = $('fu-fonte').value, tipo = $('fu-tipo').value;
+  const chave = fonte === 'pexels' ? CFG.pexels : CFG.pixabay;
+  if (!chave) { situacaoFundo('Falta a chave do ' + (fonte === 'pexels' ? 'Pexels' : 'Pixabay') + '. Ponha em Configurações; lá explica onde pegar, é grátis.', true); return; }
+  if (!A) return;
+  const id = 'b' + (++pedidoFundo); buscaAtual = id;
+  $('fu-resultados').textContent = ''; $('fu-creditos').hidden = true;
+  const descrever = !!CFG.chave;
+  situacaoFundo('Buscando ' + termo + ' no ' + (fonte === 'pexels' ? 'Pexels' : 'Pixabay') + (descrever ? '. A IA vai descrever cada resultado, leva uns segundos.' : '.'));
+  A.buscarFundos(id, fonte, tipo, termo, chave, CFG.chave, CFG.modelo, descrever);
+}
+window.fundoProgresso = (id, t) => { if (id === buscaAtual || esperandoFundo[id]) anunciar(t); };
+window.fundosEncontrados = (id, json, erro) => {
+  if (id !== buscaAtual) return;
+  buscaAtual = null;
+  try { resultadosFundo = JSON.parse(json); } catch (e) { resultadosFundo = []; }
+  const l = $('fu-resultados'); l.textContent = '';
+  resultadosFundo.forEach((r, i) => {
+    const b = document.createElement('button');
+    const tipo = r.tipo === 'video' ? 'Vídeo' + (r.duracao ? ' de ' + falarTempo(r.duracao * 1000) : '') : 'Foto';
+    const forma = r.largura && r.altura ? (r.altura > r.largura * 1.1 ? ', em pé' : r.largura > r.altura * 1.1 ? ', deitado' : ', quadrado') : '';
+    const desc = r.desc || (r.etiquetas ? 'Etiquetas: ' + r.etiquetas : 'Sem descrição');
+    b.textContent = (i + 1) + '. ' + desc + ' ' + tipo + forma + (r.autor ? ', de ' + r.autor : '') + ', ' + r.fonte + '. Usar este fundo.';
+    b.onclick = () => baixarFundo(r);
+    l.appendChild(b);
+  });
+  if (resultadosFundo.length) {
+    const fontes = resultadosFundo[0].fonte;
+    $('fu-creditos').textContent = fontes === 'Pexels' ? 'Fotos e vídeos fornecidos pelo Pexels.' : 'Imagens e vídeos do Pixabay.';
+    $('fu-creditos').hidden = false;
+    anunciar((resultadosFundo.length === 1 ? '1 resultado' : resultadosFundo.length + ' resultados') + '.' + (erro ? ' ' + erro : ''));
+    setTimeout(() => l.firstChild && l.firstChild.focus(), 400);
+  } else situacaoFundo(erro || 'Nada encontrado.', true);
+};
+const esperandoFundo = {};
+function baixarFundo(r) {
+  if (!A) return;
+  const id = 'x' + (++pedidoFundo);
+  esperandoFundo[id] = { tipo: r.tipo === 'video' ? 'video' : 'imagem', origem: 'busca', fonte: r.fonte, autor: r.autor || '', pagina: r.pagina || '', desc: r.desc || '', duracao: (r.duracao || 0) * 1000 };
+  situacaoFundo('Baixando o fundo escolhido…');
+  A.baixarFundo(id, r.arquivo, r.tipo === 'video' ? 'video' : 'foto');
+}
+function gerarFundo() {
+  const pedido = $('fu-pedido').value.trim();
+  if (!pedido) { anunciar('Descreva o fundo que você quer.'); $('fu-pedido').focus(); return; }
+  if (!CFG.chave) { situacaoFundo('Falta a chave do Gemini. Ponha em Configurações.', true); return; }
+  if (!A) return;
+  const id = 'g' + (++pedidoFundo);
+  esperandoFundo[id] = { tipo: 'imagem', origem: 'ia', fonte: 'Gemini', pedido };
+  A.gerarFundo(id, pedido, $('fu-proporcao').value, CFG.chave, CFG.modeloImagem);
+}
+window.fundoBaixado = (id, caminho, erro) => {
+  const e = esperandoFundo[id]; delete esperandoFundo[id];
+  if (!e) return;
+  if (erro) { situacaoFundo(erro, true); return; }
+  const nome = caminho.split('/').pop();
+  const f = { tipo: e.tipo, arquivo: caminho, nome, origem: e.origem, fonte: e.fonte, autor: e.autor || '', pagina: e.pagina || '', desc: e.desc || '' };
+  if (!P) return;
+  usarFundo(f);
+};
+
 // ---------- exportar ----------
 let exportado = null, exportandoAgora = false;
 function abrirExportar() {
@@ -697,8 +977,8 @@ function comecarExport() {
   if (!A || exportandoAgora) return;
   const pedido = {
     nome: $('ex-nome').value.trim() || P.nome, formato: $('ex-formato').value, altura: +$('ex-altura').value,
-    clipes: P.clipes.map(c => ({ uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, textos: c.textos, largura: c.largura, altura: c.altura })),
-    musica: P.musica
+    clipes: P.clipes.map(c => ({ uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, textos: c.textos, largura: c.largura, altura: c.altura, efeitos: c.efeitos || {}, fundo: c.fundo !== false })),
+    musica: P.musica, fundo: P.fundo || null
   };
   exportandoAgora = true; exportado = null;
   $('b-comecar-export').hidden = true; $('b-cancelar-export').hidden = false;
@@ -734,6 +1014,7 @@ window.exportErro = motivo => {
 function desenharConfig() {
   $('cf-descricao').value = CFG.descricao; $('cf-chave').value = CFG.chave; $('cf-modelo').value = CFG.modelo;
   $('cf-qualidade').value = CFG.qualidade; $('cf-guia-antes').value = CFG.guiaAntes;
+  $('cf-modelo-imagem').value = CFG.modeloImagem; $('cf-pixabay').value = CFG.pixabay; $('cf-pexels').value = CFG.pexels;
 }
 
 // ---------- botões ----------
@@ -751,6 +1032,15 @@ $('b-colar-chave').onclick = () => {
   CFG.chave = t; CFG.descricao = 'ia'; salvar(); desenharConfig(); anunciar('Chave colada e guardada. A descrição passa a usar IA.');
 };
 $('cf-modelo').onchange = () => { CFG.modelo = $('cf-modelo').value; salvar(); };
+$('cf-modelo-imagem').onchange = () => { CFG.modeloImagem = $('cf-modelo-imagem').value; salvar(); };
+for (const [campo, nome] of [['pixabay', 'Pixabay'], ['pexels', 'Pexels']]) {
+  $('cf-' + campo).onchange = () => { CFG[campo] = $('cf-' + campo).value.trim(); salvar(); anunciar(CFG[campo] ? 'Chave do ' + nome + ' guardada.' : 'Chave do ' + nome + ' apagada.'); };
+  $('b-colar-' + campo).onclick = () => {
+    const t = A ? A.colar().trim() : '';
+    if (!t) { anunciar('A área de transferência está vazia.'); return; }
+    CFG[campo] = t; salvar(); desenharConfig(); anunciar('Chave do ' + nome + ' colada e guardada.');
+  };
+}
 $('cf-qualidade').onchange = () => { CFG.qualidade = $('cf-qualidade').value; salvar(); };
 $('cf-guia-antes').onchange = () => { CFG.guiaAntes = $('cf-guia-antes').value; salvar(); };
 
@@ -788,6 +1078,17 @@ $('pr-vol-musica').onchange = () => {
   if (ouvindoMusica && A) A.volumeTocador(P.musica.volume / 100);
 };
 $('b-exportar').onclick = () => { pararMusica(); abrirExportar(); };
+$('b-fundo').onclick = () => { pararMusica(); abrirFundo(); };
+$('b-desc-fundo').onclick = descreverFundo;
+$('b-tirar-fundo').onclick = () => { lembrar(); P.fundo = null; salvar(); desenharProjeto(); anunciar('Fundo tirado. Os clipes voltam ao fundo real.'); };
+$('b-fu-desfocar').onclick = () => usarFundo({ tipo: 'desfocar' });
+$('b-fu-cor').onclick = () => { const s = $('fu-cor'); usarFundo({ tipo: 'cor', cor: s.value, nomeCor: s.options[s.selectedIndex].text.toLowerCase() }); };
+$('b-fu-galeria').onclick = () => { if (A) A.escolherFundo(); };
+$('fu-fonte').onchange = () => { CFG.fonteFundo = $('fu-fonte').value; salvar(); };
+$('b-fu-buscar').onclick = buscarFundos;
+$('fu-termo').onkeydown = ev => { if (ev.key === 'Enter') buscarFundos(); };
+$('b-fu-gerar').onclick = gerarFundo;
+$('b-voltar-fundo').onclick = () => abrirProjeto(P, 'b-fundo');
 $('b-desfazer').onclick = () => { if (desfazer()) desenharProjeto(); };
 $('b-renomear').onclick = () => {
   const n = prompt('Novo nome do projeto', P.nome);
@@ -848,6 +1149,19 @@ $('cl-volume').onchange = () => {
   if (A) A.volumeTocador(Math.min(1, C().volume / 100));
   anunciar(C().volume > 100 ? 'O som vai sair mais alto no vídeo final. Aqui no editor, toca no máximo do celular.' : 'Volume trocado.');
 };
+$('cl-filtro').onchange = () => { const s = $('cl-filtro'); mudarEfeito('filtro', s.value, s.value === 'nenhum' ? 'Sem filtro.' : 'Filtro ' + s.options[s.selectedIndex].text.split(':')[0].toLowerCase() + '. Aparece no vídeo exportado.'); };
+$('cl-brilho').onchange = () => mudarEfeito('brilho', +$('cl-brilho').value, 'Brilho ' + $('cl-brilho').options[$('cl-brilho').selectedIndex].text.toLowerCase() + '.');
+$('cl-contraste').onchange = () => mudarEfeito('contraste', +$('cl-contraste').value, 'Contraste ' + $('cl-contraste').options[$('cl-contraste').selectedIndex].text.toLowerCase() + '.');
+$('cl-zoom').onchange = () => mudarEfeito('zoom', +$('cl-zoom').value, $('cl-zoom').options[$('cl-zoom').selectedIndex].text + '. Confira com "Descrever" no vídeo exportado se ninguém ficou cortado.');
+$('cl-velocidade').onchange = () => { const v = +$('cl-velocidade').value; mudarEfeito('velocidade', v, $('cl-velocidade').options[$('cl-velocidade').selectedIndex].text + '. O clipe fica com ' + falarTempo(duracaoClipe(C()) / v) + '.'); };
+$('cl-entrada').onchange = () => mudarEfeito('entrada', +$('cl-entrada').value, 'Entrada: ' + $('cl-entrada').options[$('cl-entrada').selectedIndex].text.toLowerCase() + '.');
+$('cl-saida').onchange = () => mudarEfeito('saida', +$('cl-saida').value, 'Saída: ' + $('cl-saida').options[$('cl-saida').selectedIndex].text.toLowerCase() + '.');
+$('cl-usa-fundo').onchange = () => { lembrar(); C().fundo = $('cl-usa-fundo').value === 'sim'; salvar(); desenharClipe(); anunciar(C().fundo ? 'Este clipe usa o fundo do projeto.' : 'Este clipe mantém o fundo real.'); };
+$('b-tirar-efeitos').onclick = () => {
+  lembrar(); const c = C(); c.efeitos = {}; salvar();
+  if (A) A.velocidadeTocador(1);
+  desenharClipe(); anunciar('Efeitos tirados deste clipe.');
+};
 $('b-novo-texto').onclick = () => abrirTexto(-1);
 $('b-salvar-texto').onclick = guardarTexto;
 $('b-apagar-texto').onclick = () => {
@@ -902,7 +1216,7 @@ $('b-voltar-exportar').onclick = () => {
 
 // voltar do Android
 window.voltarAndroid = () => {
-  const mapa = { gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda' };
+  const mapa = { fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda' };
   if (!mapa[telaAtual]) return false;
   $(mapa[telaAtual]).click();
   return true;

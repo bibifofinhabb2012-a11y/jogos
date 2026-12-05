@@ -27,9 +27,11 @@ public class Ponte {
 
     @JavascriptInterface public String videoRecebido() { return tela.pegarVideoRecebido(); }
 
-    @JavascriptInterface public void escolherVideos() { tela.escolher(true); }
+    @JavascriptInterface public void escolherVideos() { tela.escolher("video"); }
 
-    @JavascriptInterface public void escolherMusica() { tela.escolher(false); }
+    @JavascriptInterface public void escolherMusica() { tela.escolher("musica"); }
+
+    @JavascriptInterface public void escolherFundo() { tela.escolher("fundo"); }
 
     /** {duracao, largura, altura, temVideo, temAudio} ou {erro}. */
     @JavascriptInterface
@@ -71,6 +73,8 @@ public class Ponte {
 
     @JavascriptInterface public void volumeTocador(double v) { tela.tocador.volume((float) v); }
 
+    @JavascriptInterface public void velocidadeTocador(double v) { tela.tocador.velocidade((float) v); }
+
     @JavascriptInterface public void trecho(double a, double b) { tela.tocador.trecho((long) a, (long) b); }
 
     @JavascriptInterface public double posicao() { return tela.tocador.posicao; }
@@ -93,6 +97,23 @@ public class Ponte {
 
     @JavascriptInterface
     public void descreverCamera(String id, String modo, String chave, String modelo) { Descritor.camera(tela, id, modo, chave, modelo); }
+
+    @JavascriptInterface
+    public void descreverImagem(String id, String caminho, String modo, String chave, String modelo) { Descritor.imagem(tela, id, caminho, modo, chave, modelo); }
+
+    // ---------- Fundos: bibliotecas e imagem gerada ----------
+
+    /** fonte: "pixabay" ou "pexels"; tipo: "foto" ou "video". Resposta: window.fundosEncontrados(id, json, erro). */
+    @JavascriptInterface
+    public void buscarFundos(String id, String fonte, String tipo, String termo, String chaveBiblioteca, String chaveGemini, String modelo, boolean descrever) {
+        Biblioteca.buscar(tela, id, fonte, tipo, termo, chaveBiblioteca, chaveGemini, modelo, descrever);
+    }
+
+    /** Resposta: window.fundoBaixado(id, caminho, erro). */
+    @JavascriptInterface public void baixarFundo(String id, String url, String tipo) { Biblioteca.baixar(tela, id, url, tipo); }
+
+    @JavascriptInterface
+    public void gerarFundo(String id, String pedido, String proporcao, String chave, String modelo) { Biblioteca.gerar(tela, id, pedido, proporcao, chave, modelo); }
 
     // ---------- Exportar e compartilhar ----------
 

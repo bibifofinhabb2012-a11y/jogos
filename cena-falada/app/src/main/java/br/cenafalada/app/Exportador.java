@@ -26,6 +26,7 @@ import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.audio.ChannelMixingAudioProcessor;
 import androidx.media3.common.audio.ChannelMixingMatrix;
 import androidx.media3.effect.BitmapOverlay;
+import androidx.media3.effect.Crop;
 import androidx.media3.effect.OverlayEffect;
 import androidx.media3.effect.Presentation;
 import androidx.media3.effect.StaticOverlaySettings;
@@ -84,28 +85,72 @@ final class Exportador {
         int[] tam = tamanho(p, clipes.getJSONObject(0));
         int w = tam[0], hh = tam[1];
 
+        JSONObject fundo = p.optJSONObject("fundo");
+        String tipoFundo = fundo == null ? "nenhum" : fundo.optString("tipo", "nenhum");
+        Bitmap fonteFundo = null;
+        if ("imagem".equals(tipoFundo)) fonteFundo = abrirImagem(fundo.getString("arquivo"));
+        else if ("cor".equals(tipoFundo)) fonteFundo = Fundo.cor(Color.parseColor(fundo.optString("cor", "#00a050")), 64, 64);
+        boolean fundoVideo = "video".equals(tipoFundo);
+
         List<EditedMediaItem> itens = new ArrayList<>();
         for (int i = 0; i < clipes.length(); i++) {
             JSONObject c = clipes.getJSONObject(i);
             long ini = c.optLong("ini"), fim = c.optLong("fim");
+            long dur = Math.max(1, fim - ini);
+            JSONObject ef = c.optJSONObject("efeitos");
+            if (ef == null) ef = new JSONObject();
             MediaItem mi = new MediaItem.Builder().setUri(Midia.uri(c.getString("uri")))
                     .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(ini).setEndPositionMs(fim > ini ? fim : C.TIME_END_OF_SOURCE).build())
                     .build();
             List<Effect> video = new ArrayList<>();
-            video.add(Presentation.createForWidthAndHeight(w, hh, Presentation.LAYOUT_SCALE_TO_FIT));
-            JSONArray textos = c.optJSONArray("textos");
-            if (textos != null && textos.length() > 0) {
-                ImmutableList.Builder<TextureOverlay> ov = ImmutableList.builder();
-                for (int k = 0; k < textos.length(); k++) ov.add(new TextoNaTela(textos.getJSONObject(k), w, hh));
-                video.add(new OverlayEffect(ov.build()));
-            }
             List<AudioProcessor> audio = new ArrayList<>();
+            // zoom: corta as bordas, mantendo o centro
+            float zoom = ef.optInt("zoom", 100) / 100f;
+            if (zoom > 1.01f) video.add(new Crop(-1 / zoom, 1 / zoom, -1 / zoom, 1 / zoom));
+            // fundo atrás da pessoa
+            if (!"nenhum".equals(tipoFundo) && c.optBoolean("fundo", true)) {
+                if ("desfocar".equals(tipoFundo)) video.add(Fundo.efeito("desfocar", null));
+                else if (fundoVideo) video.add(Fundo.efeito("transparente", null));
+                else if (fonteFundo != null) {
+                    int cw = Math.max(1, c.optInt("largura", w)), ch = Math.max(1, c.optInt("altura", hh));
+                    float f = 720f / Math.max(cw, ch);
+                    video.add(Fundo.efeito("imagem", Fundo.preencher(fonteFundo, Math.max(2, Math.round(cw * f)), Math.max(2, Math.round(ch * f)))));
+                }
+            }
+            Efeitos.filtros(ef, video);
+            video.add(Presentation.createForWidthAndHeight(w, hh, Presentation.LAYOUT_SCALE_TO_FIT));
+            ImmutableList.Builder<TextureOverlay> ov = ImmutableList.builder();
+            boolean temOverlay = false;
+            JSONArray textos = c.optJSONArray("textos");
+            if (textos != null) for (int k = 0; k < textos.length(); k++) { ov.add(new TextoNaTela(textos.getJSONObject(k), w, hh)); temOverlay = true; }
+            // escurecer na entrada e na saída (imagem e som)
+            long entrada = Math.min(ef.optLong("entrada", 0), dur / 2), saidaMs = Math.min(ef.optLong("saida", 0), dur / 2);
+            if (entrada > 0 || saidaMs > 0) { ov.add(new Escurecer(entrada, saidaMs, dur, w, hh)); temOverlay = true; }
+            if (temOverlay) video.add(new OverlayEffect(ov.build()));
+            if (entrada > 0 || saidaMs > 0) audio.add(Efeitos.fade(entrada, saidaMs, dur));
             audio.add(volume(c.optInt("volume", 100) / 100f));
+            // velocidade por último, para os tempos acima serem os do clipe original
+            float vel = (float) ef.optDouble("velocidade", 1.0);
+            if (Math.abs(vel - 1f) > 0.01f) {
+                android.util.Pair<AudioProcessor, Effect> par = Effects.createExperimentalSpeedChangingEffect(Efeitos.velocidade(vel));
+                audio.add(par.first);
+                video.add(par.second);
+            }
             itens.add(new EditedMediaItem.Builder(mi).setEffects(new Effects(audio, video)).build());
         }
         List<EditedMediaItemSequence> seqs = new ArrayList<>();
         seqs.add(new EditedMediaItemSequence.Builder(itens).experimentalSetForceAudioTrack(true).build());
+        // vídeo de fundo: camada de baixo, repetindo, sem som; aparece onde a pessoa foi recortada
+        if (fundoVideo) {
+            List<Effect> vf = new ArrayList<>();
+            vf.add(Presentation.createForWidthAndHeight(w, hh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP));
+            EditedMediaItem bg = new EditedMediaItem.Builder(MediaItem.fromUri(Midia.uri(fundo.getString("arquivo"))))
+                    .setRemoveAudio(true)
+                    .setEffects(new Effects(new ArrayList<>(), vf))
+                    .build();
+            seqs.add(new EditedMediaItemSequence.Builder(bg).setIsLooping(true).build());
+        }
 
         JSONObject m = p.optJSONObject("musica");
         if (m != null && m.optString("uri").length() > 0) {
@@ -158,6 +203,21 @@ final class Exportador {
             }
         }
         return new int[]{w & ~1, hh & ~1};
+    }
+
+    private Bitmap abrirImagem(String caminho) throws Exception {
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (InputStream in = tela.getContentResolver().openInputStream(Midia.uri(caminho))) { android.graphics.BitmapFactory.decodeStream(in, null, o); }
+        int amostra = 1;
+        while (Math.max(o.outWidth, o.outHeight) / amostra > 2048) amostra *= 2;
+        o = new android.graphics.BitmapFactory.Options();
+        o.inSampleSize = amostra;
+        try (InputStream in = tela.getContentResolver().openInputStream(Midia.uri(caminho))) {
+            Bitmap b = android.graphics.BitmapFactory.decodeStream(in, null, o);
+            if (b == null) throw new Exception("não consegui abrir a imagem do fundo");
+            return b;
+        }
     }
 
     private static ChannelMixingAudioProcessor volume(float v) {
@@ -239,6 +299,30 @@ final class Exportador {
     private void erro(String motivo) {
         tela.manterTela(false);
         tela.js("window.exportErro && window.exportErro(" + JSONObject.quote(motivo) + ")");
+    }
+
+    /** Tela preta que some no começo e aparece no fim do clipe. */
+    static final class Escurecer extends BitmapOverlay {
+        private final Bitmap preto;
+        private final long entradaUs, saidaUs, durUs;
+        private long baseUs = C.TIME_UNSET;
+
+        Escurecer(long entradaMs, long saidaMs, long durMs, int w, int h) {
+            preto = Bitmap.createBitmap(Math.max(2, w), Math.max(2, h), Bitmap.Config.ARGB_8888);
+            preto.eraseColor(Color.BLACK);
+            entradaUs = entradaMs * 1000; saidaUs = saidaMs * 1000; durUs = durMs * 1000;
+        }
+
+        @Override public Bitmap getBitmap(long t) { return preto; }
+
+        @Override public OverlaySettings getOverlaySettings(long t) {
+            if (baseUs == C.TIME_UNSET) baseUs = t;
+            long rel = t - baseUs;
+            float a = 0;
+            if (entradaUs > 0 && rel < entradaUs) a = 1f - (float) rel / entradaUs;
+            if (saidaUs > 0 && rel > durUs - saidaUs) a = Math.max(a, Math.min(1f, (float) (rel - (durUs - saidaUs)) / saidaUs));
+            return new StaticOverlaySettings.Builder().setAlphaScale(Math.max(0f, Math.min(1f, a))).build();
+        }
     }
 
     /**

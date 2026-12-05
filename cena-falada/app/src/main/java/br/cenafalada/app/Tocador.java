@@ -73,6 +73,8 @@ final class Tocador {
 
     void irPara(long ms) { h.post(() -> { if (p != null) { p.seekTo(Math.max(0, ms)); posicao = Math.max(0, ms); } }); }
 
+    void velocidade(float v) { h.post(() -> { if (p != null) p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(Math.max(0.25f, Math.min(4f, v)))); }); }
+
     void volume(float v) { h.post(() -> { if (p != null) p.setVolume(v); }); }
 
     /** Toca de a até b (ms do clipe) e para. */

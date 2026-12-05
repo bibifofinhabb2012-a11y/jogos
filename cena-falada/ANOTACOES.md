@@ -17,12 +17,16 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 - `Descritor`: momento, clipe inteiro (linha do tempo) e câmera. IA = Gemini `generateContent` (`/v1beta/models/MODELO:generateContent`, `inline_data` JPEG, resposta em `candidates[0].content.parts[].text`), modelo padrão `gemini-4-hydrogen` (grátis); opções `gemini-3.5-flash-lite`, `gemini-3.8-flash`. Clipe com IA: até 24 quadros de 512 px; sem IA: 1 quadro a cada 2 s (até 60), juntando quadros parecidos.
 - `Tocador`: ExoPlayer com ClippingConfiguration (tempos relativos ao clipe), posição guardada a cada 100 ms; `trecho(a,b)` para no fim.
 - `Exportador`: Media3 Transformer. Sequência de clipes (Presentation para o tamanho final + OverlayEffect com `TextoNaTela`), volume por `ChannelMixingAudioProcessor` (1 ou 2 canais → 2), música em sequência com `setIsLooping(true)`. H.264 + AAC. `TextoNaTela` desenha o próprio bitmap (quebra de linha, centralizado, contorno e fundo) e mede o tempo a partir do primeiro quadro que o clipe desenha, para não depender da contagem de tempo da biblioteca.
+- Versão 1.1, efeitos por clipe (`c.efeitos`: filtro, brilho, contraste, zoom, velocidade, entrada, saida), em `Efeitos` e no `Exportador`. Ordem do vídeo: zoom (`Crop`) → `Fundo` → filtros → Presentation → textos e `Escurecer` (overlay preto com alpha) → velocidade por último, para textos e fades contarem no tempo original do clipe. Som: fade (`GainProcessor`) → volume → velocidade. No editor só velocidade e volume se ouvem (`setPlaybackParameters`).
+- `Fundo` (troca de fundo): ML Kit selfie segmentation (`segmentation-selfie` embutido, único jeito; ele traz `libxeno_native.so` e o APK passou de 6 para uns 45 MB) num `ByteBufferGlEffect`. Máscara em 256 px, mistura no shader. Modos: desfocar, imagem (foto ou cor, já cortada no tamanho do clipe) e transparente (só alpha = pessoa) para vídeo de fundo: o vídeo vai numa segunda sequência da composição (camada de baixo, `setIsLooping`, sem som). Fundo é do projeto (`P.fundo`); cada clipe pode desligar (`c.fundo === false`).
+- `Biblioteca`: busca no Pixabay (`/api/`, `/api/videos/`, `lang=pt`) e no Pexels (`/v1/search`, `/v1/videos/search`, cabeçalho Authorization só com a chave), 12 resultados; a IA descreve as miniaturas numa chamada só (linhas "n: descrição"). Baixa para `filesDir/fundos`. Imagem por IA: `POST /v1beta/interactions` com `response_format` imagem, modelo `gemini-nano-banana-2.1`; a imagem é procurada em qualquer `data` com tipo imagem na resposta (formato não conferido em aparelho). Geração de imagem não tem plano grátis no Gemini: avisado na tela.
 
 ## Não testado em aparelho (conferir quando ela usar)
 
 - CameraX gravando + analisando junto em celulares mais simples.
 - Texto na tela no tempo certo depois de cortes.
 - Exportação com clipes de tamanhos diferentes e música curta repetindo.
+- 1.1: tudo de efeitos e fundo. Principais riscos: velocidade junto com a troca de fundo, vídeo de fundo (composição com duas camadas de vídeo), formato da resposta da geração de imagem, rapidez da segmentação na exportação.
 
 ## Testes aqui
 
@@ -38,5 +42,5 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 ## Ideias para depois
 
 - Ouvir a emenda entre dois clipes; tocar o projeto inteiro antes de exportar.
-- Narração gravada por cima; fotos no meio do vídeo; transições.
+- Narração gravada por cima; fotos no meio do vídeo; transições que misturam dois clipes (hoje é escurecer e clarear).
 - Revisão automática do vídeo pronto (tela preta, som estourado).

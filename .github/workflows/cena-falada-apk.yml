@@ -10,6 +10,9 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    # para pôr o APK em downloads/ (link direto)
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: cena-falada
@@ -46,3 +49,26 @@ jobs:
           path: |
             cena-falada/cena-falada.apk
             cena-falada/chave.txt
+      # link direto: só o APK com a chave fixa de sempre vai para downloads/ (o outro não instala por cima)
+      - name: Pôr o APK em downloads/
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          if ! grep -q "b65a439106b19132a7a82d1212e03dc91a01edd19ee88b26e9ee102efb2d890d" chave.txt; then
+            echo "::warning::Certificado diferente do de sempre (ou chave de depuração): o APK não vai para downloads/."
+            exit 0
+          fi
+          cp cena-falada.apk "$RUNNER_TEMP/cena-falada.apk"
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp "$RUNNER_TEMP/cena-falada.apk" downloads/cena-falada.apk
+            if git diff --quiet -- downloads/cena-falada.apk; then echo "O APK em downloads/ já é este."; exit 0; fi
+            versao=$(grep -oP "versionName '\K[^']+" cena-falada/app/build.gradle)
+            git add downloads/cena-falada.apk
+            git commit -q -m "Cena Falada $versao: APK"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

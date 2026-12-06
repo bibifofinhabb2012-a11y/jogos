@@ -53,7 +53,10 @@ jobs:
         run: |
           set -e
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
-          sub=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" | jq -r '.result.subdomain // empty')
+          r=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api")
+          echo "Subdomínio: $(echo "$r" | jq -c '{success, errors}')"
+          echo "Scripts: $(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" | jq -c '{success, errors}')"
+          sub=$(echo "$r" | jq -r '.result.subdomain // empty')
           if [ -z "$sub" ]; then
             novo="vozinteira-$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
             curl -fsS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$novo\"}" "$api" > /dev/null

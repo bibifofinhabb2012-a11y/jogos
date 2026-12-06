@@ -17,7 +17,7 @@ h2 { font-size: 1.15rem; margin: 22px 0 8px; color: var(--destaque); }
 button, select, input { font: inherit; color: var(--texto); }
 button { display: block; width: 100%; min-height: 52px; margin: 6px 0; padding: 10px 14px; text-align: left;
   background: var(--botao); border: 1px solid var(--borda); border-radius: 10px; }
-button:focus, select:focus, input:focus { outline: 3px solid var(--destaque); outline-offset: 2px; }
+button:focus, select:focus, input:focus, textarea:focus { outline: 3px solid var(--destaque); outline-offset: 2px; }
 button.vermelho { background: var(--vermelho); }
 button.grande { min-height: 72px; font-size: 1.2rem; font-weight: 600; }
 select, input[type=text], input[type=password] { display: block; width: 100%; min-height: 48px; margin: 4px 0 10px; padding: 8px 10px;
@@ -99,6 +99,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
   <button id="b-importar-novo">Editar um vídeo da galeria</button>
   <button id="b-live-abrir">Fazer uma live</button>
+  <button id="b-ia-novo">Criar um vídeo com IA</button>
   <h2>Meus projetos</h2>
   <div id="lista-projetos"></div>
   <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Cada vídeo que você grava ou traz da galeria vira um projeto, que pode ter vários clipes.</p>
@@ -305,6 +306,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <div id="lista-clipes"></div>
   <button id="b-pr-gravar">Gravar mais um clipe</button>
   <button id="b-pr-importar">Trazer clipes da galeria</button>
+  <button id="b-pr-ia">Criar um clipe com IA</button>
   <h2>Música de fundo</h2>
   <p id="pr-musica"></p>
   <button id="b-musica">Escolher a música</button>
@@ -428,6 +430,36 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <button id="b-apagar-clipe" class="vermelho">Apagar este clipe</button>
   <button id="b-desfazer-clipe">Desfazer a última mudança</button>
   <button id="b-voltar-clipe">Voltar ao projeto</button>
+</section>
+
+<!-- ============ CLIPE POR IA ============ -->
+<section id="tela-ia" class="tela" aria-labelledby="t-ia" hidden>
+  <h1 id="t-ia" tabindex="-1">Criar um clipe com IA</h1>
+  <p class="ajuda">O Google cria um take inteiro a partir do que você escrever: imagem e som. Usa a sua chave do Gemini e é cobrado na sua conta do Google; criar vídeo não entra no plano grátis, precisa do faturamento ativado no Google AI Studio. Quando o clipe chega, o app descreve o que de fato apareceu, porque a IA às vezes erra.</p>
+  <label for="ia-pedido">O que acontece no vídeo</label>
+  <textarea id="ia-pedido" rows="5" style="display:block;width:100%;font:inherit;color:var(--texto);background:var(--campo);border:1px solid var(--borda);border-radius:8px;padding:8px 10px;margin:4px 0 10px"></textarea>
+  <button id="b-ia-colar">Colar o pedido</button>
+  <p class="ajuda">Dica: diga quem aparece, o que faz, onde, a luz, como a câmera se mexe e o som. Por exemplo: "Uma mulher de vestido amarelo anda devagar na areia da praia ao entardecer, a câmera acompanha de lado, som de ondas e gaivotas, sem música". O que não quiser, diga do jeito positivo ("sem música", "sem falas"); pedidos com pessoas famosas, marcas, violência ou crianças costumam ser bloqueados.</p>
+  <label for="ia-comeco">Como começa</label>
+  <select id="ia-comeco"></select>
+  <button id="b-ia-foto" hidden>Escolher a foto</button>
+  <label for="ia-formato">Formato</label>
+  <select id="ia-formato"><option value="9:16">Em pé (celular em pé, para Reels, TikTok, Shorts)</option><option value="16:9">Deitado (como TV, para YouTube)</option></select>
+  <label for="ia-duracao">Duração</label>
+  <select id="ia-duracao">
+    <option value="4">4 segundos</option><option value="6">6 segundos</option><option value="8">8 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos (o máximo)</option>
+  </select>
+  <label for="ia-qualidade">Qualidade</label>
+  <select id="ia-qualidade">
+    <option value="360p">360p: rascunho, para testar o pedido barato</option>
+    <option value="720p">720p (padrão)</option>
+    <option value="1080p">1080p: aumentada a partir do 720p, mais cara</option>
+  </select>
+  <p id="ia-preco" class="caixa"></p>
+  <button class="grande" id="b-ia-criar">Criar o clipe</button>
+  <button id="b-ia-cancelar" hidden class="vermelho">Cancelar</button>
+  <p id="ia-situacao" class="caixa" hidden tabindex="-1"></p>
+  <button id="b-voltar-ia">Voltar ao projeto</button>
 </section>
 
 <!-- ============ TEXTO ============ -->
@@ -598,6 +630,8 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <h1 id="t-ajuda" tabindex="-1">Como usar</h1>
   <h2>Para quem enxerga ou enxerga pouco</h2>
   <p>Em Configurações, Aparência: imagem da câmera e dos clipes na tela, cores (escuro, claro ou alto contraste), tamanho da letra (soma com o do Android), explicações nas telas e desenhos nos botões. Com a imagem ligada, a câmera mostra uma moldura que fica verde com o enquadramento bom, amarela com o rosto fora do centro e vermelha sem rosto, escuro ou celular torto, e a frase do guia por cima. Tocar na imagem foca ali; dois dedos dão zoom. No clipe, aparecem fotos ao longo do vídeo e três barras: posição, começo e fim (arrastar corta). Os efeitos aparecem no vídeo enquanto toca, e "Tocar o projeto inteiro" mostra tudo junto, com música e fundo. Quando o celular tem leitor de tela ligado na primeira vez que o app abre, a imagem começa desligada; quando não tem, começa ligada e o guia passa a ser só na tela.</p>
+  <h2>Clipe criado por IA</h2>
+  <p>"Criar um vídeo com IA", no início, ou "Criar um clipe com IA", no projeto: você escreve a cena e o Google (modelo Gemini Omni Flash) faz um take de 4 a 15 segundos, com imagem e som. Pode começar só do texto, do último quadro de um clipe (para continuar a cena) ou de uma foto. Usa a mesma chave do Gemini, mas criar vídeo é pago: precisa do faturamento ativado no Google AI Studio. O preço aproximado aparece no botão antes de criar; 360p serve de rascunho barato. Quando o clipe chega, o app descreve o que apareceu, para você conferir se a IA fez o que foi pedido.</p>
   <h2>Projetos e clipes</h2>
   <p>Cada vídeo é um projeto, que tem um ou mais clipes em sequência. Um clipe é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Cena Falada, que aparece na galeria.</p>
   <h2>Gravar</h2>
@@ -788,7 +822,7 @@ function desenharProjeto() {
     const textos = c.textos.length ? ', ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '';
     const vol = c.volume !== 100 ? ', som em ' + c.volume + ' por cento' : '';
     const ef = resumoEfeitos(c);
-    b.textContent = 'Clipe ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
+    b.textContent = 'Clipe ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'ia' ? ', criado por IA' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
     l.appendChild(b);
   });
@@ -1173,6 +1207,7 @@ function sairDaGravacao() {
 let destinoArquivos = null;
 window.arquivosEscolhidos = (tipo, json) => {
   let lista; try { lista = JSON.parse(json); } catch (e) { lista = []; }
+  if (tipo === 'foto') { fotoEscolhida(lista[0]); return; }
   if (tipo === 'fundo') {
     if (!lista.length || !P) { anunciar('Nada escolhido.'); return; }
     const f = lista[0];
@@ -2167,7 +2202,7 @@ $('b-voltar-exportar').onclick = () => {
 // voltar do Android
 window.voltarAndroid = () => {
   if ($('pergunta').open) { $('pg-cancelar').click(); return true; }
-  const mapa = { ajustes: 'b-voltar-ajustes', bipes: 'b-voltar-bipes', live: 'b-voltar-live', fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda' };
+  const mapa = { ajustes: 'b-voltar-ajustes', bipes: 'b-voltar-bipes', live: 'b-voltar-live', fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda', ia: 'b-voltar-ia' };
   if (!mapa[telaAtual]) return false;
   $(mapa[telaAtual]).click();
   return true;
@@ -2190,6 +2225,93 @@ window.telaVoltou = () => {
   setTimeout(() => { if (!cameraAberta && !gravando) abrirCam(CFG.frente, onde === 'live' ? '720' : CFG.qualidade); }, 400);
 };
 
+
+// ---------- clipe criado por IA (Gemini Omni Flash, pela chave da pessoa) ----------
+const PRECO_IA = { '360p': 0.023, '720p': 0.07, '1080p': 0.104 }; // dólares por segundo, tabela do Google em dezembro de 2026
+let iaFoto = null, iaPedindo = null, iaPedidoN = 0;
+const dolar = v => 'US$ ' + v.toFixed(2).replace('.', ',');
+function abrirIA(foco) {
+  const sel = $('ia-comeco'); sel.textContent = '';
+  const ops = [['nada', 'Só pelo texto']];
+  P.clipes.forEach((c, i) => ops.push(['clipe:' + i, 'Continuando a partir do fim do clipe ' + (i + 1) + (c.desc ? ': ' + c.desc.replace(/\s+/g, ' ').slice(0, 80) : '')]));
+  ops.push(['foto', 'A partir de uma foto da galeria']);
+  opcoes(sel, ops);
+  sel.value = CFG.iaComeco && ops.some(o => o[0] === CFG.iaComeco) ? CFG.iaComeco : 'nada';
+  $('ia-formato').value = CFG.iaFormato || '9:16'; $('ia-duracao').value = CFG.iaDuracao || '8'; $('ia-qualidade').value = CFG.iaQualidade || '720p';
+  desenharIA();
+  mostrar('ia', foco);
+}
+function desenharIA() {
+  const q = $('ia-qualidade').value, d = +$('ia-duracao').value;
+  const v = PRECO_IA[q] * d;
+  $('ia-preco').textContent = 'Custo aproximado: ' + dolar(v) + ' por clipe, cobrado pelo Google na sua conta.';
+  $('b-ia-foto').hidden = $('ia-comeco').value !== 'foto';
+  $('b-ia-foto').textContent = iaFoto ? 'Trocar a foto (agora: ' + (iaFoto.nome || 'foto') + ')' : 'Escolher a foto';
+  if (!iaPedindo) $('b-ia-criar').textContent = 'Criar o clipe, cerca de ' + dolar(v);
+  $('b-ia-criar').hidden = !!iaPedindo; $('b-ia-cancelar').hidden = !iaPedindo;
+}
+for (const id of ['ia-formato', 'ia-duracao', 'ia-qualidade', 'ia-comeco']) $(id).onchange = () => {
+  CFG.iaFormato = $('ia-formato').value; CFG.iaDuracao = $('ia-duracao').value; CFG.iaQualidade = $('ia-qualidade').value; CFG.iaComeco = $('ia-comeco').value;
+  salvar(); desenharIA();
+  if (id === 'ia-comeco' && CFG.iaComeco === 'foto' && !iaFoto && A) A.escolherFoto();
+};
+function fotoEscolhida(f) {
+  if (!f || !f.imagem) { anunciar('Nenhuma foto escolhida.'); return; }
+  iaFoto = f; desenharIA(); anunciar('Foto escolhida: ' + (f.nome || 'sem nome') + '.');
+}
+$('b-ia-foto').onclick = () => { if (A) A.escolherFoto(); };
+$('b-ia-colar').onclick = () => { const t = A ? A.colar() : ''; if (t) { $('ia-pedido').value = t; anunciar('Colado: ' + t.slice(0, 200)); } else anunciar('A área de transferência está vazia.'); };
+function situacaoIA(t, falar) { const s = $('ia-situacao'); s.hidden = false; s.textContent = t; if (falar !== false) anunciar(t); }
+$('b-ia-criar').onclick = () => {
+  if (!A) return;
+  const pedido = $('ia-pedido').value.trim();
+  if (!pedido) { anunciar('Escreva o que acontece no vídeo.'); $('ia-pedido').focus(); return; }
+  if (!CFG.chave) { anunciar('Falta a chave do Gemini. Ponha em Configurações.'); return; }
+  let comeco = { tipo: 'nada' }, depoisDe = P.clipes.length - 1;
+  const cv = $('ia-comeco').value;
+  if (cv.startsWith('clipe:')) { const i = +cv.slice(6), c = P.clipes[i]; comeco = { tipo: 'clipe', uri: c.uri, ms: c.fim }; depoisDe = i; }
+  else if (cv === 'foto') { if (!iaFoto) { anunciar('Escolha a foto primeiro.'); if (A) A.escolherFoto(); return; } comeco = { tipo: 'foto', uri: iaFoto.uri }; }
+  const id = 'ia' + (++iaPedidoN);
+  iaPedindo = { id, projeto: P.id, pedido, depoisDe, inicio: Date.now() };
+  desenharIA();
+  situacaoIA('Pedindo ao Google. Pode levar alguns minutos; o app avisa quando chegar. Dá para usar o resto do app enquanto isso.');
+  A.criarVideoIA(id, JSON.stringify({ pedido, proporcao: $('ia-formato').value, duracao: +$('ia-duracao').value, resolucao: $('ia-qualidade').value, modelo: CFG.modeloVideo || 'gemini-omni-1.2-flash', comeco }), CFG.chave);
+};
+$('b-ia-cancelar').onclick = () => {
+  if (!iaPedindo) return;
+  if (A) A.cancelarVideoIA();
+  iaPedindo = null; desenharIA(); situacaoIA('Cancelado. Se o Google já tinha começado, ele pode cobrar o que fez.');
+};
+window.videoIAProgresso = (id, t) => { if (iaPedindo && iaPedindo.id === id) situacaoIA(t, telaAtual === 'ia'); };
+window.videoIA = (id, json, erro) => {
+  const pd = iaPedindo;
+  if (!pd || pd.id !== id) return;
+  iaPedindo = null;
+  if (telaAtual === 'ia') desenharIA();
+  if (erro) { situacaoIA('Não deu certo: ' + erro); if (telaAtual !== 'ia') anunciar('O clipe com IA não deu certo: ' + erro); return; }
+  const info = JSON.parse(json), p = projetos.find(x => x.id === pd.projeto);
+  if (!p) { anunciar('O clipe ficou pronto, mas o projeto foi apagado.'); return; }
+  if (P === p) lembrar();
+  const c = clipeDe(info, 'ia');
+  c.prompt = pd.pedido;
+  p.clipes.splice(Math.min(pd.depoisDe + 1, p.clipes.length), 0, c);
+  salvar();
+  const n = p.clipes.indexOf(c) + 1;
+  const t = 'Clipe com IA pronto: virou o clipe ' + n + ' de ' + p.nome + ', com ' + falarTempo(duracaoClipe(c)) + '. Descrevendo o que apareceu…';
+  situacaoIA(t);
+  if (P === p && telaAtual === 'projeto') desenharProjeto();
+  // descreve sozinho: é o único jeito de saber se a IA fez o que foi pedido
+  const did = 'd' + (++pedidoDescricao), modo = CFG.descricao === 'ia' && CFG.chave ? 'ia' : 'rapido';
+  esperando[did] = { tipo: 'clipe', clipe: c.id, modo };
+  if (A) A.descreverClipe(did, c.uri, c.ini, c.fim, modo, CFG.chave, CFG.modelo);
+};
+$('b-ia-novo').onclick = () => { P = novoProjeto(); abrirIA(); };
+$('b-pr-ia').onclick = () => abrirIA();
+$('b-voltar-ia').onclick = () => {
+  if (P && !P.clipes.length && !iaPedindo) { projetos = projetos.filter(x => x !== P); salvar(); desenharInicio(); mostrar('inicio', 'b-ia-novo'); return; }
+  abrirProjeto(P, 'b-pr-ia');
+};
+
 // ---------- aparência e imagem (para quem enxerga ou enxerga pouco) ----------
 // A imagem vem do Android, por baixo da página. A página diz onde fica o quadro (#palco) e desenha por cima
 // a moldura do guia; para o leitor de tela o quadro não existe, tudo continua dito em texto.
@@ -2209,6 +2331,7 @@ const ICONES = {
   'b-tocar': '▶', 'b-v5': '⏪', 'b-a5': '⏩', 'b-v1': '◀', 'b-a1': '▶', 'b-onde': '📍', 'b-ir': '⤵', 'b-inicio-clipe': '⏮',
   'b-desc-momento': '👁', 'b-desc-clipe': '👁', 'b-comecar-aqui': '✂', 'b-terminar-aqui': '✂', 'b-dividir': '✂', 'b-marca-a': '⟦', 'b-marca-b': '⟧',
   'b-novo-texto': '🔤', 'b-mover-antes': '⬆', 'b-mover-depois': '⬇', 'b-apagar-clipe': '🗑', 'b-desfazer-clipe': '↶', 'b-tirar-efeitos': '✖',
+  'b-ia-novo': '✨', 'b-pr-ia': '✨', 'b-ia-criar': '✨', 'b-ia-cancelar': '✖', 'b-ia-colar': '📋', 'b-ia-foto': '🖼',
   'b-comecar-export': '💾', 'b-compartilhar': '📤', 'b-ouvir-pronto': '▶'
 };
 for (const [id, ic] of Object.entries(ICONES)) { const b = $(id); if (b) b.dataset.icone = ic; }

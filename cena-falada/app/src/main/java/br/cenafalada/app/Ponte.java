@@ -213,6 +213,15 @@ public class Ponte {
         return f.delete();
     }
 
+    // ---------- Clipe criado por IA ----------
+
+    /** Resposta: window.videoIA(id, json, erro); andamento em window.videoIAProgresso(id, texto). */
+    @JavascriptInterface public void criarVideoIA(String id, String pedido, String chave) { VideoIA.criar(tela, id, pedido, chave); }
+
+    @JavascriptInterface public void cancelarVideoIA() { VideoIA.cancelar(); }
+
+    @JavascriptInterface public void escolherFoto() { tela.escolher("foto"); }
+
     // ---------- Imagem na tela (para quem enxerga) ----------
 
     /** Onde fica o quadro de imagem, em pixels da tela, e qual imagem mostrar: camera, video, projeto, live ou vazio. */

@@ -154,6 +154,16 @@ final class Batidas {
             double peso = Math.exp(-0.5 * Math.pow(Math.log(bpm / 115) / Math.log(2) / 0.9, 2));
             if (ac * peso > melhor) { melhor = ac * peso; lag = L; }
         }
+        // andamento lento com a metade quase tão forte: a música é o dobro (bumbo forte e fraco alternados), se não passar de 165
+        {
+            int h = Math.round(lag / 2f);
+            double bpmAgora = 60000 / (lag * quadroMs), bpmDobro = 60000 / (h * quadroMs);
+            if (h - 1 >= minLag && bpmAgora < 95 && bpmDobro <= 165) {
+                int melhorH = h; double acH = auto(liso, h);
+                for (int d = -1; d <= 1; d += 2) if (auto(liso, h + d) > acH) { acH = auto(liso, h + d); melhorH = h + d; }
+                if (acH >= 0.5 * auto(liso, lag)) lag = melhorH;
+            }
+        }
         // refina o período com interpolação entre os vizinhos
         double periodo = lag;
         {

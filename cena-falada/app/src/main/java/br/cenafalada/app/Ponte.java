@@ -213,6 +213,26 @@ public class Ponte {
         return f.delete();
     }
 
+    // ---------- Fotos ----------
+
+    @JavascriptInterface public void tirarFoto() { tela.runOnUiThread(tela.gravador::tirarFoto); }
+
+    @JavascriptInterface public void fotoPrevia(String id, String caminho, String edicao) { Foto.previa(tela, id, caminho, edicao); }
+
+    @JavascriptInterface public void salvarFoto(String id, String caminho, String edicao, String nome) { Foto.salvar(tela, id, caminho, edicao, nome); }
+
+    @JavascriptInterface
+    public void descreverFoto(String id, String caminho, String edicao, String modo, String chave, String modelo) { Descritor.foto(tela, id, caminho, edicao, modo, chave, modelo); }
+
+    @JavascriptInterface
+    public void compartilharFoto(String uri) {
+        tela.runOnUiThread(() -> {
+            Uri u = Uri.parse(uri);
+            Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try { tela.startActivity(Intent.createChooser(i, "Mandar a foto")); } catch (Exception e) { /* nada */ }
+        });
+    }
+
     // ---------- Clipe criado por IA ----------
 
     /** Resposta: window.videoIA(id, json, erro); andamento em window.videoIAProgresso(id, texto). */

@@ -74,6 +74,9 @@ final class Gravador implements SensorEventListener {
     private final MainActivity tela;
     private ProcessCameraProvider provedor;
     private VideoCapture<Recorder> captura;
+    /** modo foto: no lugar do vídeo, tira fotos (ImageCapture) */
+    private boolean modoFoto;
+    private androidx.camera.core.ImageCapture fotoCaptura;
     private ImageAnalysis analise;
     private Recording gravacao;
     private File arquivo;
@@ -152,7 +155,14 @@ final class Gravador implements SensorEventListener {
         if (estabilizar) vb.setVideoStabilizationEnabled(true);
         if (sessenta) vb.setTargetFrameRate(new Range<>(60, 60));
         vb.setMirrorMode(espelhar ? androidx.camera.core.MirrorMode.MIRROR_MODE_ON_FRONT_ONLY : androidx.camera.core.MirrorMode.MIRROR_MODE_OFF);
-        captura = vb.build();
+        captura = modoFoto ? null : vb.build();
+        fotoCaptura = null;
+        if (modoFoto) {
+            fotoCaptura = new androidx.camera.core.ImageCapture.Builder()
+                    .setCaptureMode(androidx.camera.core.ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                    .setFlashMode(flashDaFoto())
+                    .build();
+        }
         analise = new ImageAnalysis.Builder()
                 .setResolutionSelector(new ResolutionSelector.Builder()
                         .setResolutionStrategy(new ResolutionStrategy(new Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
@@ -172,7 +182,7 @@ final class Gravador implements SensorEventListener {
         boolean naTela = comImagem && !imagemRecusada;
         Preview previa = naTela ? previaNaTela() : modoSeguro >= 2 ? previaInvisivel() : null;
         try {
-            cam = provedor.bindToLifecycle(tela, sel, casos(previa, captura, analise));
+            cam = provedor.bindToLifecycle(tela, sel, casos(previa, principal(), analise));
         } catch (Exception e) {
             if (naTela) {
                 // três usos ao mesmo tempo foi demais: grava e guia sem a imagem na tela
@@ -191,7 +201,7 @@ final class Gravador implements SensorEventListener {
             // alguns aparelhos não aguentam gravar e analisar juntos: grava sem guia
             provedor.unbindAll();
             analise = null;
-            cam = provedor.bindToLifecycle(tela, sel, casos(previa, captura, null));
+            cam = provedor.bindToLifecycle(tela, sel, casos(previa, principal(), null));
             tela.js("window.semGuia && window.semGuia()");
         }
         vigiarCamera();
@@ -203,6 +213,41 @@ final class Gravador implements SensorEventListener {
             Sensor s = sensores == null ? null : sensores.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             if (s != null) sensores.registerListener(this, s, SensorManager.SENSOR_DELAY_UI);
         }
+    }
+
+    private UseCase principal() { return modoFoto ? fotoCaptura : captura; }
+
+    private int flashDaFoto() {
+        String l = ajustes.optString("lanterna", "desligada");
+        return "auto".equals(l) ? androidx.camera.core.ImageCapture.FLASH_MODE_AUTO
+                : "ligada".equals(l) ? androidx.camera.core.ImageCapture.FLASH_MODE_ON : androidx.camera.core.ImageCapture.FLASH_MODE_OFF;
+    }
+
+    /** Tira uma foto (modo foto). Resposta: window.fotoTirada(json {caminho, largura, altura, galeria, erro}). */
+    void tirarFoto() {
+        if (fotoCaptura == null) { tela.js("window.fotoTirada && window.fotoTirada(" + JSONObject.quote("{\"erro\":\"A câmera de fotos não está aberta.\"}") + ")"); return; }
+        File pasta = new File(tela.getExternalFilesDir(null), "fotos");
+        if (!pasta.exists() && !pasta.mkdirs()) pasta = tela.getFilesDir();
+        File f = new File(pasta, "foto-" + System.currentTimeMillis() + ".jpg");
+        androidx.camera.core.ImageCapture.Metadata md = new androidx.camera.core.ImageCapture.Metadata();
+        md.setReversedHorizontal(frente && espelhar);
+        androidx.camera.core.ImageCapture.OutputFileOptions op = new androidx.camera.core.ImageCapture.OutputFileOptions.Builder(f).setMetadata(md).build();
+        fotoCaptura.takePicture(op, fila, new androidx.camera.core.ImageCapture.OnImageSavedCallback() {
+            @Override public void onImageSaved(androidx.camera.core.ImageCapture.OutputFileResults r) {
+                JSONObject o = new JSONObject();
+                try {
+                    int[] t = Foto.tamanho(tela, f.getAbsolutePath());
+                    o.put("caminho", f.getAbsolutePath()).put("nome", f.getName()).put("largura", t[0]).put("altura", t[1]);
+                    try { o.put("galeria", Foto.guardarNaGaleria(tela, f, f.getName()).toString()); }
+                    catch (Exception e) { o.put("avisoGaleria", "não consegui pôr uma cópia na galeria: " + e.getMessage()); }
+                    o.put("erro", "");
+                } catch (Exception e) { try { o.put("erro", String.valueOf(e.getMessage())); } catch (Exception ignorado) { /* nada */ } }
+                tela.js("window.fotoTirada && window.fotoTirada(" + JSONObject.quote(o.toString()) + ")");
+            }
+            @Override public void onError(androidx.camera.core.ImageCaptureException e) {
+                tela.js("window.fotoTirada && window.fotoTirada(" + JSONObject.quote("{\"erro\":" + JSONObject.quote("A foto falhou: " + e.getMessage()) + "}") + ")");
+            }
+        });
     }
 
     private static UseCase[] casos(UseCase... lista) {
@@ -302,7 +347,7 @@ final class Gravador implements SensorEventListener {
     }
 
     private void conferirQuadros() {
-        if (cam == null || captura == null || analise == null) return;
+        if (cam == null || principal() == null || analise == null) return;
         if (quadros > 0 && ultimoQuadro != null) return; // tudo certo
         if (gravacao == null && modoSeguro < 2) {
             modoSeguro++;
@@ -341,6 +386,7 @@ final class Gravador implements SensorEventListener {
                 int r = graus >= 45 && graus < 135 ? Surface.ROTATION_270 : graus >= 135 && graus < 225 ? Surface.ROTATION_180
                         : graus >= 225 && graus < 315 ? Surface.ROTATION_90 : Surface.ROTATION_0;
                 if (captura != null) captura.setTargetRotation(r);
+                if (fotoCaptura != null) fotoCaptura.setTargetRotation(r);
                 if (analise != null) analise.setTargetRotation(r);
             }
         };
@@ -419,7 +465,7 @@ final class Gravador implements SensorEventListener {
             mao.removeCallbacks(vigia);
             if (camVigiada != null) { camVigiada.getCameraInfo().getCameraState().removeObservers(tela); camVigiada = null; }
             soltarPrevia();
-            captura = null; analise = null; ultimoQuadro = null; cam = null;
+            captura = null; fotoCaptura = null; analise = null; ultimoQuadro = null; cam = null;
             if (orientacao != null) { orientacao.disable(); orientacao = null; }
             if (sensores != null) { sensores.unregisterListener(this); sensores = null; }
         });
@@ -512,6 +558,7 @@ final class Gravador implements SensorEventListener {
             estabilizar = o.optBoolean("estabilizacao");
             sessenta = o.optBoolean("sessenta");
             espelhar = o.optBoolean("espelhar");
+            modoFoto = o.optBoolean("foto");
         } catch (Exception e) { /* nada */ }
     }
 
@@ -536,6 +583,7 @@ final class Gravador implements SensorEventListener {
         try {
             switch (nome) {
                 case "lanterna":
+                    if (fotoCaptura != null) fotoCaptura.setFlashMode(flashDaFoto());
                     lanternaAuto = "auto".equals(valor);
                     if (!c.getCameraInfo().hasFlashUnit()) break;
                     lanternaAcesa = "ligada".equals(valor);

@@ -83,6 +83,28 @@ final class Descritor {
         });
     }
 
+    /** Descreve uma foto tirada ou editada, pensando em quem não vê o resultado: o que aparece, enquadramento, foco e luz. */
+    static void foto(MainActivity tela, String id, String caminho, String edicao, String modo, String chave, String modelo) {
+        fila.execute(() -> {
+            try {
+                Bitmap b = Foto.paraDescrever(tela, caminho, edicao);
+                String texto;
+                if ("ia".equals(modo)) {
+                    List<Object> partes = new ArrayList<>();
+                    partes.add("Esta foto foi tirada por uma pessoa cega, que vai decidir se guarda, edita ou tira de novo. "
+                            + "Em até 5 frases curtas, em português do Brasil, diga: o que e quem aparece, onde cada coisa está na foto, "
+                            + "se tem gente cortada ou de olhos fechados, se está tremida ou fora de foco, se a luz está boa e se o enquadramento está torto. "
+                            + "Seja direta, sem elogios.");
+                    partes.add(b);
+                    texto = gemini(chave, modelo, partes);
+                } else texto = Analise.fatos(b).frase();
+                responder(tela, id, texto, "");
+            } catch (Exception e) {
+                responder(tela, id, "", e.getMessage());
+            }
+        });
+    }
+
     static void camera(MainActivity tela, String id, String modo, String chave, String modelo) {
         fila.execute(() -> {
             try {

@@ -292,6 +292,30 @@ final class Foto {
         });
     }
 
+    /**
+     * Foto pronta para virar clipe: de pé, com a edição aplicada, até 1920 px, em fotos/clipe-*.jpg.
+     * Resposta: window.fotoClipe(id, json {caminho, largura, altura}, erro).
+     */
+    static void paraClipe(MainActivity tela, String id, String caminho, String edicao) {
+        fila.execute(() -> {
+            try {
+                Bitmap b = abrir(tela, caminho, 1920);
+                if (edicao != null && !edicao.isEmpty()) b = aplicar(tela, b, new JSONObject(edicao));
+                // números pares: o codificador de vídeo pede
+                int w = b.getWidth() & ~1, h = b.getHeight() & ~1;
+                if (w != b.getWidth() || h != b.getHeight()) b = Bitmap.createBitmap(b, 0, 0, Math.max(2, w), Math.max(2, h));
+                File pasta = new File(tela.getExternalFilesDir(null), "fotos");
+                if (!pasta.exists() && !pasta.mkdirs()) pasta = tela.getFilesDir();
+                File f = new File(pasta, "clipe-" + System.currentTimeMillis() + ".jpg");
+                try (OutputStream out = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 92, out); }
+                JSONObject o = new JSONObject().put("caminho", f.getAbsolutePath()).put("nome", f.getName()).put("largura", b.getWidth()).put("altura", b.getHeight());
+                tela.js("window.fotoClipe && window.fotoClipe(" + JSONObject.quote(id) + "," + JSONObject.quote(o.toString()) + ",'')");
+            } catch (Exception e) {
+                tela.js("window.fotoClipe && window.fotoClipe(" + JSONObject.quote(id) + ",''," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
     /** A foto (já com a edição, se houver) para descrever. */
     static Bitmap paraDescrever(Context ctx, String caminho, String edicao) throws Exception {
         Bitmap b = abrir(ctx, caminho, 1024);

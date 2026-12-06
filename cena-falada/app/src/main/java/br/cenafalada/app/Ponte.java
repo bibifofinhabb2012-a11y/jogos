@@ -217,6 +217,8 @@ public class Ponte {
 
     @JavascriptInterface public void tirarFoto() { tela.runOnUiThread(tela.gravador::tirarFoto); }
 
+    @JavascriptInterface public void fotoParaClipe(String id, String caminho, String edicao) { Foto.paraClipe(tela, id, caminho, edicao); }
+
     @JavascriptInterface public void fotoPrevia(String id, String caminho, String edicao) { Foto.previa(tela, id, caminho, edicao); }
 
     @JavascriptInterface public void salvarFoto(String id, String caminho, String edicao, String nome) { Foto.salvar(tela, id, caminho, edicao, nome); }

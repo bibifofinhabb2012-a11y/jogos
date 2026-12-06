@@ -49,6 +49,8 @@ button:disabled { opacity: 0.55; }
 body.com-icones button[data-icone]::before { content: attr(data-icone) / ""; display: inline-block; width: 1.7em; text-align: center; margin-right: 6px; font-size: 1.1em; }
 body.sem-explicacao .ajuda:not([id]) { display: none; }
 body.sem-imagem .so-imagem { display: none !important; }
+#tela-clipe.e-foto .so-video { display: none !important; }
+#tela-clipe:not(.e-foto) .so-foto { display: none !important; }
 
 /* ---- quadro de imagem (câmera, vídeo, live): a imagem vem do Android, por baixo da página ---- */
 #palco { position: fixed; left: 0; right: 0; top: 0; height: var(--palco-h); z-index: 3; touch-action: none; overflow: hidden; }
@@ -315,6 +317,8 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <div id="lista-clipes"></div>
   <button id="b-pr-gravar">Gravar mais um clipe</button>
   <button id="b-pr-importar">Trazer clipes da galeria</button>
+  <button id="b-pr-foto">Pôr uma foto do app</button>
+  <button id="b-pr-foto-galeria">Pôr uma foto da galeria</button>
   <button id="b-pr-ia">Criar um clipe com IA</button>
   <h2>Música de fundo</h2>
   <p id="pr-musica"></p>
@@ -340,7 +344,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
 <section id="tela-clipe" class="tela" aria-labelledby="t-clipe" hidden>
   <h1 id="t-clipe" tabindex="-1">Clipe</h1>
   <p id="cl-resumo"></p>
-  <div id="cl-linha" class="so-imagem">
+  <div id="cl-linha" class="so-imagem so-video">
     <div id="cl-tiras" aria-hidden="true"><div id="cl-agulha"></div></div>
     <label for="cl-posicao" class="rotulo"><span>Posição</span><span id="cl-pos-texto" aria-hidden="true"></span></label>
     <input type="range" id="cl-posicao" min="0" max="1000" step="100" value="0">
@@ -348,22 +352,37 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
     <input type="range" id="cl-ini" min="0" max="1000" step="100" value="0">
     <label for="cl-fim" class="rotulo"><span>Fim do clipe (arraste para cortar)</span><span id="cl-fim-texto" aria-hidden="true"></span></label>
     <input type="range" id="cl-fim" min="0" max="1000" step="100" value="1000">
-    <button id="b-img-clipe">Imagem maior</button>
+    <button id="b-img-clipe" class="so-video">Imagem maior</button>
   </div>
-  <button class="grande" id="b-tocar">Tocar</button>
-  <div class="lado">
+  <div class="so-foto">
+    <img id="cl-foto" class="so-imagem" alt="" style="display:block;max-width:100%;max-height:40vh;margin:4px auto 8px;border-radius:8px;background:#000">
+    <label for="cl-foto-dur">Quanto tempo a foto fica na tela</label>
+    <select id="cl-foto-dur">
+      <option value="2000">2 segundos</option><option value="3000">3 segundos</option><option value="4000">4 segundos</option><option value="5000">5 segundos</option>
+      <option value="7000">7 segundos</option><option value="10000">10 segundos</option><option value="15000">15 segundos</option>
+    </select>
+    <label for="cl-movimento">Movimento da foto</label>
+    <select id="cl-movimento">
+      <option value="aproximar">Aproximar devagar</option><option value="afastar">Afastar devagar</option>
+      <option value="direita">Passear para a direita</option><option value="esquerda">Passear para a esquerda</option>
+      <option value="nenhum">Parada, sem movimento</option>
+    </select>
+  </div>
+  <button class="grande so-video" id="b-tocar">Tocar</button>
+  <div class="lado so-video">
     <button id="b-v5">Voltar 5 segundos</button>
     <button id="b-a5">Avançar 5 segundos</button>
     <button id="b-v1">Voltar 1 segundo</button>
     <button id="b-a1">Avançar 1 segundo</button>
   </div>
-  <button id="b-onde">Onde estou</button>
-  <button id="b-ir">Ir para um tempo</button>
-  <button id="b-inicio-clipe">Ir para o começo</button>
+  <button id="b-onde" class="so-video">Onde estou</button>
+  <button id="b-ir" class="so-video">Ir para um tempo</button>
+  <button id="b-inicio-clipe" class="so-video">Ir para o começo</button>
   <h2>Ver</h2>
-  <button id="b-desc-momento">Descrever este momento</button>
+  <button id="b-desc-momento" class="so-video">Descrever este momento</button>
   <button id="b-desc-clipe">Descrever o clipe inteiro</button>
   <p id="cl-descricao" class="caixa" hidden tabindex="-1"></p>
+  <div class="so-video">
   <h2>Cortar</h2>
   <button id="b-comecar-aqui">Começar o clipe aqui (tira o que vem antes)</button>
   <button id="b-terminar-aqui">Terminar o clipe aqui (tira o que vem depois)</button>
@@ -375,6 +394,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <h2>Som do clipe</h2>
   <label for="cl-volume">Volume do som original deste clipe</label>
   <select id="cl-volume"></select>
+  </div>
   <h2>Efeitos deste clipe</h2>
   <p id="cl-efeitos" class="ajuda"></p>
   <label for="cl-filtro">Filtro de cor</label>
@@ -413,8 +433,8 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
     <option value="125">Mais perto (1,25 vez)</option><option value="150">Bem mais perto (1,5 vez)</option>
     <option value="200">O dobro (2 vezes)</option>
   </select>
-  <label for="cl-velocidade">Velocidade</label>
-  <select id="cl-velocidade">
+  <label for="cl-velocidade" class="so-video">Velocidade</label>
+  <select id="cl-velocidade" class="so-video">
     <option value="0.25">Quatro vezes mais devagar</option><option value="0.5">Metade da velocidade, câmera lenta</option>
     <option value="0.75">Um pouco mais devagar</option><option value="1">Normal</option>
     <option value="1.25">Um pouco mais rápido</option><option value="1.5">Uma vez e meia mais rápido</option>
@@ -698,6 +718,8 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <p>Em Configurações, Aparência: imagem da câmera e dos clipes na tela, cores (escuro, claro ou alto contraste), tamanho da letra (soma com o do Android), explicações nas telas e desenhos nos botões. Com a imagem ligada, a câmera mostra uma moldura que fica verde com o enquadramento bom, amarela com o rosto fora do centro e vermelha sem rosto, escuro ou celular torto, e a frase do guia por cima. Tocar na imagem foca ali; dois dedos dão zoom. No clipe, aparecem fotos ao longo do vídeo e três barras: posição, começo e fim (arrastar corta). Os efeitos aparecem no vídeo enquanto toca, e "Tocar o projeto inteiro" mostra tudo junto, com música e fundo. Quando o celular tem leitor de tela ligado na primeira vez que o app abre, a imagem começa desligada; quando não tem, começa ligada e o guia passa a ser só na tela.</p>
   <h2>Fotos</h2>
   <p>"Tirar fotos", no início, abre a câmera em modo foto, com o mesmo guia de enquadramento, temporizador, lanterna (que vira flash: ligada, automática ou desligada) e controle Bluetooth. Na tela da câmera, "Mudar para vídeo" e "Mudar para fotos" trocam de modo. Cada foto vai direto para a galeria, na pasta Imagens, Cena Falada, e o app pode descrever cada uma logo depois: quem aparece, se tem gente cortada ou de olhos fechados, se ficou tremida, a luz. Em "Minhas fotos" dá para editar: formato (quadrado, retrato do Instagram, stories, horizontal) com o rosto maior no centro, aproximar, girar, espelhar, filtro, brilho, contraste, nitidez e texto. A edição nunca muda a original: "Guardar uma cópia editada" põe outra foto na galeria. Também dá para editar fotos que já estavam na galeria.</p>
+  <h2>Foto no meio do vídeo</h2>
+  <p>No projeto, "Pôr uma foto do app" mostra suas fotos (com a edição que você fez) e "Pôr uma foto da galeria" abre a galeria. A foto entra no fim do vídeo como um clipe de 3 segundos, aproximando devagar; com "Mover para antes" ela vai para o lugar certo. Ao abrir esse clipe, você escolhe quanto tempo a foto fica na tela (de 2 a 15 segundos) e o movimento: aproximar, afastar, passear para a direita ou para a esquerda, ou parada. Filtro, máscara, texto, transição e fundo funcionam como em qualquer clipe. A foto não tem som: a música do projeto continua por baixo.</p>
   <h2>Clipe criado por IA</h2>
   <p>"Criar um vídeo com IA", no início, ou "Criar um clipe com IA", no projeto: você escreve a cena e o Google (modelo Gemini Omni Flash) faz um take de 4 a 15 segundos, com imagem e som. Pode começar só do texto, do último quadro de um clipe (para continuar a cena) ou de uma foto. Usa a mesma chave do Gemini, mas criar vídeo é pago: precisa do faturamento ativado no Google AI Studio. O preço aproximado aparece no botão antes de criar; 360p serve de rascunho barato. Quando o clipe chega, o app descreve o que apareceu, para você conferir se a IA fez o que foi pedido.</p>
   <h2>Projetos e clipes</h2>
@@ -890,7 +912,7 @@ function desenharProjeto() {
     const textos = c.textos.length ? ', ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '';
     const vol = c.volume !== 100 ? ', som em ' + c.volume + ' por cento' : '';
     const ef = resumoEfeitos(c);
-    b.textContent = 'Clipe ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'ia' ? ', criado por IA' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
+    b.textContent = 'Clipe ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'ia' ? ', criado por IA' : c.origem === 'foto' ? ', foto parada' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
     l.appendChild(b);
   });
@@ -923,7 +945,8 @@ function abrirClipe(i, foco) {
   const c = C();
   ultimaPrevia = null;
   desenharClipe();
-  if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); A.velocidadeTocador(vel(c)); }
+  if (A && c.imagem) A.fecharTocador();
+  else if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); A.velocidadeTocador(vel(c)); }
   $('cl-descricao').hidden = !c.desc; $('cl-descricao').textContent = c.desc || '';
   mostrar('clipe', foco);
 }
@@ -957,10 +980,11 @@ function desenharClipe() {
     b.onclick = () => abrirTexto(k);
     l.appendChild(b);
   });
-  enviarPrevia();
-  desenharLinha();
+  $('tela-clipe').classList.toggle('e-foto', !!c.imagem);
+  if (c.imagem) { $('cl-foto-dur').value = String(duracaoClipe(c)); $('cl-movimento').value = c.movimento || 'aproximar'; previaFotoClipe(); }
+  else { enviarPrevia(); desenharLinha(); }
 }
-function pos() { return A ? Math.min(Math.max(0, A.posicao()), duracaoClipe(C())) : 0; }
+function pos() { if (P && iClipe >= 0 && C() && C().imagem) return 0; return A ? Math.min(Math.max(0, A.posicao()), duracaoClipe(C())) : 0; }
 function andar(ms) {
   const alvo = Math.min(Math.max(0, pos() + ms), duracaoClipe(C()));
   if (A) A.irPara(alvo);
@@ -968,6 +992,7 @@ function andar(ms) {
 }
 function recarregarTocador(posicaoNova) {
   const c = C();
+  if (c.imagem) return;
   if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); A.velocidadeTocador(vel(c)); if (posicaoNova) A.irPara(posicaoNova); }
 }
 // textos acompanham os cortes
@@ -1050,6 +1075,10 @@ function descrever(tipo) {
     const c = C(), p = pos();
     esperando[id] = { tipo, clipe: c.id, quando: p, modo };
     A.descreverMomento(id, c.uri, c.ini + p, modo, CFG.chave, CFG.modelo);
+  } else if (tipo === 'clipe' && C().imagem) {
+    const c = C();
+    esperando[id] = { tipo, clipe: c.id, modo };
+    A.descreverFoto(id, c.uri, '', modo, CFG.chave, CFG.modelo);
   } else if (tipo === 'clipe') {
     const c = C();
     esperando[id] = { tipo, clipe: c.id, modo };
@@ -1283,7 +1312,9 @@ function sairDaGravacao() {
 let destinoArquivos = null;
 window.arquivosEscolhidos = (tipo, json) => {
   let lista; try { lista = JSON.parse(json); } catch (e) { lista = []; }
-  if (tipo === 'foto') { const para = fotoPara; fotoPara = 'ia'; if (para === 'editar') fotoDaGaleria(lista[0]); else fotoEscolhida(lista[0]); return; }
+  if (tipo === 'foto') { const para = fotoPara; fotoPara = 'ia';
+    if (para === 'projeto') { const o = lista[0]; if (o && o.imagem && P) fotoNoProjeto(P, { caminho: o.uri, nome: o.nome, edicao: {}, desc: '' }); else anunciar('Nenhuma foto escolhida.'); return; }
+    if (para === 'editar') fotoDaGaleria(lista[0]); else fotoEscolhida(lista[0]); return; }
   if (tipo === 'fundo') {
     if (!lista.length || !P) { anunciar('Nada escolhido.'); return; }
     const f = lista[0];
@@ -2002,7 +2033,7 @@ function comecarExport() {
   if (!A || exportandoAgora) return;
   const pedido = {
     nome: $('ex-nome').value.trim() || P.nome, formato: $('ex-formato').value, altura: +$('ex-altura').value,
-    clipes: P.clipes.map(c => ({ uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, textos: c.textos, largura: c.largura, altura: c.altura, efeitos: c.efeitos || {}, fundo: c.fundo !== false })),
+    clipes: P.clipes.map(c => ({ uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, textos: c.textos, largura: c.largura, altura: c.altura, efeitos: c.efeitos || {}, fundo: c.fundo !== false, imagem: !!c.imagem, movimento: c.movimento || 'aproximar' })),
     musica: P.musica, fundo: P.fundo || null
   };
   exportandoAgora = true; exportado = null;
@@ -2367,10 +2398,12 @@ function abrirFotos(foco) {
     const b = document.createElement('button');
     b.id = 'foto-' + f.id;
     b.textContent = 'Foto ' + (fotos.length - i) + ', ' + (f.origem === 'galeria' ? 'da galeria, ' : '') + dataCurta(f.quando) + (temEdicao(f) ? ', editada' : '') + '.' + (f.desc ? ' ' + f.desc.replace(/\s+/g, ' ').slice(0, 140) : '');
-    b.onclick = () => abrirFoto(f);
+    b.onclick = () => { if (escolhendoPara) fotoNoProjeto(escolhendoPara, f); else abrirFoto(f); };
     l.appendChild(b);
   });
   $('sem-fotos').hidden = fotos.length > 0;
+  $('t-fotos').textContent = escolhendoPara ? 'Escolha a foto para o vídeo' : 'Minhas fotos';
+  for (const id of ['b-fotos-tirar', 'b-fotos-galeria']) $(id).hidden = !!escolhendoPara;
   mostrar('fotos', foco);
 }
 function temEdicao(f) {
@@ -2426,6 +2459,7 @@ function pedirPrevia(ms) {
   esperaPrevia = setTimeout(() => { const f = fotoAberta; if (f) A.fotoPrevia('p' + (++pedidoPrevia), f.caminho, JSON.stringify(f.edicao)); }, ms);
 }
 window.fotoPrevia = (id, url, w, h, erro) => {
+  if (id.startsWith('c')) { if (id === 'c' + pedidoPrevia && url) $('cl-foto').src = url; return; }
   if (id !== 'p' + pedidoPrevia) return;
   if (erro) { anunciar('Não consegui mostrar a foto: ' + erro); return; }
   $('ft-previa').src = url;
@@ -2487,7 +2521,10 @@ $('b-ft-apagar').onclick = async () => {
   anunciar('Tirada da lista.'); abrirFotos();
 };
 $('b-voltar-foto').onclick = () => { const f = fotoAberta; abrirFotos(f && fotos.includes(f) ? 'foto-' + f.id : null); };
-$('b-voltar-fotos').onclick = () => { desenharInicio(); mostrar('inicio', 'b-fotos-lista'); };
+$('b-voltar-fotos').onclick = () => {
+  if (escolhendoPara) { const p = escolhendoPara; escolhendoPara = null; abrirProjeto(p, 'b-pr-foto'); return; }
+  desenharInicio(); mostrar('inicio', 'b-fotos-lista');
+};
 $('b-fotos-novo').onclick = () => { fotosDaVez = 0; abrirGravacao(null, 'foto'); };
 $('b-fotos-tirar').onclick = () => { fotosDaVez = 0; abrirGravacao(null, 'foto'); };
 $('b-fotos-lista').onclick = () => abrirFotos();
@@ -2500,6 +2537,50 @@ function fotoDaGaleria(o) {
   abrirFoto(f);
   descreverFoto(f, false);
 }
+
+// ---------- foto no meio do vídeo ----------
+let escolhendoPara = null, fotoClipePedido = null;
+function fotoNoProjeto(p, f) {
+  if (!A || fotoClipePedido) return;
+  escolhendoPara = null;
+  fotoClipePedido = { id: 'fc' + Date.now(), projeto: p.id, desc: f.desc || '', nome: f.nome };
+  anunciar('Preparando a foto' + (f.edicao && temEdicao(f) ? ', com a edição' : '') + '…');
+  A.fotoParaClipe(fotoClipePedido.id, f.caminho, f.edicao ? JSON.stringify(f.edicao) : '');
+}
+window.fotoClipe = (id, json, erro) => {
+  const pd = fotoClipePedido;
+  if (!pd || pd.id !== id) return;
+  fotoClipePedido = null;
+  const p = projetos.find(x => x.id === pd.projeto);
+  if (erro || !p) { anunciar('Não consegui pôr a foto: ' + (erro || 'o projeto sumiu.')); if (p) abrirProjeto(p, 'b-pr-foto'); return; }
+  const o = JSON.parse(json);
+  P = p; lembrar();
+  const c = { id: novoId(), uri: o.caminho, nome: pd.nome || o.nome, ini: 0, fim: 3000, fonteDur: 3000, largura: o.largura, altura: o.altura, temAudio: false,
+    imagem: true, movimento: 'aproximar', volume: 100, textos: [], origem: 'foto', quando: Date.now(), desc: pd.desc };
+  p.clipes.push(c); salvar();
+  abrirProjeto(p, 'clipe-' + c.id);
+  anunciar('Foto posta no fim do vídeo, como clipe ' + p.clipes.length + ': 3 segundos, aproximando devagar. Abra o clipe para mudar o tempo e o movimento, ou use Mover para antes.');
+};
+function previaFotoClipe() {
+  const c = C();
+  if (!A || !c.imagem || CFG.imagem !== 'sim') return;
+  const ef = c.efeitos || {};
+  A.fotoPrevia('c' + (++pedidoPrevia), c.uri, JSON.stringify({ filtro: ef.filtro, brilho: ef.brilho, contraste: ef.contraste, zoom: ef.zoom, textos: c.textos }));
+}
+$('cl-foto-dur').onchange = () => {
+  const c = C(), v = +$('cl-foto-dur').value;
+  lembrar(); c.fim = c.ini + v; c.fonteDur = c.fim; moverTextos(c, 0, v); salvar(); desenharClipe();
+  anunciar('A foto fica ' + falarTempo(v) + '.');
+};
+$('cl-movimento').onchange = () => {
+  const c = C(); lembrar(); c.movimento = $('cl-movimento').value; salvar(); desenharClipe();
+  anunciar($('cl-movimento').selectedOptions[0].textContent + '.');
+};
+$('b-pr-foto').onclick = () => {
+  if (!fotos.length) { anunciar('Ainda não há fotos no app. Use Pôr uma foto da galeria, ou tire fotos pelo início.'); return; }
+  escolhendoPara = P; abrirFotos();
+};
+$('b-pr-foto-galeria').onclick = () => { fotoPara = 'projeto'; if (A) A.escolherFoto(); };
 
 // ---------- clipe criado por IA (Gemini Omni Flash, pela chave da pessoa) ----------
 const PRECO_IA = { '360p': 0.023, '720p': 0.07, '1080p': 0.104 }; // dólares por segundo, tabela do Google em dezembro de 2026
@@ -2607,7 +2688,7 @@ const ICONES = {
   'b-desc-momento': '👁', 'b-desc-clipe': '👁', 'b-comecar-aqui': '✂', 'b-terminar-aqui': '✂', 'b-dividir': '✂', 'b-marca-a': '⟦', 'b-marca-b': '⟧',
   'b-novo-texto': '🔤', 'b-mover-antes': '⬆', 'b-mover-depois': '⬇', 'b-apagar-clipe': '🗑', 'b-desfazer-clipe': '↶', 'b-tirar-efeitos': '✖',
   'b-fotos-novo': '📷', 'b-fotos-tirar': '📷', 'b-fotos-lista': '🖼', 'b-fotos-galeria': '🖼', 'b-modo': '🔁', 'b-ultima-foto': '🖼', 'b-ft-descrever': '👁', 'b-ft-girar': '↻', 'b-ft-espelhar': '⇋', 'b-ft-texto': '🔤', 'b-ft-limpar': '✖', 'b-ft-salvar': '💾', 'b-ft-mandar': '📤', 'b-ft-apagar': '🗑',
-  'b-ia-novo': '✨', 'b-pr-ia': '✨', 'b-ia-criar': '✨', 'b-ia-cancelar': '✖', 'b-ia-colar': '📋', 'b-ia-foto': '🖼',
+  'b-pr-foto': '🖼', 'b-pr-foto-galeria': '🖼', 'b-ia-novo': '✨', 'b-pr-ia': '✨', 'b-ia-criar': '✨', 'b-ia-cancelar': '✖', 'b-ia-colar': '📋', 'b-ia-foto': '🖼',
   'b-comecar-export': '💾', 'b-compartilhar': '📤', 'b-ouvir-pronto': '▶'
 };
 for (const [id, ic] of Object.entries(ICONES)) { const b = $(id); if (b) b.dataset.icone = ic; }
@@ -2629,7 +2710,7 @@ let palcoAgora = '', imagemRecusada = false, projetoTocandoAgora = false;
 function qualPalco() {
   if (CFG.imagem !== 'sim' || !A || !A.palco) return '';
   if (telaAtual === 'projeto' && projetoTocandoAgora) return 'projeto';
-  if (telaAtual === 'clipe') return 'video';
+  if (telaAtual === 'clipe') return (P && C() && C().imagem) ? '' : 'video';
   const t = cam();
   if (t === 'live') return (liveNoAr || liveComecando) ? 'live' : (imagemRecusada ? '' : 'camera');
   if (t === 'gravar') return imagemRecusada ? '' : 'camera';
@@ -2816,7 +2897,7 @@ $('b-ver-projeto').onclick = () => {
   atualizarPalco();
   A.tocarProjeto(JSON.stringify({
     formato: 'original', altura: 720,
-    clipes: P.clipes.map(c => ({ uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, textos: c.textos, largura: c.largura, altura: c.altura, efeitos: c.efeitos || {}, fundo: c.fundo !== false })),
+    clipes: P.clipes.map(c => ({ uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, textos: c.textos, largura: c.largura, altura: c.altura, efeitos: c.efeitos || {}, fundo: c.fundo !== false, imagem: !!c.imagem, movimento: c.movimento || 'aproximar' })),
     musica: P.musica, fundo: P.fundo || null
   }));
   anunciar('Tocando o projeto inteiro, ' + falarTempo(duracaoProjeto(P)) + '.');

@@ -108,6 +108,13 @@ final class Exportador {
             long dur = Math.max(1, fim - ini);
             JSONObject ef = c.optJSONObject("efeitos");
             if (ef == null) ef = new JSONObject();
+            if (c.optBoolean("imagem")) {
+                // foto no meio do vídeo: imagem parada pelo tempo escolhido, sem som próprio (a música segue por baixo)
+                MediaItem foto = new MediaItem.Builder().setUri(Midia.uri(c.getString("uri"))).setImageDurationMs(dur).build();
+                itens.add(new EditedMediaItem.Builder(foto).setFrameRate(30)
+                        .setEffects(new Effects(new ArrayList<>(), efeitosDeImagem(c, w, hh, tipoFundo, fonteFundo, null))).build());
+                continue;
+            }
             MediaItem mi = new MediaItem.Builder().setUri(Midia.uri(c.getString("uri")))
                     .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(ini).setEndPositionMs(fim > ini ? fim : C.TIME_END_OF_SOURCE).build())
@@ -188,6 +195,8 @@ final class Exportador {
         // zoom: corta as bordas, mantendo o centro
         float zoom = ef.optInt("zoom", 100) / 100f;
         if (zoom > 1.01f) video.add(new Crop(-1 / zoom, 1 / zoom, -1 / zoom, 1 / zoom));
+        // foto parada: movimento lento
+        if (c.optBoolean("imagem")) { Movimento mv = Movimento.de(c.optString("movimento", "aproximar"), dur); if (mv != null) video.add(mv); }
         // fundo atrás da pessoa
         if (tipoFundo != null && !"nenhum".equals(tipoFundo) && c.optBoolean("fundo", true)) {
             if ("desfocar".equals(tipoFundo)) video.add(Fundo.efeito("desfocar", null));

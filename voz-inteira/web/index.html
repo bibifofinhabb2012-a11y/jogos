@@ -268,7 +268,7 @@ const params = new URLSearchParams(location.search);
 // fora do app (testes no computador) dá para apontar outro servidor de recados
 const SERVIDOR = params.get('servidor') || 'https://ntfy.sh/';
 // servidor de nomes de usuário (Cloudflare Worker em voz-inteira/nomes); vazio = ainda não publicado
-const NOMES_PADRAO = '';
+const NOMES_PADRAO = 'https://voz-inteira-nomes.vozinteira-5b829372.workers.dev/';
 const NOMES = params.get('nomes') || NOMES_PADRAO;
 
 let ultimoAviso = '';

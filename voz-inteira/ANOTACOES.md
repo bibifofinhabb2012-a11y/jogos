@@ -121,6 +121,8 @@ Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium
 
 ## Publicar
 
+- Cópia no repositório privado `elliphas/apps` (mesmas branches e histórico), com o segredo `VOZ_FRASE` cadastrado lá também. Os fluxos de APK só rodam por push nas pastas do app (o disparo manual só vale para fluxos que estão na `main`). Conferir o certificado no `chave.txt` dos dois lados.
+
 Suba `versionCode`/`versionName` em `app/build.gradle` (última: 1, 1.0). Push. O fluxo `voz-inteira-apk.yml` compila (item `voz-inteira-apk`). Baixe o APK e ponha em `downloads/voz-inteira.apk` para ela ter o link direto. Mesma limitação dos outros apps: chave de depuração nova a cada compilação; para atualizar, desinstalar antes. Ao desinstalar, o código da pessoa muda (identidade nova), e os contatos precisam trocar códigos de novo.
 
 ## Ideias para depois

@@ -108,6 +108,10 @@ final class Gravador implements SensorEventListener {
     private final Handler mao = new Handler(Looper.getMainLooper());
     private final Runnable vigia = this::conferirQuadros;
     private Camera camVigiada;
+    /** imagem da câmera na tela (para quem enxerga); desligada, nada vai para a tela */
+    private boolean comImagem;
+    /** este aparelho não aguentou a imagem na tela junto com a gravação e o guia */
+    private boolean imagemRecusada;
 
     Gravador(MainActivity tela) { this.tela = tela; }
 
@@ -165,10 +169,18 @@ final class Gravador implements SensorEventListener {
         }
         analise.setAnalyzer(fila, this::analisar);
         CameraSelector sel = frente ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA;
-        Preview previa = modoSeguro >= 2 ? previaInvisivel() : null;
+        boolean naTela = comImagem && !imagemRecusada;
+        Preview previa = naTela ? previaNaTela() : modoSeguro >= 2 ? previaInvisivel() : null;
         try {
             cam = provedor.bindToLifecycle(tela, sel, casos(previa, captura, analise));
         } catch (Exception e) {
+            if (naTela) {
+                // três usos ao mesmo tempo foi demais: grava e guia sem a imagem na tela
+                imagemRecusada = true;
+                tela.js("window.imagemRecusada && window.imagemRecusada()");
+                ligar(qualidade);
+                return;
+            }
             if (estabilizar || sessenta) {
                 // o aparelho não aguentou com 60 quadros ou estabilização: tenta sem
                 estabilizar = sessenta = false;
@@ -197,6 +209,50 @@ final class Gravador implements SensorEventListener {
         ArrayList<UseCase> l = new ArrayList<>();
         for (UseCase u : lista) if (u != null) l.add(u);
         return l.toArray(new UseCase[0]);
+    }
+
+    /** Prévia de verdade, no quadro embaixo da página. Mesma proporção da análise (4:3), para o desenho do rosto bater. */
+    private Preview previaNaTela() {
+        Preview p = new Preview.Builder()
+                .setResolutionSelector(new ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(androidx.camera.core.resolutionselector.AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                        .build())
+                .build();
+        p.setSurfaceProvider(ContextCompat.getMainExecutor(tela), tela.palco.camera.getSurfaceProvider());
+        return p;
+    }
+
+    /** Liga ou desliga a imagem na tela. Com a câmera aberta (e sem gravar), religa na hora. */
+    void imagem(boolean sim) {
+        if (sim == comImagem) return;
+        comImagem = sim;
+        if (sim) imagemRecusada = false;
+        if (provedor != null && cam != null && gravacao == null) {
+            try { ligar(qualidadeAtual); } catch (Exception e) { erroCamera = String.valueOf(e.getMessage()); }
+        }
+    }
+
+    /** Toque no quadro: foca e mede a luz ali. x e y de 0 a 1 no quadro mostrado. */
+    void focarEm(float x, float y) {
+        Camera c = cam;
+        if (c == null) return;
+        try {
+            MeteringPoint pt;
+            androidx.camera.view.PreviewView v = tela.palco.camera;
+            if (comImagem && !imagemRecusada && v.getWidth() > 1) pt = v.getMeteringPointFactory().createPoint(x * v.getWidth(), y * v.getHeight());
+            else pt = new SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(x, y);
+            c.getCameraControl().startFocusAndMetering(new FocusMeteringAction.Builder(pt,
+                    FocusMeteringAction.FLAG_AF | FocusMeteringAction.FLAG_AE | FocusMeteringAction.FLAG_AWB)
+                    .setAutoCancelDuration(5, TimeUnit.SECONDS).build());
+        } catch (Exception e) { /* aparelho sem foco por toque */ }
+    }
+
+    /** Zoom atual (para o gesto de pinça somar a partir dele). */
+    float zoomAgora() {
+        Camera c = cam;
+        if (c == null) return 1f;
+        ZoomState z = c.getCameraInfo().getZoomState().getValue();
+        return z == null ? 1f : z.getZoomRatio();
     }
 
     /** Prévia que ninguém vê: os quadros vão para um leitor que joga fora na hora. */

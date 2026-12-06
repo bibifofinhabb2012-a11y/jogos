@@ -3,7 +3,13 @@ package br.cenafalada.app;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.media3.common.Effect;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.VideoSize;
+import androidx.media3.transformer.CompositionPlayer;
+
+import java.util.ArrayList;
+import java.util.List;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -22,6 +28,12 @@ final class Tocador {
     volatile long posicao, duracao;
     volatile boolean tocando;
     private long pararEm = -1;
+    /** efeitos de imagem do clipe aberto, aplicados na tela (null: imagem crua) */
+    private List<Effect> efeitos;
+    private String uriAberta;
+    private long iniAberto, fimAberto;
+    private float volumeAberto = 1f;
+    private CompositionPlayer projeto;
 
     private final Runnable relogio = new Runnable() {
         @Override public void run() {
@@ -42,14 +54,28 @@ final class Tocador {
 
     void abrir(String uri, long ini, long fim, float volume) {
         h.post(() -> {
+            uriAberta = uri; iniAberto = ini; fimAberto = fim; volumeAberto = volume;
             if (p == null) {
                 p = new ExoPlayer.Builder(tela).build();
+                p.setVideoTextureView(tela.palco.video);
                 p.addListener(new Player.Listener() {
+                    @Override public void onVideoSizeChanged(VideoSize v) {
+                        if (v.width > 0 && v.height > 0) tela.palco.tamanhoVideo(Math.round(v.width * v.pixelWidthHeightRatio), v.height);
+                    }
                     @Override public void onIsPlayingChanged(boolean t) { tocando = t; }
                     @Override public void onPlaybackStateChanged(int estado) {
                         if (estado == Player.STATE_ENDED) tela.js("window.clipeAcabou && window.clipeAcabou()");
                     }
                     @Override public void onPlayerError(PlaybackException e) {
+                        if (efeitos != null && !efeitos.isEmpty()) {
+                            // o aparelho não aguentou os efeitos na tela: mostra a imagem crua e segue tocando
+                            efeitos = null;
+                            long agora = posicao;
+                            reabrir();
+                            irPara(agora);
+                            tela.js("window.previaFalhou && window.previaFalhou(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                            return;
+                        }
                         tela.js("window.tocadorErro && window.tocadorErro(" + JSONObject.quote(e.getMessage() == null ? "erro" : e.getMessage()) + ")");
                     }
                 });
@@ -58,6 +84,7 @@ final class Tocador {
                     .setStartPositionMs(Math.max(0, ini))
                     .setEndPositionMs(fim > ini ? fim : Long.MIN_VALUE)
                     .build();
+            try { p.setVideoEffects(efeitos == null ? new ArrayList<>() : efeitos); } catch (Exception e) { /* sem efeitos na tela */ }
             p.setMediaItem(new MediaItem.Builder().setUri(Midia.uri(uri)).setClippingConfiguration(corte).build());
             p.setVolume(volume);
             p.prepare();
@@ -65,6 +92,80 @@ final class Tocador {
             h.removeCallbacks(relogio);
             h.post(relogio);
         });
+    }
+
+    private void reabrir() { if (uriAberta != null) abrir(uriAberta, iniAberto, fimAberto, volumeAberto); }
+
+    /**
+     * Efeitos do clipe na imagem da tela. pedido: {clipe, fundo, formato, altura, clipes:[primeiro]} igual ao da exportação,
+     * ou vazio para tirar. Reabre o clipe no mesmo ponto.
+     */
+    void efeitos(String pedido) {
+        h.post(() -> {
+            List<Effect> novos = null;
+            try {
+                if (pedido != null && !pedido.isEmpty()) {
+                    JSONObject o = new JSONObject(pedido);
+                    JSONObject c = o.getJSONObject("clipe");
+                    int[] tam = Exportador.tamanho(o, c);
+                    float f = 720f / Math.max(tam[0], tam[1]);
+                    int w = Math.round(tam[0] * Math.min(1f, f)) & ~1, hh = Math.round(tam[1] * Math.min(1f, f)) & ~1;
+                    JSONObject fundo = o.optJSONObject("fundo");
+                    String tipo = fundo == null ? "nenhum" : fundo.optString("tipo", "nenhum");
+                    novos = Exportador.efeitosDeImagem(c, w, hh, tipo, Exportador.imagemDoFundo(tela, fundo), () -> posicao);
+                }
+            } catch (Exception e) {
+                tela.js("window.previaFalhou && window.previaFalhou(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                novos = null;
+            }
+            efeitos = novos;
+            if (p == null || uriAberta == null) return;
+            long agora = posicao;
+            boolean tocava = tocando;
+            reabrir();
+            irPara(agora);
+            if (tocava) tocar();
+        });
+    }
+
+    // ---------- o projeto inteiro, com todos os efeitos, música e fundo ----------
+
+    /** Toca o projeto do começo, na tela. Resposta: window.projetoTocando(true|false) e window.projetoErro(motivo). */
+    void tocarProjeto(String pedido) {
+        h.post(() -> {
+            pararProjeto();
+            if (p != null) p.pause();
+            try {
+                JSONObject o = new JSONObject(pedido);
+                int[] tam = Exportador.tamanho(o, o.getJSONArray("clipes").getJSONObject(0));
+                tela.palco.tamanhoProjeto(tam[0], tam[1]);
+                projeto = new CompositionPlayer.Builder(tela).build();
+                projeto.addListener(new Player.Listener() {
+                    @Override public void onIsPlayingChanged(boolean t) { tela.js("window.projetoTocando && window.projetoTocando(" + t + ")"); }
+                    @Override public void onPlaybackStateChanged(int estado) {
+                        if (estado == Player.STATE_ENDED) tela.js("window.projetoAcabou && window.projetoAcabou()");
+                    }
+                    @Override public void onPlayerError(PlaybackException e) {
+                        tela.js("window.projetoErro && window.projetoErro(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                        h.post(Tocador.this::pararProjeto);
+                    }
+                });
+                projeto.setVideoSurfaceView(tela.palco.projeto);
+                projeto.setComposition(Exportador.montar(tela, o, 720));
+                projeto.prepare();
+                projeto.play();
+            } catch (Throwable e) {
+                pararProjeto();
+                tela.js("window.projetoErro && window.projetoErro(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
+    void pausarProjeto(boolean pausa) { h.post(() -> { if (projeto != null) { if (pausa) projeto.pause(); else projeto.play(); } }); }
+
+
+    void pararProjeto() {
+        if (projeto != null) { try { projeto.release(); } catch (Exception e) { /* nada */ } projeto = null; }
     }
 
     void tocar() { h.post(() -> { if (p != null) { if (p.getPlaybackState() == Player.STATE_ENDED) p.seekTo(0); pararEm = -1; p.play(); } }); }
@@ -83,7 +184,9 @@ final class Tocador {
     void fechar() {
         h.post(() -> {
             h.removeCallbacks(relogio);
+            pararProjeto();
             if (p != null) { p.release(); p = null; }
+            uriAberta = null;
             tocando = false;
         });
     }

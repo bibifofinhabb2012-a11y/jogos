@@ -80,16 +80,25 @@ final class Exportador {
     }
 
     private void comecar(JSONObject p) throws Exception {
+        Composition comp = montar(tela, p, 0);
+
+        depoisDeMontar(p, comp, p.optString("nome", "video").replaceAll("[\\\\/:*?\"<>|]", "-").trim());
+    }
+
+    /** O projeto inteiro como a Media3 entende. maxLado > 0 diminui o tamanho (prévia na tela, mais leve). */
+    static Composition montar(android.content.Context tela, JSONObject p, int maxLado) throws Exception {
         JSONArray clipes = p.getJSONArray("clipes");
         if (clipes.length() == 0) throw new Exception("O projeto não tem clipes.");
         int[] tam = tamanho(p, clipes.getJSONObject(0));
+        if (maxLado > 0 && Math.max(tam[0], tam[1]) > maxLado) {
+            float f = (float) maxLado / Math.max(tam[0], tam[1]);
+            tam = new int[]{Math.round(tam[0] * f) & ~1, Math.round(tam[1] * f) & ~1};
+        }
         int w = tam[0], hh = tam[1];
 
         JSONObject fundo = p.optJSONObject("fundo");
         String tipoFundo = fundo == null ? "nenhum" : fundo.optString("tipo", "nenhum");
-        Bitmap fonteFundo = null;
-        if ("imagem".equals(tipoFundo)) fonteFundo = abrirImagem(fundo.getString("arquivo"));
-        else if ("cor".equals(tipoFundo)) fonteFundo = Fundo.cor(Color.parseColor(fundo.optString("cor", "#00a050")), 64, 64);
+        Bitmap fonteFundo = imagemDoFundo(tela, fundo);
         boolean fundoVideo = "video".equals(tipoFundo);
 
         List<EditedMediaItem> itens = new ArrayList<>();
@@ -103,37 +112,12 @@ final class Exportador {
                     .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(ini).setEndPositionMs(fim > ini ? fim : C.TIME_END_OF_SOURCE).build())
                     .build();
-            List<Effect> video = new ArrayList<>();
+            List<Effect> video = efeitosDeImagem(c, w, hh, tipoFundo, fonteFundo, null);
             List<AudioProcessor> audio = new ArrayList<>();
-            // zoom: corta as bordas, mantendo o centro
-            float zoom = ef.optInt("zoom", 100) / 100f;
-            if (zoom > 1.01f) video.add(new Crop(-1 / zoom, 1 / zoom, -1 / zoom, 1 / zoom));
-            // fundo atrás da pessoa
-            if (!"nenhum".equals(tipoFundo) && c.optBoolean("fundo", true)) {
-                if ("desfocar".equals(tipoFundo)) video.add(Fundo.efeito("desfocar", null));
-                else if (fundoVideo) video.add(Fundo.efeito("transparente", null));
-                else if (fonteFundo != null) {
-                    int cw = Math.max(1, c.optInt("largura", w)), ch = Math.max(1, c.optInt("altura", hh));
-                    float f = 720f / Math.max(cw, ch);
-                    video.add(Fundo.efeito("imagem", Fundo.preencher(fonteFundo, Math.max(2, Math.round(cw * f)), Math.max(2, Math.round(ch * f)))));
-                }
-            }
-            // máscara de bicho e acessório: depois do fundo (para as orelhas não serem apagadas), antes da cor
-            String bicho = ef.optString("mascara", "nenhuma"), acessorio = ef.optString("acessorio", "nenhum");
-            if (Mascara.temAlgo(bicho, acessorio)) video.add(Mascara.efeito(bicho, acessorio));
-            Efeitos.filtros(ef, video);
-            video.add(Presentation.createForWidthAndHeight(w, hh, Presentation.LAYOUT_SCALE_TO_FIT));
-            ImmutableList.Builder<TextureOverlay> ov = ImmutableList.builder();
-            boolean temOverlay = false;
-            JSONArray textos = c.optJSONArray("textos");
-            if (textos != null) for (int k = 0; k < textos.length(); k++) { ov.add(new TextoNaTela(textos.getJSONObject(k), w, hh)); temOverlay = true; }
-            // escurecer na entrada e na saída (imagem e som)
             long entrada = Math.min(ef.optLong("entrada", 0), dur / 2), saidaMs = Math.min(ef.optLong("saida", 0), dur / 2);
-            if (entrada > 0 || saidaMs > 0) { ov.add(new Escurecer(entrada, saidaMs, dur, w, hh)); temOverlay = true; }
-            if (temOverlay) video.add(new OverlayEffect(ov.build()));
             if (entrada > 0 || saidaMs > 0) audio.add(Efeitos.fade(entrada, saidaMs, dur));
             audio.add(volume(c.optInt("volume", 100) / 100f));
-            // velocidade por último, para os tempos acima serem os do clipe original
+            // velocidade por último, para os tempos dos efeitos serem os do clipe original
             float vel = (float) ef.optDouble("velocidade", 1.0);
             if (Math.abs(vel - 1f) > 0.01f) {
                 android.util.Pair<AudioProcessor, Effect> par = Effects.createExperimentalSpeedChangingEffect(Efeitos.velocidade(vel));
@@ -165,9 +149,10 @@ final class Exportador {
                     .build();
             seqs.add(new EditedMediaItemSequence.Builder(musica).setIsLooping(true).build());
         }
-        Composition comp = new Composition.Builder(seqs).build();
+        return new Composition.Builder(seqs).build();
+    }
 
-        String nome = p.optString("nome", "video").replaceAll("[\\\\/:*?\"<>|]", "-").trim();
+    private void depoisDeMontar(JSONObject p, Composition comp, String nome) {
         if (nome.isEmpty()) nome = "video";
         nomeFinal = nome + ".mp4";
         saida = new File(tela.getCacheDir(), "exportando.mp4");
@@ -189,8 +174,56 @@ final class Exportador {
         acompanhar();
     }
 
+    /**
+     * Efeitos de imagem de um clipe, na ordem: zoom, fundo, máscara, cor, tamanho final, textos e escurecer.
+     * Na exportação relogio é null e os textos contam o tempo pelos quadros. Na prévia (tocador),
+     * relogio dá a posição atual do clipe em ms, porque quem assiste pula para frente e para trás.
+     */
+    static List<Effect> efeitosDeImagem(JSONObject c, int w, int hh, String tipoFundo, Bitmap fonteFundo, java.util.function.LongSupplier relogio) throws Exception {
+        long ini = c.optLong("ini"), fim = c.optLong("fim");
+        long dur = Math.max(1, fim - ini);
+        JSONObject ef = c.optJSONObject("efeitos");
+        if (ef == null) ef = new JSONObject();
+        List<Effect> video = new ArrayList<>();
+        // zoom: corta as bordas, mantendo o centro
+        float zoom = ef.optInt("zoom", 100) / 100f;
+        if (zoom > 1.01f) video.add(new Crop(-1 / zoom, 1 / zoom, -1 / zoom, 1 / zoom));
+        // fundo atrás da pessoa
+        if (tipoFundo != null && !"nenhum".equals(tipoFundo) && c.optBoolean("fundo", true)) {
+            if ("desfocar".equals(tipoFundo)) video.add(Fundo.efeito("desfocar", null));
+            else if ("video".equals(tipoFundo)) video.add(Fundo.efeito("transparente", null));
+            else if (fonteFundo != null) {
+                int cw = Math.max(1, c.optInt("largura", w)), ch = Math.max(1, c.optInt("altura", hh));
+                float f = 720f / Math.max(cw, ch);
+                video.add(Fundo.efeito("imagem", Fundo.preencher(fonteFundo, Math.max(2, Math.round(cw * f)), Math.max(2, Math.round(ch * f)))));
+            }
+        }
+        // máscara de bicho e acessório: depois do fundo (para as orelhas não serem apagadas), antes da cor
+        String bicho = ef.optString("mascara", "nenhuma"), acessorio = ef.optString("acessorio", "nenhum");
+        if (Mascara.temAlgo(bicho, acessorio)) video.add(Mascara.efeito(bicho, acessorio));
+        Efeitos.filtros(ef, video);
+        video.add(Presentation.createForWidthAndHeight(w, hh, Presentation.LAYOUT_SCALE_TO_FIT));
+        ImmutableList.Builder<TextureOverlay> ov = ImmutableList.builder();
+        boolean temOverlay = false;
+        JSONArray textos = c.optJSONArray("textos");
+        if (textos != null) for (int k = 0; k < textos.length(); k++) { ov.add(new TextoNaTela(textos.getJSONObject(k), w, hh, relogio)); temOverlay = true; }
+        // escurecer na entrada e na saída
+        long entrada = Math.min(ef.optLong("entrada", 0), dur / 2), saidaMs = Math.min(ef.optLong("saida", 0), dur / 2);
+        if (entrada > 0 || saidaMs > 0) { ov.add(new Escurecer(entrada, saidaMs, dur, w, hh, relogio)); temOverlay = true; }
+        if (temOverlay) video.add(new OverlayEffect(ov.build()));
+        return video;
+    }
+
+    /** Imagem do fundo do projeto (cor ou foto), ou null. */
+    static Bitmap imagemDoFundo(android.content.Context ctx, JSONObject fundo) throws Exception {
+        String tipo = fundo == null ? "nenhum" : fundo.optString("tipo", "nenhum");
+        if ("imagem".equals(tipo)) return abrirImagem(ctx, fundo.getString("arquivo"));
+        if ("cor".equals(tipo)) return Fundo.cor(Color.parseColor(fundo.optString("cor", "#00a050")), 64, 64);
+        return null;
+    }
+
     /** Tamanho final: o formato escolhido, ou o do primeiro clipe, na altura pedida (números pares). */
-    private int[] tamanho(JSONObject p, JSONObject primeiro) {
+    static int[] tamanho(JSONObject p, JSONObject primeiro) {
         int alt = p.optInt("altura", 1080);
         String f = p.optString("formato", "original");
         int w, hh;
@@ -208,7 +241,7 @@ final class Exportador {
         return new int[]{w & ~1, hh & ~1};
     }
 
-    private Bitmap abrirImagem(String caminho) throws Exception {
+    private static Bitmap abrirImagem(android.content.Context tela, String caminho) throws Exception {
         android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         try (InputStream in = tela.getContentResolver().openInputStream(Midia.uri(caminho))) { android.graphics.BitmapFactory.decodeStream(in, null, o); }
@@ -223,7 +256,7 @@ final class Exportador {
         }
     }
 
-    private static ChannelMixingAudioProcessor volume(float v) {
+    static ChannelMixingAudioProcessor volume(float v) {
         ChannelMixingAudioProcessor p = new ChannelMixingAudioProcessor();
         for (int ent = 1; ent <= 2; ent++) p.putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(ent, 2).scaleBy(v));
         return p;
@@ -308,9 +341,11 @@ final class Exportador {
     static final class Escurecer extends BitmapOverlay {
         private final Bitmap preto;
         private final long entradaUs, saidaUs, durUs;
+        private final java.util.function.LongSupplier relogio;
         private long baseUs = C.TIME_UNSET;
 
-        Escurecer(long entradaMs, long saidaMs, long durMs, int w, int h) {
+        Escurecer(long entradaMs, long saidaMs, long durMs, int w, int h, java.util.function.LongSupplier relogio) {
+            this.relogio = relogio;
             preto = Bitmap.createBitmap(Math.max(2, w), Math.max(2, h), Bitmap.Config.ARGB_8888);
             preto.eraseColor(Color.BLACK);
             entradaUs = entradaMs * 1000; saidaUs = saidaMs * 1000; durUs = durMs * 1000;
@@ -320,7 +355,7 @@ final class Exportador {
 
         @Override public OverlaySettings getOverlaySettings(long t) {
             if (baseUs == C.TIME_UNSET) baseUs = t;
-            long rel = t - baseUs;
+            long rel = relogio != null ? relogio.getAsLong() * 1000 : t - baseUs;
             float a = 0;
             if (entradaUs > 0 && rel < entradaUs) a = 1f - (float) rel / entradaUs;
             if (saidaUs > 0 && rel > durUs - saidaUs) a = Math.max(a, Math.min(1f, (float) (rel - (durUs - saidaUs)) / saidaUs));
@@ -337,9 +372,11 @@ final class Exportador {
         private final Bitmap imagem;
         private final long iniUs, fimUs;
         private final OverlaySettings visivel, escondido;
+        private final java.util.function.LongSupplier relogio;
         private long baseUs = C.TIME_UNSET;
 
-        TextoNaTela(JSONObject t, int w, int h) {
+        TextoNaTela(JSONObject t, int w, int h, java.util.function.LongSupplier relogio) {
+            this.relogio = relogio;
             String texto = t.optString("texto", "");
             iniUs = t.optLong("ini") * 1000;
             long dur = t.optLong("dur", 3000);
@@ -387,7 +424,7 @@ final class Exportador {
 
         private boolean aparece(long t) {
             if (baseUs == C.TIME_UNSET) baseUs = t;
-            long rel = t - baseUs;
+            long rel = relogio != null ? relogio.getAsLong() * 1000 : t - baseUs;
             return rel >= iniUs && rel < fimUs;
         }
 

@@ -36,6 +36,7 @@ public class MainActivity extends ComponentActivity {
     Voz voz;
     Tocador tocador;
     Exportador exportador;
+    Palco palco;
     private String videoRecebido = "";
 
     @Override
@@ -50,8 +51,14 @@ public class MainActivity extends ComponentActivity {
         exportador = new Exportador(this);
         receber(getIntent());
 
+        palco = new Palco(this);
         web = new WebView(this);
+        // a página fica por cima do quadro de imagem; ela mesma pinta o fundo quando não há imagem
+        web.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         WebSettings ws = web.getSettings();
+        // letra do tamanho escolhido nas configurações do Android (se a WebView já não fizer sozinha)
+        float escala = getResources().getConfiguration().fontScale;
+        if (ws.getTextZoom() == 100 && Math.abs(escala - 1f) > 0.01f) ws.setTextZoom(Math.round(escala * 100));
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
@@ -82,7 +89,8 @@ public class MainActivity extends ComponentActivity {
             }
         });
         web.addJavascriptInterface(new Ponte(this), "Android");
-        setContentView(web);
+        palco.raiz.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(palco.raiz);
         web.loadUrl("https://cena.local/index.html");
     }
 
@@ -219,6 +227,20 @@ public class MainActivity extends ComponentActivity {
             if (ligada) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         });
+    }
+
+    /** Letra do Android mudou com o app aberto. */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (web != null) web.getSettings().setTextZoom(Math.round(c.fontScale * 100));
+        js("window.telaGirou && window.telaGirou()");
+    }
+
+    /** TalkBack (ou outro leitor de tela que explora pelo toque) ligado agora. */
+    boolean leitorDeTela() {
+        android.view.accessibility.AccessibilityManager am = (android.view.accessibility.AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        return am != null && am.isEnabled() && am.isTouchExplorationEnabled();
     }
 
     @Override

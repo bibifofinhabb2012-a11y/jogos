@@ -32,7 +32,15 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 
 - Versão 1.9: no Moto G84 a câmera abria e a análise não recebia nenhum quadro ("Ainda sem imagem da câmera" e "A câmera ainda não mandou imagem"). O `Gravador` agora conta os quadros (`quadros`) e uma vigia confere 4,5 s depois de abrir; sem quadro, sobe o modo e reabre: 0 = vídeo na qualidade pedida + análise RGBA; 1 = vídeo 720p + análise YUV (formato nativo, sem conversão do CameraX); 2 = o modo 1 com uma prévia invisível (ImageReader que descarta). O modo que funcionou fica em SharedPreferences `camera/modoSeguro`. Erros do `CameraState` são falados (`nomeDoErro`); ERROR_STREAM_CONFIG dispara a vigia na hora. `diagnostico()` (modo, quadros, erros, aparelho) vai junto nas mensagens de "sem imagem", no Descritor e no botão "Ouvir o diagnóstico da câmera" dos ajustes; "Voltar a câmera ao jeito normal" zera o modo. ML Kit com tempo-limite de 3 s, para um rosto travado não parar a análise. Causa real no G84 ainda não confirmada: pedir o diagnóstico se continuar.
 
+- Versão 2.0, para quem enxerga ou enxerga pouco (o app vai para a Play). A imagem é nativa, embaixo da página: `Palco` (FrameLayout raiz com uma "caixa" preta que tem PreviewView da CameraX em modo COMPATIBLE, TextureView do ExoPlayer, TextureView da live e SurfaceView do CompositionPlayer); a WebView fica por cima, transparente. A caixa é `NO_HIDE_DESCENDANTS` para o TalkBack. Escondida, a caixa vira 1x1 px (e não some) para a prévia da câmera não ficar esperando superfície. A página tem `#palco` (aria-hidden, fixo no topo, `--palco-h` 42vh ou 68vh com "Imagem maior"); com quadro, `html.com-palco` deixa o fundo transparente e cada `.tela` vira uma área fixa com rolagem embaixo do quadro. `qualPalco()` decide (camera, video, projeto, live) e `atualizarPalco()` manda o retângulo em pixels para `A.palco`; um relógio de 250 ms confere mudanças.
+  - Câmera: `Gravador.imagem(sim)` liga uma Preview 4:3 de verdade (`previaNaTela`) e religa a câmera se não estiver gravando. Se o bind com três usos falhar, `imagemRecusada` e volta ao modo sem imagem (`window.imagemRecusada`). Guia desenhado em `desenharGuia(g)`: moldura verde/amarela/vermelha, caixa do rosto (x espelhado na câmera da frente), frase. Toque foca (`focarEm`, MeteringPointFactory do PreviewView; na live, `tapToFocus` do RootEncoder), pinça dá zoom. Guia "Só na tela" (`tela`) não faz som.
+  - Clipe: ExoPlayer com `setVideoTextureView` e `setVideoEffects` montados por `Exportador.efeitosDeImagem` (o mesmo da exportação, 720p, textos e escurecer pelo relógio do tocador em vez dos quadros). Sem velocidade (o tocador já muda a velocidade). Se der erro com efeitos, tira os efeitos e avisa (`previaFalhou`). Linha do tempo: `Miniaturas` (MediaMetadataRetriever, 8 fotos JPEG em data URL), barras de posição, começo e fim (`cortarPelaLinha`, com desfazer).
+  - Projeto inteiro: `CompositionPlayer` com `Exportador.montar(tela, p, 720)` num SurfaceView (ele só aceita SurfaceView/SurfaceHolder). Erro vira aviso na tela do projeto.
+  - Aparência: `CFG.imagem`, `tema` (escuro, claro, contraste), `letra` (multiplica o rem), `explicacoes` (esconde `.ajuda` sem id), `icones` (CSS `::before` com `content: attr(data-icone) / ""`, que o leitor não lê). Na primeira abertura, com TalkBack ligado (`A.leitorDeTela()`), imagem desligada e explicações ligadas; sem TalkBack, o contrário e guia "tela". A WebView segue a letra do Android (`setTextZoom` pelo fontScale).
+
 ## Não testado em aparelho (conferir quando ela usar)
+
+- 2.0: tudo de imagem. Riscos: câmera com Preview + vídeo + análise em aparelhos fracos (o G84 precisou de modo seguro na 1.9), alinhamento da caixa do rosto, efeitos ao vivo no tocador (fundo e máscara usam ML Kit a cada quadro: pode engasgar), CompositionPlayer com vídeo de fundo e velocidade, prévia da live (`startPreview` com a live já no ar).
 - Máscaras: alinhamento real nos rostos, tremida, velocidade da exportação com detecção de rosto em cada quadro.
 
 - CameraX gravando + analisando junto em celulares mais simples.
@@ -55,6 +63,6 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 
 ## Ideias para depois
 
-- Ouvir a emenda entre dois clipes; tocar o projeto inteiro antes de exportar.
+- Ouvir a emenda entre dois clipes.
 - Narração gravada por cima; fotos no meio do vídeo; transições que misturam dois clipes (hoje é escurecer e clarear).
 - Revisão automática do vídeo pronto (tela preta, som estourado).

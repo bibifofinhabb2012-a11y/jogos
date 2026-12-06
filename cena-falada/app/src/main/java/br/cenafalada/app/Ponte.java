@@ -213,6 +213,56 @@ public class Ponte {
         return f.delete();
     }
 
+    // ---------- Imagem na tela (para quem enxerga) ----------
+
+    /** Onde fica o quadro de imagem, em pixels da tela, e qual imagem mostrar: camera, video, projeto, live ou vazio. */
+    @JavascriptInterface
+    public void palco(String qual, double x, double y, double w, double h) {
+        tela.runOnUiThread(() -> {
+            tela.palco.mostrar(qual, (int) Math.round(x), (int) Math.round(y), (int) Math.round(w), (int) Math.round(h));
+            if ("live".equals(qual)) tela.aoVivo.mostrarImagem(true);
+            else tela.aoVivo.mostrarImagem(false);
+        });
+    }
+
+    /** Cor do fundo atrás da página (igual ao tema), em #rrggbb. */
+    @JavascriptInterface
+    public void corDeFundo(String cor) {
+        tela.runOnUiThread(() -> { try { tela.palco.corDeFundo(android.graphics.Color.parseColor(cor)); } catch (Exception e) { /* cor ruim */ } });
+    }
+
+    @JavascriptInterface public boolean leitorDeTela() { return tela.leitorDeTela(); }
+
+    /** Imagem da câmera na tela ligada ou não (religa a câmera se estiver aberta e sem gravar). */
+    @JavascriptInterface public void imagemCamera(boolean sim) { tela.runOnUiThread(() -> tela.gravador.imagem(sim)); }
+
+    /** Toque no quadro da câmera: foca ali. x e y de 0 a 1. */
+    @JavascriptInterface
+    public void focarEm(double x, double y) {
+        tela.runOnUiThread(() -> { if (tela.aoVivo.ativo()) tela.aoVivo.focarEm((float) x, (float) y); else tela.gravador.focarEm((float) x, (float) y); });
+    }
+
+    /** Zoom da câmera aberta agora (para o gesto de pinça). */
+    @JavascriptInterface
+    public double zoomAgora() {
+        FutureTask<Float> f = new FutureTask<>(() -> tela.aoVivo.ativo() ? tela.aoVivo.zoomAgora() : tela.gravador.zoomAgora());
+        tela.runOnUiThread(f);
+        try { return f.get(2, TimeUnit.SECONDS); } catch (Exception e) { return 1; }
+    }
+
+    /** Efeitos do clipe na imagem do tocador (o mesmo pedido da exportação, com um clipe só), ou vazio. */
+    @JavascriptInterface public void efeitosPrevia(String pedido) { tela.tocador.efeitos(pedido); }
+
+    @JavascriptInterface public void tocarProjeto(String pedido) { tela.tocador.tocarProjeto(pedido); }
+
+    @JavascriptInterface public void pausarProjeto(boolean pausa) { tela.tocador.pausarProjeto(pausa); }
+
+    @JavascriptInterface public void pararProjeto() { tela.runOnUiThread(tela.tocador::pararProjeto); }
+
+    /** Fotos pequenas ao longo do clipe. Resposta: window.miniaturas(id, [dataURL...]). */
+    @JavascriptInterface
+    public void miniaturas(String id, String uri, double ini, double fim, int n) { Miniaturas.pedir(tela, id, uri, (long) ini, (long) fim, n); }
+
     // ---------- Utilidades ----------
 
     /** Padrão em milissegundos: "0,200,100,200" (espera, vibra, espera, vibra…). */

@@ -62,6 +62,8 @@ final class AoVivo implements SensorEventListener {
     private int taxaAtual, taxaMax;
     private long inicio;
     private boolean frente, analisando;
+    /** a página quer a imagem da live na tela */
+    private boolean imagemPedida;
     private JSONObject ajustes = new JSONObject();
     private volatile boolean lanternaAuto, lanternaAcesa;
     private File copia;
@@ -105,6 +107,7 @@ final class AoVivo implements SensorEventListener {
                 boolean emPe = p.optBoolean("emPe", true);
                 if (!s.prepareVideo(w, hh, taxaMax, 30, 2, emPe ? 90 : 0))
                     throw new Exception("Este celular não aceitou gravar vídeo nesse tamanho. Tente uma qualidade menor.");
+                if (emPe) tela.palco.tamanhoLive(hh, w); else tela.palco.tamanhoLive(w, hh);
                 if (!s.prepareAudio(44100, true, 128_000))
                     throw new Exception("Não consegui abrir o microfone.");
                 taxaAtual = taxaMax;
@@ -121,6 +124,7 @@ final class AoVivo implements SensorEventListener {
                     c.setReTries(30);
                     s.startStream(MultiType.RTMP, i, urls[i]);
                 }
+                if (imagemPedida) h.postDelayed(() -> tentarImagem(0), 500);
                 if (p.optBoolean("copia", true)) {
                     File pasta = tela.getExternalFilesDir(null);
                     copia = new File(pasta, "live-" + System.currentTimeMillis() + ".mp4");
@@ -335,6 +339,40 @@ final class AoVivo implements SensorEventListener {
         });
     }
 
+    // ---------- Imagem da live na tela ----------
+
+    /** Liga ou desliga a imagem da live no quadro. Espera o quadro estar pronto (até uns 5 s). */
+    void mostrarImagem(boolean sim) {
+        imagemPedida = sim;
+        h.post(() -> tentarImagem(0));
+    }
+
+    private void tentarImagem(int vez) {
+        if (s == null) return;
+        try {
+            if (!imagemPedida) { if (s.isOnPreview()) s.stopPreview(); return; }
+            if (s.isOnPreview()) return;
+            android.view.TextureView v = tela.palco.live;
+            if (v.isAvailable() && v.getSurfaceTexture() != null) s.startPreview(v.getSurfaceTexture(), Math.max(2, v.getWidth()), Math.max(2, v.getHeight()));
+            else if (vez < 25) h.postDelayed(() -> tentarImagem(vez + 1), 200);
+        } catch (Exception e) { /* a live segue sem imagem na tela */ }
+    }
+
+    void focarEm(float x, float y) {
+        if (camera == null) return;
+        try {
+            android.view.View v = tela.palco.live;
+            long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent ev = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x * v.getWidth(), y * v.getHeight(), 0);
+            camera.tapToFocus(v, ev);
+            ev.recycle();
+        } catch (Exception e) { /* sem foco por toque */ }
+    }
+
+    float zoomAgora() {
+        try { return camera == null ? 1f : camera.getZoom(); } catch (Exception e) { return 1f; }
+    }
+
     void parar() {
         h.post(() -> {
             if (s == null) return;
@@ -361,6 +399,7 @@ final class AoVivo implements SensorEventListener {
         analisando = false;
         if (sensores != null) { sensores.unregisterListener(this); sensores = null; }
         if (s != null) {
+            try { if (s.isOnPreview()) s.stopPreview(); } catch (Exception e) { /* nada */ }
             for (int i = 0; i < nomes.length; i++) {
                 try { s.getStreamClient(MultiType.RTMP, i).setReTries(0); } catch (Exception e) { /* nada */ }
             }

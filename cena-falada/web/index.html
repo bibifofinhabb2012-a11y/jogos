@@ -34,11 +34,63 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
 [hidden] { display: none !important; }
 #luz-tela { position: fixed; inset: 0; background: #fff; pointer-events: none; z-index: 5; }
 #status { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* ---- temas ---- */
+html { font-size: calc(100% * var(--letra, 1)); background: var(--fundo); }
+:root { --campo: #1b2133; --ok: #35d07f; --atencao: #ffc43d; --ruim: #ff5a5a; --palco-h: 42vh; }
+:root[data-tema="claro"] { --fundo: #f6f4ef; --texto: #1a1a1a; --suave: #4a4f5c; --botao: #ffffff; --borda: #8a91a6; --destaque: #0b57d0; --vermelho: #f6d4d6; --campo: #ffffff; --ok: #0d8a43; --atencao: #b26a00; --ruim: #c62828; }
+:root[data-tema="contraste"] { --fundo: #000000; --texto: #ffffff; --suave: #ffffff; --botao: #000000; --borda: #ffff00; --destaque: #ffff00; --vermelho: #5c0000; --campo: #000000; --ok: #00ff66; --atencao: #ffff00; --ruim: #ff3b3b; }
+:root[data-tema="contraste"] button, :root[data-tema="contraste"] select, :root[data-tema="contraste"] input { border-width: 2px; }
+select, input[type=text], input[type=password], .caixa, #lv-comentarios p { background: var(--campo); }
+button:active { filter: brightness(1.25); }
+button:disabled { opacity: 0.55; }
+
+/* ---- ícones (só desenho: o texto depois de "/" vazio deixa o leitor de tela calado) ---- */
+body.com-icones button[data-icone]::before { content: attr(data-icone) / ""; display: inline-block; width: 1.7em; text-align: center; margin-right: 6px; font-size: 1.1em; }
+body.sem-explicacao .ajuda:not([id]) { display: none; }
+body.sem-imagem .so-imagem { display: none !important; }
+
+/* ---- quadro de imagem (câmera, vídeo, live): a imagem vem do Android, por baixo da página ---- */
+#palco { position: fixed; left: 0; right: 0; top: 0; height: var(--palco-h); z-index: 3; touch-action: none; overflow: hidden; }
+body.palco-grande { --palco-h: 68vh; }
+html.com-palco, html.com-palco body { background: transparent; }
+html.com-palco .tela { position: fixed; left: 0; right: 0; top: var(--palco-h); bottom: 0; overflow-y: auto; background: var(--fundo); padding: 8px 16px 48px; border-top: 2px solid var(--borda); }
+html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
+#pl-quadro { position: absolute; border: 4px solid var(--ok); border-radius: 6px; transition: border-color 0.2s; }
+#pl-quadro.fora { border-color: var(--atencao); }
+#pl-quadro.ruim { border-color: var(--ruim); }
+#pl-rosto { position: absolute; border: 3px solid #fff; border-radius: 40%; box-shadow: 0 0 0 2px rgba(0,0,0,0.6); transition: all 0.25s; }
+#pl-mira { position: absolute; left: 50%; top: 42%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid rgba(255,255,255,0.75); border-radius: 50%; }
+#pl-terco { position: absolute; inset: 0; background:
+  linear-gradient(to right, transparent calc(33.3% - 1px), rgba(255,255,255,0.28) calc(33.3% - 1px), rgba(255,255,255,0.28) 33.3%, transparent 33.3%, transparent calc(66.6% - 1px), rgba(255,255,255,0.28) calc(66.6% - 1px), rgba(255,255,255,0.28) 66.6%, transparent 66.6%),
+  linear-gradient(to bottom, transparent calc(33.3% - 1px), rgba(255,255,255,0.28) calc(33.3% - 1px), rgba(255,255,255,0.28) 33.3%, transparent 33.3%, transparent calc(66.6% - 1px), rgba(255,255,255,0.28) calc(66.6% - 1px), rgba(255,255,255,0.28) 66.6%, transparent 66.6%); }
+#pl-frase { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(0,0,0,0.68); color: #fff; font-size: 1rem; line-height: 1.3; text-align: center; }
+#pl-frase:empty { display: none; }
+#pl-rec { position: absolute; left: 10px; top: 10px; padding: 3px 10px; border-radius: 6px; background: #c62828; color: #fff; font-weight: 700; }
+#pl-foco { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 2px solid #ffc43d; border-radius: 6px; pointer-events: none; opacity: 0; transition: opacity 0.6s; }
+#pl-foco.agora { opacity: 1; transition: none; }
+#pl-play { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; font-size: 34px; line-height: 72px; text-align: center; }
+
+/* ---- linha do tempo do clipe ---- */
+#cl-linha { margin: 8px 0 4px; }
+#cl-tiras { position: relative; display: flex; height: 54px; border-radius: 8px; overflow: hidden; background: #000; border: 1px solid var(--borda); }
+#cl-tiras img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }
+#cl-agulha { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--destaque); box-shadow: 0 0 0 1px #000; }
+#cl-linha input[type=range] { width: 100%; min-height: 40px; margin: 0 0 4px; accent-color: var(--destaque); }
+#cl-linha .rotulo { display: flex; justify-content: space-between; font-size: 0.95rem; color: var(--suave); margin-top: 2px; }
+.barra-botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0 8px; }
 </style>
 </head>
 <body>
 <div id="status" role="status" aria-live="polite"></div>
 <div id="luz-tela" aria-hidden="true" hidden></div>
+<div id="palco" aria-hidden="true" hidden>
+  <div id="pl-quadro" hidden><div id="pl-terco"></div><div id="pl-mira"></div><div id="pl-rosto" hidden></div></div>
+  <div id="pl-rec" hidden>REC</div>
+  <div id="pl-play" hidden>▶</div>
+  <div id="pl-foco"></div>
+  <div id="pl-frase"></div>
+</div>
 <main>
 
 <!-- ============ INÍCIO ============ -->
@@ -76,6 +128,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <button id="b-tempo-gravado">Quanto tempo já gravei</button>
   <button id="b-trocar-camera">Usar a câmera da frente</button>
   <button id="b-ajustes-gravar">Ajustes: câmera, guia, bipes e controle</button>
+  <button id="b-img-gravar" class="so-imagem">Imagem maior</button>
   <button id="b-voltar-gravar">Voltar</button>
 </section>
 
@@ -96,6 +149,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
     <option value="bipes">Bipes (com fone só você ouve; sem fone saem no alto-falante e entram no vídeo)</option>
     <option value="vibracao">Vibração (com o celular na mão)</option>
     <option value="falado">Falado (use fone, senão a fala entra no vídeo)</option>
+    <option value="tela">Só na tela: moldura colorida e frase sobre a imagem, sem som</option>
     <option value="desligado">Desligado</option>
   </select>
   </div>
@@ -190,6 +244,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   <button id="b-live-mudo" hidden>Silenciar o microfone</button>
   <button id="b-live-camera">Usar a câmera da frente</button>
   <button id="b-ajustes-live">Ajustes: câmera, bipes e controle</button>
+  <button id="b-img-live" class="so-imagem">Imagem maior</button>
   <h2>Comentários</h2>
   <button id="b-live-ultimo">Repetir o último comentário</button>
   <label for="lv-comentarios-modo">Como saber dos comentários</label>
@@ -232,6 +287,7 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
     <option value="bipes">Bipes (com fone só você ouve; sem fone entram na live)</option>
     <option value="vibracao">Vibração</option>
     <option value="falado">Falado (use fone)</option>
+    <option value="tela">Só na tela, sem som</option>
     <option value="desligado">Desligado</option>
   </select>
   <label for="lv-copia">Cópia no celular</label>
@@ -243,6 +299,8 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
 <section id="tela-projeto" class="tela" aria-labelledby="t-projeto" hidden>
   <h1 id="t-projeto" tabindex="-1">Projeto</h1>
   <p id="pr-resumo"></p>
+  <button id="b-ver-projeto">Tocar o projeto inteiro, com música, fundo e efeitos</button>
+  <p id="pr-ver-aviso" class="ajuda" hidden></p>
   <h2>Clipes, na ordem do vídeo</h2>
   <div id="lista-clipes"></div>
   <button id="b-pr-gravar">Gravar mais um clipe</button>
@@ -271,6 +329,16 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
 <section id="tela-clipe" class="tela" aria-labelledby="t-clipe" hidden>
   <h1 id="t-clipe" tabindex="-1">Clipe</h1>
   <p id="cl-resumo"></p>
+  <div id="cl-linha" class="so-imagem">
+    <div id="cl-tiras" aria-hidden="true"><div id="cl-agulha"></div></div>
+    <label for="cl-posicao" class="rotulo"><span>Posição</span><span id="cl-pos-texto" aria-hidden="true"></span></label>
+    <input type="range" id="cl-posicao" min="0" max="1000" step="100" value="0">
+    <label for="cl-ini" class="rotulo"><span>Começo do clipe (arraste para cortar)</span><span id="cl-ini-texto" aria-hidden="true"></span></label>
+    <input type="range" id="cl-ini" min="0" max="1000" step="100" value="0">
+    <label for="cl-fim" class="rotulo"><span>Fim do clipe (arraste para cortar)</span><span id="cl-fim-texto" aria-hidden="true"></span></label>
+    <input type="range" id="cl-fim" min="0" max="1000" step="100" value="1000">
+    <button id="b-img-clipe">Imagem maior</button>
+  </div>
   <button class="grande" id="b-tocar">Tocar</button>
   <div class="lado">
     <button id="b-v5">Voltar 5 segundos</button>
@@ -496,12 +564,40 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
     <option value="falado">Falado: avisa sempre que o enquadramento muda</option>
     <option value="pedido">Só quando eu tocar em "Como está o enquadramento"</option>
   </select>
+  <h2>Aparência</h2>
+  <label for="cf-imagem">Imagem da câmera e dos vídeos na tela</label>
+  <select id="cf-imagem">
+    <option value="sim">Mostrar: câmera com moldura do guia, vídeo do clipe e linha do tempo</option>
+    <option value="nao">Não mostrar: só botões e texto (gasta menos bateria)</option>
+  </select>
+  <label for="cf-tema">Cores</label>
+  <select id="cf-tema">
+    <option value="escuro">Escuro (padrão)</option>
+    <option value="claro">Claro</option>
+    <option value="contraste">Alto contraste: preto, branco e amarelo</option>
+  </select>
+  <label for="cf-letra">Tamanho da letra (soma com o tamanho escolhido no Android)</label>
+  <select id="cf-letra">
+    <option value="1">Normal</option><option value="1.15">Grande</option><option value="1.3">Maior</option><option value="1.5">Enorme</option>
+  </select>
+  <label for="cf-explicacoes">Explicações nas telas</label>
+  <select id="cf-explicacoes">
+    <option value="sim">Mostrar os parágrafos que explicam cada coisa</option>
+    <option value="nao">Esconder: telas mais curtas</option>
+  </select>
+  <label for="cf-icones">Desenhos nos botões</label>
+  <select id="cf-icones">
+    <option value="sim">Mostrar (o leitor de tela não lê)</option>
+    <option value="nao">Não mostrar</option>
+  </select>
   <button id="b-voltar-config">Voltar</button>
 </section>
 
 <!-- ============ AJUDA ============ -->
 <section id="tela-ajuda" class="tela" aria-labelledby="t-ajuda" hidden>
   <h1 id="t-ajuda" tabindex="-1">Como usar</h1>
+  <h2>Para quem enxerga ou enxerga pouco</h2>
+  <p>Em Configurações, Aparência: imagem da câmera e dos clipes na tela, cores (escuro, claro ou alto contraste), tamanho da letra (soma com o do Android), explicações nas telas e desenhos nos botões. Com a imagem ligada, a câmera mostra uma moldura que fica verde com o enquadramento bom, amarela com o rosto fora do centro e vermelha sem rosto, escuro ou celular torto, e a frase do guia por cima. Tocar na imagem foca ali; dois dedos dão zoom. No clipe, aparecem fotos ao longo do vídeo e três barras: posição, começo e fim (arrastar corta). Os efeitos aparecem no vídeo enquanto toca, e "Tocar o projeto inteiro" mostra tudo junto, com música e fundo. Quando o celular tem leitor de tela ligado na primeira vez que o app abre, a imagem começa desligada; quando não tem, começa ligada e o guia passa a ser só na tela.</p>
   <h2>Projetos e clipes</h2>
   <p>Cada vídeo é um projeto, que tem um ou mais clipes em sequência. Um clipe é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Cena Falada, que aparece na galeria.</p>
   <h2>Gravar</h2>
@@ -593,6 +689,8 @@ function mostrar(nome, foco) {
   telaAtual = nome;
   atualizarControle();
   const alvo = foco ? $(foco) : $('t-' + nome);
+  if (nome !== 'projeto' && typeof pararProjetoInteiro === 'function') pararProjetoInteiro();
+  if (typeof atualizarPalco === 'function') atualizarPalco();
   if (alvo) setTimeout(() => alvo.focus(), 60);
 }
 
@@ -721,8 +819,9 @@ function C() { return P.clipes[iClipe]; }
 function abrirClipe(i, foco) {
   iClipe = i; marcaA = marcaB = null;
   const c = C();
-  if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); A.velocidadeTocador(vel(c)); }
+  ultimaPrevia = null;
   desenharClipe();
+  if (A) { A.abrirTocador(c.uri, c.ini, c.fim, Math.min(1, c.volume / 100)); A.velocidadeTocador(vel(c)); }
   $('cl-descricao').hidden = !c.desc; $('cl-descricao').textContent = c.desc || '';
   mostrar('clipe', foco);
 }
@@ -756,6 +855,8 @@ function desenharClipe() {
     b.onclick = () => abrirTexto(k);
     l.appendChild(b);
   });
+  enviarPrevia();
+  desenharLinha();
 }
 function pos() { return A ? Math.min(Math.max(0, A.posicao()), duracaoClipe(C())) : 0; }
 function andar(ms) {
@@ -984,6 +1085,7 @@ const guiaCalado = () => telaAtual === 'ajustes' && !gravando && !liveNoAr && !l
 window.guia = g => {
   g.em = Date.now();
   ultimoGuia = g;
+  desenharGuia(g);
   if (guiaCalado()) return;
   if (cam() === 'live') return guiaLive(g);
   if (cam() !== 'gravar') return;
@@ -1824,6 +1926,7 @@ window.exportErro = motivo => {
 
 // ---------- configurações ----------
 function desenharConfig() {
+  desenharAparencia();
   $('cf-descricao').value = CFG.descricao; $('cf-chave').value = CFG.chave; $('cf-modelo').value = CFG.modelo;
   $('cf-qualidade').value = CFG.qualidade; $('cf-guia-antes').value = CFG.guiaAntes;
   for (const f of CAMPOS_LIVE) if (f.c) $('cf-' + f.c).value = CFG[f.c] || '';
@@ -1902,7 +2005,7 @@ $('b-trocar-camera').onclick = () => {
   if (A) abrirCam(CFG.frente, CFG.qualidade);
 };
 $('gr-alvo').onchange = () => { CFG.alvo = $('gr-alvo').value; salvar(); };
-$('gr-guia').onchange = () => { CFG.guiaGravando = $('gr-guia').value; salvar(); };
+$('gr-guia').onchange = () => { CFG.guiaGravando = $('gr-guia').value; CFG.guiaEscolhido = true; salvar(); };
 $('b-voltar-gravar').onclick = sairDaGravacao;
 
 $('b-pr-gravar').onclick = () => abrirGravacao(P);
@@ -2087,7 +2190,283 @@ window.telaVoltou = () => {
   setTimeout(() => { if (!cameraAberta && !gravando) abrirCam(CFG.frente, onde === 'live' ? '720' : CFG.qualidade); }, 400);
 };
 
+// ---------- aparência e imagem (para quem enxerga ou enxerga pouco) ----------
+// A imagem vem do Android, por baixo da página. A página diz onde fica o quadro (#palco) e desenha por cima
+// a moldura do guia; para o leitor de tela o quadro não existe, tudo continua dito em texto.
+const leitorLigado = !!(A && A.leitorDeTela && A.leitorDeTela());
+if (CFG.imagem === undefined) CFG.imagem = leitorLigado ? 'nao' : 'sim';
+if (CFG.explicacoes === undefined) CFG.explicacoes = leitorLigado ? 'sim' : 'nao';
+if (CFG.tema === undefined) CFG.tema = 'escuro';
+if (CFG.letra === undefined) CFG.letra = '1';
+if (CFG.icones === undefined) CFG.icones = 'sim';
+// sem leitor de tela, o guia padrão passa a ser o desenhado na tela (quem já escolheu outro fica com o seu)
+if (!CFG.migrouVisual) { CFG.migrouVisual = true; if (!leitorLigado && !CFG.guiaEscolhido) { CFG.guiaGravando = 'tela'; CFG.liveGuia = 'tela'; CFG.guiaAntes = 'pedido'; } }
+const ICONES = {
+  'b-gravar-novo': '⏺', 'b-importar-novo': '🖼', 'b-live-abrir': '📡', 'b-config': '⚙', 'b-ajuda': '❓',
+  'b-gravar': '⏺', 'b-pausar': '⏸', 'b-enquadramento': '🎯', 'b-descrever-camera': '👁', 'b-tempo-gravado': '⏱', 'b-trocar-camera': '🔄', 'b-ajustes-gravar': '⚙',
+  'b-img-gravar': '⛶', 'b-img-live': '⛶', 'b-img-clipe': '⛶', 'b-live': '🔴', 'b-live-camera': '🔄', 'b-ajustes-live': '⚙', 'b-live-descrever': '👁', 'b-live-enquadramento': '🎯',
+  'b-pr-gravar': '⏺', 'b-pr-importar': '🖼', 'b-musica': '🎵', 'b-fundo': '🏞', 'b-exportar': '💾', 'b-desfazer': '↶', 'b-renomear': '✏', 'b-apagar-projeto': '🗑', 'b-ver-projeto': '▶',
+  'b-tocar': '▶', 'b-v5': '⏪', 'b-a5': '⏩', 'b-v1': '◀', 'b-a1': '▶', 'b-onde': '📍', 'b-ir': '⤵', 'b-inicio-clipe': '⏮',
+  'b-desc-momento': '👁', 'b-desc-clipe': '👁', 'b-comecar-aqui': '✂', 'b-terminar-aqui': '✂', 'b-dividir': '✂', 'b-marca-a': '⟦', 'b-marca-b': '⟧',
+  'b-novo-texto': '🔤', 'b-mover-antes': '⬆', 'b-mover-depois': '⬇', 'b-apagar-clipe': '🗑', 'b-desfazer-clipe': '↶', 'b-tirar-efeitos': '✖',
+  'b-comecar-export': '💾', 'b-compartilhar': '📤', 'b-ouvir-pronto': '▶'
+};
+for (const [id, ic] of Object.entries(ICONES)) { const b = $(id); if (b) b.dataset.icone = ic; }
+for (const b of document.querySelectorAll('button[id^="b-voltar"]')) b.dataset.icone = '←';
+function aplicarAparencia() {
+  document.documentElement.dataset.tema = CFG.tema;
+  document.documentElement.style.setProperty('--letra', CFG.letra);
+  document.body.classList.toggle('com-icones', CFG.icones === 'sim');
+  document.body.classList.toggle('sem-explicacao', CFG.explicacoes === 'nao');
+  document.body.classList.toggle('sem-imagem', CFG.imagem !== 'sim');
+  document.body.classList.toggle('palco-grande', !!CFG.palcoGrande);
+  for (const id of ['b-img-gravar', 'b-img-live', 'b-img-clipe']) $(id).textContent = CFG.palcoGrande ? 'Imagem menor' : 'Imagem maior';
+  if (A && A.corDeFundo) A.corDeFundo(getComputedStyle(document.documentElement).getPropertyValue('--fundo').trim() || '#10131c');
+  atualizarPalco();
+}
+
+// ---- o quadro ----
+let palcoAgora = '', imagemRecusada = false, projetoTocandoAgora = false;
+function qualPalco() {
+  if (CFG.imagem !== 'sim' || !A || !A.palco) return '';
+  if (telaAtual === 'projeto' && projetoTocandoAgora) return 'projeto';
+  if (telaAtual === 'clipe') return 'video';
+  const t = cam();
+  if (t === 'live') return (liveNoAr || liveComecando) ? 'live' : (imagemRecusada ? '' : 'camera');
+  if (t === 'gravar') return imagemRecusada ? '' : 'camera';
+  return '';
+}
+function atualizarPalco() {
+  const q = qualPalco();
+  palcoAgora = q;
+  document.documentElement.classList.toggle('com-palco', !!q);
+  $('palco').hidden = !q;
+  if (!A || !A.palco) return;
+  if (!q) { A.palco('', 0, 0, 0, 0); return; }
+  const r = $('palco').getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  A.palco(q, r.left * d, r.top * d, r.width * d, r.height * d);
+  montarQuadro();
+}
+/** Moldura do guia com a proporção da imagem: câmera 3:4 (4:3 deitado), live 9:16 ou 16:9. */
+function montarQuadro() {
+  const q = palcoAgora, quadro = $('pl-quadro');
+  $('pl-play').hidden = q !== 'video' || (A && A.tocando());
+  if (q !== 'camera' && q !== 'live') { quadro.hidden = true; $('pl-frase').textContent = ''; return; }
+  const W = $('palco').clientWidth, H = $('palco').clientHeight;
+  const emPe = innerWidth < innerHeight;
+  const prop = q === 'live' ? (CFG.liveFormato === 'pe' ? 9 / 16 : 16 / 9) : (emPe ? 3 / 4 : 4 / 3);
+  let w = W, h = W / prop;
+  if (h > H) { h = H; w = H * prop; }
+  Object.assign(quadro.style, { left: (W - w) / 2 + 'px', top: (H - h) / 2 + 'px', width: w + 'px', height: h + 'px' });
+  quadro.hidden = false;
+  if (!cameraAberta && q === 'camera') $('pl-frase').textContent = 'Abrindo a câmera…';
+}
+function desenharGuia(g) {
+  if (palcoAgora !== 'camera' && palcoAgora !== 'live') return;
+  const quadro = $('pl-quadro'), rosto = $('pl-rosto');
+  const { texto, tipo } = guiaTexto(g);
+  quadro.classList.toggle('fora', tipo === 'fora');
+  quadro.classList.toggle('ruim', tipo !== 'bom' && tipo !== 'fora');
+  $('pl-frase').textContent = texto;
+  if (g.rostos && g.x !== undefined) {
+    const W = quadro.clientWidth, H = quadro.clientHeight;
+    const x = g.frente ? 1 - g.x : g.x; // a imagem da câmera da frente aparece espelhada
+    const lw = g.tamanho * W, lh = lw * 1.25;
+    Object.assign(rosto.style, { left: (x * W - lw / 2) + 'px', top: (g.y * H - lh / 2) + 'px', width: lw + 'px', height: lh + 'px' });
+    rosto.hidden = false;
+  } else rosto.hidden = true;
+}
+window.imagemRecusada = () => {
+  imagemRecusada = true; atualizarPalco();
+  anunciar('Este celular não aguentou mostrar a imagem junto com a gravação e o guia. A gravação e o guia continuam; só a imagem na tela ficou desligada.');
+};
+window.telaGirou = () => setTimeout(atualizarPalco, 350);
+addEventListener('resize', () => setTimeout(atualizarPalco, 100));
+function trocarTamanhoImagem() {
+  CFG.palcoGrande = !CFG.palcoGrande; salvar(); aplicarAparencia();
+  anunciar(CFG.palcoGrande ? 'Imagem maior.' : 'Imagem menor.');
+}
+for (const id of ['b-img-gravar', 'b-img-live', 'b-img-clipe']) $(id).onclick = trocarTamanhoImagem;
+
+// ---- toques no quadro: tocar foca (câmera) ou toca e pausa (vídeo); pinça dá zoom ----
+const dedos = new Map();
+let pinca = null, toqueIni = null, ultimoZoom = 0;
+$('palco').addEventListener('pointerdown', e => {
+  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (dedos.size === 1) toqueIni = { x: e.clientX, y: e.clientY, t: Date.now() };
+  if (dedos.size === 2 && (palcoAgora === 'camera' || palcoAgora === 'live')) {
+    const [a, b] = [...dedos.values()];
+    pinca = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: A ? A.zoomAgora() : 1 };
+    toqueIni = null;
+  }
+});
+$('palco').addEventListener('pointermove', e => {
+  if (!dedos.has(e.pointerId)) return;
+  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinca && dedos.size === 2 && A) {
+    const [a, b] = [...dedos.values()];
+    const zMax = capsCamera.zoomMax || 8, zMin = capsCamera.zoomMin || 1;
+    const z = Math.min(zMax, Math.max(zMin, pinca.z * Math.hypot(a.x - b.x, a.y - b.y) / pinca.d));
+    if (Date.now() - ultimoZoom > 60) { ultimoZoom = Date.now(); A.ajustarCamera('zoom', String(Math.round(z * 100) / 100)); $('pl-frase').textContent = 'Zoom ' + virg(z) + ' vezes'; }
+    pinca.ultimo = z;
+  }
+});
+function soltarDedo(e) {
+  dedos.delete(e.pointerId);
+  if (pinca && dedos.size < 2) {
+    if (pinca.ultimo) { CFG.camera.zoom = String(Math.round(pinca.ultimo * 100) / 100); salvar(); }
+    pinca = null; toqueIni = null; return;
+  }
+  if (!toqueIni || dedos.size) return;
+  const mexeu = Math.hypot(e.clientX - toqueIni.x, e.clientY - toqueIni.y);
+  const ini = toqueIni; toqueIni = null;
+  if (mexeu > 14 || Date.now() - ini.t > 600 || !A) return;
+  if (palcoAgora === 'video') { $('b-tocar').click(); return; }
+  if (palcoAgora !== 'camera' && palcoAgora !== 'live') return;
+  const q = $('pl-quadro').getBoundingClientRect();
+  const x = (e.clientX - q.left) / q.width, y = (e.clientY - q.top) / q.height;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  A.focarEm(x, y);
+  const f = $('pl-foco'), p = $('palco').getBoundingClientRect();
+  f.style.left = (e.clientX - p.left) + 'px'; f.style.top = (e.clientY - p.top) + 'px';
+  f.classList.add('agora'); setTimeout(() => f.classList.remove('agora'), 50);
+}
+$('palco').addEventListener('pointerup', soltarDedo);
+$('palco').addEventListener('pointercancel', e => { dedos.delete(e.pointerId); pinca = null; toqueIni = null; });
+
+// ---- efeitos do clipe na imagem do tocador ----
+let ultimaPrevia = null;
+function enviarPrevia(forcar) {
+  if (!A || !A.efeitosPrevia || !P || iClipe < 0 || !C()) return;
+  const c = C();
+  const pedido = CFG.imagem === 'sim' ? JSON.stringify({
+    formato: P.formatoPrevia || 'original', altura: 720, fundo: P.fundo || null,
+    clipe: { uri: c.uri, ini: c.ini, fim: c.fim, textos: c.textos, largura: c.largura, altura: c.altura, efeitos: c.efeitos || {}, fundo: c.fundo !== false }
+  }) : '';
+  if (pedido === ultimaPrevia && !forcar) return;
+  ultimaPrevia = pedido;
+  A.efeitosPrevia(pedido);
+}
+window.previaFalhou = m => {
+  anunciar('Este celular não conseguiu mostrar os efeitos na imagem agora; eles continuam valendo na exportação.' + (m ? ' Motivo: ' + m : ''));
+};
+
+// ---- linha do tempo ----
+const fotos = {};
+let fotosPedidas = '', arrastando = false;
+function chaveFotos(c) { return c.id + ':' + c.ini + ':' + c.fim; }
+function desenharLinha() {
+  if (CFG.imagem !== 'sim' || !P || iClipe < 0) return;
+  const c = C(), d = duracaoClipe(c), total = Math.max(c.fonteDur || 0, c.fim);
+  const posi = $('cl-posicao'), ini = $('cl-ini'), fim = $('cl-fim');
+  posi.max = Math.max(100, d);
+  ini.max = fim.max = Math.max(100, total);
+  ini.value = c.ini; fim.value = c.fim;
+  ini.setAttribute('aria-valuetext', 'Começa em ' + falarTempo(c.ini) + ' da gravação');
+  fim.setAttribute('aria-valuetext', 'Termina em ' + falarTempo(c.fim) + ' da gravação');
+  $('cl-ini-texto').textContent = relogio(c.ini); $('cl-fim-texto').textContent = relogio(c.fim);
+  const k = chaveFotos(c);
+  if (fotos[k]) pintarFotos(fotos[k]);
+  else if (fotosPedidas !== k && A && A.miniaturas) { fotosPedidas = k; pintarFotos([]); A.miniaturas(k, c.uri, c.ini, c.fim, 8); }
+}
+function pintarFotos(lista) {
+  const t = $('cl-tiras'), agulha = $('cl-agulha');
+  t.textContent = '';
+  for (const src of lista) { const i = document.createElement('img'); i.alt = ''; if (src) i.src = src; t.appendChild(i); }
+  t.appendChild(agulha);
+}
+window.miniaturas = (k, lista) => {
+  fotos[k] = lista;
+  if (P && iClipe >= 0 && C() && chaveFotos(C()) === k) pintarFotos(lista);
+};
+$('cl-posicao').addEventListener('input', () => { arrastando = true; if (A) A.irPara(+$('cl-posicao').value); });
+$('cl-posicao').addEventListener('change', () => { arrastando = false; if (A) A.irPara(+$('cl-posicao').value); });
+function cortarPelaLinha(qual) {
+  const c = C(), v = +$(qual === 'ini' ? 'cl-ini' : 'cl-fim').value;
+  const novoIni = qual === 'ini' ? Math.min(v, c.fim - 500) : c.ini;
+  const novoFim = qual === 'fim' ? Math.max(v, c.ini + 500) : c.fim;
+  if (novoIni === c.ini && novoFim === c.fim) { desenharLinha(); return; }
+  lembrar();
+  if (qual === 'ini') { moverTextos(c, novoIni - c.ini, novoFim - novoIni); c.ini = Math.max(0, novoIni); }
+  else { c.fim = novoFim; moverTextos(c, 0, novoFim - c.ini); }
+  c.desc = '';
+  salvar(); recarregarTocador(0); desenharClipe();
+  anunciar('Clipe de ' + falarTempo(c.ini) + ' a ' + falarTempo(c.fim) + ' da gravação: ' + falarTempo(duracaoClipe(c)) + '.');
+}
+$('cl-ini').onchange = () => cortarPelaLinha('ini');
+$('cl-fim').onchange = () => cortarPelaLinha('fim');
+$('cl-ini').oninput = () => { $('cl-ini-texto').textContent = relogio(+$('cl-ini').value); };
+$('cl-fim').oninput = () => { $('cl-fim-texto').textContent = relogio(+$('cl-fim').value); };
+
+// ---- o projeto inteiro na tela (e no som) ----
+function pararProjetoInteiro(frase) {
+  if (!projetoTocandoAgora) return;
+  projetoTocandoAgora = false;
+  if (A && A.pararProjeto) A.pararProjeto();
+  $('b-ver-projeto').textContent = 'Tocar o projeto inteiro, com música, fundo e efeitos';
+  atualizarPalco();
+  if (frase) anunciar(frase);
+}
+$('b-ver-projeto').onclick = () => {
+  if (!A || !A.tocarProjeto || !P || !P.clipes.length) { anunciar('O projeto ainda não tem clipes.'); return; }
+  if (projetoTocandoAgora) { pararProjetoInteiro('Parado.'); return; }
+  pararMusica();
+  projetoTocandoAgora = true;
+  $('b-ver-projeto').textContent = 'Parar o projeto';
+  $('pr-ver-aviso').hidden = true;
+  atualizarPalco();
+  A.tocarProjeto(JSON.stringify({
+    formato: 'original', altura: 720,
+    clipes: P.clipes.map(c => ({ uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, textos: c.textos, largura: c.largura, altura: c.altura, efeitos: c.efeitos || {}, fundo: c.fundo !== false })),
+    musica: P.musica, fundo: P.fundo || null
+  }));
+  anunciar('Tocando o projeto inteiro, ' + falarTempo(duracaoProjeto(P)) + '.');
+};
+window.projetoAcabou = () => pararProjetoInteiro('Fim do projeto.');
+window.projetoTocando = () => {};
+window.projetoErro = m => {
+  pararProjetoInteiro();
+  $('pr-ver-aviso').textContent = 'Não consegui tocar o projeto inteiro neste celular: ' + m + '. A exportação não depende disso.';
+  $('pr-ver-aviso').hidden = false;
+  anunciar($('pr-ver-aviso').textContent);
+};
+
+// ---- relógio da tela: gravação, posição do vídeo e mudanças de quadro ----
+setInterval(() => {
+  if (qualPalco() !== palcoAgora) atualizarPalco();
+  if (!palcoAgora) return;
+  $('pl-rec').hidden = !(palcoAgora === 'camera' && gravando && !pausado) && !(palcoAgora === 'live' && liveNoAr);
+  $('pl-rec').textContent = palcoAgora === 'live' ? 'AO VIVO' : 'REC ' + relogio(A ? A.tempoGravado() : 0);
+  if (ultimoGuia && Date.now() - ultimoGuia.em > 2000) $('pl-rosto').hidden = true;
+  if (palcoAgora === 'video' && P && iClipe >= 0 && C()) {
+    const p = pos(), d = Math.max(1, duracaoClipe(C()));
+    $('pl-play').hidden = A && A.tocando();
+    $('cl-agulha').style.left = (100 * p / d) + '%';
+    $('cl-pos-texto').textContent = relogio(p) + ' de ' + relogio(d);
+    if (!arrastando) { $('cl-posicao').value = p; $('cl-posicao').setAttribute('aria-valuetext', falarTempo(p) + ' de ' + falarTempo(d)); }
+  }
+}, 250);
+
+// ---- configurações de aparência ----
+function desenharAparencia() {
+  $('cf-imagem').value = CFG.imagem; $('cf-tema').value = CFG.tema; $('cf-letra').value = CFG.letra;
+  $('cf-explicacoes').value = CFG.explicacoes; $('cf-icones').value = CFG.icones;
+}
+$('cf-imagem').onchange = () => {
+  CFG.imagem = $('cf-imagem').value; salvar(); imagemRecusada = false;
+  if (A && A.imagemCamera) A.imagemCamera(CFG.imagem === 'sim');
+  aplicarAparencia();
+  anunciar(CFG.imagem === 'sim' ? 'Imagem ligada: aparece na câmera, nos clipes e na live.' : 'Imagem desligada.');
+};
+$('cf-tema').onchange = () => { CFG.tema = $('cf-tema').value; salvar(); aplicarAparencia(); anunciar('Cores trocadas.'); };
+$('cf-letra').onchange = () => { CFG.letra = $('cf-letra').value; salvar(); aplicarAparencia(); anunciar('Letra ' + textoDe('cf-letra').toLowerCase() + '.'); };
+$('cf-explicacoes').onchange = () => { CFG.explicacoes = $('cf-explicacoes').value; salvar(); aplicarAparencia(); anunciar(CFG.explicacoes === 'sim' ? 'Explicações aparecendo.' : 'Explicações escondidas.'); };
+$('cf-icones').onchange = () => { CFG.icones = $('cf-icones').value; salvar(); aplicarAparencia(); anunciar(CFG.icones === 'sim' ? 'Desenhos nos botões.' : 'Botões só com texto.'); };
+if (A && A.imagemCamera) A.imagemCamera(CFG.imagem === 'sim');
+salvar();
+
 // ---------- começo ----------
+aplicarAparencia();
 desenharInicio();
 mostrar('inicio');
 if (A) {

@@ -100,6 +100,10 @@ label.marcar:has(input:disabled) { opacity: 0.6; }
   </select>
   </div>
   <div id="lugar-ajustes"></div>
+  <h2>Se a câmera não mandar imagem</h2>
+  <p class="ajuda">Quando a câmera abre e não manda imagem, o app tenta sozinho dois jeitos mais simples e guarda o que funcionou. O diagnóstico diz o que aconteceu: leia para quem está te ajudando.</p>
+  <button id="b-diagnostico">Ouvir o diagnóstico da câmera</button>
+  <button id="b-camera-normal">Voltar a câmera ao jeito normal e reabrir</button>
   <button id="b-voltar-ajustes">Voltar para a câmera</button>
 </section>
 
@@ -1350,6 +1354,14 @@ function voltarDosAjustes() {
 $('b-ajustes-gravar').onclick = () => abrirAjustes('gravar');
 $('b-ajustes-live').onclick = () => abrirAjustes('live');
 $('b-voltar-ajustes').onclick = $('b-voltar-ajustes-topo').onclick = voltarDosAjustes;
+$('b-diagnostico').onclick = () => anunciar(diagnosticoCamera().trim() || 'Sem diagnóstico fora do app.');
+$('b-camera-normal').onclick = () => {
+  if (gravando) { anunciar('Pare a gravação antes.'); return; }
+  if (cam() === 'live') { anunciar('Isto vale só para a câmera de gravar.'); return; }
+  if (A) A.cameraModoNormal();
+  fecharCamera(); setTimeout(() => abrirCam(CFG.frente, CFG.qualidade), 500);
+  anunciar('Reabrindo a câmera do jeito normal.');
+};
 const BIPES_INFO = [
   ['esquerda', 'Ir para a esquerda', 'bipe no ouvido esquerdo, um a cada pouco mais de meio segundo'],
   ['direita', 'Ir para a direita', 'bipe no ouvido direito, no mesmo ritmo'],
@@ -1499,7 +1511,8 @@ function luzTela(sim) {
   $('luz-tela').hidden = !sim;
   if (A) A.luzDaTela(sim);
 }
-window.cameraAviso = t => anunciar(t);
+window.cameraAviso = t => { anunciar(t); const s = $(cam() === 'live' ? 'lv-situacao' : 'gr-situacao'); if (s && cam() !== 'live') s.textContent = t; };
+const diagnosticoCamera = () => (A && A.diagnosticoCamera ? ' ' + A.diagnosticoCamera() : '');
 window.botaoControle = codigo => {
   if (A) A.vibrar('0,40');
   if (cam() === 'gravar') { botaoGravar(); return; }
@@ -1825,7 +1838,7 @@ $('b-live-abrir').onclick = abrirLive;
 $('b-live').onclick = () => { if (liveNoAr || liveComecando) encerrarLive(); else entrarAoVivo(); };
 $('b-live-como').onclick = comoEstaLive;
 $('b-live-enquadramento').onclick = () => {
-  if (!ultimoGuia) { anunciar('Ainda sem imagem da câmera.'); return; }
+  if (!ultimoGuia) { anunciar('Ainda sem imagem da câmera.' + diagnosticoCamera()); return; }
   const t = guiaTexto(ultimoGuia).texto; ultimaFalaGuia = t; anunciar(t);
 };
 $('b-live-descrever').onclick = () => descrever('camera');
@@ -1877,7 +1890,7 @@ $('cf-guia-antes').onchange = () => { CFG.guiaAntes = $('cf-guia-antes').value; 
 $('b-gravar').onclick = botaoGravar;
 $('b-pausar').onclick = botaoPausar;
 $('b-enquadramento').onclick = () => {
-  if (!ultimoGuia) { anunciar(cameraAberta ? 'Ainda sem imagem da câmera.' : 'A câmera não está aberta.'); return; }
+  if (!ultimoGuia) { anunciar(cameraAberta ? 'Ainda sem imagem da câmera.' + diagnosticoCamera() : 'A câmera não está aberta.'); return; }
   const t = guiaTexto(ultimoGuia).texto; ultimaFalaGuia = t; $('gr-situacao').textContent = t; anunciar(t);
 };
 $('b-descrever-camera').onclick = () => descrever('camera');

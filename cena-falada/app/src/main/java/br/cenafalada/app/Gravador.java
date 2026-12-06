@@ -10,6 +10,18 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.util.Size;
+import android.graphics.ImageFormat;
+import android.hardware.HardwareBuffer;
+import android.media.Image;
+import android.media.ImageReader;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.camera.core.CameraState;
+import androidx.camera.core.Preview;
+import androidx.camera.core.UseCase;
+import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
 import android.view.OrientationEventListener;
 import android.view.Surface;
 
@@ -83,6 +95,20 @@ final class Gravador implements SensorEventListener {
     /** último quadro visto pela câmera, já de pé, para "descrever o que a câmera vê" */
     volatile Bitmap ultimoQuadro;
 
+    // ---------- câmera que abre mas não manda imagem ----------
+    // Alguns aparelhos aceitam a combinação (vídeo + análise) e depois não entregam nenhum quadro.
+    // A vigia confere 4,5 s depois de abrir; sem quadro, tenta jeitos mais simples e guarda o que deu certo:
+    // modo 0: vídeo na qualidade pedida + análise RGBA; 1: vídeo 720p + análise YUV (o formato nativo);
+    // 2: igual ao 1 com uma prévia invisível (alguns aparelhos só ligam a câmera de verdade com prévia).
+    private volatile int quadros;
+    private volatile String erroAnalise = "", erroCamera = "";
+    private int modoSeguro = -1;
+    private String qualidadeAtual = "1080";
+    private ImageReader leitorPrevia;
+    private final Handler mao = new Handler(Looper.getMainLooper());
+    private final Runnable vigia = this::conferirQuadros;
+    private Camera camVigiada;
+
     Gravador(MainActivity tela) { this.tela = tela; }
 
     /** Liga a câmera (sem gravar ainda). Resposta: window.cameraPronta(erro), erro vazio se deu certo. */
@@ -107,7 +133,14 @@ final class Gravador implements SensorEventListener {
 
     private void ligar(String qualidade) {
         provedor.unbindAll();
+        mao.removeCallbacks(vigia);
+        soltarPrevia();
+        if (camVigiada != null) { camVigiada.getCameraInfo().getCameraState().removeObservers(tela); camVigiada = null; }
+        if (modoSeguro < 0) modoSeguro = tela.getSharedPreferences("camera", Context.MODE_PRIVATE).getInt("modoSeguro", 0);
+        qualidadeAtual = qualidade;
+        quadros = 0; erroAnalise = ""; erroCamera = ""; ultimoQuadro = null;
         Quality q = "4k".equals(qualidade) ? Quality.UHD : "720".equals(qualidade) ? Quality.HD : Quality.FHD;
+        if (modoSeguro >= 1) q = Quality.HD;
         Recorder rec = new Recorder.Builder()
                 .setQualitySelector(QualitySelector.from(q, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)))
                 .build();
@@ -121,7 +154,7 @@ final class Gravador implements SensorEventListener {
                         .setResolutionStrategy(new ResolutionStrategy(new Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
                         .build())
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                .setOutputImageFormat(modoSeguro >= 1 ? ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888 : ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .build();
         if (rostos == null) {
             rostos = FaceDetection.getClient(new FaceDetectorOptions.Builder()
@@ -132,8 +165,9 @@ final class Gravador implements SensorEventListener {
         }
         analise.setAnalyzer(fila, this::analisar);
         CameraSelector sel = frente ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA;
+        Preview previa = modoSeguro >= 2 ? previaInvisivel() : null;
         try {
-            cam = provedor.bindToLifecycle(tela, sel, captura, analise);
+            cam = provedor.bindToLifecycle(tela, sel, casos(previa, captura, analise));
         } catch (Exception e) {
             if (estabilizar || sessenta) {
                 // o aparelho não aguentou com 60 quadros ou estabilização: tenta sem
@@ -145,9 +179,10 @@ final class Gravador implements SensorEventListener {
             // alguns aparelhos não aguentam gravar e analisar juntos: grava sem guia
             provedor.unbindAll();
             analise = null;
-            cam = provedor.bindToLifecycle(tela, sel, captura);
+            cam = provedor.bindToLifecycle(tela, sel, casos(previa, captura, null));
             tela.js("window.semGuia && window.semGuia()");
         }
+        vigiarCamera();
         lanternaAcesa = false;
         aplicarTudo();
         acompanharGiro();
@@ -156,6 +191,89 @@ final class Gravador implements SensorEventListener {
             Sensor s = sensores == null ? null : sensores.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             if (s != null) sensores.registerListener(this, s, SensorManager.SENSOR_DELAY_UI);
         }
+    }
+
+    private static UseCase[] casos(UseCase... lista) {
+        ArrayList<UseCase> l = new ArrayList<>();
+        for (UseCase u : lista) if (u != null) l.add(u);
+        return l.toArray(new UseCase[0]);
+    }
+
+    /** Prévia que ninguém vê: os quadros vão para um leitor que joga fora na hora. */
+    private Preview previaInvisivel() {
+        Preview p = new Preview.Builder().build();
+        p.setSurfaceProvider(ContextCompat.getMainExecutor(tela), pedido -> {
+            Size t = pedido.getResolution();
+            ImageReader r = Build.VERSION.SDK_INT >= 29
+                    ? ImageReader.newInstance(t.getWidth(), t.getHeight(), ImageFormat.PRIVATE, 3, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE)
+                    : ImageReader.newInstance(t.getWidth(), t.getHeight(), ImageFormat.YUV_420_888, 3);
+            r.setOnImageAvailableListener(leitor -> { Image i = leitor.acquireLatestImage(); if (i != null) i.close(); }, mao);
+            soltarPrevia();
+            leitorPrevia = r;
+            pedido.provideSurface(r.getSurface(), ContextCompat.getMainExecutor(tela), resultado -> { if (leitorPrevia != r) r.close(); });
+        });
+        return p;
+    }
+
+    private void soltarPrevia() {
+        if (leitorPrevia != null) { try { leitorPrevia.close(); } catch (Exception e) { /* nada */ } leitorPrevia = null; }
+    }
+
+    private void vigiarCamera() {
+        if (cam == null) return;
+        camVigiada = cam;
+        cam.getCameraInfo().getCameraState().observe(tela, estado -> {
+            CameraState.StateError e = estado.getError();
+            if (e == null) return;
+            erroCamera = nomeDoErro(e.getCode());
+            tela.js("window.cameraAviso && window.cameraAviso(" + JSONObject.quote("A câmera deu erro: " + erroCamera + ".") + ")");
+            if (e.getCode() == CameraState.ERROR_STREAM_CONFIG) { mao.removeCallbacks(vigia); mao.post(vigia); }
+        });
+        if (analise != null) mao.postDelayed(vigia, 4500);
+    }
+
+    private static String nomeDoErro(int c) {
+        switch (c) {
+            case CameraState.ERROR_CAMERA_IN_USE: return "outro app está usando a câmera";
+            case CameraState.ERROR_MAX_CAMERAS_IN_USE: return "câmeras demais abertas ao mesmo tempo";
+            case CameraState.ERROR_OTHER_RECOVERABLE_ERROR: return "erro passageiro do aparelho";
+            case CameraState.ERROR_STREAM_CONFIG: return "o celular não aceitou a combinação de imagens pedida";
+            case CameraState.ERROR_CAMERA_DISABLED: return "a câmera está desativada pelo sistema";
+            case CameraState.ERROR_CAMERA_FATAL_ERROR: return "erro grave da câmera; reiniciar o celular costuma resolver";
+            case CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED: return "o modo não perturbe está bloqueando a câmera";
+            default: return "código " + c;
+        }
+    }
+
+    private void conferirQuadros() {
+        if (cam == null || captura == null || analise == null) return;
+        if (quadros > 0 && ultimoQuadro != null) return; // tudo certo
+        if (gravacao == null && modoSeguro < 2) {
+            modoSeguro++;
+            tela.getSharedPreferences("camera", Context.MODE_PRIVATE).edit().putInt("modoSeguro", modoSeguro).apply();
+            tela.js("window.cameraAviso && window.cameraAviso(" + JSONObject.quote("A câmera abriu mas não mandou imagem. Tentando de outro jeito, tentativa " + modoSeguro + " de 2.") + ")");
+            try { ligar(qualidadeAtual); } catch (Exception e) { erroCamera = e.getMessage(); }
+            return;
+        }
+        tela.js("window.cameraAviso && window.cameraAviso(" + JSONObject.quote("A câmera continua sem mandar imagem. " + diagnostico()) + ")");
+    }
+
+    /** Texto para a pessoa ler para mim: o que a câmera fez desde que abriu. */
+    String diagnostico() {
+        StringBuilder t = new StringBuilder("Diagnóstico: ");
+        t.append(cam == null ? "câmera fechada. " : "câmera " + (frente ? "da frente" : "de trás") + " aberta, modo " + Math.max(modoSeguro, 0) + ". ");
+        t.append("Quadros recebidos: ").append(quadros).append(". ");
+        if (analise == null && cam != null) t.append("Sem análise de imagem neste aparelho. ");
+        if (!erroCamera.isEmpty()) t.append("Erro da câmera: ").append(erroCamera).append(". ");
+        if (!erroAnalise.isEmpty()) t.append("Erro ao ler a imagem: ").append(erroAnalise).append(". ");
+        t.append("Aparelho: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append('.');
+        return t.toString();
+    }
+
+    /** Volta ao modo normal (para quando um ajuste do sistema já resolveu). */
+    void zerarModoSeguro() {
+        modoSeguro = 0;
+        tela.getSharedPreferences("camera", Context.MODE_PRIVATE).edit().putInt("modoSeguro", 0).apply();
     }
 
     /** O vídeo sai de pé ou deitado conforme o celular estava quando começou a gravar. */
@@ -242,6 +360,9 @@ final class Gravador implements SensorEventListener {
         tela.runOnUiThread(() -> {
             if (gravacao != null) { gravacao.stop(); gravacao = null; }
             if (provedor != null) provedor.unbindAll();
+            mao.removeCallbacks(vigia);
+            if (camVigiada != null) { camVigiada.getCameraInfo().getCameraState().removeObservers(tela); camVigiada = null; }
+            soltarPrevia();
             captura = null; analise = null; ultimoQuadro = null; cam = null;
             if (orientacao != null) { orientacao.disable(); orientacao = null; }
             if (sensores != null) { sensores.unregisterListener(this); sensores = null; }
@@ -251,6 +372,7 @@ final class Gravador implements SensorEventListener {
     // ---------- Guia de enquadramento ----------
 
     private void analisar(ImageProxy img) {
+        quadros++;
         try {
             long agora = System.currentTimeMillis();
             if (agora - ultimaAnalise < 400) return;
@@ -271,7 +393,9 @@ final class Gravador implements SensorEventListener {
                 tela.runOnUiThread(() -> { if (cam != null) cam.getCameraControl().enableTorch(true); });
                 tela.js("window.cameraAviso && window.cameraAviso('Escuro: liguei a lanterna.')");
             }
-            List<Face> fs = Tasks.await(rostos.process(InputImage.fromBitmap(b, 0)));
+            List<Face> fs;
+            try { fs = Tasks.await(rostos.process(InputImage.fromBitmap(b, 0)), 3, TimeUnit.SECONDS); }
+            catch (Exception e) { fs = new ArrayList<>(); erroAnalise = "rostos: " + e.getClass().getSimpleName() + (e.getMessage() != null ? " " + e.getMessage() : ""); }
             g.put("rostos", fs.size());
             Face maior = null;
             for (Face f : fs) if (maior == null || area(f.getBoundingBox()) > area(maior.getBoundingBox())) maior = f;
@@ -290,7 +414,8 @@ final class Gravador implements SensorEventListener {
                     .put("frente", frente).put("gravando", gravacao != null).put("tempo", tempo());
             tela.js("window.guia && window.guia(" + g + ")");
         } catch (Exception e) {
-            // quadro ruim: espera o próximo
+            // quadro ruim: espera o próximo (fica anotado para o diagnóstico)
+            erroAnalise = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
         } finally {
             img.close();
         }

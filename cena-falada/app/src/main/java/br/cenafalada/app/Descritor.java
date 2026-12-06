@@ -87,7 +87,7 @@ final class Descritor {
         fila.execute(() -> {
             try {
                 Bitmap b = tela.gravador.ultimoQuadro;
-                if (b == null) throw new Exception("A câmera ainda não mandou imagem.");
+                if (b == null) throw new Exception("A câmera ainda não mandou imagem. " + tela.gravador.diagnostico());
                 String texto;
                 if ("ia".equals(modo)) {
                     List<Object> partes = new ArrayList<>();

@@ -46,6 +46,10 @@ public class Ponte {
 
     @JavascriptInterface public void fecharCamera() { tela.gravador.fechar(); }
 
+    @JavascriptInterface public String diagnosticoCamera() { return tela.gravador.diagnostico(); }
+
+    @JavascriptInterface public void cameraModoNormal() { tela.runOnUiThread(tela.gravador::zerarModoSeguro); }
+
     /** Ajustes que pedem religar a câmera de gravar: {estabilizacao, sessenta, espelhar}. Chamar antes de abrirCamera. */
     @JavascriptInterface public void configurarCamera(String json) { tela.gravador.configurar(json); }
 

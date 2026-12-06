@@ -212,6 +212,7 @@ ipcMain.on('mensagem', (e, contatoId, nome, texto) => {
   if (janela && !janela.isFocused()) janela.flashFrame(true);
 });
 ipcMain.on('limparMensagem', (e, contatoId) => { if (avisosMsg[contatoId]) { try { avisosMsg[contatoId].close(); } catch (x) { /* nada */ } delete avisosMsg[contatoId]; } });
+ipcMain.on('versao', e => { e.returnValue = app.getVersion().split('.').slice(0, 2).join('.'); });
 ipcMain.on('colar', e => { e.returnValue = clipboard.readText(); });
 ipcMain.on('copiar', (e, t) => clipboard.writeText(t));
 ipcMain.on('sair', sair);

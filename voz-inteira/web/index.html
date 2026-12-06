@@ -232,6 +232,7 @@ button.msg.nova { border-color: var(--destaque); }
   <p class="ajuda" id="cf-bateria"></p>
   <button id="b-bateria">Deixar o app funcionar com a tela apagada</button>
   </div>
+  <p class="ajuda" id="cf-versao"></p>
   <button id="b-voltar-config">Voltar</button>
 </section>
 
@@ -336,6 +337,8 @@ const SERVIDOR = params.get('servidor') || 'https://ntfy.sh/';
 const NOMES_PADRAO = 'https://voz-inteira-nomes.vozinteira-5b829372.workers.dev/';
 const NOMES = params.get('nomes') || NOMES_PADRAO;
 
+// versão instalada (o app de Android e o programa do Windows dizem qual é)
+const VERSAO = temAndroid && typeof Android.versao === 'function' ? String(Android.versao() || '') : '';
 let ultimoAviso = '';
 function anunciar(t) { const s = $('status'); s.textContent = t === ultimoAviso ? t + ' ' : t; ultimoAviso = s.textContent; }
 function falarAlto(t) { anunciar(t); } // a região de status é lida pelo TalkBack
@@ -573,6 +576,7 @@ function desenharConfig() {
   $('cf-bateria').textContent = livre ? 'O app já pode funcionar com a tela apagada.' : 'O Android está economizando bateria neste app. Com isso, ligações podem não tocar quando o celular fica parado com a tela apagada.';
   $('b-bateria').hidden = livre;
   $('cf-pc').hidden = !PC; $('cf-android').hidden = PC;
+  $('cf-versao').textContent = VERSAO ? 'Voz Inteira, versão ' + VERSAO + (PC ? ', para Windows.' : '.') : '';
   if (PC) { listarAparelhosDeSom(); listarToques(); }
 }
 function desenharBloqueados() {
@@ -2300,6 +2304,9 @@ window.voltarAndroid = () => {
   desenharInicio();
   mostrar('inicio');
   let aviso = ''; try { aviso = localStorage.getItem('voz.avisoInicial') || ''; localStorage.removeItem('voz.avisoInicial'); } catch (e) { /* nada */ }
+  // depois de atualizar: avisa a versão nova, para dar certeza de que instalou por cima
+  let versaoAntes = null; try { versaoAntes = localStorage.getItem('voz.versao'); if (VERSAO) localStorage.setItem('voz.versao', VERSAO); } catch (e) { /* nada */ }
+  if (VERSAO && versaoAntes && versaoAntes !== VERSAO && !aviso) aviso = 'Voz Inteira atualizado para a versão ' + VERSAO + '.';
   if (aviso) anunciar(aviso);
   else if (!EU.nome && !contatos.length) anunciar('Boas-vindas ao Voz Inteira. Comece pondo o seu nome em Configurações. Se você já usava o app e guardou uma cópia de segurança, traga a cópia em Cópia de segurança: pelo nome de usuário e senha, se você ligou a cópia no servidor, ou por arquivo.');
   else if (!EU.nome) anunciar('Comece pondo o seu nome em Configurações.');

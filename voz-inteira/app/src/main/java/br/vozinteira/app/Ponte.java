@@ -205,4 +205,9 @@ public class Ponte {
 
     @JavascriptInterface
     public void limparAvisoMensagem(String contatoId) { Escuta.cancelarNotificacao(tela, Escuta.notifMensagem(contatoId)); }
+
+    @JavascriptInterface
+    public String versao() {
+        try { return tela.getPackageManager().getPackageInfo(tela.getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+    }
 }

@@ -115,6 +115,12 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - "Configurações, sem desligar" (`b-config-ligacao`) abre `tela-config` com a ligação andando; `cf-em-ligacao` avisa. Voltar (botão ou o voltar do Android) leva à ligação, com foco no botão. Se a ligação acabar ali, a tela fica e o Voltar vai ao início.
 - O que vale na hora: processamento do microfone e estéreo (`reabrirMicrofone`), saída (`Android.modoAudio`, mostra ou esconde o alto-falante, desliga o viva-voz), microfone do fone (`trocarMicrofone`). Qualidade: `ajustarEnvio` muda o `maxBitrate`; baixar vale na hora (medido: 64 kbps), mas o teto é o `maxaveragebitrate` do SDP do começo (`L.kbpsInicio`), então subir além dele só na próxima ligação. Renegociar para subir ficou para depois, se ela pedir.
 
+## Instalar por cima no Windows (versão 2.1)
+
+- O instalador é de um clique: não tem telas, instala em segundos e abre o programa. Para quem usa leitor de tela, parecia que "só abria o Voz Inteira".
+- Dois problemas resolvidos: (1) a versão do programa ficava sempre 1.8.0, então não dava para saber se atualizou. Agora o fluxo põe a versão do Android + número da compilação (`npm pkg set version=2.1.<run>`); a página mostra a versão em Configurações (`Android.versao()`, nos dois) e avisa "Voz Inteira atualizado para a versão X" na primeira abertura depois de atualizar (`voz.versao`). (2) `pc/instalador.nsh` (`customInit`) mata o "Voz Inteira.exe" antes de instalar: o programa antigo fica perto do relógio e, se continuasse aberto, segurava os arquivos, e o novo, pela trava de instância única, só mostrava a janela do antigo.
+- Não testado no Windows de verdade.
+
 ## Conversa por mensagem (versão 2.0)
 
 - **Onde fica:** só nos aparelhos (`localStorage['voz.conversas']` = `{contatoId: [{id, eu, t, texto, estado enviando|enviada|entregue|falhou, lida}]}`, até 3000 por contato; se a memória encher, corta as longas pela metade) e na cópia de segurança (arquivo: tudo; servidor: corta por contato até caber em 148 mil letras; as conversas só disparam a cópia no servidor a cada 10 min).

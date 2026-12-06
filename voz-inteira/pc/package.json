@@ -31,7 +31,8 @@
       "perMachine": false,
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "Voz Inteira"
+      "shortcutName": "Voz Inteira",
+      "include": "instalador.nsh"
     }
   }
 }

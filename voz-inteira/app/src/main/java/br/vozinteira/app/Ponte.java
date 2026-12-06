@@ -195,4 +195,14 @@ public class Ponte {
             try { tela.startActivity(Intent.createChooser(envio, assunto)); } catch (Exception e) { /* nada */ }
         });
     }
+
+    /** Mensagem do chat que a página já abriu: avisa com o texto, se o app não estiver na frente. */
+    @JavascriptInterface
+    public void notificarMensagem(String contatoId, String nome, String texto) {
+        if (MainActivity.visivel) return;
+        Escuta.avisoDeMensagem(tela, contatoId, nome, texto);
+    }
+
+    @JavascriptInterface
+    public void limparAvisoMensagem(String contatoId) { Escuta.cancelarNotificacao(tela, Escuta.notifMensagem(contatoId)); }
 }

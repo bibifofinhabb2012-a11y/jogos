@@ -78,5 +78,7 @@ contextBridge.exposeInMainWorld('Android', {
     ipcRenderer.send('compartilharSom');
   },
   pararPartilha: () => { ipcRenderer.send('pararPartilha'); if (porta) { porta.close(); porta = null; } },
+  notificarMensagem: (id, nome, texto) => ipcRenderer.send('mensagem', id, nome, texto),
+  limparAvisoMensagem: id => ipcRenderer.send('limparMensagem', id),
   sair: () => ipcRenderer.send('sair')
 });

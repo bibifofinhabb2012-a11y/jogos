@@ -28,6 +28,12 @@ select, input[type=text] { font: inherit; color: var(--texto); background: var(-
 .marcar label { margin: 0; }
 ul.lista { list-style: none; padding: 0; margin: 0; }
 .caixa { background: var(--painel); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+textarea { font: inherit; color: var(--texto); background: var(--painel); border: 2px solid #3d5753; border-radius: 10px; padding: 10px 12px; width: 100%; min-height: 110px; resize: vertical; }
+textarea:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+button.msg { background: var(--painel); border-color: #3d5753; white-space: pre-wrap; overflow-wrap: anywhere; }
+button.msg.minha { border-color: var(--borda); margin-left: 12%; width: 88%; }
+button.msg.dele { margin-right: 12%; width: 88%; }
+button.msg.nova { border-color: var(--destaque); }
 #status { position: fixed; left: 0; right: 0; bottom: 0; background: #080c0d; border-top: 2px solid var(--borda); padding: 12px 16px; font-size: 1rem; min-height: 56px; }
 </style>
 </head>
@@ -37,6 +43,7 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <h1 id="t-inicio" tabindex="-1">Voz Inteira</h1>
   <p id="situacao" class="caixa"></p>
   <button class="principal" id="b-pedidos" hidden></button>
+  <button class="principal" id="b-novas" hidden></button>
   <h2>Contatos</h2>
   <ul class="lista" id="lista-contatos"></ul>
   <p id="sem-contatos">Nenhum contato ainda. Para ligar para alguém, adicione a pessoa pelo nome de usuário ou pelo código dela.</p>
@@ -80,6 +87,7 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
 <section id="tela-contato" class="tela" aria-labelledby="t-contato" hidden>
   <h1 id="t-contato" tabindex="-1">Contato</h1>
   <button class="verde" id="b-ligar">Ligar</button>
+  <button class="principal" id="b-conversa">Conversa</button>
   <p id="c-usuario" class="ajuda" hidden></p>
   <label for="c-nome">Nome do contato</label>
   <input type="text" id="c-nome" autocomplete="off">
@@ -92,6 +100,26 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <button class="perigo" id="b-apagar-contato">Apagar este contato</button>
   <button class="perigo" id="b-bloquear-contato">Bloquear: apaga e não deixa mais ligar</button>
   <button id="b-voltar-contato">Voltar</button>
+</section>
+
+<section id="tela-conversa" class="tela" aria-labelledby="t-conversa" hidden>
+  <h1 id="t-conversa" tabindex="-1">Conversa</h1>
+  <p id="cv-resumo" class="caixa"></p>
+  <button id="b-cv-anteriores" hidden>Mostrar mensagens anteriores</button>
+  <ol class="lista" id="lista-msgs"></ol>
+  <div id="cv-acoes" class="caixa" hidden tabindex="-1" aria-labelledby="cv-acoes-titulo">
+    <p id="cv-acoes-titulo"></p>
+    <button id="b-msg-copiar">Copiar o texto</button>
+    <button id="b-msg-reenviar" hidden>Tentar mandar de novo</button>
+    <button class="perigo" id="b-msg-apagar">Apagar desta lista (só neste aparelho)</button>
+    <button id="b-msg-fechar">Fechar estas opções</button>
+  </div>
+  <label for="cv-texto" id="rot-cv-texto">Escrever</label>
+  <textarea id="cv-texto" maxlength="2000" rows="3"></textarea>
+  <button class="principal" id="b-cv-mandar">Mandar</button>
+  <button class="verde" id="b-cv-ligar">Ligar</button>
+  <button class="perigo" id="b-cv-apagar">Apagar esta conversa deste aparelho</button>
+  <button id="b-voltar-conversa">Voltar</button>
 </section>
 
 <section id="tela-chamada" class="tela" aria-labelledby="t-chamada" hidden>
@@ -116,6 +144,7 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
         <option value="50">50 por cento</option><option value="25">25 por cento</option>
       </select>
     </div>
+    <button id="b-ch-conversa" hidden>Conversa</button>
     <button id="b-estado">Como está a ligação</button>
     <button id="b-tempo">Quanto tempo de ligação</button>
     <button id="b-config-ligacao">Configurações, sem desligar</button>
@@ -271,6 +300,9 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <p>Algumas redes de celular escondem o aparelho de um jeito que impede a ligação direta. Para esses casos o app tem um caminho de reserva: o som passa por um servidor da Cloudflare no meio, ainda criptografado de ponta a ponta. O app sempre tenta primeiro o caminho direto; o botão Como está a ligação diz qual dos dois está em uso. Se mesmo assim tocar e não conectar, tentem com uma das duas pessoas no wi-fi.</p>
   <h2>Fone Bluetooth e TalkBack</h2>
   <p>Com o microfone do celular, o fone Bluetooth recebe o som em qualidade de música, e o TalkBack fala no fone junto com a ligação. Com o microfone do fone, o Bluetooth passa para o modo de chamada: o TalkBack e a ligação continuam no fone, mas o som dos dois lados vira de ligação comum, porque o Bluetooth não manda microfone e som de música ao mesmo tempo. O botão "Usar o microfone do fone", na ligação, troca na hora.</p>
+  <h2>Conversa por mensagem</h2>
+  <p>Cada contato tem uma conversa: abra o contato e toque em "Conversa com", ou use o botão de mensagens novas no início. Na ligação, o botão "Conversa" abre a conversa sem desligar. As mensagens novas são lidas em voz alta quando você abre a conversa; a mais nova fica por último, logo antes do campo de escrever. Tocar numa mensagem mostra as opções: copiar, mandar de novo ou apagar só deste aparelho. Quando a mensagem chega no aparelho da outra pessoa, a sua passa de "Enviada" para "Entregue".</p>
+  <p>Onde ficam: só nos aparelhos de vocês dois, e na sua cópia de segurança. A mensagem vai trancada de ponta a ponta, pelo mesmo serviço dos recados das ligações. Se a outra pessoa estiver com o celular desligado, o servidor de nomes guarda a mensagem trancada por até 30 dias, sem conseguir ler, e entrega quando o app dela abrir. Ele guarda por 30 dias mesmo depois de entregar, porque a mesma pessoa pode ter o app no celular e no computador. Só contatos conseguem mandar mensagem. Com o app fechado, a notificação do celular diz só de quem é a mensagem; com o app aberto em segundo plano, mostra o texto.</p>
   <h2>Volume e configurações durante a ligação</h2>
   <p>Na tela da ligação, "Volume da voz" abaixa só a voz da outra pessoa, de 100 até 5 por cento, sem mexer no volume do celular nem no do TalkBack. O app lembra o volume para as próximas ligações. "Configurações, sem desligar" abre as configurações com a ligação andando: processamento do microfone, saída do som, microfone do fone e volume valem na hora. A qualidade, na ligação em andamento, só pode baixar; subir acima do que estava no começo vale na próxima ligação. Voltar leva de volta à ligação. Se a ligação acabar enquanto você está nas configurações, o app avisa e você continua onde estava.</p>
   <h2>Compartilhar o som do celular</h2>
@@ -396,6 +428,7 @@ function bloquear(c) {
   if (!bloqueado(c.id)) bloqueados.push({ id: c.id, nome: c.nome, pk: c.pk, quando: Date.now() });
   contatos = contatos.filter(x => x.id !== c.id);
   pedidos = pedidos.filter(x => x.id !== c.id);
+  if (conversas[c.id]) { delete conversas[c.id]; salvarConversas(); }
   salvarTudo();
 }
 
@@ -484,13 +517,15 @@ function desenharInicio() {
   const ul = $('lista-contatos'); ul.innerHTML = '';
   contatos.slice().sort((a, b) => a.nome.localeCompare(b.nome)).forEach(c => {
     const li = document.createElement('li'), b = document.createElement('button');
-    b.textContent = c.nome; b.id = 'ct-' + c.id;
+    const n = novasDe(c.id);
+    b.textContent = c.nome + (n ? ', ' + (n === 1 ? '1 mensagem nova' : n + ' mensagens novas') : ''); b.id = 'ct-' + c.id;
     b.onclick = () => abrirContato(c.id);
     li.appendChild(b); ul.appendChild(li);
   });
   $('sem-contatos').hidden = contatos.length > 0;
   $('meu-usuario').textContent = EU.usuario ? 'Meu nome de usuário: ' + EU.usuario + '.' : 'Você ainda não tem nome de usuário. Dá para registrar um em Configurações, ou mandar o seu código.';
   desenharBotaoPedidos();
+  desenharNovas();
   atualizarSituacao();
 }
 function atualizarSituacao() {
@@ -509,6 +544,7 @@ function abrirContato(id) {
   $('c-usuario').hidden = !contatoAberto.usuario; $('c-usuario').textContent = contatoAberto.usuario ? 'Nome de usuário: ' + contatoAberto.usuario : '';
   $('b-atualizar-nome').hidden = !contatoAberto.usuario || !NOMES;
   desenharSeguranca();
+  desenharBotaoConversa();
   mostrar('contato', 'b-ligar');
 }
 async function desenharSeguranca() {
@@ -1069,6 +1105,7 @@ async function conectou() {
     Android.modoAudio(CFG.saida);
     if (CFG.entrada === 'fone') trocarMicrofone('fone', true);
   }
+  desenharBotaoConversaLigacao();
   if (L && L.contato.desconhecido) { $('b-add-desconhecido').hidden = false; $('b-bloquear-desconhecido').hidden = false; }
 }
 
@@ -1262,7 +1299,7 @@ function encerrar(motivo, avisar) {
   L = null;
   clearTimeout(l.tempoLimite); clearTimeout(l.limiteReconexao); clearInterval(l.repetirReconexao); clearInterval(l.monitor);
   if (l.conectada) { if (temAndroid) l.bateriaFim = Android.bateria(); guardarUltima(l, motivo || 'Ligação encerrada.'); }
-  $('b-mic').hidden = true; $('b-partilha').hidden = true; $('partilha-volume').hidden = true;
+  $('b-mic').hidden = true; $('b-partilha').hidden = true; $('partilha-volume').hidden = true; $('b-ch-conversa').hidden = true;
   $('ch-tela-remota').hidden = true; $('tela-remota').srcObject = null;
   pararPartilha(l, true);
   tomDeChamada(false);
@@ -1275,6 +1312,7 @@ function encerrar(motivo, avisar) {
   if (l.inicio) t += ' Duração: ' + duracao(Date.now() - l.inicio) + '.';
   // quem estava nas configurações durante a ligação continua lá; o Voltar leva ao início
   if (telaAtual === 'config') { desenharInicio(); desenharConfig(); }
+  else if (telaAtual === 'conversa') { desenharInicio(); conversaVoltar = 'inicio'; $('b-cv-ligar').hidden = false; }
   else { desenharInicio(); mostrar('inicio'); }
   anunciar(t);
   ultimaLigacao = l;
@@ -1303,6 +1341,7 @@ window.sinal = async texto => {
   let env; try { env = JSON.parse(texto); } catch (e) { return; }
   if (!env || !env.tipo || !env.cid) return;
   if (env.de === EU.id) {
+    if (env.tipo === 'msgMinha') { await chegouMsgMinha(env); return; }
     // recado de outro aparelho meu: a chamada que toca aqui já foi atendida ou recusada lá
     if ((env.tipo === 'atendidaAqui' || env.tipo === 'recusadaAqui') && env.ap !== AP && L && L.cid === env.cid && L.estado === 'tocando')
       encerrar(env.tipo === 'atendidaAqui' ? 'Atendida no outro aparelho.' : 'Recusada no outro aparelho.', false);
@@ -1311,6 +1350,8 @@ window.sinal = async texto => {
   if (bloqueado(env.de)) return;
   if (env.tipo === 'chamada') { await chegouChamada(env); return; }
   if (env.tipo === 'pedido') { await chegouPedido(env); return; }
+  if (env.tipo === 'msg') { await chegouMsg(env); return; }
+  if (env.tipo === 'recebida') { await chegouRecebida(env); return; }
   if (env.tipo === 'aceito') {
     const c = acharContato(env.de); if (!c || !env.dados) return;
     try { const s = await decifrar(c.pk, env.dados); if (Date.now() - s.t < 7 * 86400000) anunciar(c.nome + ' aceitou o seu pedido. Já podem se ligar.'); } catch (e) { /* recado ruim */ }
@@ -1388,6 +1429,330 @@ async function estadoDaLigacao() {
   situacao(p.join(' ')); anunciar(p.join(' ') || 'Sem informações ainda.');
 }
 
+// ---------- conversa (chat) ----------
+// Cada mensagem fica só nos aparelhos. Vai trancada de ponta a ponta por dois caminhos ao mesmo tempo:
+// o ntfy (chega na hora; ele guarda 12 horas) e a caixa postal do servidor de nomes (guarda 30 dias, para
+// quem ficou desligado mais tempo). O número da mensagem (cid) evita repetir. Uma cópia trancada com a
+// minha própria chave vai para o meu canal e a minha caixa, para o meu outro aparelho mostrar o que eu mandei.
+const MSG_MAX = 2000, MSG_GUARDA = 3000; // letras por mensagem; mensagens guardadas por contato
+let conversas = {};
+try { conversas = JSON.parse(localStorage.getItem('voz.conversas') || '{}') || {}; } catch (e) { conversas = {}; }
+let conversaAberta = null, conversaVoltar = 'inicio', mostrandoMsgs = 50, msgEscolhida = null, copiaConversasTimer = null;
+function salvarConversas() {
+  try { localStorage.setItem('voz.conversas', JSON.stringify(conversas)); }
+  catch (e) {
+    // memória cheia: corta as conversas mais longas pela metade e tenta de novo
+    for (const id in conversas) if (conversas[id].length > 200) conversas[id] = conversas[id].slice(-Math.floor(conversas[id].length / 2));
+    try { localStorage.setItem('voz.conversas', JSON.stringify(conversas)); anunciar('A memória do app encheu: apaguei as mensagens mais antigas das conversas longas.'); } catch (x) { /* nada */ }
+  }
+  // a cópia no servidor não precisa ir a cada mensagem: no máximo uma vez a cada 10 minutos por causa das conversas
+  if (!copiaConversasTimer) copiaConversasTimer = setTimeout(() => { copiaConversasTimer = null; agendarCopiaServidor(); }, 600000);
+}
+const msgsDe = id => conversas[id] || (conversas[id] = []);
+const novasDe = id => (conversas[id] || []).filter(m => !m.eu && !m.lida).length;
+function guardarMsg(contatoId, m) {
+  const lista = msgsDe(contatoId);
+  if (lista.some(x => x.id === m.id)) return false;
+  lista.push(m);
+  // fora de ordem (chegou pela caixa depois): põe no lugar pelo horário
+  if (lista.length > 1 && lista[lista.length - 2].t > m.t) lista.sort((a, b) => a.t - b.t);
+  if (lista.length > MSG_GUARDA) lista.splice(0, lista.length - MSG_GUARDA);
+  return true;
+}
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function quandoFoi(t) {
+  const d = new Date(t), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const dia = new Date(d); dia.setHours(0, 0, 0, 0);
+  const dif = Math.round((hoje - dia) / 86400000);
+  const h = 'às ' + hora(t);
+  if (dif === 0) return 'hoje ' + h;
+  if (dif === 1) return 'ontem ' + h;
+  return d.getDate() + ' de ' + MESES[d.getMonth()] + (d.getFullYear() !== hoje.getFullYear() ? ' de ' + d.getFullYear() : '') + ' ' + h;
+}
+const ESTADOS = { enviando: 'Mandando…', enviada: 'Enviada.', entregue: 'Entregue.', falhou: 'Não foi: toque para tentar de novo.' };
+function textoMsg(c, m) {
+  return (m.eu ? 'Você' : c.nome) + ', ' + quandoFoi(m.t) + ': ' + m.texto + (m.eu ? ' ' + (ESTADOS[m.estado] || '') : '');
+}
+
+function totalNovas() { let n = 0; for (const c of contatos) n += novasDe(c.id); return n; }
+function desenharNovas() {
+  const n = totalNovas(), b = $('b-novas');
+  b.hidden = !n;
+  if (!n) return;
+  const quem = contatos.filter(c => novasDe(c.id)).map(c => c.nome + ' (' + novasDe(c.id) + ')');
+  b.textContent = (n === 1 ? '1 mensagem nova' : n + ' mensagens novas') + ': ' + quem.join(', ');
+}
+$('b-novas').onclick = () => {
+  // a conversa com a mensagem nova mais antiga primeiro
+  let melhor = null, t = Infinity;
+  for (const c of contatos) for (const m of conversas[c.id] || []) if (!m.eu && !m.lida && m.t < t) { t = m.t; melhor = c; }
+  if (melhor) abrirConversa(melhor.id, 'inicio');
+};
+
+function abrirConversa(id, voltar) {
+  const c = acharContato(id); if (!c) return;
+  conversaAberta = id; conversaVoltar = voltar || 'inicio'; mostrandoMsgs = 50; msgEscolhida = null;
+  $('t-conversa').textContent = 'Conversa com ' + c.nome;
+  $('rot-cv-texto').textContent = 'Escrever para ' + c.nome;
+  const novas = (conversas[id] || []).filter(m => !m.eu && !m.lida);
+  desenharConversa(novas.map(m => m.id));
+  mostrar('conversa');
+  if (novas.length) {
+    for (const m of novas) m.lida = true;
+    salvarConversas();
+    // lê as novas em voz alta, das mais antigas para as mais novas (até 5; o resto está na lista)
+    const ler = novas.slice(-5).map(m => quandoFoi(m.t) + ': ' + m.texto).join('. ');
+    setTimeout(() => anunciar((novas.length === 1 ? '1 mensagem nova de ' : novas.length + ' mensagens novas de ') + c.nome + (novas.length > 5 ? '. As 5 últimas' : '') + '. ' + ler), 400);
+  }
+  if (temAndroid && typeof Android.limparAvisoMensagem === 'function') Android.limparAvisoMensagem(id);
+}
+function desenharConversa(destacar) {
+  const c = acharContato(conversaAberta); if (!c) return;
+  const lista = conversas[c.id] || [];
+  const ol = $('lista-msgs'); ol.textContent = '';
+  const mostrar = lista.slice(-mostrandoMsgs);
+  for (const m of mostrar) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.className = 'msg ' + (m.eu ? 'minha' : 'dele') + (destacar && destacar.includes(m.id) ? ' nova' : '');
+    b.id = 'msg-' + m.id;
+    b.textContent = textoMsg(c, m);
+    b.onclick = () => escolherMsg(m.id);
+    li.appendChild(b); ol.appendChild(li);
+  }
+  $('b-cv-anteriores').hidden = lista.length <= mostrandoMsgs;
+  $('cv-resumo').textContent = !lista.length ? 'Nenhuma mensagem ainda. Escreva no campo abaixo da lista.'
+    : (lista.length === 1 ? '1 mensagem' : lista.length + ' mensagens') + (lista.length > mostrandoMsgs ? ', mostrando as ' + mostrandoMsgs + ' mais recentes' : '') + '. A mais nova fica por último, logo antes do campo de escrever.';
+  $('b-cv-ligar').hidden = !!L;
+  $('b-cv-ligar').textContent = 'Ligar para ' + c.nome;
+  $('b-cv-apagar').dataset.confirmar = ''; $('b-cv-apagar').textContent = 'Apagar esta conversa deste aparelho';
+}
+function escolherMsg(id) {
+  const c = acharContato(conversaAberta), m = (conversas[conversaAberta] || []).find(x => x.id === id);
+  if (!c || !m) return;
+  if (m.eu && m.estado === 'falhou') { reenviar(m); return; }
+  msgEscolhida = id;
+  const caixa = $('cv-acoes'), li = $('msg-' + id).parentNode;
+  li.appendChild(caixa);
+  $('cv-acoes-titulo').textContent = 'Opções da mensagem: ' + textoMsg(c, m);
+  $('b-msg-reenviar').hidden = !(m.eu && m.estado !== 'entregue');
+  $('b-msg-apagar').dataset.confirmar = ''; $('b-msg-apagar').textContent = 'Apagar desta lista (só neste aparelho)';
+  caixa.hidden = false;
+  setTimeout(() => $('b-msg-copiar').focus(), 60);
+}
+function fecharOpcoes(foco) {
+  const caixa = $('cv-acoes'); caixa.hidden = true;
+  document.querySelector('#tela-conversa').insertBefore(caixa, $('rot-cv-texto'));
+  const alvo = foco && $('msg-' + foco);
+  msgEscolhida = null;
+  if (alvo) setTimeout(() => alvo.focus(), 60);
+}
+$('b-msg-fechar').onclick = () => fecharOpcoes(msgEscolhida);
+$('b-msg-copiar').onclick = () => {
+  const m = (conversas[conversaAberta] || []).find(x => x.id === msgEscolhida); if (!m) return;
+  if (temAndroid) Android.copiar(m.texto); else navigator.clipboard && navigator.clipboard.writeText(m.texto).catch(() => {});
+  anunciar('Texto copiado.'); fecharOpcoes(m.id);
+};
+$('b-msg-reenviar').onclick = () => {
+  const m = (conversas[conversaAberta] || []).find(x => x.id === msgEscolhida); if (!m) return;
+  fecharOpcoes(m.id); reenviar(m);
+};
+$('b-msg-apagar').onclick = () => confirmarDuasVezes($('b-msg-apagar'), 'Confirmar: apagar esta mensagem deste aparelho', () => {
+  const lista = conversas[conversaAberta] || [], i = lista.findIndex(x => x.id === msgEscolhida);
+  const vizinha = lista[i + 1] || lista[i - 1];
+  if (i >= 0) lista.splice(i, 1);
+  salvarConversas(); fecharOpcoes(); desenharConversa();
+  anunciar('Mensagem apagada deste aparelho. A outra pessoa continua com ela.');
+  const alvo = vizinha ? $('msg-' + vizinha.id) : $('cv-texto'); if (alvo) setTimeout(() => alvo.focus(), 60);
+});
+$('b-cv-anteriores').onclick = () => {
+  const primeira = (conversas[conversaAberta] || []).slice(-mostrandoMsgs)[0];
+  mostrandoMsgs += 50; desenharConversa();
+  anunciar('Mais mensagens mostradas, antes das que já estavam.');
+  const alvo = primeira && $('msg-' + primeira.id); if (alvo) setTimeout(() => alvo.focus(), 60);
+};
+$('b-cv-apagar').onclick = () => confirmarDuasVezes($('b-cv-apagar'), 'Confirmar: apagar a conversa inteira deste aparelho', () => {
+  conversas[conversaAberta] = []; salvarConversas(); desenharConversa();
+  anunciar('Conversa apagada deste aparelho. A outra pessoa continua com as mensagens dela, e o seu outro aparelho, se tiver, também.');
+});
+$('b-cv-ligar').onclick = () => { const c = acharContato(conversaAberta); if (c && !L) ligar(c); };
+function sairDaConversa() {
+  const id = conversaAberta; conversaAberta = null; fecharOpcoes();
+  if (L && (conversaVoltar === 'chamada' || telaAtual === 'conversa')) { mostrar('chamada', 'b-ch-conversa'); return; }
+  if (conversaVoltar === 'contato' && acharContato(id)) { abrirContato(id); setTimeout(() => $('b-conversa').focus(), 80); return; }
+  desenharInicio(); mostrar('inicio', 'ct-' + id);
+}
+$('b-voltar-conversa').onclick = sairDaConversa;
+$('b-conversa').onclick = () => { if (contatoAberto) abrirConversa(contatoAberto.id, 'contato'); };
+$('b-ch-conversa').onclick = () => { if (L && acharContato(L.contato.id)) abrirConversa(L.contato.id, 'chamada'); };
+$('cv-texto').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || (PC && !e.shiftKey))) { e.preventDefault(); $('b-cv-mandar').click(); } });
+
+// ---------- mandar ----------
+async function deixarNaCaixa(para, msg, env) {
+  if (!NOMES) throw new Error('sem servidor');
+  await pedirAoServidorDeNomes('caixa', { para, msg, env });
+}
+async function enviarMsg(c, m) {
+  const dados = { t: m.t, texto: m.texto, id: m.id };
+  const env = JSON.stringify({ v: 1, tipo: 'msg', de: EU.id, cid: m.id, pk: EU.publica, dados: await cifrar(c.pk, dados) });
+  const [a, b] = await Promise.allSettled([postar(c.id, env), deixarNaCaixa(c.id, m.id, env)]);
+  // cópia para os meus outros aparelhos (trancada com a minha própria chave)
+  cifrar(EU.publica, Object.assign({ para: c.id }, dados)).then(d => {
+    const minha = JSON.stringify({ v: 1, tipo: 'msgMinha', de: EU.id, cid: m.id, ap: AP, dados: d });
+    postar(EU.id, minha).catch(() => {}); deixarNaCaixa(EU.id, m.id, minha).catch(() => {});
+  }).catch(() => {});
+  if (a.status === 'rejected' && b.status === 'rejected') throw a.reason;
+}
+async function mandarMensagem(c, texto) {
+  const m = { id: b64.de(aleatorio(12)), eu: true, t: Date.now(), texto, estado: 'enviando' };
+  guardarMsg(c.id, m); salvarConversas();
+  if (conversaAberta === c.id) adicionarNaLista(c, m);
+  await tentarEnviar(c, m);
+}
+async function tentarEnviar(c, m) {
+  try {
+    await enviarMsg(c, m);
+    if (m.estado !== 'entregue') m.estado = 'enviada';
+  } catch (e) {
+    m.estado = 'falhou';
+    anunciar('A mensagem não foi: ' + e.message + ' Ela ficou na conversa; toque nela para tentar de novo.');
+  }
+  salvarConversas();
+  if (conversaAberta === c.id) atualizarMsg(c, m);
+}
+function reenviar(m) {
+  const c = acharContato(conversaAberta); if (!c) return;
+  m.estado = 'enviando'; atualizarMsg(c, m); anunciar('Mandando de novo…');
+  tentarEnviar(c, m).then(() => { if (m.estado !== 'falhou') anunciar('Mensagem enviada.'); });
+}
+function atualizarMsg(c, m) { const b = $('msg-' + m.id); if (b) b.textContent = textoMsg(c, m); }
+$('b-cv-mandar').onclick = async () => {
+  const c = acharContato(conversaAberta); if (!c) return;
+  const texto = $('cv-texto').value.replace(/\s+$/, '').replace(/^\s+/, '');
+  if (!texto) { anunciar('Escreva a mensagem primeiro.'); $('cv-texto').focus(); return; }
+  if (texto.length > MSG_MAX) { anunciar('Mensagem longa demais: o máximo é ' + MSG_MAX + ' letras.'); return; }
+  $('cv-texto').value = '';
+  anunciar('Mandando…');
+  await mandarMensagem(c, texto);
+  const m = (conversas[c.id] || []).slice(-1)[0];
+  if (m && m.estado !== 'falhou') anunciar('Enviada.');
+  $('cv-texto').focus();
+};
+
+// ---------- receber ----------
+let recebidasParaConfirmar = {}, timerConfirmar = null;
+function confirmarRecebimento(c, id) {
+  (recebidasParaConfirmar[c.id] = recebidasParaConfirmar[c.id] || []).push(id);
+  clearTimeout(timerConfirmar);
+  timerConfirmar = setTimeout(async () => {
+    const lote = recebidasParaConfirmar; recebidasParaConfirmar = {};
+    for (const cid in lote) {
+      const ct = acharContato(cid); if (!ct) continue;
+      mandar(ct, 'recebida', b64.de(aleatorio(9)), { ids: lote[cid].slice(-200) }).catch(() => {});
+    }
+  }, 1500);
+}
+// chegou uma mensagem (pelo ntfy ou pela caixa). Devolve a mensagem nova, ou null
+async function chegouMsg(env, calado) {
+  const c = acharContato(env.de);
+  if (!c || c.pk !== env.pk || !env.dados) return null; // só contatos conversam
+  let s; try { s = await decifrar(c.pk, env.dados); } catch (e) { return null; }
+  if (typeof s.texto !== 'string' || s.id !== env.cid) return null;
+  const aberta = conversaAberta === c.id && telaAtual === 'conversa';
+  const m = { id: s.id, eu: false, t: Math.min(+s.t || Date.now(), Date.now()), texto: s.texto.slice(0, MSG_MAX), lida: aberta };
+  confirmarRecebimento(c, s.id);
+  if (!guardarMsg(c.id, m)) return null;
+  salvarConversas();
+  if (calado) return m;
+  avisarMsg(c, m, aberta);
+  return m;
+}
+function avisarMsg(c, m, aberta) {
+  if (aberta) {
+    adicionarNaLista(c, m);
+    anunciar(c.nome + ': ' + m.texto);
+  } else {
+    anunciar('Mensagem de ' + c.nome + ': ' + m.texto + (telaAtual === 'chamada' ? '' : ' Para responder, use o botão de mensagens novas.'));
+    if (telaAtual === 'inicio') desenharInicio();
+    if (telaAtual === 'contato' && contatoAberto && contatoAberto.id === c.id) desenharBotaoConversa();
+    if (telaAtual === 'chamada') desenharBotaoConversaLigacao();
+  }
+  // no Android e no computador: notificação, se o app não estiver na frente
+  if (temAndroid && typeof Android.notificarMensagem === 'function') Android.notificarMensagem(c.id, c.nome, m.texto);
+}
+async function chegouMsgMinha(env) {
+  if (env.ap === AP || !env.dados) return false;
+  let s; try { s = await decifrar(EU.publica, env.dados); } catch (e) { return false; }
+  const c = acharContato(s.para); if (!c || typeof s.texto !== 'string') return false;
+  const m = { id: s.id, eu: true, t: +s.t || Date.now(), texto: s.texto.slice(0, MSG_MAX), estado: 'enviada' };
+  if (!guardarMsg(c.id, m)) return false;
+  salvarConversas();
+  if (conversaAberta === c.id && telaAtual === 'conversa') adicionarNaLista(c, m);
+  return true;
+}
+// põe uma mensagem no fim da lista aberta sem redesenhar (o foco do leitor de tela não pula)
+function adicionarNaLista(c, m) {
+  if ($('msg-' + m.id)) return;
+  const lista = conversas[c.id] || [];
+  if (lista[lista.length - 1] !== m) { desenharConversa([m.id]); return; } // chegou fora de ordem
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.className = 'msg ' + (m.eu ? 'minha' : 'dele nova'); b.id = 'msg-' + m.id;
+  b.textContent = textoMsg(c, m); b.onclick = () => escolherMsg(m.id);
+  li.appendChild(b); $('lista-msgs').appendChild(li);
+  $('cv-resumo').textContent = (lista.length === 1 ? '1 mensagem' : lista.length + ' mensagens') + '. A mais nova fica por último, logo antes do campo de escrever.';
+}
+async function chegouRecebida(env) {
+  const c = acharContato(env.de); if (!c || !env.dados) return;
+  let s; try { s = await decifrar(c.pk, env.dados); } catch (e) { return; }
+  const ids = Array.isArray(s.ids) ? s.ids : [];
+  let mudou = false;
+  for (const m of conversas[c.id] || []) if (m.eu && ids.includes(m.id) && m.estado !== 'entregue') { m.estado = 'entregue'; mudou = true; if (conversaAberta === c.id) atualizarMsg(c, m); }
+  if (mudou) salvarConversas();
+}
+
+// caixa postal: o que chegou enquanto o aparelho esteve desligado (o ntfy só guarda 12 horas)
+let lendoCaixa = false;
+async function lerCaixa() {
+  if (!NOMES || !EU || lendoCaixa) return;
+  lendoCaixa = true;
+  // aparelho que nunca leu a caixa (instalação nova, cópia trazida, segundo aparelho): o que vier é histórico, não novidade
+  let primeira = true; try { primeira = localStorage.getItem('voz.caixaDesde') === null; } catch (e) { /* nada */ }
+  let desde = primeira ? 0 : +(localStorage.getItem('voz.caixaDesde') || 0), novas = [], historico = 0;
+  try {
+    for (let volta = 0; volta < 20; volta++) {
+      const r = await pedirAoServidorDeNomes('caixa/' + EU.id + '?desde=' + desde);
+      for (const it of r.itens || []) {
+        desde = Math.max(desde, it.seq);
+        let env; try { env = JSON.parse(it.env); } catch (e) { continue; }
+        if (env.tipo === 'msg' && !bloqueado(env.de)) { const m = await chegouMsg(env, true); if (m && primeira) { m.lida = true; historico++; } else if (m) novas.push([env.de, m]); }
+        else if (env.tipo === 'msgMinha' && env.de === EU.id) { if (await chegouMsgMinha(env)) historico += primeira ? 1 : 0; }
+      }
+      try { localStorage.setItem('voz.caixaDesde', String(desde)); } catch (e) { /* nada */ }
+      if (!r.mais) break;
+    }
+  } catch (e) { /* sem internet: tenta na próxima */ }
+  lendoCaixa = false;
+  if (historico) { salvarConversas(); if (telaAtual === 'inicio') desenharInicio(); anunciar('Conversas dos últimos 30 dias trazidas para este aparelho: ' + (historico === 1 ? '1 mensagem.' : historico + ' mensagens.')); }
+  if (!novas.length) return;
+  // várias de uma vez: um aviso só
+  if (novas.length === 1) { const c = acharContato(novas[0][0]); avisarMsg(c, novas[0][1], conversaAberta === c.id && telaAtual === 'conversa'); return; }
+  const quem = [...new Set(novas.map(n => acharContato(n[0]).nome))];
+  if (telaAtual === 'conversa' && conversaAberta) desenharConversa(novas.map(n => n[1].id));
+  if (telaAtual === 'inicio') desenharInicio();
+  anunciar(novas.length + ' mensagens chegaram, de ' + quem.join(', ') + '.');
+  if (temAndroid && typeof Android.notificarMensagem === 'function') for (const n of novas.slice(-5)) Android.notificarMensagem(n[0], acharContato(n[0]).nome, n[1].texto);
+}
+function desenharBotaoConversa() {
+  if (!contatoAberto) return;
+  const n = novasDe(contatoAberto.id), total = (conversas[contatoAberto.id] || []).length;
+  $('b-conversa').textContent = 'Conversa com ' + contatoAberto.nome + (n ? ', ' + (n === 1 ? '1 mensagem nova' : n + ' mensagens novas') : total ? '' : ', mandar mensagem');
+}
+function desenharBotaoConversaLigacao() {
+  if (!L || !acharContato(L.contato.id)) { $('b-ch-conversa').hidden = true; return; }
+  const n = novasDe(L.contato.id);
+  $('b-ch-conversa').hidden = false;
+  $('b-ch-conversa').textContent = 'Conversa com ' + L.contato.nome + (n ? ', ' + (n === 1 ? '1 nova' : n + ' novas') : '');
+}
+
 // ---------- ações do Android (notificação de chamada) ----------
 async function processarPendentes() {
   if (!temAndroid) return;
@@ -1403,8 +1768,9 @@ window.acaoDoAndroid = async texto => {
   if (!a) return;
   if (!L || L.cid !== a.cid) { try { const fila = JSON.parse(Android.pendentes() || '[]'); for (const t of fila) await window.sinal(t); } catch (e) { /* nada */ } }
   if (a.acao === 'atender' && L && L.cid === a.cid) atender();
+  if (a.acao === 'conversa' && acharContato(a.cid) && telaAtual !== 'chamada') { await lerCaixa(); abrirConversa(a.cid, 'inicio'); }
 };
-window.aoVoltar = () => { processarPendentes(); if (telaAtual === 'inicio') atualizarSituacao(); if (telaAtual === 'config') desenharConfig(); };
+window.aoVoltar = () => { processarPendentes(); lerCaixa(); if (telaAtual === 'inicio') atualizarSituacao(); if (telaAtual === 'config') desenharConfig(); };
 
 // ---------- botões ----------
 function confirmarDuasVezes(botao, textoConfirmar, acao) {
@@ -1494,6 +1860,7 @@ $('c-nome').addEventListener('change', () => {
 $('b-apagar-contato').onclick = () => confirmarDuasVezes($('b-apagar-contato'), 'Confirmar: apagar ' + contatoAberto.nome, () => {
   const n = contatoAberto.nome;
   contatos = contatos.filter(c => c !== contatoAberto); salvarTudo();
+  if (conversas[contatoAberto.id]) { delete conversas[contatoAberto.id]; salvarConversas(); }
   desenharInicio(); mostrar('inicio'); anunciar('Contato apagado: ' + n + '.');
 });
 $('b-bloquear-contato').onclick = () => confirmarDuasVezes($('b-bloquear-contato'), 'Confirmar: bloquear ' + contatoAberto.nome, () => {
@@ -1659,7 +2026,7 @@ async function chaveDaSenha(senha, sal) {
 }
 async function fazerCopia(senha) {
   const quando = Date.now();
-  const dados = new TextEncoder().encode(JSON.stringify({ v: 1, quando, eu: EU, contatos, config: CFG, bloqueados }));
+  const dados = new TextEncoder().encode(JSON.stringify({ v: 1, quando, eu: EU, contatos, config: CFG, bloqueados, conversas }));
   const sal = aleatorio(16), iv = aleatorio(12);
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveDaSenha(senha, sal), dados));
   const tudo = new Uint8Array(28 + ct.length); tudo.set(sal, 0); tudo.set(iv, 16); tudo.set(ct, 28);
@@ -1703,17 +2070,25 @@ async function enviarCopiaServidor(forcar) {
   const cs = lerCS();
   if (!cs || !EU.usuario || !NOMES) return false;
   if (copiaServidorIndo) { agendarCopiaServidor(); return false; }
-  const conteudo = JSON.stringify({ eu: EU, contatos, config: CFG, bloqueados });
+  const conteudo = JSON.stringify({ eu: EU, contatos, config: CFG, bloqueados, conversas });
   const marca = await hexDe(conteudo);
   if (!forcar && marca === cs.marca) return true;
   copiaServidorIndo = true;
   try {
-    const dados = new TextEncoder().encode(JSON.stringify({ v: 1, quando: Date.now(), eu: EU, contatos, config: CFG, bloqueados }));
-    const sal = b64.para(cs.sal), iv = aleatorio(12);
+    const sal = b64.para(cs.sal);
     const chave = await crypto.subtle.importKey('raw', b64.para(cs.chave), { name: 'AES-GCM' }, false, ['encrypt']);
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chave, dados));
-    const tudo = new Uint8Array(28 + ct.length); tudo.set(sal, 0); tudo.set(iv, 16); tudo.set(ct, 28);
-    const copia = 'VOZCOPIA1.' + b64.de(tudo);
+    // o servidor aceita até 150 mil letras: se as conversas não couberem, vão só as mensagens mais recentes
+    let copia = '', porContato = MSG_GUARDA;
+    for (;;) {
+      const conv = {}; for (const id in conversas) if (conversas[id].length) conv[id] = conversas[id].slice(-porContato);
+      const dados = new TextEncoder().encode(JSON.stringify({ v: 1, quando: Date.now(), eu: EU, contatos, config: CFG, bloqueados, conversas: conv }));
+      const iv = aleatorio(12);
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chave, dados));
+      const tudo = new Uint8Array(28 + ct.length); tudo.set(sal, 0); tudo.set(iv, 16); tudo.set(ct, 28);
+      copia = 'VOZCOPIA1.' + b64.de(tudo);
+      if (copia.length <= 148000 || porContato === 0) break;
+      porContato = Math.floor(porContato / 2);
+    }
     const corpo = await assinarParaNome(['guardar', EU.usuario, await hexDe(copia)]);
     corpo.copia = copia;
     await pedirAoServidorDeNomes('guardar', corpo);
@@ -1844,6 +2219,9 @@ async function aplicarCopia(o, botao, depois) {
   for (const c of contatos) if (!juntos.some(x => x.id === c.id) && c.id !== o.eu.id) juntos.push(c);
   EU = o.eu; contatos = juntos; CFG = Object.assign({}, CFG_PADRAO, o.config || {});
   for (const b of o.bloqueados || []) if (!bloqueado(b.id)) bloqueados.push(b);
+  // conversas: junta as da cópia com as daqui, sem repetir
+  for (const id in o.conversas || {}) for (const m of o.conversas[id] || []) if (m && m.id && typeof m.texto === 'string') guardarMsg(id, Object.assign({}, m, { lida: true }));
+  salvarConversas();
   salvarTudo();
   try { localStorage.setItem('voz.copiaEm', String(o.quando || Date.now())); localStorage.setItem('voz.copiaContatos', String(o.contatos.length)); } catch (e) { /* nada */ }
   const n = juntos.length;
@@ -1907,6 +2285,7 @@ $('b-cs-trazer').onclick = async () => {
 
 window.voltarAndroid = () => {
   if (telaAtual === 'chamada') return false; // a ligação continua com o app em segundo plano
+  if (telaAtual === 'conversa') { sairDaConversa(); return true; }
   if (L && (telaAtual === 'config' || telaAtual === 'ajuda')) { if (PC) pararDeOuvirToque(); mostrar('chamada', L.conectada ? 'b-config-ligacao' : null); return true; }
   if (telaAtual !== 'inicio') { desenharInicio(); mostrar('inicio'); return true; }
   return false;
@@ -1928,6 +2307,8 @@ window.voltarAndroid = () => {
   else escutarNoNavegador();
   sinalDeVida();
   prepararTurn(0);
+  await lerCaixa();
+  setInterval(lerCaixa, 5 * 60000);
 })();
 </script>
 </body>

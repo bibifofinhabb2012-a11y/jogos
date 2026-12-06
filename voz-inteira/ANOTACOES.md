@@ -109,6 +109,12 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - Custo: 1.000 GB grátis por mês de saída (TURN e SFU juntos), depois US$ 0,05 por GB. A 510 kbps, uma ligação inteira por TURN gasta uns 230 MB por hora por pessoa recebendo.
 - App: `prepararTurn(ms)` pede junto com o microfone (espera no máximo 3 s) e guarda em `voz.turn` até faltar 6 h para vencer; `servidoresIce()` junta STUN + TURN. O caminho direto continua tendo preferência (política `all`); "Como está a ligação" diz quando o som passa por servidor no meio. Teste aqui: `wrangler dev --var TURN_KEY_ID:x --var TURN_KEY_API_TOKEN:y --var TURN_API_TESTE:http://127.0.0.1:8830` com um servidor falso.
 
+## Volume e configurações na ligação (versão 1.9)
+
+- `CFG.volume` (padrão 100, de 5 a 100): `$('som').volume`, só a voz da outra pessoa. Dois selects com a classe `vol-voz`: `ch-volume` na tela da ligação (rótulo "Volume da voz de <nome>") e `cf-volume` nas configurações; os dois andam juntos e vão na cópia (está no CFG). Só abaixa: subir acima de 100% pediria Web Audio no caminho do som, que no Android pode mexer na rota de áudio.
+- "Configurações, sem desligar" (`b-config-ligacao`) abre `tela-config` com a ligação andando; `cf-em-ligacao` avisa. Voltar (botão ou o voltar do Android) leva à ligação, com foco no botão. Se a ligação acabar ali, a tela fica e o Voltar vai ao início.
+- O que vale na hora: processamento do microfone e estéreo (`reabrirMicrofone`), saída (`Android.modoAudio`, mostra ou esconde o alto-falante, desliga o viva-voz), microfone do fone (`trocarMicrofone`). Qualidade: `ajustarEnvio` muda o `maxBitrate`; baixar vale na hora (medido: 64 kbps), mas o teto é o `maxaveragebitrate` do SDP do começo (`L.kbpsInicio`), então subir além dele só na próxima ligação. Renegociar para subir ficou para depois, se ela pedir.
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.

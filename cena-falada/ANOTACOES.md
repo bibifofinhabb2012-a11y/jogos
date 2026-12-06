@@ -46,7 +46,20 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 
 - Versão 2.3, foto no meio do vídeo. No projeto, `b-pr-foto` abre `tela-fotos` em modo escolha (`escolhendoPara`) e `b-pr-foto-galeria` usa `escolherFoto` com `fotoPara = 'projeto'`. `Foto.paraClipe` grava `fotos/clipe-*.jpg` já com a edição da foto, de pé, até 1920 px e com lados pares → `window.fotoClipe`. O clipe tem `imagem: true`, `movimento` (aproximar padrão, afastar, direita, esquerda, nenhum), `temAudio: false`, `origem: 'foto'`, `fim = fonteDur` = tempo na tela (2 a 15 s em `cl-foto-dur`). Na tela do clipe, `.so-video` some e `.so-foto` aparece (classe `e-foto`); a prévia é a foto parada em `cl-foto` (`fotoPrevia` com id 'c…'), sem tocador nem palco. Descrever usa `descreverFoto`. No Java, `Exportador.montar` põe o item com `setImageDurationMs` e `setFrameRate(30)`, e `efeitosDeImagem` acrescenta o `Movimento` (MatrixTransformation, escala 1→1,18 ou deslize de 13% com suavização). A sequência já tinha `experimentalSetForceAudioTrack(true)`, então a foto entra com silêncio.
 
+- Versão 2.4, montagem rápida (estilo dos editores de vídeo rápido). `tela-montagem`, aberta pelo início (`b-montagem-novo`, projeto novo) ou pelo projeto (`b-pr-montagem`, com os clipes dele; se o projeto veio de uma montagem, reabre com `P.montagem` e vira "Montar de novo", que troca os clipes com desfazer).
+  - Itens (`M.itens`): galeria com vários de uma vez (`escolher("montagem")`, image/* e video/*); fotos viram JPEG de clipe em lote (`Foto.prepararVarias` → `window.fotosPreparadas`). Tocar num item descreve (`esperando` tipo `mtItem`).
+  - Batidas (`Batidas.java`, sem internet): MediaExtractor + MediaCodec (PCM 16 bits ou float), força em janelas de 1024 com passo 512, ataque = subida do log da força menos a média de 300 ms, andamento por autocorrelação entre 70 e 180 bpm com peso perto de 115, fase pela grade que mais soma ataque, cada batida pode escorregar 12% até o ataque mais forte. Devolve {bpm, periodo, batidas[ms], duracao, animado (começo do trecho de 20 s mais forte, numa batida), forca por segundo}. Analisa até 8 minutos. Música do projeto também é analisada ao escolher (para zoom no ritmo e texto que pulsa).
+  - Estilos em `ESTILOS` (animado, calmo, aniversario, viagem, lembrancas, simples): batidas por troca, segundos sem música, transições em rodízio, filtro, pulso, movimentos das fotos, volumes, estilo do texto e do título, entrada e saída. `cortesMontagem` põe cada troca numa batida (contadas a partir de `musica.ini`), troca mínima de 700 ms e máxima de 8 s; item com fala dobra; item com frase fica pelo menos 2 s (título 2,6 s, frase final 2,8 s); tamanho "auto", "musica" (estica para caber) ou 15/30/60 s.
+  - IA (`Montador.java`): `generateContent` com `generationConfig.responseMimeType = application/json`, até 48 imagens (fotos 1 cada; vídeos 2 a 5 quadros), lado 512 (384 com mais de 20 itens). Pede {titulo, itens:[{n, desc, inicio_s, fala, legenda, descartar}], frase_final, resumo}. O que a IA esquece entra no fim; se ela descartar tudo, usa a lista. Sem chave ou com erro, monta sem IA.
+  - Clipes da montagem têm `origem: 'montagem'`, `transicao {tipo, dur}`, `abaixarMusica`, `efeitos.pulsoLigado`. `P.formato` vai para a exportação e para o "Tocar o projeto inteiro".
+  - Transições (`Passagem.java`): a Media3 não sobrepõe dois clipes na sequência, então a última imagem do clipe anterior (MediaMetadataRetriever em fim−60 ms, ou a foto; com zoom, movimento final e filtro do anterior pelo `Foto.cor`) entra como BitmapOverlay no começo do clipe e sai: misturar, esquerda, direita, cima, baixo, zoom, giro, flash. Preparada em segundo plano (Future, até 4 s; se falhar, vira corte seco). Fica embaixo dos textos. Na prévia de um clipe só (tocador) não aparece.
+  - Zoom no ritmo (`Pulso.java`, MatrixTransformation): 6% maior na batida, volta em ~140 ms. As batidas de cada clipe são calculadas na hora de exportar (`clipesParaMontar`), pela posição atual do clipe, então cortes depois da montagem não desalinham.
+  - Textos (`TextoNaTela.java`, saiu de dentro do Exportador): `animacao` (nenhuma, aparecer, subir, crescer, digitar com spans transparentes para nada pular, batida), `estilo` (caixa, contorno, etiqueta, neon), `cor`, `letra` (forte, classica, manuscrita = família "cursive", maquina), tamanho "gigante". O editor de fotos ainda usa o desenho antigo (sem esses campos).
+  - Música: `musica.ini` (começo, por ClippingConfiguration; "Escolher onde a música começa" no projeto, encaixa numa batida), `Exportador.envelope`: GainProcessor com DefaultGainProvider, abaixa a 25% nos trechos `abaixar` (clipes com `abaixarMusica`, rampas de 350 ms) e some nos últimos `sumir` ms (padrão 2 s, até 1/3 do vídeo) com silêncio depois. Isso vale para projetos antigos também (antes a música cortava seco). Se a música repetir, as posições do ganho podem recomeçar a cada volta (não conferido).
+
 ## Não testado em aparelho (conferir quando ela usar)
+
+- 2.4: batidas em músicas reais (andamento dobrado ou pela metade é o erro mais comum desse método), música em float em algum aparelho, transições com vídeos deitados e em pé misturados, giro e clarão na tela, tempo da IA com muitos itens, texto "manuscrita" (depende da fonte do aparelho), abaixar e sumir da música no CompositionPlayer.
 
 - 2.3: foto como clipe na exportação e no "Ver o projeto" (CompositionPlayer com imagem), o Movimento, máscara e troca de fundo sobre foto, foto da galeria muito grande.
 
@@ -78,5 +91,8 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 ## Ideias para depois
 
 - Ouvir a emenda entre dois clipes.
-- Narração gravada por cima; fotos no meio do vídeo; transições que misturam dois clipes (hoje é escurecer e clarear).
+- Narração gravada por cima.
+- Transição de verdade entre dois clipes em movimento (hoje a imagem anterior fica parada enquanto some).
+- Detectar fala no som do vídeo sem IA, para abaixar a música sozinho.
+- Montagem: pôr fotos do app (Minhas fotos) na lista; modelos com frases prontas.
 - Revisão automática do vídeo pronto (tela preta, som estourado).

@@ -102,6 +102,13 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - **App:** Cópia de segurança → "Cópia automática no servidor de nomes" (senha de pelo menos 14 letras; o texto explica o risco de quem souber o nome baixar a cópia trancada e tentar adivinhar a senha). Guarda `voz.copiaServidor = {sal, chave (PBKDF2 já derivada), marca, em, erro}`; `salvarTudo` agenda envio em 6 s se o conteúdo (eu, contatos, config, bloqueados) mudou. Mesmo formato da cópia em arquivo: `abrirCopia(copia, senha)` abre as duas. "Trazer a cópia do servidor": nome de usuário + senha, junta como a cópia de arquivo (`aplicarCopia`) e já deixa a cópia automática ligada.
 - **Sinal de vida:** ao abrir o app, no máximo a cada 3 dias (`voz.vivoEm`). Se o servidor responder 403/404, o nome não é mais desta chave: o app limpa `EU.usuario`, desliga a cópia no servidor e avisa.
 
+## TURN da Cloudflare (versão 1.8)
+
+- O servidor de nomes também entrega senha de TURN: `GET /turn` → `{iceServers, ate}`. Ele pede à Cloudflare (`POST https://rtc.live.cloudflare.com/v1/turn/keys/<TURN_KEY_ID>/credentials/generate-ice-servers`, `Authorization: Bearer <TURN_KEY_API_TOKEN>`, `{"ttl":172800}`, o máximo de 48 h), guarda na memória por 1 hora e entrega a mesma para todos. Limite: 30 pedidos por hora por endereço. Sem chave, responde 404 e o app segue só com STUN.
+- Chave: segredos do Worker `TURN_KEY_ID` e `TURN_KEY_API_TOKEN`. O fluxo `voz-inteira-nomes.yml` copia dos segredos do GitHub de mesmo nome; sem eles, tenta criar pela API (`POST /accounts/<conta>/calls/turn_keys`, precisa da permissão Realtime no token, que o token atual não tem). Criar à mão: painel, Realtime, TURN Server (`https://dash.cloudflare.com/?to=/:account/realtime/turn`).
+- Custo: 1.000 GB grátis por mês de saída (TURN e SFU juntos), depois US$ 0,05 por GB. A 510 kbps, uma ligação inteira por TURN gasta uns 230 MB por hora por pessoa recebendo.
+- App: `prepararTurn(ms)` pede junto com o microfone (espera no máximo 3 s) e guarda em `voz.turn` até faltar 6 h para vencer; `servidoresIce()` junta STUN + TURN. O caminho direto continua tendo preferência (política `all`); "Como está a ligação" diz quando o som passa por servidor no meio. Teste aqui: `wrangler dev --var TURN_KEY_ID:x --var TURN_KEY_API_TOKEN:y --var TURN_API_TESTE:http://127.0.0.1:8830` com um servidor falso.
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.

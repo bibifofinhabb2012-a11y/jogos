@@ -9,6 +9,7 @@
 //   POST /apagar        {nome, quando, assinatura}                      larga o nome
 //   POST /guardar       {nome, copia, quando, assinatura}               guarda a cópia de segurança trancada (vazia = apaga)
 //   GET  /copia/<nome>  devolve a cópia trancada (só abre com a senha da pessoa, que o servidor nunca vê)
+//   GET  /turn          senha temporária (48 h) para o TURN da Cloudflare, o caminho de reserva das ligações
 //   POST /vivo          {nome, quando, assinatura}                      "ainda uso este nome"
 // Nome sem sinal de vida por 180 dias pode ser registrado por outra pessoa (a cópia dele some junto).
 
@@ -19,7 +20,7 @@ const RESERVA_DIAS = 30;          // nome largado fica guardado para o dono por 
 const RELOGIO = 10 * 60 * 1000;   // diferença de relógio aceita na assinatura
 const ABANDONO_DIAS = 180;        // nome sem sinal de vida por esse tempo fica livre para outra pessoa
 const COPIA_MAX = 150000;         // tamanho máximo da cópia trancada
-const LIMITES = { busca: [40, 600], escrita: [10, 3600], guardar: [30, 3600], copia: [10, 3600] }; // [pedidos, janela em segundos] por endereço
+const LIMITES = { turn: [30, 3600], busca: [40, 600], escrita: [10, 3600], guardar: [30, 3600], copia: [10, 3600] }; // [pedidos, janela em segundos] por endereço
 const PROIBIDOS = ['admin', 'administrador', 'adm', 'suporte', 'oficial', 'moderador', 'moderacao', 'sistema', 'root', 'ajuda', 'teste', 'voz', 'vozinteira', 'contato', 'seguranca', 'claude', 'anthropic'];
 
 export function normalizar(t) {
@@ -115,6 +116,25 @@ async function apagar(env, p) {
   return resposta({ ok: true });
 }
 
+// A chave do TURN fica só aqui (segredos TURN_KEY_ID e TURN_KEY_API_TOKEN do Worker).
+// Uma senha serve para todos por 1 hora; cada senha vale 48 horas (o máximo da Cloudflare).
+const TURN_VALIDADE = 48 * 3600;
+async function senhaTurn(env) {
+  if (!env.turnId || !env.turnSegredo) return erro('O TURN ainda não está ligado neste servidor.', 404);
+  const agora = Date.now();
+  if (!env.turnGuardado || agora - env.turnGuardado.em > 3600000) {
+    const r = await fetch(env.turnBase + '/v1/turn/keys/' + env.turnId + '/credentials/generate-ice-servers', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + env.turnSegredo, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: TURN_VALIDADE })
+    });
+    if (!r.ok) return erro('O TURN da Cloudflare respondeu com erro ' + r.status + '.', 502);
+    const o = await r.json();
+    const lista = (Array.isArray(o.iceServers) ? o.iceServers : [o.iceServers]).filter(x => x && x.username);
+    if (!lista.length) return erro('O TURN da Cloudflare não mandou senha.', 502);
+    env.turnGuardado = { em: agora, ate: agora + TURN_VALIDADE * 1000, iceServers: lista };
+  }
+  return resposta({ iceServers: env.turnGuardado.iceServers, ate: env.turnGuardado.ate });
+}
+
 const abandonado = (l, agora, env) => agora - (l.visto || l.atualizado) > (env.abandonoMs || ABANDONO_DIAS * 86400000);
 async function resumo(texto) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)));
@@ -159,6 +179,10 @@ async function atender(req, env) {
       if (req.method === 'GET' && caminho.startsWith('/nome/')) {
         if (await passouDoLimite(env, req, 'busca')) return erro('Muitas buscas seguidas. Espere uns minutos.', 429);
         return await buscar(env, decodeURIComponent(caminho.slice(6)));
+      }
+      if (req.method === 'GET' && caminho === '/turn') {
+        if (await passouDoLimite(env, req, 'turn')) return erro('Muitos pedidos seguidos. Espere uma hora.', 429);
+        return await senhaTurn(env);
       }
       if (req.method === 'GET' && caminho.startsWith('/copia/')) {
         if (await passouDoLimite(env, req, 'copia')) return erro('Muitos pedidos de cópia seguidos. Espere uma hora.', 429);
@@ -215,7 +239,8 @@ export class Nomes extends DurableObject {
     // tabelas criadas antes da cópia no servidor
     for (const c of ['visto INTEGER', 'copia TEXT']) { try { ctx.storage.sql.exec('ALTER TABLE nomes ADD COLUMN ' + c); } catch (e) { /* já existe */ } }
     // ABANDONO_TESTE_MS só existe nos testes locais (wrangler dev --var), para não esperar 180 dias
-    this.amb = { BD: banco(ctx), abandonoMs: +env.ABANDONO_TESTE_MS || 0 };
+    this.amb = { BD: banco(ctx), abandonoMs: +env.ABANDONO_TESTE_MS || 0,
+      turnId: env.TURN_KEY_ID || '', turnSegredo: env.TURN_KEY_API_TOKEN || '', turnBase: env.TURN_API_TESTE || 'https://rtc.live.cloudflare.com' };
   }
   async fetch(req) { return atender(req, this.amb); }
 }

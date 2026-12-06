@@ -260,7 +260,7 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <h2>Privacidade</h2>
   <p>Para os celulares se acharem, o app manda recados curtos pelo serviço gratuito ntfy.sh. Esses recados vão criptografados: o serviço só vê que houve um recado, não o que ele diz. O som da ligação não passa por ele.</p>
   <h2>Quando não conecta</h2>
-  <p>Algumas redes de celular escondem o aparelho de um jeito que impede a ligação direta. Se a ligação tocar mas não conectar, tentem com uma das duas pessoas no wi-fi.</p>
+  <p>Algumas redes de celular escondem o aparelho de um jeito que impede a ligação direta. Para esses casos o app tem um caminho de reserva: o som passa por um servidor da Cloudflare no meio, ainda criptografado de ponta a ponta. O app sempre tenta primeiro o caminho direto; o botão Como está a ligação diz qual dos dois está em uso. Se mesmo assim tocar e não conectar, tentem com uma das duas pessoas no wi-fi.</p>
   <h2>Fone Bluetooth e TalkBack</h2>
   <p>Com o microfone do celular, o fone Bluetooth recebe o som em qualidade de música, e o TalkBack fala no fone junto com a ligação. Com o microfone do fone, o Bluetooth passa para o modo de chamada: o TalkBack e a ligação continuam no fone, mas o som dos dois lados vira de ligação comum, porque o Bluetooth não manda microfone e som de música ao mesmo tempo. O botão "Usar o microfone do fone", na ligação, troca na hora.</p>
   <h2>Compartilhar o som do celular</h2>
@@ -679,8 +679,28 @@ async function pegarMicrofone() {
   return navigator.mediaDevices.getUserMedia({ audio });
 }
 
+// TURN (servidor de reserva da Cloudflare): o servidor de nomes entrega uma senha temporária.
+// Só é usado quando o caminho direto entre os aparelhos não dá; o direto continua tendo preferência.
+let turn = null; // {iceServers, ate}
+try { turn = JSON.parse(localStorage.getItem('voz.turn') || 'null'); } catch (e) { turn = null; }
+async function prepararTurn(esperaMs) {
+  if (!NOMES) return;
+  if (turn && turn.ate - Date.now() > 6 * 3600000) return;
+  const pedido = (async () => {
+    try {
+      const r = await pedirAoServidorDeNomes('turn');
+      if (r && Array.isArray(r.iceServers) && r.ate) { turn = { iceServers: r.iceServers, ate: r.ate }; try { localStorage.setItem('voz.turn', JSON.stringify(turn)); } catch (e) { /* nada */ } }
+    } catch (e) { /* sem TURN: fica só o caminho direto */ }
+  })();
+  await Promise.race([pedido, new Promise(r => setTimeout(r, esperaMs || 0))]);
+}
+function servidoresIce() {
+  const lista = STUN.slice();
+  if (turn && turn.ate > Date.now() + 600000) for (const s of turn.iceServers) if (s.username) lista.push(s);
+  return lista;
+}
 function novaConexao() {
-  const pc = new RTCPeerConnection({ iceServers: STUN, bundlePolicy: 'max-bundle' });
+  const pc = new RTCPeerConnection({ iceServers: servidoresIce(), bundlePolicy: 'max-bundle' });
   pc.ontrack = e => {
     if (e.track.kind === 'video') { $('tela-remota').srcObject = new MediaStream([e.track]); return; }
     const a = $('som') || Object.assign(document.createElement('audio'), { id: 'som', autoplay: true });
@@ -903,7 +923,9 @@ async function ligar(contato) {
   situacao('Preparando…'); mostrar('chamada', 'b-desligar');
   anunciar('Ligando para ' + contato.nome + '.');
   try {
+    const turnPronto = prepararTurn(3000);
     L.stream = await pegarMicrofone();
+    await turnPronto;
     if (!L || L.cid !== cid) return;
     L.pc = novaConexao();
     for (const t of L.stream.getAudioTracks()) L.pc.addTrack(t, L.stream);
@@ -957,6 +979,7 @@ async function chegouChamada(env) {
   }
   if (L) { if (L.cid !== env.cid) postarSimples(env, 'ocupado'); return; }
   recebidas[env.cid] = { env, contato, segredo };
+  prepararTurn(0);
   L = { cid: env.cid, contato, papel: 'recebi', estado: 'tocando' };
   $('t-chamada').textContent = contato.nome;
   telaLigacao('recebendo');
@@ -985,7 +1008,9 @@ async function atender() {
   setTimeout(() => $('b-desligar').focus(), 60);
   try {
     if (temAndroid) Android.emLigacao(true, L.contato.nome);
+    const turnPronto = prepararTurn(3000);
     L.stream = await pegarMicrofone();
+    await turnPronto;
     if (!L || L.cid !== cid) return;
     L.pc = novaConexao();
     for (const t of L.stream.getAudioTracks()) L.pc.addTrack(t, L.stream);
@@ -1848,6 +1873,7 @@ window.voltarAndroid = () => {
   if (temAndroid) await processarPendentes();
   else escutarNoNavegador();
   sinalDeVida();
+  prepararTurn(0);
 })();
 </script>
 </body>

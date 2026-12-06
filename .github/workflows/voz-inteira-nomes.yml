@@ -65,6 +65,29 @@ jobs:
           echo "SUBDOMINIO=$sub" >> "$GITHUB_ENV"
       - name: Publicar
         run: npx wrangler deploy
+      - name: TURN (chave do caminho de reserva das ligações)
+        env:
+          TURN_ID: ${{ secrets.TURN_KEY_ID }}
+          TURN_SEGREDO: ${{ secrets.TURN_KEY_API_TOKEN }}
+        run: |
+          if [ -n "$TURN_ID" ] && [ -n "$TURN_SEGREDO" ]; then
+            printf '%s' "$TURN_ID" | npx wrangler secret put TURN_KEY_ID
+            printf '%s' "$TURN_SEGREDO" | npx wrangler secret put TURN_KEY_API_TOKEN
+            echo "TURN: chave vinda dos segredos do GitHub."
+          elif npx wrangler secret list 2>/dev/null | grep -q TURN_KEY_ID; then
+            echo "TURN: já estava configurado."
+          else
+            r=$(curl -sS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"name":"voz-inteira"}' "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/calls/turn_keys")
+            uid=$(echo "$r" | jq -r '.result.uid // empty'); seg=$(echo "$r" | jq -r '.result.secret // .result.key // empty')
+            if [ -n "$uid" ] && [ -n "$seg" ]; then
+              echo "::add-mask::$seg"
+              printf '%s' "$uid" | npx wrangler secret put TURN_KEY_ID
+              printf '%s' "$seg" | npx wrangler secret put TURN_KEY_API_TOKEN
+              echo "TURN: chave criada pela API."
+            else
+              echo "::warning::TURN não configurado (faltam os segredos TURN_KEY_ID e TURN_KEY_API_TOKEN): $(echo "$r" | jq -c '.errors')"
+            fi
+          fi
       - name: Conferir e dizer o endereço
         run: |
           url="https://voz-inteira-nomes.$SUBDOMINIO.workers.dev/"
@@ -74,5 +97,6 @@ jobs:
           done
           curl -fsS "$url"
           echo
+          echo "TURN: $(curl -sS -o /dev/null -w '%{http_code}' "${url}turn") (200 = ligado, 404 = falta a chave)"
           echo "ENDERECO_DO_SERVIDOR_DE_NOMES=$url"
           echo "Servidor de nomes: $url" >> "$GITHUB_STEP_SUMMARY"

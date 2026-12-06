@@ -25,6 +25,8 @@ import androidx.media3.common.OverlaySettings;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.audio.ChannelMixingAudioProcessor;
 import androidx.media3.common.audio.ChannelMixingMatrix;
+import androidx.media3.common.audio.DefaultGainProvider;
+import androidx.media3.common.audio.GainProcessor;
 import androidx.media3.effect.BitmapOverlay;
 import androidx.media3.effect.Crop;
 import androidx.media3.effect.OverlayEffect;
@@ -112,14 +114,14 @@ final class Exportador {
                 // foto no meio do vídeo: imagem parada pelo tempo escolhido, sem som próprio (a música segue por baixo)
                 MediaItem foto = new MediaItem.Builder().setUri(Midia.uri(c.getString("uri"))).setImageDurationMs(dur).build();
                 itens.add(new EditedMediaItem.Builder(foto).setFrameRate(30)
-                        .setEffects(new Effects(new ArrayList<>(), efeitosDeImagem(c, w, hh, tipoFundo, fonteFundo, null))).build());
+                        .setEffects(new Effects(new ArrayList<>(), efeitosDeImagem(tela, c, i > 0 ? clipes.getJSONObject(i - 1) : null, w, hh, tipoFundo, fonteFundo, null))).build());
                 continue;
             }
             MediaItem mi = new MediaItem.Builder().setUri(Midia.uri(c.getString("uri")))
                     .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(ini).setEndPositionMs(fim > ini ? fim : C.TIME_END_OF_SOURCE).build())
                     .build();
-            List<Effect> video = efeitosDeImagem(c, w, hh, tipoFundo, fonteFundo, null);
+            List<Effect> video = efeitosDeImagem(tela, c, i > 0 ? clipes.getJSONObject(i - 1) : null, w, hh, tipoFundo, fonteFundo, null);
             List<AudioProcessor> audio = new ArrayList<>();
             long entrada = Math.min(ef.optLong("entrada", 0), dur / 2), saidaMs = Math.min(ef.optLong("saida", 0), dur / 2);
             if (entrada > 0 || saidaMs > 0) audio.add(Efeitos.fade(entrada, saidaMs, dur));
@@ -149,8 +151,13 @@ final class Exportador {
         JSONObject m = p.optJSONObject("musica");
         if (m != null && m.optString("uri").length() > 0) {
             List<AudioProcessor> av = new ArrayList<>();
+            AudioProcessor env = envelope(m);
+            if (env != null) av.add(env);
             av.add(volume(m.optInt("volume", 30) / 100f));
-            EditedMediaItem musica = new EditedMediaItem.Builder(MediaItem.fromUri(Midia.uri(m.getString("uri"))))
+            long iniMusica = Math.max(0, m.optLong("ini", 0));
+            MediaItem.Builder mb = new MediaItem.Builder().setUri(Midia.uri(m.getString("uri")));
+            if (iniMusica > 0) mb.setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(iniMusica).build());
+            EditedMediaItem musica = new EditedMediaItem.Builder(mb.build())
                     .setRemoveVideo(true)
                     .setEffects(new Effects(av, new ArrayList<>()))
                     .build();
@@ -186,7 +193,7 @@ final class Exportador {
      * Na exportação relogio é null e os textos contam o tempo pelos quadros. Na prévia (tocador),
      * relogio dá a posição atual do clipe em ms, porque quem assiste pula para frente e para trás.
      */
-    static List<Effect> efeitosDeImagem(JSONObject c, int w, int hh, String tipoFundo, Bitmap fonteFundo, java.util.function.LongSupplier relogio) throws Exception {
+    static List<Effect> efeitosDeImagem(android.content.Context ctx, JSONObject c, JSONObject anterior, int w, int hh, String tipoFundo, Bitmap fonteFundo, java.util.function.LongSupplier relogio) throws Exception {
         long ini = c.optLong("ini"), fim = c.optLong("fim");
         long dur = Math.max(1, fim - ini);
         JSONObject ef = c.optJSONObject("efeitos");
@@ -197,6 +204,9 @@ final class Exportador {
         if (zoom > 1.01f) video.add(new Crop(-1 / zoom, 1 / zoom, -1 / zoom, 1 / zoom));
         // foto parada: movimento lento
         if (c.optBoolean("imagem")) { Movimento mv = Movimento.de(c.optString("movimento", "aproximar"), dur); if (mv != null) video.add(mv); }
+        // pulo de zoom nas batidas da música
+        Pulso pulso = Pulso.de(ef.optJSONArray("pulso"), ef.optInt("forcaPulso", 6), relogio);
+        if (pulso != null) video.add(pulso);
         // fundo atrás da pessoa
         if (tipoFundo != null && !"nenhum".equals(tipoFundo) && c.optBoolean("fundo", true)) {
             if ("desfocar".equals(tipoFundo)) video.add(Fundo.efeito("desfocar", null));
@@ -214,6 +224,9 @@ final class Exportador {
         video.add(Presentation.createForWidthAndHeight(w, hh, Presentation.LAYOUT_SCALE_TO_FIT));
         ImmutableList.Builder<TextureOverlay> ov = ImmutableList.builder();
         boolean temOverlay = false;
+        // transição: a última imagem do clipe anterior sai por cima do começo deste (embaixo dos textos)
+        Passagem passagem = Passagem.de(ctx, c, anterior, w, hh, relogio);
+        if (passagem != null) { ov.add(passagem); temOverlay = true; }
         JSONArray textos = c.optJSONArray("textos");
         if (textos != null) for (int k = 0; k < textos.length(); k++) { ov.add(new TextoNaTela(textos.getJSONObject(k), w, hh, relogio)); temOverlay = true; }
         // escurecer na entrada e na saída
@@ -263,6 +276,41 @@ final class Exportador {
             if (b == null) throw new Exception("não consegui abrir a imagem do fundo");
             return b;
         }
+    }
+
+    /**
+     * Volume da música ao longo do vídeo: mais baixa nos trechos de "abaixar" ([[ms, ms], ...], tempo do vídeo pronto,
+     * para ouvir quem fala) e sumindo no fim ("fim", ms do vídeo, com "sumir" ms de duração). null se não muda nada.
+     */
+    static AudioProcessor envelope(JSONObject m) {
+        JSONArray ab = m.optJSONArray("abaixar");
+        long fim = m.optLong("fim", 0), sumir = m.optLong("sumir", 0);
+        if ((ab == null || ab.length() == 0) && (fim <= 0 || sumir <= 0)) return null;
+        final float baixo = (float) Math.max(0.05, Math.min(1, m.optDouble("nivelAbaixado", 0.25)));
+        final long rampa = 350_000; // µs para descer e para subir
+        DefaultGainProvider.Builder g = new DefaultGainProvider.Builder(1f);
+        if (ab != null) for (int i = 0; i < ab.length(); i++) {
+            JSONArray par = ab.optJSONArray(i);
+            if (par == null || par.length() < 2) continue;
+            long a = par.optLong(0) * 1000, b = par.optLong(1) * 1000;
+            long ini = Math.max(0, a - rampa), dur = Math.max(2, b + rampa - ini);
+            final long sobe = Math.max(1, a - ini), desce = rampa;
+            final long total = dur;
+            g.addFadeAt(ini, dur, (idx, n) -> {
+                // idx/n é a fração do trecho; converte para µs dentro do trecho
+                double us = (double) idx / n * total;
+                if (us < sobe) return (float) (1 - (1 - baixo) * us / sobe);
+                if (us > total - desce) return (float) (baixo + (1 - baixo) * (us - (total - desce)) / desce);
+                return baixo;
+            });
+        }
+        if (fim > 0 && sumir > 0) {
+            long ini = Math.max(0, (fim - sumir) * 1000);
+            g.addFadeAt(ini, Math.max(2, sumir * 1000), DefaultGainProvider.FADE_OUT_LINEAR);
+            // depois do fim, silêncio (se a música repetir além do vídeo)
+            g.addFadeAt(fim * 1000, 3_600_000_000L, (idx, n) -> 0f);
+        }
+        return new GainProcessor(g.build());
     }
 
     static ChannelMixingAudioProcessor volume(float v) {
@@ -370,75 +418,5 @@ final class Exportador {
             if (saidaUs > 0 && rel > durUs - saidaUs) a = Math.max(a, Math.min(1f, (float) (rel - (durUs - saidaUs)) / saidaUs));
             return new StaticOverlaySettings.Builder().setAlphaScale(Math.max(0f, Math.min(1f, a))).build();
         }
-    }
-
-    /**
-     * Um texto na tela: aparece de `ini` até `ini + dur` (ms contados do começo do clipe), no topo, centro ou base,
-     * branco com contorno e fundo escuro, quebrando linha para caber em 90% da largura.
-     * O tempo é medido a partir do primeiro quadro que este clipe desenha, seja qual for a contagem da biblioteca.
-     */
-    static final class TextoNaTela extends BitmapOverlay {
-        private final Bitmap imagem;
-        private final long iniUs, fimUs;
-        private final OverlaySettings visivel, escondido;
-        private final java.util.function.LongSupplier relogio;
-        private long baseUs = C.TIME_UNSET;
-
-        TextoNaTela(JSONObject t, int w, int h, java.util.function.LongSupplier relogio) {
-            this.relogio = relogio;
-            String texto = t.optString("texto", "");
-            iniUs = t.optLong("ini") * 1000;
-            long dur = t.optLong("dur", 3000);
-            fimUs = dur <= 0 ? Long.MAX_VALUE : iniUs + dur * 1000;
-            String tam = t.optString("tamanho", "medio");
-            float fonte = h * Math.min(w, h) / (float) Math.max(w, h) * ("grande".equals(tam) ? 0.085f : "pequeno".equals(tam) ? 0.045f : 0.062f);
-            fonte = Math.max(18, Math.min(fonte, w * 0.09f));
-            TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            tp.setTextSize(fonte);
-            tp.setColor(Color.WHITE);
-            tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-            int larguraMax = (int) (w * 0.9f);
-            StaticLayout lay = layout(texto, tp, larguraMax);
-            int lw = 0;
-            for (int i = 0; i < lay.getLineCount(); i++) lw = Math.max(lw, (int) Math.ceil(lay.getLineWidth(i)));
-            lay = layout(texto, tp, Math.max(1, lw));
-            int pad = (int) (fonte * 0.35f);
-            imagem = Bitmap.createBitmap(lw + 2 * pad, lay.getHeight() + 2 * pad, Bitmap.Config.ARGB_8888);
-            Canvas cv = new Canvas(imagem);
-            Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
-            fundo.setColor(Color.argb(150, 0, 0, 0));
-            cv.drawRoundRect(new RectF(0, 0, imagem.getWidth(), imagem.getHeight()), pad, pad, fundo);
-            cv.translate(pad, pad);
-            // contorno preto e depois o texto branco: lê bem em qualquer fundo
-            TextPaint contorno = new TextPaint(tp);
-            contorno.setStyle(Paint.Style.STROKE);
-            contorno.setStrokeWidth(fonte * 0.08f);
-            contorno.setColor(Color.BLACK);
-            layout(texto, contorno, Math.max(1, lw)).draw(cv);
-            lay.draw(cv);
-
-            String pos = t.optString("posicao", "base");
-            float y = "topo".equals(pos) ? 0.8f : "centro".equals(pos) ? 0f : -0.8f;
-            float ancora = "topo".equals(pos) ? 1f : "centro".equals(pos) ? 0f : -1f;
-            visivel = new StaticOverlaySettings.Builder().setBackgroundFrameAnchor(0, y).setOverlayFrameAnchor(0, ancora).build();
-            escondido = new StaticOverlaySettings.Builder().setBackgroundFrameAnchor(0, y).setOverlayFrameAnchor(0, ancora).setAlphaScale(0f).build();
-        }
-
-        private static StaticLayout layout(String s, TextPaint tp, int largura) {
-            if (Build.VERSION.SDK_INT >= 23) {
-                return StaticLayout.Builder.obtain(s, 0, s.length(), tp, largura).setAlignment(Layout.Alignment.ALIGN_CENTER).build();
-            }
-            return new StaticLayout(s, tp, largura, Layout.Alignment.ALIGN_CENTER, 1f, 0f, false);
-        }
-
-        private boolean aparece(long t) {
-            if (baseUs == C.TIME_UNSET) baseUs = t;
-            long rel = relogio != null ? relogio.getAsLong() * 1000 : t - baseUs;
-            return rel >= iniUs && rel < fimUs;
-        }
-
-        @Override public Bitmap getBitmap(long t) { return imagem; }
-
-        @Override public OverlaySettings getOverlaySettings(long t) { return aparece(t) ? visivel : escondido; }
     }
 }

@@ -170,7 +170,7 @@ final class Foto {
     }
 
     /** Filtro, brilho e contraste numa matriz de cor só (os mesmos nomes dos filtros de vídeo). */
-    private static Bitmap cor(Bitmap b, JSONObject e) {
+    static Bitmap cor(Bitmap b, JSONObject e) {
         ColorMatrix cm = new ColorMatrix();
         switch (e.optString("filtro", "nenhum")) {
             case "pb": cm.setSaturation(0); break;
@@ -299,19 +299,47 @@ final class Foto {
     static void paraClipe(MainActivity tela, String id, String caminho, String edicao) {
         fila.execute(() -> {
             try {
-                Bitmap b = abrir(tela, caminho, 1920);
-                if (edicao != null && !edicao.isEmpty()) b = aplicar(tela, b, new JSONObject(edicao));
-                // números pares: o codificador de vídeo pede
-                int w = b.getWidth() & ~1, h = b.getHeight() & ~1;
-                if (w != b.getWidth() || h != b.getHeight()) b = Bitmap.createBitmap(b, 0, 0, Math.max(2, w), Math.max(2, h));
-                File pasta = new File(tela.getExternalFilesDir(null), "fotos");
-                if (!pasta.exists() && !pasta.mkdirs()) pasta = tela.getFilesDir();
-                File f = new File(pasta, "clipe-" + System.currentTimeMillis() + ".jpg");
-                try (OutputStream out = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 92, out); }
-                JSONObject o = new JSONObject().put("caminho", f.getAbsolutePath()).put("nome", f.getName()).put("largura", b.getWidth()).put("altura", b.getHeight());
+                JSONObject o = paraClipe(tela, caminho, edicao);
                 tela.js("window.fotoClipe && window.fotoClipe(" + JSONObject.quote(id) + "," + JSONObject.quote(o.toString()) + ",'')");
             } catch (Exception e) {
                 tela.js("window.fotoClipe && window.fotoClipe(" + JSONObject.quote(id) + ",''," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
+    /** A foto de pé, editada, até 1920 px e com lados pares, gravada em fotos/clipe-*.jpg. {caminho, nome, largura, altura} */
+    static JSONObject paraClipe(Context tela, String caminho, String edicao) throws Exception {
+        Bitmap b = abrir(tela, caminho, 1920);
+        if (edicao != null && !edicao.isEmpty()) b = aplicar(tela, b, new JSONObject(edicao));
+        // números pares: o codificador de vídeo pede
+        int w = b.getWidth() & ~1, h = b.getHeight() & ~1;
+        if (w != b.getWidth() || h != b.getHeight()) b = Bitmap.createBitmap(b, 0, 0, Math.max(2, w), Math.max(2, h));
+        File pasta = new File(tela.getExternalFilesDir(null), "fotos");
+        if (!pasta.exists() && !pasta.mkdirs()) pasta = tela.getFilesDir();
+        File f = new File(pasta, "clipe-" + System.currentTimeMillis() + "-" + (int) (Math.random() * 1000) + ".jpg");
+        try (OutputStream out = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 92, out); }
+        return new JSONObject().put("caminho", f.getAbsolutePath()).put("nome", f.getName()).put("largura", b.getWidth()).put("altura", b.getHeight());
+    }
+
+    /**
+     * Várias fotos da galeria viram fotos de clipe (montagem rápida). lista: [{uri}], resposta window.fotosPreparadas(id, json, erro)
+     * com [{uri, caminho, largura, altura} ou {uri, erro}], na mesma ordem; andamento em window.fotosPreparando(id, feitas, total).
+     */
+    static void prepararVarias(MainActivity tela, String id, String lista) {
+        fila.execute(() -> {
+            try {
+                JSONArray ent = new JSONArray(lista), saida = new JSONArray();
+                for (int i = 0; i < ent.length(); i++) {
+                    String u = ent.getJSONObject(i).getString("uri");
+                    JSONObject o;
+                    try { o = paraClipe(tela, u, ""); }
+                    catch (Throwable e) { o = new JSONObject().put("erro", String.valueOf(e.getMessage())); }
+                    saida.put(o.put("uri", u));
+                    tela.js("window.fotosPreparando && window.fotosPreparando(" + JSONObject.quote(id) + "," + (i + 1) + "," + ent.length() + ")");
+                }
+                tela.js("window.fotosPreparadas && window.fotosPreparadas(" + JSONObject.quote(id) + "," + JSONObject.quote(saida.toString()) + ",'')");
+            } catch (Exception e) {
+                tela.js("window.fotosPreparadas && window.fotosPreparadas(" + JSONObject.quote(id) + ",'[]'," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }
         });
     }

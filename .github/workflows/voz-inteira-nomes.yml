@@ -34,9 +34,17 @@ jobs:
           fi
       - name: Achar a conta
         run: |
-          set -e
-          r=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=5")
+          api=https://api.cloudflare.com/client/v4
+          h="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          echo "Token: $(curl -sS -H "$h" $api/user/tokens/verify | jq -c '{success, status: .result.status, errors}')"
+          r=$(curl -sS -H "$h" "$api/accounts?per_page=5")
+          echo "Contas: $(echo "$r" | jq -c '{success, quantas: (.result | length), errors}')"
           conta=$(echo "$r" | jq -r '.result[0].id // empty')
+          if [ -z "$conta" ]; then
+            m=$(curl -sS -H "$h" "$api/memberships")
+            echo "Participações: $(echo "$m" | jq -c '{success, quantas: (.result | length), errors}')"
+            conta=$(echo "$m" | jq -r '.result[0].account.id // empty')
+          fi
           if [ -z "$conta" ]; then echo "::error::O token não enxerga nenhuma conta. Confira as permissões."; exit 1; fi
           echo "::add-mask::$conta"
           echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"

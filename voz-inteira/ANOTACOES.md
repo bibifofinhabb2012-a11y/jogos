@@ -95,6 +95,13 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - **Número de segurança:** SHA-256 de `voz-seguranca-1|` + as duas pk em ordem; 20 algarismos em 4 grupos de 5, com espaço entre os algarismos para o TalkBack ler um por um. "Conferimos" guarda a pk conferida; se a chave mudar, volta a "não conferido". "Buscar de novo pelo nome de usuário" atualiza id e pk de um contato.
 - **Testar aqui:** em `nomes/`, `npx wrangler dev` (apague `.wrangler/` para zerar); a página com `?nomes=http://127.0.0.1:8787/`.
 
+## Cópia no servidor e nome abandonado (versão 1.7)
+
+- **Servidor:** colunas novas `visto` e `copia` (o objeto faz `ALTER TABLE` sozinho). `POST /guardar {nome, copia, quando, assinatura}` assina `voz-nomes-1\nguardar\nnome\n<sha256 hex da cópia>\nquando`; cópia vazia apaga; até 150 mil caracteres, formato `VOZCOPIA1.…`. `GET /copia/<nome>` devolve a cópia trancada (limite 10 por hora por endereço). `POST /vivo` assina `voz-nomes-1\nvivo\nnome\nquando` e atualiza `visto`. Trocar de nome leva a cópia junto; largar apaga.
+- **Abandono:** nome sem `visto` (ou `atualizado`) há 180 dias pode ser registrado por outra chave; a cópia some junto. Para testar aqui: `npx wrangler dev --var ABANDONO_TESTE_MS:4000`.
+- **App:** Cópia de segurança → "Cópia automática no servidor de nomes" (senha de pelo menos 14 letras; o texto explica o risco de quem souber o nome baixar a cópia trancada e tentar adivinhar a senha). Guarda `voz.copiaServidor = {sal, chave (PBKDF2 já derivada), marca, em, erro}`; `salvarTudo` agenda envio em 6 s se o conteúdo (eu, contatos, config, bloqueados) mudou. Mesmo formato da cópia em arquivo: `abrirCopia(copia, senha)` abre as duas. "Trazer a cópia do servidor": nome de usuário + senha, junta como a cópia de arquivo (`aplicarCopia`) e já deixa a cópia automática ligada.
+- **Sinal de vida:** ao abrir o app, no máximo a cada 3 dias (`voz.vivoEm`). Se o servidor responder 403/404, o nome não é mais desta chave: o app limpa `EU.usuario`, desliga a cópia no servidor e avisa.
+
 ## Testes aqui
 
 Servidor de recados falso em Node no formato do ntfy e duas páginas no Chromium com microfone simulado (`--use-fake-device-for-media-stream`): liga, atende, mede (507 a 511 kbps, Opus estéreo 48 kHz, conexão direta), silencia, desliga, recusa. O que só o celular testa: toque com o app fechado, notificação, economia de bateria, modo de saída do som, microfone sem processamento de verdade.

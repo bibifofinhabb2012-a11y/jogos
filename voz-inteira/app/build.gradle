@@ -10,8 +10,8 @@ android {
         applicationId 'br.vozinteira.app'
         minSdk 24
         targetSdk 34
-        versionCode 8
-        versionName '1.6'
+        versionCode 9
+        versionName '1.7'
     }
 
     // a página vem direto de web/: uma fonte só para o app e para o navegador

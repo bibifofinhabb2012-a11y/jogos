@@ -11,6 +11,7 @@ html, body { margin: 0; background: var(--fundo); color: var(--texto); }
 body { font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; padding-bottom: 96px; }
 h1 { font-size: 1.6rem; margin: 0 0 12px; }
 h2 { font-size: 1.25rem; margin: 28px 0 10px; color: var(--destaque); }
+h3 { font-size: 1.1rem; margin: 18px 0 6px; }
 p { margin: 8px 0; }
 .tela[hidden] { display: none; }
 button { font: inherit; color: var(--texto); background: var(--botao); border: 2px solid var(--borda); border-radius: 12px; padding: 12px 16px; margin: 4px 0; min-height: 52px; width: 100%; text-align: left; cursor: pointer; }
@@ -135,7 +136,7 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <p class="ajuda">De 3 a 24 letras, começando com letra. Vale letra sem acento, número, ponto, traço e sublinhado. Maiúsculas e acentos viram minúsculas sem acento. Para achar você, a pessoa digita o nome com ou sem os pontos.</p>
   <button class="principal" id="b-registrar">Registrar este nome de usuário</button>
   <button class="perigo" id="b-apagar-usuario" hidden>Largar o meu nome de usuário</button>
-  <p class="ajuda">O nome é seu enquanto o app guardar a sua chave. Para não perder o nome ao trocar de celular, faça a cópia de segurança. Nome largado fica guardado só para você por 30 dias.</p>
+  <p class="ajuda">O nome é seu enquanto o app guardar a sua chave. Para não perder o nome ao trocar de celular, ligue a cópia automática no servidor, em Cópia de segurança. Nome largado fica guardado só para você por 30 dias. Nome sem uso por 6 meses (nenhum aparelho seu abriu o app nesse tempo) fica livre para outra pessoa.</p>
   <h2>Qualidade do som</h2>
   <label for="cf-kbps">Qualidade</label>
   <select id="cf-kbps">
@@ -207,10 +208,29 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <input type="password" id="cp-senha" autocomplete="new-password">
   <label for="cp-senha2">Repita a senha</label>
   <input type="password" id="cp-senha2" autocomplete="new-password">
-  <label class="marcar"><input type="checkbox" id="cp-mostrar"> Mostrar as senhas enquanto digito</label>
+  <label class="marcar"><input type="checkbox" id="cp-mostrar"> Mostrar as senhas enquanto digito (vale para todas desta tela)</label>
   <button class="principal" id="b-cp-arquivo">Guardar num arquivo: Downloads, Google Drive ou outra pasta</button>
   <button id="b-cp-mandar">Mandar a cópia por e-mail ou mensagem, para guardar lá</button>
+  <h2>Cópia automática no servidor de nomes</h2>
+  <p id="cs-situacao" class="caixa"></p>
+  <div id="cs-ligar">
+    <p class="ajuda">Com isto ligado, o app guarda sozinho a cópia no servidor de nomes, trancada com uma senha, toda vez que algo muda. Para trazer de volta num aparelho novo, basta o nome de usuário e a senha. O servidor só guarda a cópia trancada e nunca vê a senha. Mas quem souber o seu nome de usuário pode baixar a cópia trancada e tentar adivinhar a senha à vontade no próprio computador. Por isso a senha precisa ser comprida: uma frase de quatro ou cinco palavras que não estejam juntas em lugar nenhum, como "cadeira azul pula mamão". Esquecer a senha é perder a cópia: não existe recuperar.</p>
+    <label for="cs-senha">Senha da cópia no servidor, pelo menos 14 letras</label>
+    <input type="password" id="cs-senha" autocomplete="new-password">
+    <label for="cs-senha2">Repita a senha</label>
+    <input type="password" id="cs-senha2" autocomplete="new-password">
+    <button class="principal" id="b-cs-ligar">Ligar a cópia automática no servidor</button>
+  </div>
+  <button id="b-cs-agora" hidden>Guardar no servidor agora</button>
+  <button class="perigo" id="b-cs-desligar" hidden>Desligar e apagar a cópia do servidor</button>
   <h2>Trazer uma cópia de volta</h2>
+  <h3>Do servidor de nomes</h3>
+  <label for="cs-usuario-trazer">Meu nome de usuário</label>
+  <input type="text" id="cs-usuario-trazer" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <label for="cs-senha-trazer">Senha da cópia no servidor</label>
+  <input type="password" id="cs-senha-trazer" autocomplete="current-password">
+  <button class="principal" id="b-cs-trazer">Trazer a cópia do servidor</button>
+  <h3>De um arquivo ou texto</h3>
   <button id="b-cp-abrir">Abrir o arquivo da cópia</button>
   <button id="b-cp-colar">Colar o texto da cópia</button>
   <p id="cp-lida" class="caixa" hidden></p>
@@ -228,6 +248,9 @@ ul.lista { list-style: none; padding: 0; margin: 0; }
   <h2>Nome de usuário</h2>
   <p>Os nomes ficam num servidor do Voz Inteira na Cloudflare. Ele guarda só o nome de usuário, o seu nome que aparece, o seu canal de recados e as suas chaves públicas. Não tem senha nem e-mail: quem prova que o nome é seu é uma chave que fica no aparelho e vai junto na cópia de segurança. Nomes parecidos demais com um que já existe, como trocar i por 1 ou o por 0, não são aceitos, para ninguém se passar por outra pessoa.</p>
   <p>O servidor só serve para achar a pessoa. Depois de adicionada, a ligação não passa mais por ele.</p>
+  <p>Se nenhum aparelho seu abrir o app por 6 meses, o nome fica livre e outra pessoa pode registrar. Quem já tinha você nos contatos continua falando com você normalmente, porque guarda a sua chave, não o nome.</p>
+  <h2>Cópia no servidor</h2>
+  <p>Em Cópia de segurança dá para ligar a cópia automática no servidor de nomes. Ela fica trancada com uma senha que só você sabe, e o app atualiza sozinho quando algo muda. Num aparelho novo, você digita o nome de usuário e a senha, e voltam o nome, os contatos, os bloqueios e as configurações.</p>
   <h2>Número de segurança</h2>
   <p>Cada contato tem um número de 20 algarismos que sai das chaves das duas pessoas. Se o número for igual nos dois aparelhos, ninguém, nem o servidor de nomes, consegue ficar no meio da conversa. Leiam um para o outro uma vez, numa ligação, e toquem em Conferimos.</p>
   <h2>Receber ligações</h2>
@@ -356,6 +379,7 @@ function salvarTudo() {
     // o serviço do Android e o programa do Windows não tocam para bloqueados (nem para estranhos, se desligado)
     if (typeof Android.regras === 'function') Android.regras(JSON.stringify({ bloqueados: bloqueados.map(b => b.id), estranhos: !!CFG.estranhos }));
   }
+  agendarCopiaServidor();
 }
 const bloqueado = id => bloqueados.some(b => b.id === id);
 function bloquear(c) {
@@ -1494,7 +1518,7 @@ $('b-registrar').onclick = async () => {
   try {
     await registrarUsuario(n);
     EU.usuario = n; salvarTudo(); desenharConfig();
-    anunciar('Pronto: o seu nome de usuário é ' + soletrar(n) + '. Quem souber esse nome consegue te achar.' + (CFG.estranhos ? ' Hoje você aceita ligações de quem não está nos contatos; para mudar, veja Quem pode ligar, mais abaixo.' : '') + ' Faça uma cópia de segurança nova para não perder o nome ao trocar de aparelho.');
+    anunciar('Pronto: o seu nome de usuário é ' + soletrar(n) + '. Quem souber esse nome consegue te achar.' + (CFG.estranhos ? ' Hoje você aceita ligações de quem não está nos contatos; para mudar, veja Quem pode ligar, mais abaixo.' : '') + ' Para não perder o nome se trocar de aparelho, ligue a cópia automática no servidor, em Cópia de segurança, no início.');
   } catch (e) { anunciar(e.message); $('cf-usuario').focus(); }
 };
 $('cf-usuario').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('b-registrar').click(); } });
@@ -1503,8 +1527,8 @@ $('b-apagar-usuario').onclick = () => confirmarDuasVezes($('b-apagar-usuario'), 
   try {
     await pedirAoServidorDeNomes('apagar', { nome: n, quando, assinatura: await assinar(['voz-nomes-1', 'apagar', n, quando].join('\n')) });
   } catch (e) { if (e.status !== 404) { anunciar(e.message); return; } }
-  EU.usuario = ''; salvarTudo(); desenharConfig();
-  anunciar('Nome ' + soletrar(n) + ' largado. Ninguém acha mais você por ele. Os contatos que você já tem continuam funcionando.');
+  EU.usuario = ''; gravarCS(null); salvarTudo(); desenharConfig();
+  anunciar('Nome ' + soletrar(n) + ' largado. Ninguém acha mais você por ele. Os contatos que você já tem continuam funcionando. A cópia que estava no servidor foi apagada junto.');
   $('cf-usuario').focus();
 });
 $('cf-kbps').onchange = () => { CFG.kbps = +$('cf-kbps').value; salvarTudo(); gastoInternet(); anunciar('Qualidade trocada. Vale a partir da próxima ligação.'); };
@@ -1577,9 +1601,83 @@ async function abrirCopia(texto, senha) {
   if (!o.eu || !/^vi[a-z2-7]{24}$/.test(o.eu.id) || !o.eu.privada || !o.eu.publica || !Array.isArray(o.contatos)) throw new Error('formato');
   return o;
 }
+// ---------- cópia automática no servidor de nomes ----------
+// Mesmo formato VOZCOPIA1 (sal | iv | AES-GCM), mesma chave por PBKDF2: abre com abrirCopia(copia, senha).
+// A chave já derivada fica no aparelho (voz.copiaServidor), para atualizar sem pedir a senha de novo.
+async function bitsDaSenha(senha, sal) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: VOLTAS_COPIA }, base, 256));
+}
+function lerCS() { try { return JSON.parse(localStorage.getItem('voz.copiaServidor') || 'null'); } catch (e) { return null; } }
+function gravarCS(cs) { try { if (cs) localStorage.setItem('voz.copiaServidor', JSON.stringify(cs)); else localStorage.removeItem('voz.copiaServidor'); } catch (e) { /* nada */ } }
+async function hexDe(texto) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)))].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function assinarParaNome(partes) {
+  const quando = Date.now();
+  return { nome: EU.usuario, quando, assinatura: await assinar(['voz-nomes-1', ...partes, quando].join('\n')) };
+}
+let copiaServidorTimer = null, copiaServidorIndo = false;
+function agendarCopiaServidor() {
+  if (!EU || !EU.usuario || !NOMES || !lerCS()) return;
+  clearTimeout(copiaServidorTimer);
+  copiaServidorTimer = setTimeout(() => enviarCopiaServidor(false).catch(() => {}), 6000);
+}
+async function enviarCopiaServidor(forcar) {
+  const cs = lerCS();
+  if (!cs || !EU.usuario || !NOMES) return false;
+  if (copiaServidorIndo) { agendarCopiaServidor(); return false; }
+  const conteudo = JSON.stringify({ eu: EU, contatos, config: CFG, bloqueados });
+  const marca = await hexDe(conteudo);
+  if (!forcar && marca === cs.marca) return true;
+  copiaServidorIndo = true;
+  try {
+    const dados = new TextEncoder().encode(JSON.stringify({ v: 1, quando: Date.now(), eu: EU, contatos, config: CFG, bloqueados }));
+    const sal = b64.para(cs.sal), iv = aleatorio(12);
+    const chave = await crypto.subtle.importKey('raw', b64.para(cs.chave), { name: 'AES-GCM' }, false, ['encrypt']);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chave, dados));
+    const tudo = new Uint8Array(28 + ct.length); tudo.set(sal, 0); tudo.set(iv, 16); tudo.set(ct, 28);
+    const copia = 'VOZCOPIA1.' + b64.de(tudo);
+    const corpo = await assinarParaNome(['guardar', EU.usuario, await hexDe(copia)]);
+    corpo.copia = copia;
+    await pedirAoServidorDeNomes('guardar', corpo);
+    const atual = lerCS(); if (atual) { atual.marca = marca; atual.em = Date.now(); atual.erro = ''; gravarCS(atual); }
+    return true;
+  } catch (e) {
+    const atual = lerCS(); if (atual) { atual.erro = e.message; gravarCS(atual); }
+    if (forcar) throw e;
+    return false;
+  } finally { copiaServidorIndo = false; }
+}
+// "ainda uso este nome": no máximo a cada 3 dias. Se o nome não é mais desta chave, avisa.
+async function sinalDeVida() {
+  if (!EU.usuario || !NOMES) return;
+  let ultimo = 0; try { ultimo = +localStorage.getItem('voz.vivoEm') || 0; } catch (e) { /* nada */ }
+  if (Date.now() - ultimo < 3 * 86400000) return;
+  try {
+    await pedirAoServidorDeNomes('vivo', await assinarParaNome(['vivo', EU.usuario]));
+    try { localStorage.setItem('voz.vivoEm', String(Date.now())); } catch (e) { /* nada */ }
+  } catch (e) {
+    if (e.status === 403 || e.status === 404) {
+      const n = EU.usuario; EU.usuario = ''; gravarCS(null); salvarTudo(); desenharInicio();
+      anunciar('Atenção: o nome de usuário ' + soletrar(n) + ' não é mais seu. Ou ele ficou 6 meses sem uso e outra pessoa registrou, ou foi largado em outro aparelho. Seus contatos continuam funcionando. Para ter um nome de novo, registre em Configurações.');
+    }
+  }
+}
+function desenharCopiaServidor() {
+  const cs = lerCS();
+  $('cs-situacao').textContent = !NOMES ? 'O servidor de nomes não está ligado nesta versão.'
+    : !EU.usuario ? 'Precisa de um nome de usuário. Registre um em Configurações e volte aqui.'
+    : !cs ? 'Desligada. Nada seu está guardado no servidor.'
+    : 'Ligada. ' + (cs.em ? 'Última atualização em ' + new Date(cs.em).toLocaleString('pt-BR') + '.' : 'Ainda não mandou nada.') + (cs.erro ? ' A última tentativa falhou: ' + cs.erro : '');
+  $('cs-ligar').hidden = !NOMES || !EU.usuario || !!cs;
+  $('b-cs-agora').hidden = !cs || !EU.usuario; $('b-cs-desligar').hidden = !cs;
+  $('b-cs-desligar').dataset.confirmar = ''; $('b-cs-desligar').textContent = 'Desligar e apagar a cópia do servidor';
+  for (const id of ['cs-senha', 'cs-senha2', 'cs-senha-trazer']) $(id).value = '';
+  $('cs-usuario-trazer').value = EU.usuario || '';
+}
 const temCopia = t => /VOZCOPIA1\.[A-Za-z0-9_-]+/.test(t || '');
 let copiaLida = '';
 function desenharCopia() {
+  desenharCopiaServidor();
   let u = 0; try { u = +localStorage.getItem('voz.copiaEm') || 0; } catch (e) { /* nada */ }
   $('cp-ultima').textContent = u ? 'Última cópia guardada em ' + new Date(u).toLocaleString('pt-BR') + '.' + (contatos.length !== (+localStorage.getItem('voz.copiaContatos') || 0) ? ' Os contatos mudaram depois dela; vale guardar outra.' : '') : 'Nenhuma cópia guardada ainda neste celular.';
   for (const id of ['cp-senha', 'cp-senha2', 'cp-senha-trazer']) $(id).value = '';
@@ -1598,7 +1696,7 @@ function senhaParaGuardar() {
 function marcarCopia() { try { localStorage.setItem('voz.copiaEm', String(Date.now())); localStorage.setItem('voz.copiaContatos', String(contatos.length)); } catch (e) { /* nada */ } }
 $('b-copia').onclick = () => { desenharCopia(); mostrar('copia'); };
 $('b-voltar-copia').onclick = () => { desenharInicio(); mostrar('inicio', 'b-copia'); };
-$('cp-mostrar').onchange = () => { for (const id of ['cp-senha', 'cp-senha2', 'cp-senha-trazer']) $(id).type = $('cp-mostrar').checked ? 'text' : 'password'; };
+$('cp-mostrar').onchange = () => { for (const id of ['cp-senha', 'cp-senha2', 'cp-senha-trazer', 'cs-senha', 'cs-senha2', 'cs-senha-trazer']) $(id).type = $('cp-mostrar').checked ? 'text' : 'password'; };
 $('b-cp-arquivo').onclick = async () => {
   const senha = senhaParaGuardar(); if (!senha) return;
   anunciar('Trancando a cópia…');
@@ -1652,14 +1750,17 @@ $('b-cp-trazer').onclick = async () => {
     else anunciar('Esta cópia está estragada ou incompleta. Copie o texto inteiro, ou use o arquivo.');
     return;
   }
+  await aplicarCopia(o, $('b-cp-trazer'));
+};
+async function aplicarCopia(o, botao, depois) {
   const outraIdentidade = o.eu.id !== EU.id;
   const perdidos = contatos.filter(c => !o.contatos.some(x => x.id === c.id));
-  if (outraIdentidade && perdidos.length && $('b-cp-trazer').dataset.confirmar !== 'sim') {
-    confirmarDuasVezes($('b-cp-trazer'), 'Confirmar: trazer a cópia e trocar o meu código', () => {});
+  if (outraIdentidade && perdidos.length && botao.dataset.confirmar !== 'sim') {
+    confirmarDuasVezes(botao, 'Confirmar: trazer a cópia e trocar o meu código', () => {});
     anunciar('Atenção: a cópia traz de volta o seu código antigo. Quem adicionou o código deste celular nos últimos tempos (' + perdidos.map(c => c.nome).join(', ') + ') vai precisar dele de novo. Esses contatos ficam na lista. Toque de novo para confirmar.');
     return;
   }
-  $('b-cp-trazer').dataset.confirmar = '';
+  botao.dataset.confirmar = '';
   // junta: tudo o que está na cópia, mais os contatos que só existem aqui
   const juntos = o.contatos.slice();
   for (const c of contatos) if (!juntos.some(x => x.id === c.id) && c.id !== o.eu.id) juntos.push(c);
@@ -1669,7 +1770,61 @@ $('b-cp-trazer').onclick = async () => {
   try { localStorage.setItem('voz.copiaEm', String(o.quando || Date.now())); localStorage.setItem('voz.copiaContatos', String(o.contatos.length)); } catch (e) { /* nada */ }
   const n = juntos.length;
   try { localStorage.setItem('voz.avisoInicial', 'Cópia trazida de volta: ' + (EU.nome ? EU.nome + ', ' : '') + (n === 1 ? '1 contato' : n + ' contatos') + '. Os contatos já podem ligar para você.'); } catch (e) { /* nada */ }
+  if (depois) await depois();
   location.reload();
+}
+
+$('b-cs-ligar').onclick = async () => {
+  const a = $('cs-senha').value, b = $('cs-senha2').value;
+  if (a.length < 14) { anunciar('A senha precisa de pelo menos 14 letras. Use uma frase de quatro ou cinco palavras.'); $('cs-senha').focus(); return; }
+  if (a !== b) { anunciar('As duas senhas estão diferentes. Digite de novo.'); $('cs-senha2').value = ''; $('cs-senha2').focus(); return; }
+  anunciar('Trancando e mandando a cópia…');
+  const sal = aleatorio(16);
+  gravarCS({ sal: b64.de(sal), chave: b64.de(await bitsDaSenha(a, sal)), marca: '', em: 0, erro: '' });
+  try {
+    await enviarCopiaServidor(true);
+    desenharCopiaServidor(); anunciar('Cópia automática ligada e já guardada no servidor. Daqui para a frente o app atualiza sozinho. Num aparelho novo: Cópia de segurança, nome de usuário e esta senha.');
+    setTimeout(() => $('cs-situacao').focus(), 60);
+  } catch (e) { gravarCS(null); desenharCopiaServidor(); anunciar('Não consegui guardar: ' + e.message); }
+};
+$('cs-situacao').tabIndex = -1;
+$('b-cs-agora').onclick = async () => {
+  anunciar('Mandando…');
+  try { await enviarCopiaServidor(true); desenharCopiaServidor(); anunciar('Cópia do servidor atualizada.'); }
+  catch (e) { desenharCopiaServidor(); anunciar('Não consegui: ' + e.message); }
+};
+$('b-cs-desligar').onclick = () => confirmarDuasVezes($('b-cs-desligar'), 'Confirmar: apagar a cópia do servidor', async () => {
+  try {
+    if (EU.usuario) { const c = await assinarParaNome(['guardar', EU.usuario, await hexDe('')]); c.copia = ''; await pedirAoServidorDeNomes('guardar', c); }
+  } catch (e) { if (e.status !== 404 && e.status !== 403) { anunciar('Não consegui apagar: ' + e.message); return; } }
+  gravarCS(null); desenharCopiaServidor();
+  anunciar('Cópia automática desligada e apagada do servidor. A cópia em arquivo continua valendo, se você tiver uma.');
+  setTimeout(() => $('cs-situacao').focus(), 60);
+});
+$('b-cs-trazer').onclick = async () => {
+  if (L) { anunciar('Termine a ligação antes de trazer a cópia.'); return; }
+  const n = normalizarUsuario($('cs-usuario-trazer').value), senha = $('cs-senha-trazer').value;
+  if (!n) { anunciar('Digite o seu nome de usuário.'); $('cs-usuario-trazer').focus(); return; }
+  if (!senha) { anunciar('Digite a senha da cópia no servidor.'); $('cs-senha-trazer').focus(); return; }
+  anunciar('Buscando a cópia de ' + soletrar(n) + '…');
+  let r;
+  try { r = await pedirAoServidorDeNomes('copia/' + encodeURIComponent(n)); }
+  catch (e) { anunciar(e.message); return; }
+  anunciar('Abrindo a cópia…');
+  let o;
+  try { o = await abrirCopia(r.copia, senha); }
+  catch (e) {
+    if (e.message === 'senha') { anunciar('Senha errada. Confira maiúsculas, minúsculas e espaços e tente de novo.'); $('cs-senha-trazer').select(); $('cs-senha-trazer').focus(); }
+    else anunciar('A cópia do servidor veio estragada.');
+    return;
+  }
+  // continua atualizando o servidor com a mesma senha
+  await aplicarCopia(o, $('b-cs-trazer'), async () => {
+    const sal = b64.para(r.copia.slice(10)).subarray(0, 16);
+    if (!EU.usuario) EU.usuario = r.nome;
+    gravarCS({ sal: b64.de(sal), chave: b64.de(await bitsDaSenha(senha, sal)), marca: '', em: Date.now(), erro: '' });
+    try { localStorage.setItem('voz.eu', JSON.stringify(EU)); localStorage.removeItem('voz.vivoEm'); } catch (e) { /* nada */ }
+  });
 };
 
 window.voltarAndroid = () => {
@@ -1688,10 +1843,11 @@ window.voltarAndroid = () => {
   mostrar('inicio');
   let aviso = ''; try { aviso = localStorage.getItem('voz.avisoInicial') || ''; localStorage.removeItem('voz.avisoInicial'); } catch (e) { /* nada */ }
   if (aviso) anunciar(aviso);
-  else if (!EU.nome && !contatos.length) anunciar('Boas-vindas ao Voz Inteira. Comece pondo o seu nome em Configurações. Se você já usava o app e guardou uma cópia de segurança, traga a cópia em Cópia de segurança.');
+  else if (!EU.nome && !contatos.length) anunciar('Boas-vindas ao Voz Inteira. Comece pondo o seu nome em Configurações. Se você já usava o app e guardou uma cópia de segurança, traga a cópia em Cópia de segurança: pelo nome de usuário e senha, se você ligou a cópia no servidor, ou por arquivo.');
   else if (!EU.nome) anunciar('Comece pondo o seu nome em Configurações.');
   if (temAndroid) await processarPendentes();
   else escutarNoNavegador();
+  sinalDeVida();
 })();
 </script>
 </body>

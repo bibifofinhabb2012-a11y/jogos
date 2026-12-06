@@ -7,13 +7,19 @@
 //   GET  /nome/<nome>   procura (aceita com ou sem ponto, maiúsculas e acentos)
 //   POST /registrar     {nome, exibir, id, pk, sk, quando, assinatura}  registra ou troca
 //   POST /apagar        {nome, quando, assinatura}                      larga o nome
+//   POST /guardar       {nome, copia, quando, assinatura}               guarda a cópia de segurança trancada (vazia = apaga)
+//   GET  /copia/<nome>  devolve a cópia trancada (só abre com a senha da pessoa, que o servidor nunca vê)
+//   POST /vivo          {nome, quando, assinatura}                      "ainda uso este nome"
+// Nome sem sinal de vida por 180 dias pode ser registrado por outra pessoa (a cópia dele some junto).
 
 import { DurableObject } from 'cloudflare:workers';
 
 const VERSAO = 'voz-nomes-1';
 const RESERVA_DIAS = 30;          // nome largado fica guardado para o dono por esse tempo
 const RELOGIO = 10 * 60 * 1000;   // diferença de relógio aceita na assinatura
-const LIMITES = { busca: [40, 600], escrita: [10, 3600] }; // [pedidos, janela em segundos] por endereço
+const ABANDONO_DIAS = 180;        // nome sem sinal de vida por esse tempo fica livre para outra pessoa
+const COPIA_MAX = 150000;         // tamanho máximo da cópia trancada
+const LIMITES = { busca: [40, 600], escrita: [10, 3600], guardar: [30, 3600], copia: [10, 3600] }; // [pedidos, janela em segundos] por endereço
 const PROIBIDOS = ['admin', 'administrador', 'adm', 'suporte', 'oficial', 'moderador', 'moderacao', 'sistema', 'root', 'ajuda', 'teste', 'voz', 'vozinteira', 'contato', 'seguranca', 'claude', 'anthropic'];
 
 export function normalizar(t) {
@@ -83,15 +89,18 @@ async function registrar(env, p) {
   const esq = esqueleto(nome), agora = Date.now();
   const ocupante = await env.BD.prepare('SELECT * FROM nomes WHERE esqueleto = ?1').bind(esq).first();
   if (ocupante && ocupante.sk !== p.sk) {
-    const livre = ocupante.apagado && agora - ocupante.apagado > RESERVA_DIAS * 86400000;
+    const livre = ocupante.apagado ? agora - ocupante.apagado > RESERVA_DIAS * 86400000 : abandonado(ocupante, agora, env);
     if (!livre) return erro(ocupante.nome === nome ? 'O nome ' + nome + ' já é de outra pessoa.' : 'O nome ' + nome + ' é parecido demais com ' + ocupante.nome + ', que já é de outra pessoa.', 409);
   }
   const passos = [];
   // a mesma chave só tem um nome: o anterior fica largado (reservado para ela por 30 dias)
-  passos.push(env.BD.prepare('UPDATE nomes SET apagado = ?1 WHERE sk = ?2 AND esqueleto <> ?3 AND apagado IS NULL').bind(agora, p.sk, esq));
+  // a cópia guardada vai junto para o nome novo
+  const antigo = await env.BD.prepare('SELECT copia FROM nomes WHERE sk = ?1 AND apagado IS NULL AND copia IS NOT NULL').bind(p.sk).first();
+  const copia = (ocupante && ocupante.sk === p.sk && ocupante.copia) || (antigo && antigo.copia) || null;
+  passos.push(env.BD.prepare('UPDATE nomes SET apagado = ?1, copia = NULL WHERE sk = ?2 AND esqueleto <> ?3 AND apagado IS NULL').bind(agora, p.sk, esq));
   if (ocupante) passos.push(env.BD.prepare('DELETE FROM nomes WHERE esqueleto = ?1').bind(esq));
-  passos.push(env.BD.prepare('INSERT INTO nomes (nome, esqueleto, exibir, id, pk, sk, criado, atualizado, apagado) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL)')
-    .bind(nome, esq, exibir, p.id, p.pk, p.sk, ocupante && ocupante.sk === p.sk ? ocupante.criado : agora, agora));
+  passos.push(env.BD.prepare('INSERT INTO nomes (nome, esqueleto, exibir, id, pk, sk, criado, atualizado, apagado, visto, copia) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, ?9, ?10)')
+    .bind(nome, esq, exibir, p.id, p.pk, p.sk, ocupante && ocupante.sk === p.sk ? ocupante.criado : agora, agora, agora, copia));
   await env.BD.batch(passos);
   return resposta({ ok: true, nome, novo: !ocupante || ocupante.sk !== p.sk || !!ocupante.apagado });
 }
@@ -102,8 +111,44 @@ async function apagar(env, p) {
   const l = await env.BD.prepare('SELECT * FROM nomes WHERE nome = ?1 AND apagado IS NULL').bind(nome).first();
   if (!l) return erro('Esse nome não está registrado.', 404);
   if (!(await assinaturaBoa(l.sk, [VERSAO, 'apagar', nome, quando].join('\n'), p.assinatura))) return erro('Assinatura não confere.', 403);
-  await env.BD.prepare('UPDATE nomes SET apagado = ?1 WHERE nome = ?2').bind(Date.now(), nome).run();
+  await env.BD.prepare('UPDATE nomes SET apagado = ?1, copia = NULL WHERE nome = ?2').bind(Date.now(), nome).run();
   return resposta({ ok: true });
+}
+
+const abandonado = (l, agora, env) => agora - (l.visto || l.atualizado) > (env.abandonoMs || ABANDONO_DIAS * 86400000);
+async function resumo(texto) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)));
+  return [...h].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+// nome ativo cujo dono assinou este texto
+async function donoAssinou(env, p, partes) {
+  const nome = normalizar(p.nome), quando = +p.quando;
+  if (!(Math.abs(Date.now() - quando) < RELOGIO)) return { falha: erro('O relógio do aparelho está muito diferente da hora certa. Acerte a hora e tente de novo.') };
+  const l = await env.BD.prepare('SELECT * FROM nomes WHERE nome = ?1 AND apagado IS NULL').bind(nome).first();
+  if (!l) return { falha: erro('Esse nome não está registrado.', 404) };
+  if (!(await assinaturaBoa(l.sk, [VERSAO, ...(await partes(nome)), quando].join('\n'), p.assinatura))) return { falha: erro('Assinatura não confere.', 403) };
+  return { nome };
+}
+async function guardar(env, p) {
+  const copia = typeof p.copia === 'string' ? p.copia : '';
+  if (copia.length > COPIA_MAX) return erro('Cópia grande demais.');
+  if (copia && !/^VOZCOPIA1\.[A-Za-z0-9_-]+$/.test(copia)) return erro('Cópia em formato desconhecido.');
+  const r = await donoAssinou(env, p, async n => ['guardar', n, await resumo(copia)]);
+  if (r.falha) return r.falha;
+  await env.BD.prepare('UPDATE nomes SET copia = ?1, visto = ?2 WHERE nome = ?3').bind(copia || null, Date.now(), r.nome).run();
+  return resposta({ ok: true });
+}
+async function vivo(env, p) {
+  const r = await donoAssinou(env, p, async n => ['vivo', n]);
+  if (r.falha) return r.falha;
+  await env.BD.prepare('UPDATE nomes SET visto = ?1 WHERE nome = ?2').bind(Date.now(), r.nome).run();
+  return resposta({ ok: true });
+}
+async function pegarCopia(env, nomeBruto) {
+  const n = normalizar(nomeBruto);
+  const l = await env.BD.prepare('SELECT nome, copia FROM nomes WHERE esqueleto = ?1 AND apagado IS NULL').bind(esqueleto(n)).first();
+  if (!l || !l.copia) return erro(l ? 'O nome ' + l.nome + ' não tem cópia guardada no servidor.' : 'Ninguém usa o nome ' + n + '.', 404);
+  return resposta({ nome: l.nome, copia: l.copia });
 }
 
 async function atender(req, env) {
@@ -115,12 +160,18 @@ async function atender(req, env) {
         if (await passouDoLimite(env, req, 'busca')) return erro('Muitas buscas seguidas. Espere uns minutos.', 429);
         return await buscar(env, decodeURIComponent(caminho.slice(6)));
       }
-      if (req.method === 'POST' && (caminho === '/registrar' || caminho === '/apagar')) {
-        if (await passouDoLimite(env, req, 'escrita')) return erro('Muitas mudanças seguidas. Espere uma hora.', 429);
+      if (req.method === 'GET' && caminho.startsWith('/copia/')) {
+        if (await passouDoLimite(env, req, 'copia')) return erro('Muitos pedidos de cópia seguidos. Espere uma hora.', 429);
+        return await pegarCopia(env, decodeURIComponent(caminho.slice(7)));
+      }
+      const acoes = { '/registrar': [registrar, 'escrita', 4000], '/apagar': [apagar, 'escrita', 4000], '/guardar': [guardar, 'guardar', COPIA_MAX + 2000], '/vivo': [vivo, 'guardar', 4000] };
+      if (req.method === 'POST' && acoes[caminho]) {
+        const [fazer, limite, tamanho] = acoes[caminho];
+        if (await passouDoLimite(env, req, limite)) return erro('Muitas mudanças seguidas. Espere uma hora.', 429);
         const corpo = await req.text();
-        if (corpo.length > 4000) return erro('Pedido grande demais.');
+        if (corpo.length > tamanho) return erro('Pedido grande demais.');
         let p; try { p = JSON.parse(corpo); } catch (e) { return erro('Pedido malformado.'); }
-        return caminho === '/registrar' ? await registrar(env, p) : await apagar(env, p);
+        return await fazer(env, p);
       }
       return erro('Endereço desconhecido.', 404);
     } catch (e) {
@@ -138,7 +189,9 @@ const TABELAS = [
     pk TEXT NOT NULL,               -- chave pública da conversa (ECDH P-256)
     sk TEXT NOT NULL,               -- chave pública de assinatura (ECDSA P-256): quem é dono do nome
     criado INTEGER NOT NULL, atualizado INTEGER NOT NULL,
-    apagado INTEGER                 -- quando foi largado; fica reservado ao dono por 30 dias
+    apagado INTEGER,                -- quando foi largado; fica reservado ao dono por 30 dias
+    visto INTEGER,                  -- último sinal de vida do dono
+    copia TEXT                      -- cópia de segurança trancada com a senha da pessoa (opcional)
   )`,
   'CREATE INDEX IF NOT EXISTS nomes_sk ON nomes(sk)',
   'CREATE TABLE IF NOT EXISTS limites (chave TEXT PRIMARY KEY, n INTEGER NOT NULL, ate INTEGER NOT NULL)'
@@ -159,7 +212,10 @@ export class Nomes extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     for (const t of TABELAS) ctx.storage.sql.exec(t);
-    this.amb = { BD: banco(ctx) };
+    // tabelas criadas antes da cópia no servidor
+    for (const c of ['visto INTEGER', 'copia TEXT']) { try { ctx.storage.sql.exec('ALTER TABLE nomes ADD COLUMN ' + c); } catch (e) { /* já existe */ } }
+    // ABANDONO_TESTE_MS só existe nos testes locais (wrangler dev --var), para não esperar 180 dias
+    this.amb = { BD: banco(ctx), abandonoMs: +env.ABANDONO_TESTE_MS || 0 };
   }
   async fetch(req) { return atender(req, this.amb); }
 }

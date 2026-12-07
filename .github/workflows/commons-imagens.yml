@@ -29,8 +29,8 @@ jobs:
           else
             git checkout --orphan imagens-candidatas && git rm -rfq . && git clean -fdq
           fi
-          rm -rf commons-candidatos
-          python3 "$RUNNER_TEMP/commons/buscar.py"
+          # a lista já está na branch: só baixa os escolhidos
+          [ -f commons-candidatos/lista.json ] || python3 "$RUNNER_TEMP/commons/buscar.py"
           [ -f "$RUNNER_TEMP/commons/baixar.py" ] && python3 "$RUNNER_TEMP/commons/baixar.py" || true
       - name: Guardar na branch
         run: |

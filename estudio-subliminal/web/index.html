@@ -64,12 +64,17 @@ progress { width: 100%; height: 22px; }
   <button class="principal" id="b-ir-exportar">Gravar o áudio final</button>
 
   <h2>Afirmações</h2>
-  <label for="afirmacoes">Afirmações, uma por linha</label>
+  <label for="afirmacoes" id="rotulo-afirmacoes">Afirmações, uma por linha</label>
   <p class="ajuda" id="ajuda-afirmacoes">Cada linha vira uma frase falada. Pode escrever, colar ou ditar pelo teclado.</p>
   <textarea id="afirmacoes" aria-describedby="ajuda-afirmacoes" spellcheck="true"></textarea>
   <p id="conta-afirmacoes" aria-live="off"></p>
+  <div id="afirmacoes-extras"></div>
   <label for="modelo">Acrescentar afirmações prontas</label>
   <select id="modelo"></select>
+  <div id="caixa-destino" hidden>
+    <label for="modelo-destino">Acrescentar em</label>
+    <select id="modelo-destino"></select>
+  </div>
   <button id="b-modelo">Acrescentar as afirmações escolhidas</button>
 
   <h2>Camadas de som</h2>
@@ -176,6 +181,7 @@ progress { width: 100%; height: 22px; }
   <p>A voz pode vir de dois lugares: do Android ou do Gemini. A do Gemini é neural, bem mais natural, e precisa de internet e de uma chave; veja Voz neural do Gemini na tela inicial.</p>
   <p>As frases do Android são faladas pela voz do próprio aparelho, a mesma que lê textos em outros apps. Dá para trocar a voz, a velocidade e a altura. Para ter mais vozes, instale-as nas configurações do Android, em Saída de conversão de texto em voz. A primeira preparação de cada frase leva alguns segundos; depois ela fica guardada no celular.</p>
   <p>Velocidade da fala deixa a voz falar mais rápido mantendo o tom. Aceleração da gravação acelera o áudio já pronto, que fica mais agudo, como fita acelerada.</p>
+  <p>Duas listas de afirmações: adicione uma segunda camada do tipo voz. Ela já vem com um campo de afirmações em branco só para ela, logo abaixo das afirmações da primeira, na tela do projeto, e vai toda para a direita do fone; se a primeira estava no centro, ela vai toda para a esquerda. Assim cada ouvido escuta uma lista. Dá para ter quantas camadas de voz quiser, cada uma com a sua voz, volume e lado. Na tela da camada, desmarcar Esta camada tem afirmações próprias faz ela falar as mesmas da primeira, como antes.</p>
   <p>Vozes sobrepostas tocam várias cópias da mesma gravação ao mesmo tempo, defasadas, para encher o áudio de afirmações.</p>
   <p>Mensagem invertida toca as frases de trás para frente.</p>
   <p>O modo silencioso, ou ultrassônico, leva a voz para perto de 18 mil hertz, no limite de cima da audição. Muita gente adulta não ouve nada nessa faixa. Para esse modo, grave em WAV: o formato M4A corta parte desses agudos. Fones e alto-falantes baratos também podem não reproduzir essa faixa.</p>
@@ -295,6 +301,8 @@ const CAMPOS = {
     { k: 'todosIdiomas', t: 'Mostrar vozes de todos os idiomas', tipo: 'bool', se: c => vozDoAparelho(c) },
     { k: 'velFala', t: 'Velocidade da fala', se: c => vozDoAparelho(c), tipo: 'sel', op: OP([0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3], v => v === 1 ? 'Normal' : numBr(v) + ' vezes') },
     { k: 'tomVoz', t: 'Altura da voz', se: c => vozDoAparelho(c), tipo: 'sel', op: [{ v: 0.6, t: 'Bem grave' }, { v: 0.8, t: 'Grave' }, { v: 1, t: 'Normal' }, { v: 1.25, t: 'Aguda' }, { v: 1.5, t: 'Bem aguda' }] },
+    { k: 'propria', t: 'Esta camada tem afirmações próprias (desmarcado: fala as mesmas da primeira camada de voz)', tipo: 'bool', se: c => c.propria || (P && P.camadas.filter(x => x.tipo === 'voz').indexOf(c) > 0) },
+    { k: 'afirmacoes', t: 'Afirmações desta camada, uma por linha', tipo: 'texto', se: c => c.propria },
     { k: 'vol', t: 'Volume', tipo: 'vol' },
     { k: 'intervalo', t: 'Pausa entre as frases', tipo: 'sel', op: OP([0, 0.25, 0.5, 1, 2, 3, 5], v => v === 0 ? 'Sem pausa' : numBr(v) + (v === 1 ? ' segundo' : ' segundos')) },
     { k: 'repetir', t: 'Cada frase repetida em seguida', tipo: 'sel', op: OP([1, 2, 3, 5], v => v === 1 ? '1 vez' : v + ' vezes') },
@@ -415,7 +423,14 @@ function novoProjeto() {
   do { nome = 'Subliminal ' + n++; } while (projetos.some(p => p.nome === nome));
   return { id: novoId(), nome, criado: Date.now(), duracaoMin: 10, fadeEntrada: 5, fadeSaida: 10, volGeral: 100, afirmacoes: '', camadas: [novaCamada('voz')] };
 }
-function listaAfirmacoes(p) { return (p.afirmacoes || '').split('\n').map(s => s.trim()).filter(Boolean); }
+const linhas = t => (t || '').split('\n').map(s => s.trim()).filter(Boolean);
+function listaAfirmacoes(p) { return linhas(p.afirmacoes); }
+// Camada de voz com afirmações próprias (a segunda, a terceira...): usa o texto dela; as outras usam o do projeto.
+function frasesDe(p, c) { return c && c.propria ? linhas(c.afirmacoes) : listaAfirmacoes(p); }
+const camadasProprias = p => p.camadas.filter(c => c.tipo === 'voz' && c.propria);
+function totalAfirmacoes(p) { return listaAfirmacoes(p).length + camadasProprias(p).reduce((n, c) => n + linhas(c.afirmacoes).length, 0); }
+const ladoTexto = c => c.espalhar && c.copias > 1 ? 'espalhada' : (PANS.find(x => x.v === c.pan) || { t: 'no centro' }).t.toLowerCase();
+function nomeVozPropria(p, c) { return 'camada ' + (p.camadas.indexOf(c) + 1) + ', voz ' + ladoTexto(c); }
 
 // ---------- Telas ----------
 function mostrar(nome, foco) {
@@ -447,7 +462,7 @@ function desenharInicio() {
   const ord = projetos.slice().sort((a, b) => (b.mexido || b.criado) - (a.mexido || a.criado));
   for (const p of ord) {
     const li = document.createElement('li'), b = document.createElement('button');
-    const n = listaAfirmacoes(p).length;
+    const n = totalAfirmacoes(p);
     b.textContent = p.nome + '. ' + plural(n, 'afirmação', 'afirmações') + ', ' + plural(p.camadas.length, 'camada', 'camadas') + '.';
     b.onclick = () => abrirProjeto(p.id);
     li.appendChild(b); ul.appendChild(li);
@@ -470,6 +485,8 @@ function resumoCamada(c) {
   if (c.tipo === 'voz') {
     s += ': ' + (c.fonte === 'gemini' ? 'Gemini, ' + c.vozGemini : c.fonte === 'nvda' ? 'voz do NVDA' : nomeVoz(c.voz));
     const extras = [];
+    if (c.propria) extras.push('afirmações próprias (' + plural(linhas(c.afirmacoes).length, 'frase', 'frases') + ')');
+    if (c.pan && !(c.espalhar && c.copias > 1)) extras.push(ladoTexto(c));
     if (c.copias > 1) extras.push(c.copias + ' vozes sobrepostas');
     if (c.acelerar > 1) extras.push('acelerada ' + numBr(c.acelerar) + ' vezes');
     if (c.invertida) extras.push('invertida');
@@ -491,6 +508,7 @@ function desenharProjeto() {
   $('t-projeto').textContent = P.nome;
   $('afirmacoes').value = P.afirmacoes || '';
   contarAfirmacoes();
+  desenharExtras();
   const ul = $('lista-camadas'); ul.innerHTML = '';
   P.camadas.forEach((c, i) => {
     const li = document.createElement('li'), b = document.createElement('button');
@@ -537,6 +555,30 @@ function desenharMixer() {
     const b = $('cam-' + c.id); if (b) b.textContent = (i + 1) + '. ' + resumoCamada(c);
   })));
   m.appendChild(controleVolume('mix-geral', 'Volume geral', P, 'volGeral', 150));
+}
+function desenharExtras() {
+  const box = $('afirmacoes-extras'); box.innerHTML = '';
+  const extras = camadasProprias(P);
+  $('rotulo-afirmacoes').textContent = extras.length ? 'Afirmações da primeira camada de voz, uma por linha' : 'Afirmações, uma por linha';
+  for (const c of extras) {
+    const id = 'afirm-' + c.id;
+    const lab = document.createElement('label'); lab.htmlFor = id; lab.id = id + '-rotulo';
+    lab.textContent = 'Afirmações da ' + nomeVozPropria(P, c) + ', uma por linha';
+    const t = document.createElement('textarea'); t.id = id; t.spellcheck = true; t.value = c.afirmacoes || '';
+    const conta = document.createElement('p'); conta.id = id + '-conta';
+    const contar = () => { const n = linhas(c.afirmacoes).length; conta.textContent = n ? plural(n, 'afirmação', 'afirmações') + '.' : 'Nenhuma afirmação ainda.'; };
+    t.addEventListener('input', () => {
+      c.afirmacoes = t.value; contar(); mexeu();
+      const b = $('cam-' + c.id); if (b) b.textContent = (P.camadas.indexOf(c) + 1) + '. ' + resumoCamada(c);
+    });
+    t.addEventListener('change', () => anunciar(conta.textContent));
+    contar();
+    box.append(lab, t, conta);
+  }
+  const dest = [{ v: '', t: 'Primeira camada de voz' }].concat(extras.map(c => ({ v: c.id, t: nomeVozPropria(P, c) })));
+  const antes = $('modelo-destino').value;
+  preencherSelect($('modelo-destino'), dest, dest.some(d => d.v === antes) ? antes : '');
+  $('caixa-destino').hidden = !extras.length;
 }
 function contarAfirmacoes() {
   const n = listaAfirmacoes(P).length;
@@ -683,12 +725,14 @@ let cancelarPreparo = false;
 async function prepararRecursos(projeto, so, aviso) {
   const usadas = projeto.camadas.filter(c => so ? c.id === so : c.ativa);
   const rec = { arquivos: {}, vozes: {} };
-  const frases = listaAfirmacoes(projeto);
   const vozes = usadas.filter(c => c.tipo === 'voz');
-  if (vozes.length && !frases.length) throw new Error('Escreva pelo menos uma afirmação antes.');
-  let feitas = 0, total = vozes.length * frases.length, ultimo = 0;
+  for (const c of vozes) {
+    if (frasesDe(projeto, c).length) continue;
+    throw new Error(c.propria ? 'A ' + nomeVozPropria(projeto, c) + ' está sem afirmações. Escreva no campo dela, na tela do projeto, ou desligue a camada.' : 'Escreva pelo menos uma afirmação antes.');
+  }
+  let feitas = 0, total = vozes.reduce((n, c) => n + frasesDe(projeto, c).length, 0), ultimo = 0;
   // voz do NVDA: avisa uma vez, espera o NVDA terminar de ler o aviso e segura os outros até acabar
-  const nvdaFalta = vozes.filter(c => c.fonte === 'nvda').reduce((n, c) => n + frases.filter(f => !memVozes[chaveVoz(c, f)]).length, 0);
+  const nvdaFalta = vozes.filter(c => c.fonte === 'nvda').reduce((n, c) => n + frasesDe(projeto, c).filter(f => !memVozes[chaveVoz(c, f)]).length, 0);
   if (nvdaFalta) {
     aviso('O NVDA vai ler ' + plural(nvdaFalta, 'frase', 'frases') + ' para eu gravar. Não mexa no computador até ele terminar.');
     await esperar(5000);
@@ -697,7 +741,7 @@ async function prepararRecursos(projeto, so, aviso) {
   try {
   for (const c of vozes) {
     rec.vozes[c.id] = [];
-    for (const f of frases) {
+    for (const f of frasesDe(projeto, c)) {
       if (cancelarPreparo) throw new Error('cancelado');
       if (!memVozes[chaveVoz(c, f)] && Date.now() - ultimo > 4000) { aviso('Preparando a voz: frase ' + (feitas + 1) + ' de ' + total + '.'); ultimo = Date.now(); }
       rec.vozes[c.id].push(await vozDaFrase(c, f, aviso));
@@ -844,6 +888,13 @@ function desenharCamada() {
     wrap.appendChild(lab);
     if (ajuda) wrap.appendChild(ajuda);
     if (f.tipo === 'arquivo') { campoArquivo(wrap, id); box.appendChild(wrap); return; }
+    if (f.tipo === 'texto') {
+      const t = document.createElement('textarea'); t.id = id; t.spellcheck = true; t.value = C[f.k] || '';
+      t.addEventListener('input', () => { C[f.k] = t.value; mexeu(); });
+      t.addEventListener('change', () => { const n = linhas(C[f.k]).length; anunciar(n ? plural(n, 'afirmação', 'afirmações') + '.' : 'Nenhuma afirmação ainda.'); });
+      wrap.appendChild(t); box.appendChild(wrap);
+      return;
+    }
     let el;
     if (f.tipo === 'num') {
       el = document.createElement('input'); el.type = 'number'; el.inputMode = 'decimal';
@@ -1102,15 +1153,29 @@ $('afirmacoes').addEventListener('change', () => anunciar($('conta-afirmacoes').
 preencherSelect($('modelo'), Object.keys(MODELOS).map(k => ({ v: k, t: k })), Object.keys(MODELOS)[0]);
 $('b-modelo').onclick = () => {
   const lista = MODELOS[$('modelo').value];
-  const atual = listaAfirmacoes(P);
+  const alvo = !$('caixa-destino').hidden && P.camadas.find(c => c.id === $('modelo-destino').value);
+  const atual = alvo ? linhas(alvo.afirmacoes) : listaAfirmacoes(P);
   const novas = lista.filter(f => !atual.includes(f));
-  P.afirmacoes = atual.concat(novas).join('\n');
-  $('afirmacoes').value = P.afirmacoes; contarAfirmacoes(); mexeu();
-  anunciar(plural(novas.length, 'afirmação acrescentada', 'afirmações acrescentadas') + '. Agora são ' + listaAfirmacoes(P).length + '.');
+  const texto = atual.concat(novas).join('\n');
+  if (alvo) { alvo.afirmacoes = texto; $('afirm-' + alvo.id).value = texto; desenharExtras(); }
+  else { P.afirmacoes = texto; $('afirmacoes').value = texto; contarAfirmacoes(); }
+  mexeu();
+  anunciar(plural(novas.length, 'afirmação acrescentada', 'afirmações acrescentadas') + (alvo ? ' na ' + nomeVozPropria(P, alvo) : '') + '. Agora são ' + (atual.length + novas.length) + '.');
 };
 preencherSelect($('novo-tipo'), Object.keys(TIPOS).map(k => ({ v: k, t: TIPOS[k].nome })), 'arquivo');
 $('b-add-camada').onclick = () => {
   const c = novaCamada($('novo-tipo').value);
+  const primeira = P.camadas.find(x => x.tipo === 'voz' && !x.propria);
+  if (c.tipo === 'voz' && primeira) {
+    c.propria = true; c.afirmacoes = '';
+    let aviso = '';
+    if (primeira.pan === 0 && !(primeira.espalhar && primeira.copias > 1)) { primeira.pan = -1; aviso = ' A primeira voz foi para a esquerda.'; }
+    c.pan = primeira.pan > 0 ? -1 : 1;
+    P.camadas.push(c); mexeu();
+    desenharProjeto(); mostrar('projeto', 'afirm-' + c.id);
+    anunciar('Nova camada de voz, ' + ladoTexto(c) + ', com um campo de afirmações em branco só para ela.' + aviso + ' O resto da voz se ajusta tocando na camada.');
+    return;
+  }
   P.camadas.push(c); mexeu();
   abrirCamada(c.id);
   anunciar(TIPOS[c.tipo].nome + ' adicionada.');
@@ -1146,7 +1211,7 @@ $('b-ouvir-camada').onclick = () => tocarPrevia(C.id);
 $('b-parar-camada').onclick = () => pararPrevia(true);
 $('b-testar-voz').onclick = async () => {
   if (!temAndroid) { anunciar('A voz só funciona dentro do app no Android.'); return; }
-  const f = listaAfirmacoes(P)[0] || 'Esta é a voz escolhida para as suas afirmações.';
+  const f = frasesDe(P, C)[0] || 'Esta é a voz escolhida para as suas afirmações.';
   if (vozDoAparelho(C)) { Android.falar(f, C.voz || '', +C.velFala || 1, +C.tomVoz || 1); return; }
   if (C.fonte === 'nvda') {
     // o NVDA lê a frase (gravando) e depois o programa toca a gravação

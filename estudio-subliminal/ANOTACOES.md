@@ -70,3 +70,10 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 - Fluxo `.github/workflows/estudio-subliminal-pc.yml`, publica sozinho na release `estudio-subliminal-pc` (`EstudioSubliminal-instalar.exe`). Versão = `versionName` do Android + número da compilação.
 - Não testado aqui: o wine desta sessão não roda; o `voz.exe` só é compilado e testado no Windows.
 - Os projetos do celular e do computador são separados (cada um guarda os seus). Exportar e importar projetos continua nas ideias para depois.
+
+## Versão 1.2 — Várias listas de afirmações
+
+- Camada de voz com `propria: true` usa `c.afirmacoes` (texto, uma por linha); as outras usam `P.afirmacoes`. `frasesDe(p, c)` decide. O motor não mudou (já recebia as vozes por camada em `rec.vozes[c.id]`).
+- Adicionar uma camada de voz quando já existe outra: a nova vem com `propria` e texto vazio, vai toda para a direita (a primeira, se estava no centro, vai toda para a esquerda), e a tela volta ao projeto com o foco no campo novo (`#afirmacoes-extras`, um textarea por camada própria). Na tela da camada: caixa "Esta camada tem afirmações próprias" e o mesmo texto.
+- Afirmações prontas: com camadas próprias, aparece "Acrescentar em" (`#modelo-destino`).
+- APK 1.2 não publicado ainda: a assinatura é de depuração, instalar por cima exige desinstalar e apaga os projetos. Pendente a decisão dela de passar para a assinatura fixa (`VOZ_FRASE`, como o Tarot) e desligar o `allowBackup`.

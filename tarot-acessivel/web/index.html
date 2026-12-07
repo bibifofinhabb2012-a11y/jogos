@@ -13,7 +13,9 @@
   h1, h2 { color: var(--borda); margin: 0.4rem 0 0.8rem; font-size: 1.5rem; }
   h3 { margin: 1.2rem 0 0.5rem; font-size: 1.2rem; }
   h2:focus, h1:focus { outline: none; }
-  button, select, input[type=text], input[type=number] { font: inherit; }
+  button, select, input[type=text], input[type=number], textarea { font: inherit; }
+  textarea { width: 100%; padding: 0.5rem; border-radius: 0.4rem; border: 2px solid var(--borda); background: #fff; color: #111; line-height: 1.5; }
+  #mt-previa img, #pg-previa img { display: block; max-width: 100%; margin: 0.6rem auto; border: 1px solid var(--borda); }
   button { display: block; width: 100%; min-height: 3rem; margin: 0.45rem 0; padding: 0.6rem 0.9rem; border: 2px solid var(--borda);
     border-radius: 0.6rem; background: var(--botao); color: var(--botao-texto); text-align: left; }
   button.principal { background: var(--borda); color: #1d1530; font-weight: 700; }
@@ -57,6 +59,7 @@
   <button class="principal" id="b-nova">Nova tiragem</button>
   <button id="b-continuar" hidden>Voltar para a tiragem em andamento</button>
   <button id="b-historico">Tiragens guardadas</button>
+  <button id="b-materiais">Material em PDF para o cliente</button>
   <button id="b-baralhos">Baralhos</button>
   <button id="b-ajustes">Ajustes da imagem e do embaralhar</button>
   <button id="b-como">Como usar e créditos</button>
@@ -165,6 +168,7 @@
   <img class="previa" id="m-previa" hidden alt="">
   <label for="m-cliente">Nome de quem recebe (título da imagem)</label>
   <input type="text" id="m-cliente" autocomplete="off">
+  <button id="m-pdf">Pôr esta tiragem num material em PDF</button>
   <button id="m-nova">Nova tiragem igual a esta (devolve as cartas ao monte)</button>
   <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
   <button class="voltar">Voltar</button>
@@ -177,6 +181,125 @@
   <ul class="lista" id="hist-lista"></ul>
   <button id="hist-apagar-tudo" class="perigo">Apagar todas as tiragens guardadas</button>
   <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Materiais em PDF ===================== -->
+<section class="tela" id="tela-materiais" hidden>
+  <h2 tabindex="-1">Material em PDF para o cliente</h2>
+  <p id="mat-escolhendo" class="caixa" hidden></p>
+  <p class="ajuda">Um material é um PDF com quantas páginas você quiser: capa, tiragens, uma página para cada carta com a sua explicação, e páginas de texto. Você escolhe as fontes, as cores e a moldura, e manda o arquivo para o cliente.</p>
+  <button class="principal" id="mat-novo">Criar um material novo</button>
+  <p id="mat-vazio" class="ajuda">Nenhum material ainda.</p>
+  <ul class="lista" id="mat-lista"></ul>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-material" hidden>
+  <h2 tabindex="-1" id="mt-titulo">Material</h2>
+  <p id="mt-resumo" class="ajuda"></p>
+  <button class="principal" id="mt-mandar">Mandar o PDF</button>
+  <button id="mt-guardar">Guardar o PDF na pasta Download</button>
+  <h3>Páginas</h3>
+  <ol class="lista" id="mt-paginas"></ol>
+  <button id="mt-add-capa">Adicionar uma capa</button>
+  <button id="mt-add-texto">Adicionar uma página de texto</button>
+  <button id="mt-add-tiragem">Adicionar uma tiragem guardada</button>
+  <button id="mt-add-cartas">Adicionar uma página para cada carta de uma tiragem</button>
+  <h3>Aparência</h3>
+  <p class="ajuda">Vale para todas as páginas deste material.</p>
+  <label for="mt-pagina">Tamanho da página</label>
+  <select id="mt-pagina">
+    <option value="a4">Folha A4, em pé (para imprimir ou ler no computador)</option>
+    <option value="celular">Tela de celular, em pé (para ler no celular, sem precisar dar zoom)</option>
+    <option value="quadrado">Quadrada</option>
+  </select>
+  <label for="mt-tema">Cores prontas</label>
+  <select id="mt-tema"></select>
+  <label for="mt-cor-fundo">Cor de fundo</label>
+  <select id="mt-cor-fundo" class="cor"></select>
+  <label for="mt-cor-texto">Cor do texto</label>
+  <select id="mt-cor-texto" class="cor"></select>
+  <label for="mt-cor-destaque">Cor dos títulos e da moldura</label>
+  <select id="mt-cor-destaque" class="cor"></select>
+  <label for="mt-efeito">Fundo</label>
+  <select id="mt-efeito">
+    <option value="liso">Liso</option>
+    <option value="degrade">Degradê suave (mais claro no meio)</option>
+    <option value="estrelas">Céu com estrelinhas</option>
+    <option value="lua">Estrelinhas e uma lua crescente no alto</option>
+  </select>
+  <label for="mt-moldura">Moldura</label>
+  <select id="mt-moldura">
+    <option value="nenhuma">Sem moldura</option>
+    <option value="fina">Linha fina em volta</option>
+    <option value="dupla">Linha dupla em volta</option>
+    <option value="cantos">Cantos enfeitados</option>
+  </select>
+  <label for="mt-fonte-titulo">Letra dos títulos</label>
+  <select id="mt-fonte-titulo" class="fonte"></select>
+  <label for="mt-fonte-texto">Letra do texto</label>
+  <select id="mt-fonte-texto" class="fonte"></select>
+  <label for="mt-letra">Tamanho da letra do texto</label>
+  <select id="mt-letra">
+    <option value="p">Pequena</option>
+    <option value="m">Média</option>
+    <option value="g">Grande</option>
+    <option value="gg">Muito grande</option>
+  </select>
+  <label for="mt-alinhar">Alinhamento do texto</label>
+  <select id="mt-alinhar">
+    <option value="justificado">Justificado (as duas margens retas, como livro)</option>
+    <option value="esquerda">À esquerda</option>
+    <option value="centro">Centralizado</option>
+  </select>
+  <label class="marca"><input type="checkbox" id="mt-numeros"> Número da página no rodapé</label>
+  <label class="marca"><input type="checkbox" id="mt-assinatura"> Assinatura no rodapé (a mesma dos Ajustes da imagem)</label>
+  <h3>Conferir e arrumar</h3>
+  <button id="mt-ver">Mostrar as páginas aqui (para quem enxerga conferir)</button>
+  <div id="mt-previa" hidden></div>
+  <button id="mt-renomear">Mudar o nome do material</button>
+  <button id="mt-duplicar">Fazer uma cópia deste material (para usar de modelo)</button>
+  <button id="mt-apagar" class="perigo">Apagar este material</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-pagina" hidden>
+  <h2 tabindex="-1" id="pg-titulo-tela">Página</h2>
+  <p id="pg-sobre" class="ajuda"></p>
+  <div id="pg-campos-titulo">
+    <label for="pg-titulo">Título da página (pode deixar vazio)</label>
+    <input type="text" id="pg-titulo" autocomplete="off">
+  </div>
+  <div id="pg-campos-capa" hidden>
+    <label for="pg-subtitulo">Frase embaixo do título (pode deixar vazio)</label>
+    <input type="text" id="pg-subtitulo" autocomplete="off">
+    <label for="pg-cliente">Nome do cliente (pode deixar vazio)</label>
+    <input type="text" id="pg-cliente" autocomplete="off">
+    <label class="marca"><input type="checkbox" id="pg-data"> Pôr a data de hoje</label>
+  </div>
+  <div id="pg-campos-tiragem" hidden>
+    <button id="pg-trocar-tiragem">Trocar a tiragem desta página</button>
+  </div>
+  <div id="pg-campos-texto">
+    <label for="pg-texto" id="pg-texto-rotulo">Texto</label>
+    <textarea id="pg-texto" rows="12"></textarea>
+    <p class="ajuda">Sem limite de tamanho: o que não couber continua na página seguinte do PDF, sozinho. Uma linha em branco separa os parágrafos. Uma linha que começa com o sinal de cerquilha (#) vira subtítulo. Uma linha que começa com hífen (-) vira item de lista.</p>
+  </div>
+  <button id="pg-ouvir">Ouvir como a página ficou</button>
+  <button id="pg-ver">Mostrar esta página aqui (para quem enxerga conferir)</button>
+  <div id="pg-previa" hidden></div>
+  <button id="pg-cima">Mover para cima (antes)</button>
+  <button id="pg-baixo">Mover para baixo (depois)</button>
+  <button id="pg-duplicar">Duplicar esta página</button>
+  <button id="pg-apagar" class="perigo">Apagar esta página</button>
+  <button class="voltar">Voltar para o material</button>
+</section>
+
+<section class="tela" id="tela-escolher-tiragem" hidden>
+  <h2 tabindex="-1" id="et-titulo">Escolha a tiragem</h2>
+  <p id="et-vazio" class="ajuda">Nenhuma tiragem guardada ainda. Faça uma tiragem: ela fica guardada sozinha.</p>
+  <ul class="lista" id="et-lista"></ul>
+  <button class="voltar">Cancelar</button>
 </section>
 
 <!-- ===================== Baralhos ===================== -->
@@ -368,6 +491,10 @@
   <p>Um baralho pronto pode ser mandado para outra pessoa como arquivo .zip; quem recebe abre em Baralhos, Abrir um baralho recebido.</p>
   <h3>Templo de Afrodite</h3>
   <p>Tiragem de relacionamento em forma de H, com qualquer baralho. Escolha 1 carta por posição (7 cartas) ou 2 (14 cartas, lado a lado). Pode dar nome às duas pessoas; sem nome, ficam Pessoa 1 e Pessoa 2. Coluna da esquerda, pessoa 1: pensamento em cima, coração no meio, atração sexual embaixo. Coluna da direita, pessoa 2: pensamento, coração e desejo. No meio, entre as duas, a síntese, que mostra também o futuro da relação. Ordem de tirar: a coluna da pessoa 1 de cima para baixo, depois a da pessoa 2, e a síntese por último. Na mesa, o app fala a posição de cada carta; na imagem, o nome da posição vai em cima do nome da carta.</p>
+  <h3>Material em PDF para o cliente</h3>
+  <p>No início, Material em PDF para o cliente; ou, na mesa, Pôr esta tiragem num material em PDF. Um material é uma lista de páginas, sem limite: capa (título, frase, nome do cliente e data), tiragem (a imagem da tiragem e um texto embaixo), carta com explicação (a carta grande, o nome, a posição e o seu texto) e página de texto. Ao pôr uma tiragem, o app pergunta se cria uma página para cada carta.</p>
+  <p>Toque numa página da lista para escrever nela. Tudo fica guardado enquanto você digita. No texto, uma linha que começa com # vira subtítulo, e uma linha que começa com hífen e espaço vira item com bolinha. Linha em branco separa parágrafos. Texto que não cabe continua na folha seguinte. Ouvir como a página ficou diz quantas folhas ela ocupa no PDF.</p>
+  <p>Na aparência: tamanho da folha (A4, tela de celular ou quadrada), cores prontas ou cor por cor (fundo, texto, títulos e enfeites), fundo liso, degradê, estrelas ou estrelas com lua, moldura, letra dos títulos e do texto, tamanho da letra, alinhamento, números das páginas e sua assinatura dos Ajustes. Mandar o PDF abre o compartilhar; Guardar põe na pasta Download, em Tarot Acessível. O PDF leva o texto escrito por baixo das imagens, para o cliente com leitor de tela também conseguir ler, e as imagens das cartas são descritas.</p>
   <h3>Método europeu</h3>
   <p>Em Nova tiragem, escolha Método europeu e diga se quer 1 ou 2 arcanos menores. Só funciona com tarot. O monte é um só, embaralhado junto. Na mesa, a primeira posição pega o primeiro arcano maior de cima, e as outras pegam os primeiros menores. No "tirar pelo número", o número conta só as cartas do tipo da vez: de 1 a 22 para o maior, de 1 a 56 para o menor. Nos baralhos próprios, o app reconhece o maior pelo nome (O Louco, A Morte...) e o menor pelo naipe (Paus, Copas, Espadas, Ouros).</p>
   <h3>Escolha um monte (carrossel do Instagram)</h3>
@@ -376,6 +503,7 @@
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
+  <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts.</p>
   <p id="como-versao" class="ajuda"></p>
   <button class="voltar">Voltar</button>
 </section>
@@ -400,5 +528,6 @@
 
 <script src="dados.js"></script>
 <script src="app.js"></script>
+<script src="material.js"></script>
 </body>
 </html>

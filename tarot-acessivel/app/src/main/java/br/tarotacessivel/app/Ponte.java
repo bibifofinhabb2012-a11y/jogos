@@ -151,6 +151,86 @@ class Ponte {
         }
     }
 
+    // ---- PDF do material para o cliente: a página monta o arquivo e manda em pedaços (base64), depois pede mandar ou guardar.
+    private File pdf;
+    private OutputStream pdfSaida;
+
+    @JavascriptInterface public boolean pdfComecar(String nome) {
+        try {
+            if (pdfSaida != null) { try { pdfSaida.close(); } catch (Exception e) { /* nada */ } }
+            File pasta = new File(tela.getCacheDir(), "pdf");
+            if (!pasta.exists()) pasta.mkdirs();
+            File[] velhos = pasta.listFiles();
+            if (velhos != null) for (File v : velhos) v.delete();
+            pdf = new File(pasta, nomeDeArquivo(nome).replaceAll("\\.jpg$", ".pdf"));
+            pdfSaida = new java.io.BufferedOutputStream(new FileOutputStream(pdf), 1 << 16);
+            return true;
+        } catch (Exception e) { pdfSaida = null; return false; }
+    }
+
+    @JavascriptInterface public boolean pdfParte(String base64) {
+        try {
+            if (pdfSaida == null) return false;
+            pdfSaida.write(Base64.decode(base64, Base64.DEFAULT));
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** acao: "mandar" (compartilhar) ou "guardar" (pasta Download/Tarot Acessível). Resposta: window.pdfPronto(ok, mensagem). */
+    @JavascriptInterface public void pdfFim(String acao) {
+        try {
+            if (pdfSaida == null || pdf == null) throw new Exception("o arquivo não foi começado");
+            pdfSaida.close(); pdfSaida = null;
+        } catch (Exception e) {
+            tela.js("window.pdfPronto && window.pdfPronto(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            return;
+        }
+        final File f = pdf;
+        if ("mandar".equals(acao)) {
+            try {
+                Uri u = FileProvider.getUriForFile(tela, MainActivity.AUTORIDADE, f);
+                Intent i = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.setClipData(android.content.ClipData.newRawUri(f.getName(), u));
+                tela.runOnUiThread(() -> {
+                    try { tela.startActivity(Intent.createChooser(i, "Mandar o PDF")); tela.js("window.pdfPronto && window.pdfPronto(true,'')"); }
+                    catch (Exception e) { tela.js("window.pdfPronto && window.pdfPronto(false,'não achei app para mandar o PDF')"); }
+                });
+            } catch (Exception e) {
+                tela.js("window.pdfPronto && window.pdfPronto(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+            return;
+        }
+        Baralhos.fila.execute(() -> {
+            try {
+                String arq = f.getName();
+                OutputStream out;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, arq);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Tarot Acessível");
+                    Uri u = tela.getContentResolver().insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+                    if (u == null) throw new Exception("o Android não criou o arquivo");
+                    out = tela.getContentResolver().openOutputStream(u);
+                } else {
+                    File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Tarot Acessível");
+                    if (!pasta.exists()) pasta.mkdirs();
+                    out = new FileOutputStream(new File(pasta, arq));
+                }
+                if (out == null) throw new Exception("o Android não abriu o arquivo");
+                try (java.io.InputStream in = new java.io.FileInputStream(f); OutputStream o = out) {
+                    byte[] buf = new byte[1 << 16];
+                    int k;
+                    while ((k = in.read(buf)) > 0) o.write(buf, 0, k);
+                }
+                tela.js("window.pdfPronto && window.pdfPronto(true," + JSONObject.quote("Guardei o PDF na pasta Download, dentro de Tarot Acessível, com o nome " + arq + ".") + ")");
+            } catch (Exception e) {
+                tela.js("window.pdfPronto && window.pdfPronto(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
     // ---- Carrossel: a página manda as imagens uma a uma (carrosselParte) e depois pede para mandar ou guardar.
     private final java.util.List<File> carrossel = new java.util.ArrayList<>();
 

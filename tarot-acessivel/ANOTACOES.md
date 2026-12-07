@@ -75,3 +75,12 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 
 - `TIRAGENS` ganha `afrodite` (tiragem especial, como europeu e montes). `tiragemAfrodite(t, k, nome1, nome2)` monta o `pos` em H: coluna da esquerda (pessoa 1: pensamento, coração, atração sexual), coluna da direita (pessoa 2: pensamento, coração, desejo), síntese no meio na altura do coração; k = 1 ou 2 cartas por posição (`CFG.porPosicao`, campos `#e-por-posicao`, `#e-pessoa1`, `#e-pessoa2`). Ordem: pessoa 1, pessoa 2, síntese.
 - Posição pode ter `papel` (falado na mesa por `papelDaPosicao` e escrito na legenda de texto) e `curto` (linha a mais no rótulo da imagem, só na primeira carta da posição; aparece quando nomes ou números estão ligados).
+
+## Versão 1.6 — Material em PDF para o cliente
+
+- Código em `web/material.js` (carregado depois do `app.js`, usa as funções dele). Telas `materiais`, `material`, `pagina`, `escolher-tiragem` no `index.html`.
+- Dados em `localStorage['tarot.materiais']`: `{id, nome, criado, mudado, estilo, paginas}`. Tipos de página: `capa`, `tiragem` (guarda uma cópia da leitura, não depende do histórico), `carta` (baralhoId, id, nome, inv, posição, papel) e `texto`. Sem limite de páginas; texto que não cabe continua em outra folha.
+- Cada página é desenhada em canvas (A4 1654x2339, celular 1080x1920, quadrado 1600x1600). A tiragem reaproveita `desenharTiragem` com o CFG trocado por um instante (sem título, data e assinatura; fundo transparente `FUNDOS._pdf`).
+- O PDF é escrito à mão em JS (`montarPdf`): uma imagem JPEG por folha e, por cima, o texto invisível (modo 3, Helvetica WinAnsi), para leitor de tela, busca e cópia. Vai ao Java em pedaços base64 (`pdfComecar`, `pdfParte`, `pdfFim('mandar'|'guardar')`, resposta em `window.pdfPronto`). Guardar: Download/Tarot Acessível.
+- Fontes em `web/fontes/` (woff2 só com letras latinas, licença OFL junto de cada uma), carregadas com FontFace antes de desenhar. Créditos em "Como usar e créditos".
+- No texto: `#` vira subtítulo, `- ` vira item com bolinha.

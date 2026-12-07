@@ -80,5 +80,5 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 
 ## Versão 1.3 — Assinatura fixa e sem backup
 
-- Assinatura fixa (veja Publicar). Primeira impressão digital: anotar aqui depois da primeira compilação.
+- Assinatura fixa (veja Publicar). Impressão digital SHA-256: `418b36cada6a06aff30538ba6e768de816fff0a9219f61c74792366ecaa3dad5`.
 - `allowBackup="false"`, `fullBackupContent="false"` e `dataExtractionRules` (`res/xml/sem_backup.xml`) excluindo tudo da nuvem e da transferência entre aparelhos: os projetos são material de cliente e ficam só no celular, a pedido dela.

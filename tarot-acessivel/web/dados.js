@@ -73,3 +73,10 @@ const TIRAGENS = [
   { id: 'mesa-real', nome: 'Mesa Real, 36 cartas (9 por linha)', titulo: 'Mesa Real', pos: emGrade(36, 9) },
   { id: 'livre', nome: 'Livre: eu escolho quantas cartas e quantas por linha', livre: true }
 ];
+
+/** Baralhos que vêm no app. pasta: onde estão as imagens (ID.jpg); prop: largura / altura da carta. */
+const EMBUTIDOS = [
+  { id: 'rws', nome: 'Rider-Waite-Smith', pasta: 'rws', prop: 350 / 600, cartas: cartasRWS },
+  { id: 'lenormand', nome: 'Petit Lenormand francês (século XIX)', pasta: 'lenormand', prop: 516 / 760,
+    cartas: () => CIGANO_36.map((nome, i) => ({ id: 'l' + String(i + 1).padStart(2, '0'), nome })) }
+];

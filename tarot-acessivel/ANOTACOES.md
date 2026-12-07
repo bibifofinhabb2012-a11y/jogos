@@ -6,6 +6,9 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 - `web/index.html` (telas e estilo), `web/app.js` (toda a lógica), `web/dados.js` (nomes das cartas, modelos de baralho, desenho das tiragens). O app lê `web/` direto como assets, servido em https://tarot.local/.
 - `web/rws/`: Rider-Waite-Smith (1909, Pamela Colman Smith, domínio público; ela morreu em 1951). Escaneamentos 350x600 do repositório metabismuth/tarot-json (MIT), vindos de data.totl.net. Atenção: são da edição U.S. Games de 1971 (há um "© 1971 U.S. Games" minúsculo no canto; as cores são dessa edição). Se ela quiser a versão sem dúvida de direito autoral, trocar pelos escaneamentos "Roses & Lilies" de 1909 do Wikimedia Commons (o Wikimedia devolveu 429 para esta máquina; dá para baixar pelo GitHub Actions). Os arquivos: m00–m21 maiores, w Paus, c Copas, s Espadas, p Ouros, 01–14 (11 Valete, 12 Cavaleiro, 13 Rainha, 14 Rei).
+- `web/lenormand/` (versão 1.1): Petit Lenormand francês do fim do século XIX, BnF Gallica btv1b10529584r, pelo Wikimedia Commons (domínio público). l01–l36 na ordem tradicional (1 Cavalier … 36 Croix); frentes = imagens ímpares do escaneamento (01, 03 … 71), 516x760. Tem nome, número e um texto de significado em francês impressos na carta. Nomes em português = `CIGANO_36` (Monsieur = O Cigano, Dame = A Cigana).
+- Baralhos embutidos em `EMBUTIDOS` (dados.js): id, pasta das imagens, proporção. Nomes mudados em `localStorage['tarot.nomesEmbutidos']` ({baralho: {carta: nome}}); a 1.0 usava `tarot.nomesRWS`, lido na primeira vez.
+- Imagens do Wikimedia: fluxo `commons-imagens.yml` (o Commons dá 429 nesta máquina). `.github/commons/buscar.py` lista e baixa miniaturas de tudo que achar com o termo (`BUSCA`) na branch `imagens-candidatas`; `baixar.py` baixa em 900 px os baralhos escolhidos. Lá ficou também um Lenormand alemão (Ensslin & Laiblin, Reutlingen, btv1b105433047), sem texto, bonito, mas com cartas fora do padrão (gato, aperto de mãos; sem cruz nem coração).
 - Java (`app/src/main/java/br/tarotacessivel/app/`):
   - `MainActivity`: WebView, serve `/meus/ID/CARTA.jpg` de `files/baralhos/`, câmera (`ACTION_IMAGE_CAPTURE` com FileProvider; o app não pede a permissão CAMERA de propósito, porque declarar a permissão obriga a pedir para usar a câmera de outro app), galeria (várias fotos), abrir .zip, recebe .zip por compartilhar/abrir com.
   - `Sacudir`: acelerômetro linear (ou o comum menos a gravidade). Acima do limiar (sensibilidade 1/2/3 = 7/4,5/2,6 m/s²), no máximo a cada 140 ms, chama `window.sacudida(forca)`.
@@ -30,7 +33,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 1, versão 1.0).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 2, versão 1.1).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`, link direto pela branch.
 
 ## Não testado em aparelho

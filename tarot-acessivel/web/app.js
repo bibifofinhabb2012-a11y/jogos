@@ -43,7 +43,8 @@ const CFG = Object.assign({
 }, guardado('tarot.cfg', {}));
 const salvarCfg = () => guardar('tarot.cfg', CFG);
 
-let nomesRWS = guardado('tarot.nomesRWS', {});
+// nomes mudados nos baralhos que vêm no app: {baralho: {carta: nome}} (a 1.0 guardava só os do Rider-Waite-Smith)
+let nomesEmbutidos = guardado('tarot.nomesEmbutidos', null) || { rws: guardado('tarot.nomesRWS', {}) };
 let minhasTiragens = guardado('tarot.minhasTiragens', []);
 let historico = guardado('tarot.historico', []);
 let leitura = guardado('tarot.leitura', null); // a tiragem em andamento
@@ -124,7 +125,7 @@ const moeda = () => aleatorio(2) === 1;
 let BARALHOS = [];
 
 function proporcaoDe(b) {
-  if (b.embutido) return 350 / 600;
+  if (b.embutido) return b.prop;
   const r = Object.values(b.fotos || {}).filter((f) => f.w > 0 && f.h > 0).map((f) => f.w / f.h).sort((x, y) => x - y);
   if (!r.length) return 350 / 600;
   const m = r[Math.floor(r.length / 2)];
@@ -133,11 +134,14 @@ function proporcaoDe(b) {
 }
 
 function carregarBaralhos() {
-  const rws = { id: 'rws', nome: 'Rider-Waite-Smith', embutido: true, cartas: cartasRWS().map((c) => ({ id: c.id, nome: nomesRWS[c.id] || c.nome })) };
+  const embutidos = EMBUTIDOS.map((e) => {
+    const nomes = nomesEmbutidos[e.id] || {};
+    return { id: e.id, nome: e.nome, embutido: true, pasta: e.pasta, prop: e.prop, cartas: e.cartas().map((c) => ({ id: c.id, nome: nomes[c.id] || c.nome })) };
+  });
   let meus = [];
   try { meus = JSON.parse(A.listarBaralhos()) || []; } catch (e) { meus = []; }
   meus.sort((x, y) => (x.criado || 0) - (y.criado || 0));
-  BARALHOS = [rws].concat(meus);
+  BARALHOS = embutidos.concat(meus);
   BARALHOS.forEach((b) => { b.proporcao = proporcaoDe(b); });
   if (!acharBaralho(CFG.baralho)) { CFG.baralho = 'rws'; salvarCfg(); }
 }
@@ -146,7 +150,7 @@ const acharCarta = (b, id) => b && b.cartas.find((c) => c.id === id);
 
 function urlCarta(b, c) {
   if (!b || !c) return '';
-  if (b.embutido) return 'rws/' + c.id + '.jpg';
+  if (b.embutido) return b.pasta + '/' + c.id + '.jpg';
   const f = b.fotos && b.fotos[c.id];
   return f ? 'meus/' + b.id + '/' + c.id + '.jpg?v=' + f.v : '';
 }
@@ -987,8 +991,8 @@ $('bd-apagar').onclick = async () => {
   voltar();
 };
 $('bd-restaurar').onclick = async () => {
-  if (!(await perguntar('Voltar todos os nomes do Rider-Waite-Smith aos originais?', { sim: 'Voltar' }))) return;
-  nomesRWS = {}; guardar('tarot.nomesRWS', nomesRWS);
+  if (!(await perguntar('Voltar todos os nomes de ' + acharBaralho(baralhoAberto).nome + ' aos originais?', { sim: 'Voltar' }))) return;
+  nomesEmbutidos[baralhoAberto] = {}; guardar('tarot.nomesEmbutidos', nomesEmbutidos);
   carregarBaralhos(); PREPARAR.baralho(); falar('Nomes originais de volta.');
 };
 
@@ -1025,7 +1029,7 @@ $('ct-nome').onchange = () => {
   const nome = $('ct-nome').value.trim();
   if (!nome) { $('ct-nome').value = c.nome; return; }
   c.nome = nome;
-  if (b.embutido) { nomesRWS[c.id] = nome; guardar('tarot.nomesRWS', nomesRWS); } else salvarBaralho(b);
+  if (b.embutido) { (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[c.id] = nome; guardar('tarot.nomesEmbutidos', nomesEmbutidos); } else salvarBaralho(b);
   $('ct-titulo').textContent = 'Carta ' + (cartaAberta + 1) + ' de ' + b.cartas.length + ': ' + c.nome;
   falar('Nome guardado.');
 };

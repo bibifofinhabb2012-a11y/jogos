@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.tarotacessivel.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'br.tarotacessivel.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // a interface vem direto de web/
+    sourceSets {
+        main {
+            assets.srcDirs = ['../web']
+        }
+    }
+
+    // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).
+    // Sem ela (aqui na máquina, ou sem o segredo), assina com a de depuração.
+    signingConfigs {
+        fixa {
+            def ks = System.getenv('TAROT_CHAVE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('TAROT_CHAVE_SENHA')
+                keyAlias 'tarot'
+                keyPassword System.getenv('TAROT_CHAVE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('TAROT_CHAVE') ? signingConfigs.fixa : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // FileProvider: mandar a imagem da tiragem e receber a foto da câmera
+    implementation 'androidx.core:core:1.13.1'
+}

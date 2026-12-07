@@ -1,0 +1,44 @@
+# Tarot Acessível: anotações
+
+Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as imagens das cartas com os nomes, sem significado nem palavra-chave; tiragens organizadas para virar uma imagem reta e alinhada que se manda ao cliente (as fotos de cartas físicas saíam tortas); baralhos próprios fotografados com ajuda de quem enxerga; embaralhar sacudindo o celular, com botão para parar e travar.
+
+## Onde está cada coisa
+
+- `web/index.html` (telas e estilo), `web/app.js` (toda a lógica), `web/dados.js` (nomes das cartas, modelos de baralho, desenho das tiragens). O app lê `web/` direto como assets, servido em https://tarot.local/.
+- `web/rws/`: Rider-Waite-Smith (1909, Pamela Colman Smith, domínio público; ela morreu em 1951). Escaneamentos 350x600 do repositório metabismuth/tarot-json (MIT), vindos de data.totl.net. Atenção: são da edição U.S. Games de 1971 (há um "© 1971 U.S. Games" minúsculo no canto; as cores são dessa edição). Se ela quiser a versão sem dúvida de direito autoral, trocar pelos escaneamentos "Roses & Lilies" de 1909 do Wikimedia Commons (o Wikimedia devolveu 429 para esta máquina; dá para baixar pelo GitHub Actions). Os arquivos: m00–m21 maiores, w Paus, c Copas, s Espadas, p Ouros, 01–14 (11 Valete, 12 Cavaleiro, 13 Rainha, 14 Rei).
+- Java (`app/src/main/java/br/tarotacessivel/app/`):
+  - `MainActivity`: WebView, serve `/meus/ID/CARTA.jpg` de `files/baralhos/`, câmera (`ACTION_IMAGE_CAPTURE` com FileProvider; o app não pede a permissão CAMERA de propósito, porque declarar a permissão obriga a pedir para usar a câmera de outro app), galeria (várias fotos), abrir .zip, recebe .zip por compartilhar/abrir com.
+  - `Sacudir`: acelerômetro linear (ou o comum menos a gravidade). Acima do limiar (sensibilidade 1/2/3 = 7/4,5/2,6 m/s²), no máximo a cada 140 ms, chama `window.sacudida(forca)`.
+  - `Fotos`: abre com giro do EXIF, guarda `CARTA-orig.jpg` (até 1600 px) e `CARTA.jpg` (até 1100 px). `ajustar` refaz a partir da original: giro, corte em % ou `auto` (cor do fundo = mediana das bordas; carta = maior faixa de linhas/colunas com mais de 35% de pixels diferentes). Fotos da galeria entram na ordem natural do nome do arquivo.
+  - `Baralhos`: `baralho.json` ({nome, criado, prox, cartas: [{id, nome, ajuste}]}), as fotos existentes são descobertas listando a pasta. Exporta .zip (sem as originais) para compartilhar ou para Download; importa com novo id.
+  - `Ponte`: `window.Android`. Imagem da tiragem chega em base64 JPEG: `mandarImagem` (compartilhar, com a lista das cartas como texto opcional) e `guardarImagem` (Imagens/Tarot Acessível).
+
+## Como funciona
+
+- Monte por baralho em `localStorage['tarot.monte.ID']` ({ordem, inv}): a ordem continua entre tiragens, como um baralho de verdade; as cartas da mesa ficam guardadas por cima e voltam assim na tiragem seguinte.
+- Cada sacudida: 1 a 3 embaralhadas riffle (modelo Gilbert-Shannon-Reeds: corte binomial, cartas caem de cada monte na proporção do tamanho), meia chance de overhand. Sorteio com `crypto.getRandomValues`. Com invertidas, metade das embaralhadas gira o monte da direita (inverte a orientação dessas cartas). Sons feitos na hora (estalos filtrados, batida grave ao travar, deslize ao tirar), vibração.
+- Parar de embaralhar trava: sensor desligado, sacudidas ignoradas. Depois: cortar (25% a 75%), mesa, ou voltar a embaralhar.
+- Mesa: próxima carta, pelo número do monte (1 = de cima), todas, extra (linha nova embaixo), devolver a última. Tiragem em andamento em `tarot.leitura`; histórico em `tarot.historico` (até 300), gravado a cada carta.
+- Tiragens: posições em "casas" (x, y; uma casa = carta + nome embaixo), `r: 90` carta deitada, `sobre` a carta que ela cruza (o nome vai embaixo da cruzada). Tiragens próprias (grade) em `tarot.minhasTiragens`.
+- Imagem: `desenharTiragem` num canvas; carta de largura 240/320/420 px (reduz para caber em ~3000 px), foto inteira dentro do retângulo (sem esticar), invertida girada 180°, título (tiragem, cliente, data), assinatura opcional, 7 cores de fundo.
+- Nomes do Rider-Waite-Smith editáveis (`tarot.nomesRWS`).
+
+## Testes aqui
+
+- Página: `python3 -m http.server` em `web/` e Playwright; sem `window.Android` a página usa uma ponte de mentira (baralhos no localStorage, `window.__teste` guarda as imagens mandadas).
+- Java: o Maven Central devolveu 429 nesta máquina; dá para checar com `javac` contra `android.jar` e um FileProvider de mentira. O APK sai no Actions.
+
+## Publicar
+
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 1, versão 1.0).
+- Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`. APK em `downloads/tarot-acessivel.apk`, link direto pela branch.
+
+## Não testado em aparelho
+
+- Sensibilidade da sacudida (limiares chutados), câmera de vários fabricantes, corte automático em fotos reais, tamanho do base64 passando pela ponte em tiragens grandes (Mesa Real deu ~3,5 MB).
+
+## Ideias para depois
+
+- Endireitar a foto inclinada (perspectiva) sozinho.
+- Verso das cartas e animação de virar; tirar com a carta virada para baixo e revelar uma a uma.
+- Posições com nome nas tiragens próprias.

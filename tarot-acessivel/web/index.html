@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarot Acessível</title>
+<style>
+  :root { --fundo: #1d1530; --texto: #f6eedc; --cartao: #2c2147; --borda: #d4af37; --botao: #4a2f7a; --botao-texto: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; font-size: 1.1rem; line-height: 1.45; background: var(--fundo); color: var(--texto); }
+  main { max-width: 760px; margin: 0 auto; padding: 0.8rem 1rem 3rem; }
+  h1, h2 { color: var(--borda); margin: 0.4rem 0 0.8rem; font-size: 1.5rem; }
+  h3 { margin: 1.2rem 0 0.5rem; font-size: 1.2rem; }
+  h2:focus, h1:focus { outline: none; }
+  button, select, input[type=text], input[type=number] { font: inherit; }
+  button { display: block; width: 100%; min-height: 3rem; margin: 0.45rem 0; padding: 0.6rem 0.9rem; border: 2px solid var(--borda);
+    border-radius: 0.6rem; background: var(--botao); color: var(--botao-texto); text-align: left; }
+  button.principal { background: var(--borda); color: #1d1530; font-weight: 700; }
+  button.perigo { border-color: #e06666; }
+  button[disabled] { opacity: 0.45; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .lado { display: flex; gap: 0.5rem; }
+  .lado > * { flex: 1; }
+  label { display: block; margin: 0.7rem 0 0.2rem; }
+  label.marca { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; }
+  label.marca input { width: 1.5rem; height: 1.5rem; }
+  select, input[type=text], input[type=number] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
+    background: #fff; color: #111; }
+  input[type=range] { width: 100%; min-height: 2.6rem; }
+  .ajuda { font-size: 0.95rem; opacity: 0.9; }
+  .caixa { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
+  ol.lista, ul.lista { padding-left: 0; list-style: none; margin: 0.4rem 0; }
+  ol.lista li, ul.lista li { margin: 0; }
+  ul.posicoes li { padding: 0.35rem 0; border-bottom: 1px solid #ffffff22; }
+  .vazia { opacity: 0.7; font-style: italic; }
+  img.previa { display: block; max-width: 100%; margin: 0.6rem auto; border: 2px solid var(--borda); border-radius: 0.4rem; background: #000; }
+  img.foto-carta { display: block; max-width: 70%; max-height: 55vh; margin: 0.6rem auto; border-radius: 0.4rem; background: #000; }
+  .contador { font-size: 2.6rem; text-align: center; margin: 0.6rem 0; font-variant-numeric: tabular-nums; }
+  #monte-visual { height: 9rem; display: flex; justify-content: center; align-items: center; }
+  #monte-visual div { width: 5rem; height: 8rem; border-radius: 0.5rem; border: 3px solid var(--borda); background: repeating-linear-gradient(45deg, #4a2f7a, #4a2f7a 8px, #2c2147 8px, #2c2147 16px); transition: transform 0.12s; }
+  #monte-visual.mexendo div { transform: rotate(-8deg) translateX(-6px); }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #avisos { position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
+  #avisos:empty { display: none; }
+  dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }
+  dialog::backdrop { background: #000a; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ===================== Início ===================== -->
+<section class="tela" id="tela-inicio">
+  <h1 tabindex="-1">Tarot Acessível</h1>
+  <p id="inicio-baralho" class="ajuda"></p>
+  <button class="principal" id="b-nova">Nova tiragem</button>
+  <button id="b-continuar" hidden>Voltar para a tiragem em andamento</button>
+  <button id="b-historico">Tiragens guardadas</button>
+  <button id="b-baralhos">Baralhos</button>
+  <button id="b-ajustes">Ajustes da imagem e do embaralhar</button>
+  <button id="b-como">Como usar e créditos</button>
+</section>
+
+<!-- ===================== Escolher a tiragem ===================== -->
+<section class="tela" id="tela-escolha" hidden>
+  <h2 tabindex="-1">Nova tiragem</h2>
+  <label for="e-baralho">Baralho</label>
+  <select id="e-baralho"></select>
+  <label for="e-tiragem">Tiragem</label>
+  <select id="e-tiragem"></select>
+  <p id="e-explica" class="ajuda"></p>
+  <div id="e-livre" hidden>
+    <label for="e-qtd">Quantas cartas</label>
+    <input type="number" id="e-qtd" min="1" max="78" value="6" inputmode="numeric">
+    <label for="e-porlinha">Quantas cartas por linha na imagem</label>
+    <input type="number" id="e-porlinha" min="1" max="12" value="6" inputmode="numeric">
+    <label for="e-nome-livre">Nome desta tiragem (aparece no título da imagem; pode deixar vazio)</label>
+    <input type="text" id="e-nome-livre" autocomplete="off">
+    <button id="e-guardar-livre">Guardar esta tiragem na lista, para usar de novo</button>
+  </div>
+  <label for="e-cliente">Nome de quem recebe a tiragem (opcional, vai no título da imagem)</label>
+  <input type="text" id="e-cliente" autocomplete="off">
+  <label class="marca"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas</label>
+  <button class="principal" id="e-ir">Embaralhar</button>
+  <button id="e-apagar-minha" class="perigo" hidden>Apagar esta tiragem da lista</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Embaralhar ===================== -->
+<section class="tela" id="tela-embaralhar" hidden>
+  <h2 tabindex="-1">Embaralhar</h2>
+  <p id="emb-instrucao"></p>
+  <div id="monte-visual" aria-hidden="true"><div></div></div>
+  <p class="contador" id="emb-contador" aria-hidden="true">0</p>
+  <div id="emb-mexendo">
+    <button class="principal" id="emb-parar">Parar de embaralhar</button>
+    <button id="emb-uma">Embaralhar sem sacudir (uma vez a cada toque)</button>
+  </div>
+  <div id="emb-parado" hidden>
+    <button class="principal" id="emb-mesa">Ir para a mesa e tirar as cartas</button>
+    <button id="emb-cortar">Cortar o monte</button>
+    <button id="emb-de-novo">Voltar a embaralhar</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Mesa ===================== -->
+<section class="tela" id="tela-mesa" hidden>
+  <h2 tabindex="-1" id="mesa-titulo">Mesa</h2>
+  <p id="mesa-resumo"></p>
+  <div id="mesa-tirar">
+    <button class="principal" id="m-proxima">Tirar a próxima carta</button>
+    <div class="caixa">
+      <label for="m-numero">Tirar pelo número (quem consulta escolhe um número do monte)</label>
+      <input type="number" id="m-numero" min="1" inputmode="numeric">
+      <button id="m-pelo-numero">Tirar a carta deste número</button>
+    </div>
+    <button id="m-todas">Tirar todas as que faltam</button>
+    <button id="m-extra">Tirar mais uma carta (extra)</button>
+    <button id="m-desfazer">Devolver a última carta ao monte</button>
+  </div>
+  <h3>Cartas na mesa</h3>
+  <ul class="lista posicoes" id="mesa-lista"></ul>
+  <h3>Imagem para mandar</h3>
+  <button class="principal" id="m-mandar">Mandar a imagem da tiragem</button>
+  <label class="marca"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
+  <button id="m-guardar">Guardar a imagem na galeria</button>
+  <button id="m-ver">Mostrar a imagem aqui (para quem enxerga conferir)</button>
+  <img class="previa" id="m-previa" hidden alt="">
+  <label for="m-cliente">Nome de quem recebe (título da imagem)</label>
+  <input type="text" id="m-cliente" autocomplete="off">
+  <button id="m-nova">Nova tiragem igual a esta (devolve as cartas ao monte)</button>
+  <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Histórico ===================== -->
+<section class="tela" id="tela-historico" hidden>
+  <h2 tabindex="-1">Tiragens guardadas</h2>
+  <p id="hist-vazio" class="ajuda">Nenhuma tiragem guardada ainda. Cada tiragem fica guardada aqui sozinha, assim que a primeira carta sai.</p>
+  <ul class="lista" id="hist-lista"></ul>
+  <button id="hist-apagar-tudo" class="perigo">Apagar todas as tiragens guardadas</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Baralhos ===================== -->
+<section class="tela" id="tela-baralhos" hidden>
+  <h2 tabindex="-1">Baralhos</h2>
+  <ul class="lista" id="bar-lista"></ul>
+  <button class="principal" id="bar-novo">Criar um baralho novo com fotos</button>
+  <button id="bar-importar">Abrir um baralho recebido (arquivo .zip)</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-novo-baralho" hidden>
+  <h2 tabindex="-1">Baralho novo</h2>
+  <p class="ajuda">Para as fotos, peça ajuda a alguém que enxerga. Fotografe cada carta sobre uma mesa de cor diferente da carta, de cima, com a carta inteira na foto. Depois dá para girar e cortar cada foto.</p>
+  <label for="nb-nome">Nome do baralho</label>
+  <input type="text" id="nb-nome" autocomplete="off">
+  <label for="nb-modelo">Cartas</label>
+  <select id="nb-modelo"></select>
+  <div id="nb-vazio" hidden>
+    <label for="nb-qtd">Quantas cartas</label>
+    <input type="number" id="nb-qtd" min="1" max="200" value="36" inputmode="numeric">
+  </div>
+  <button class="principal" id="nb-criar">Criar o baralho</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-baralho" hidden>
+  <h2 tabindex="-1" id="bd-titulo">Baralho</h2>
+  <p id="bd-resumo"></p>
+  <button class="principal" id="bd-usar">Usar este baralho nas tiragens</button>
+  <div id="bd-meu">
+    <button id="bd-sequencia">Fotografar as cartas sem foto, uma depois da outra</button>
+    <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
+    <p class="ajuda">As fotos escolhidas da galeria entram na ordem do nome do arquivo, que é a ordem em que a câmera tirou. Então fotografe as cartas na mesma ordem da lista abaixo.</p>
+    <button id="bd-renomear">Mudar o nome do baralho</button>
+    <button id="bd-adicionar">Adicionar uma carta no fim</button>
+    <button id="bd-mandar">Mandar o baralho para alguém (arquivo .zip)</button>
+    <button id="bd-download">Guardar uma cópia do baralho na pasta Download</button>
+    <button id="bd-apagar" class="perigo">Apagar este baralho</button>
+  </div>
+  <div id="bd-embutido">
+    <p class="ajuda">Este baralho vem com o app. Dá para mudar o nome de cada carta (por exemplo, O Papa em vez de O Hierofante).</p>
+    <button id="bd-restaurar">Voltar aos nomes originais</button>
+  </div>
+  <h3>Cartas</h3>
+  <ol class="lista" id="bd-cartas"></ol>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-carta" hidden>
+  <h2 tabindex="-1" id="ct-titulo">Carta</h2>
+  <label for="ct-nome">Nome da carta</label>
+  <input type="text" id="ct-nome" autocomplete="off">
+  <p id="ct-estado"></p>
+  <img class="foto-carta" id="ct-foto" hidden alt="">
+  <div id="ct-fotos">
+    <button class="principal" id="ct-tirar">Tirar foto desta carta</button>
+    <button id="ct-galeria">Escolher a foto na galeria</button>
+    <div id="ct-ajustes">
+      <h3>Ajustar a foto (para quem enxerga)</h3>
+      <div class="lado">
+        <button id="ct-girar-e">Girar para a esquerda</button>
+        <button id="ct-girar-d">Girar para a direita</button>
+      </div>
+      <button id="ct-auto">Cortar a mesa em volta da carta (automático)</button>
+      <details>
+        <summary>Cortar à mão</summary>
+        <label for="ct-c-e">Cortar da esquerda: <span id="ct-v-e">0</span>%</label>
+        <input type="range" id="ct-c-e" min="0" max="40" value="0">
+        <label for="ct-c-d">Cortar da direita: <span id="ct-v-d">0</span>%</label>
+        <input type="range" id="ct-c-d" min="0" max="40" value="0">
+        <label for="ct-c-c">Cortar de cima: <span id="ct-v-c">0</span>%</label>
+        <input type="range" id="ct-c-c" min="0" max="40" value="0">
+        <label for="ct-c-b">Cortar de baixo: <span id="ct-v-b">0</span>%</label>
+        <input type="range" id="ct-c-b" min="0" max="40" value="0">
+        <button id="ct-aplicar">Aplicar o corte</button>
+      </details>
+      <button id="ct-original">Voltar a foto ao jeito que foi tirada</button>
+      <button id="ct-sem-foto" class="perigo">Apagar a foto</button>
+    </div>
+  </div>
+  <div class="lado">
+    <button id="ct-anterior">Carta anterior</button>
+    <button id="ct-proxima">Próxima carta</button>
+  </div>
+  <button id="ct-proxima-sem">Próxima carta sem foto</button>
+  <div id="ct-ordem">
+    <div class="lado">
+      <button id="ct-subir">Mover para cima na lista</button>
+      <button id="ct-descer">Mover para baixo na lista</button>
+    </div>
+    <button id="ct-apagar" class="perigo">Tirar esta carta do baralho</button>
+  </div>
+  <button class="voltar">Voltar para o baralho</button>
+</section>
+
+<!-- ===================== Ajustes ===================== -->
+<section class="tela" id="tela-ajustes" hidden>
+  <h2 tabindex="-1">Ajustes</h2>
+  <h3>Imagem da tiragem</h3>
+  <label for="cf-fundo">Cor do fundo</label>
+  <select id="cf-fundo">
+    <option value="escuro">Roxo escuro</option>
+    <option value="preto">Preto</option>
+    <option value="verde">Verde de mesa de jogo</option>
+    <option value="vinho">Vinho</option>
+    <option value="azul">Azul noite</option>
+    <option value="claro">Creme claro</option>
+    <option value="branco">Branco</option>
+  </select>
+  <label class="marca"><input type="checkbox" id="cf-nomes"> Escrever o nome de cada carta embaixo dela</label>
+  <label class="marca"><input type="checkbox" id="cf-numeros"> Escrever o número da posição</label>
+  <label class="marca"><input type="checkbox" id="cf-titulo"> Título com o nome da tiragem e de quem recebe</label>
+  <label class="marca"><input type="checkbox" id="cf-data"> Data no título</label>
+  <label for="cf-assinatura">Assinatura no pé da imagem (seu nome ou do seu atendimento; pode deixar vazio)</label>
+  <input type="text" id="cf-assinatura" autocomplete="off">
+  <label for="cf-tamanho">Tamanho das cartas na imagem</label>
+  <select id="cf-tamanho">
+    <option value="240">Pequenas (imagem leve)</option>
+    <option value="320">Médias</option>
+    <option value="420">Grandes (mais detalhe)</option>
+  </select>
+  <h3>Embaralhar</h3>
+  <label for="cf-sensib">Força da sacudida</label>
+  <select id="cf-sensib">
+    <option value="1">Só sacudidas fortes</option>
+    <option value="2">Normal</option>
+    <option value="3">Qualquer balanço embaralha</option>
+  </select>
+  <label class="marca"><input type="checkbox" id="cf-som"> Som de cartas ao embaralhar e tirar</label>
+  <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar a cada sacudida</label>
+  <label class="marca"><input type="checkbox" id="cf-falar-sacudidas"> Avisar a contagem de vezes enquanto embaralha (a cada 10)</label>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Como usar ===================== -->
+<section class="tela" id="tela-como" hidden>
+  <h2 tabindex="-1">Como usar</h2>
+  <h3>Uma tiragem</h3>
+  <p>Em Nova tiragem, escolha o baralho, a tiragem e, se quiser, o nome de quem recebe. Toque em Embaralhar.</p>
+  <p>Na tela de embaralhar, sacuda o celular: cada sacudida mexe o monte como uma mão embaralhando. Quanto mais forte, mais cartas se misturam. O som de cartas acompanha. Quando sentir que está bom, toque em Parar de embaralhar: o monte trava e nenhuma sacudida mexe mais nele. Se o celular não tiver o sensor, use o botão Embaralhar sem sacudir.</p>
+  <p>Depois de parar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
+  <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
+  <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
+  <h3>Baralho com fotos</h3>
+  <p>Em Baralhos, crie um baralho novo, dê o nome e escolha o modelo de cartas (o tarot de 78 já vem com os nomes). Com alguém que enxerga, fotografe cada carta. Dá para fotografar em sequência, uma carta depois da outra, ou tirar todas as fotos com a câmera do celular, na ordem da lista, e depois escolher todas de uma vez na galeria.</p>
+  <p>Cada carta pode ser girada e cortada. O corte automático procura a carta sobre a mesa e tira o que está em volta; funciona melhor com a mesa de cor bem diferente da carta.</p>
+  <p>Um baralho pronto pode ser mandado para outra pessoa como arquivo .zip; quem recebe abre em Baralhos, Abrir um baralho recebido.</p>
+  <h3>Créditos</h3>
+  <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
+  <p id="como-versao" class="ajuda"></p>
+  <button class="voltar">Voltar</button>
+</section>
+
+</main>
+
+<dialog id="dialogo">
+  <form method="dialog">
+    <p id="dlg-texto"></p>
+    <div id="dlg-campo-caixa" hidden>
+      <label for="dlg-campo" id="dlg-rotulo">Texto</label>
+      <input type="text" id="dlg-campo" autocomplete="off">
+    </div>
+    <button value="sim" class="principal" id="dlg-sim">Confirmar</button>
+    <button value="nao" id="dlg-nao">Cancelar</button>
+  </form>
+</dialog>
+
+<div id="avisos" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="alerta" class="so-leitor" role="alert" aria-atomic="true"></div>
+<canvas id="tela-desenho" hidden></canvas>
+
+<script src="dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

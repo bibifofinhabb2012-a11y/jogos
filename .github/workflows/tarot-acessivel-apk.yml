@@ -1,0 +1,48 @@
+name: Gerar APK do Tarot Acessível
+
+on:
+  push:
+    paths:
+      - 'tarot-acessivel/**'
+      - '.github/workflows/tarot-acessivel-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tarot-acessivel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # mesma frase, mesma chave: as versões novas instalam por cima, sem apagar os baralhos
+      - name: Chave de assinatura fixa
+        env:
+          VOZ_FRASE: ${{ secrets.VOZ_FRASE }}
+        run: |
+          if [ -n "$VOZ_FRASE" ]; then
+            pip install -q cryptography==43.0.3
+            senha=$(openssl rand -hex 16)
+            echo "::add-mask::$senha"
+            python3 ferramentas/chave_assinatura.py "$RUNNER_TEMP/tarot.p12" "$senha" | tee chave.txt
+            echo "TAROT_CHAVE=$RUNNER_TEMP/tarot.p12" >> "$GITHUB_ENV"
+            echo "TAROT_CHAVE_SENHA=$senha" >> "$GITHUB_ENV"
+          else
+            echo "Sem o segredo VOZ_FRASE: assinado com a chave de depuração (não instala por cima)." | tee chave.txt
+          fi
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk tarot-acessivel.apk && rm -f "$RUNNER_TEMP/tarot.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarot-acessivel-apk
+          path: |
+            tarot-acessivel/tarot-acessivel.apk
+            tarot-acessivel/chave.txt

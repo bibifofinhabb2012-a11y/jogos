@@ -505,6 +505,7 @@ async function desenharPagina(m, p, numeroInicial, aoTerminar) {
     desenharFundo(ctx, W, H, e, numeroInicial + folhas);
     desenharMoldura(ctx, W, H, e);
     for (const o of ops) o();
+    marcaDagua(ctx, W, H, e.texto, e.fundo);
     if (rodape) {
       ctx.save(); ctx.globalAlpha = 0.8; ctx.fillStyle = e.texto; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.font = fonteDoTexto(base * 0.8);

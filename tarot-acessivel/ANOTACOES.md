@@ -84,3 +84,8 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - O PDF é escrito à mão em JS (`montarPdf`): uma imagem JPEG por folha e, por cima, o texto invisível (modo 3, Helvetica WinAnsi), para leitor de tela, busca e cópia. Vai ao Java em pedaços base64 (`pdfComecar`, `pdfParte`, `pdfFim('mandar'|'guardar')`, resposta em `window.pdfPronto`). Guardar: Download/Tarot Acessível.
 - Fontes em `web/fontes/` (woff2 só com letras latinas, licença OFL junto de cada uma), carregadas com FontFace antes de desenhar. Créditos em "Como usar e créditos".
 - No texto: `#` vira subtítulo, `- ` vira item com bolinha.
+
+## Versão 1.7 — Marca d'água
+
+- `marcaDagua(ctx, W, H, corTexto, corFundo)` no `app.js`: a assinatura dos Ajustes repetida na diagonal por cima de tudo, letra na cor do texto com contorno na cor do fundo (aparece no fundo e em cima das cartas). `CFG.marca`: `nenhuma`, `discreta` (padrão, 10% de opacidade, espaçada), `forte` (20%, mais junta). Sem assinatura, não desenha nada.
+- Entra no fim de `desenharTiragem`, `desenharCapa`, `desenharMonteAberto` e de cada folha do PDF (`material.js`). No PDF, a tiragem é desenhada com assinatura vazia, então não sai marca dobrada. A camada de texto do PDF não leva a marca, para o leitor de tela não repetir o @.

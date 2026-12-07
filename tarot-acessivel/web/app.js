@@ -52,7 +52,7 @@ const guardado = (chave, padrao) => { try { const v = JSON.parse(localStorage.ge
 const guardar = (chave, v) => localStorage.setItem(chave, JSON.stringify(v));
 
 const CFG = Object.assign({
-  fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', tamanho: '320',
+  fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', marca: 'discreta', tamanho: '320',
   sensib: '2', som: true, vibrar: true, falarSacudidas: false, legenda: true, invertidas: false,
   semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
   baralho: 'rws', tiragem: 'tres', livreQtd: 6, livrePorLinha: 6,
@@ -957,7 +957,35 @@ async function desenharTiragem(l) {
     ctx.fillStyle = corDestaque; ctx.font = 'italic 600 ' + fonteAss + 'px sans-serif';
     ctx.fillText(assinatura, W / 2, H - margem - assH + Math.round(fonteAss * 0.5));
   }
+  marcaDagua(ctx, W, H, corTexto, corFundo);
   return cv;
+}
+
+/**
+ * Marca d'água: a assinatura dos Ajustes repetida na diagonal por cima da imagem toda (cartas inclusive), bem clarinha.
+ * Letra na cor do texto com um contorno na cor do fundo, para aparecer tanto no fundo quanto em cima das cartas.
+ */
+function marcaDagua(ctx, W, H, corTexto, corFundo) {
+  const t = (CFG.assinatura || '').trim(), nivel = CFG.marca;
+  if (!t || !nivel || nivel === 'nenhuma') return;
+  const forte = nivel === 'forte';
+  const px = Math.round(Math.max(W, H) * (forte ? 0.034 : 0.028));
+  ctx.save();
+  ctx.font = 'italic 600 ' + px + 'px sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const passoX = ctx.measureText(t).width + px * (forte ? 2.5 : 4.5), passoY = px * (forte ? 3.2 : 5.5);
+  ctx.translate(W / 2, H / 2); ctx.rotate(-Math.PI / 7);
+  const R = Math.hypot(W, H) / 2 + passoX;
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, px * 0.07);
+  ctx.globalAlpha = forte ? 0.2 : 0.1;
+  let linha = 0;
+  for (let y = -R; y <= R; y += passoY, linha++) {
+    for (let x = -R + (linha % 2) * passoX / 2; x <= R; x += passoX) {
+      ctx.strokeStyle = corFundo; ctx.strokeText(t, x, y);
+      ctx.fillStyle = corTexto; ctx.fillText(t, x, y);
+    }
+  }
+  ctx.restore();
 }
 
 function nomeArquivo(l) {
@@ -1192,6 +1220,7 @@ async function desenharCapa(l) {
     }
     topo += blocoH + 40;
   }
+  marcaDagua(ctx, W, H, cores[1], cores[0]);
   return cv;
 }
 
@@ -1256,6 +1285,7 @@ async function desenharMonteAberto(l, m) {
     }
     topo += linhaH;
   }
+  marcaDagua(ctx, W, H, cores[1], cores[0]);
   return cv;
 }
 
@@ -1796,7 +1826,7 @@ $('ct-apagar').onclick = async () => {
 };
 
 // ---------------------------------------------------------------- Ajustes
-const CAMPOS_CFG = { 'cf-chave': 'chave', 'cf-modelo': 'modelo', 'cf-fundo': 'fundo', 'cf-tamanho': 'tamanho', 'cf-sensib': 'sensib', 'cf-assinatura': 'assinatura' };
+const CAMPOS_CFG = { 'cf-marca': 'marca', 'cf-chave': 'chave', 'cf-modelo': 'modelo', 'cf-fundo': 'fundo', 'cf-tamanho': 'tamanho', 'cf-sensib': 'sensib', 'cf-assinatura': 'assinatura' };
 const MARCAS_CFG = { 'cf-nomes': 'nomes', 'cf-numeros': 'numeros', 'cf-titulo': 'titulo', 'cf-data': 'data', 'cf-som': 'som', 'cf-vibrar': 'vibrar', 'cf-falar-sacudidas': 'falarSacudidas' };
 PREPARAR.ajustes = () => {
   Object.entries(CAMPOS_CFG).forEach(([id, k]) => { $(id).value = CFG[k]; });

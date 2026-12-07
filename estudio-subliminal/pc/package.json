@@ -1,0 +1,43 @@
+{
+  "name": "estudio-subliminal",
+  "productName": "Estúdio Subliminal",
+  "version": "1.2.0",
+  "description": "Estúdio para criar áudios subliminais, acessível com leitor de tela",
+  "main": "main.js",
+  "author": "Estúdio Subliminal",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pacote": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "br.estudiosubliminal.pc",
+    "productName": "Estúdio Subliminal",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "icone.png", "web/**/*"],
+    "extraResources": [
+      { "from": "voz.exe", "to": "voz.exe" },
+      { "from": "voz32.exe", "to": "voz32.exe" },
+      { "from": "nvdaControllerClient.dll", "to": "nvdaControllerClient.dll" },
+      { "from": "nvdaControllerClient-licenca.txt", "to": "nvdaControllerClient-licenca.txt" }
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "icone.png",
+      "artifactName": "EstudioSubliminal-instalar.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Estúdio Subliminal",
+      "include": "instalador.nsh"
+    }
+  }
+}

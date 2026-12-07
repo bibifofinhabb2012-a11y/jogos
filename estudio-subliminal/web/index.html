@@ -179,6 +179,13 @@ progress { width: 100%; height: 22px; }
   <p>Vozes sobrepostas tocam várias cópias da mesma gravação ao mesmo tempo, defasadas, para encher o áudio de afirmações.</p>
   <p>Mensagem invertida toca as frases de trás para frente.</p>
   <p>O modo silencioso, ou ultrassônico, leva a voz para perto de 18 mil hertz, no limite de cima da audição. Muita gente adulta não ouve nada nessa faixa. Para esse modo, grave em WAV: o formato M4A corta parte desses agudos. Fones e alto-falantes baratos também podem não reproduzir essa faixa.</p>
+  <div class="so-pc" hidden>
+  <h2>No computador</h2>
+  <p>No programa de Windows, a voz pode vir de três lugares: das vozes do Windows, do NVDA ou do Gemini.</p>
+  <p>Vozes do Windows: aparecem as vozes do Windows 10 e 11 (as mesmas do Narrador, marcadas com Windows) e as vozes SAPI 5, que incluem as vozes Desktop da Microsoft e as vozes compradas ou instaladas de outras empresas. Para ter mais vozes do Windows, vá em Configurações, Hora e idioma, Fala, Adicionar vozes.</p>
+  <p>Voz do NVDA: o NVDA lê cada frase com a voz que ele estiver usando, e o programa grava só o som do NVDA, sem os outros sons do computador. Assim dá para usar qualquer voz que o NVDA tenha, inclusive as de complementos. Troque a voz no NVDA antes (NVDA+Control+V). Antes de gravar, o programa avisa quantas frases são e espera uns segundos; depois, o NVDA lê as frases uma por uma. Não mexa no computador nesse tempo, porque tudo o que o NVDA falar entra na gravação. As frases ficam guardadas; se trocar a voz do NVDA, use o botão Gravar as frases de novo com a voz atual do NVDA. Precisa do NVDA 2024.1 ou mais novo para saber a hora certa em que cada frase acaba; nos mais velhos, funciona esperando um silêncio. A gravação por programa precisa do Windows 11, ou do Windows 10 atualizado.</p>
+  <p>Os áudios gravados vão para a pasta Música do Windows, dentro da pasta Subliminais. Esc faz o papel de voltar.</p>
+  </div>
   <h2>Frequências</h2>
   <p>Frequência pura é um tom contínuo, como 432 ou 528 hertz.</p>
   <p>Batida binaural toca um tom num ouvido e outro levemente diferente no outro; o cérebro percebe a diferença como uma pulsação. Só funciona com fone de ouvido.</p>
@@ -205,10 +212,15 @@ progress { width: 100%; height: 22px; }
 'use strict';
 const $ = id => document.getElementById(id);
 const temAndroid = typeof window.Android !== 'undefined';
+// a mesma página roda no programa de Windows (pasta pc): lá o objeto Android é feito pelo Electron
+const noPc = temAndroid && typeof Android.plataforma === 'function' && Android.plataforma() === 'pc';
 
 // ---------- Avisos falados ----------
 let ultimoAviso = '';
+// enquanto o NVDA grava uma frase, nada pode ser anunciado (ele leria, e a leitura entraria na gravação)
+let segurarAvisos = 0, avisoGuardado = '';
 function anunciar(texto) {
+  if (segurarAvisos > 0) { avisoGuardado = texto; return; }
   const s = $('status');
   // repetir o mesmo texto não seria lido de novo: troca um detalhe invisível
   s.textContent = texto === ultimoAviso ? texto + ' ' : texto;
@@ -267,16 +279,22 @@ const TRANSICOES = OP([0, 1, 2, 3, 5, 8, 10], v => v === 0 ? 'Sem transição, e
 const NATUREZAS = [{ v: 'chuva', t: 'Chuva' }, { v: 'mar', t: 'Ondas do mar' }, { v: 'riacho', t: 'Riacho' }, { v: 'vento', t: 'Vento' }, { v: 'fogueira', t: 'Fogueira' }];
 const CORES = [{ v: 'branco', t: 'Branco: chiado igual em todas as alturas' }, { v: 'rosa', t: 'Rosa: mais macio, como chuva fina' }, { v: 'marrom', t: 'Marrom: grave, como cachoeira ao longe' }];
 
+const vozDoAparelho = c => c.fonte !== 'gemini' && c.fonte !== 'nvda';
 const CAMPOS = {
   voz: [
-    { k: 'fonte', t: 'De onde vem a voz', tipo: 'sel', op: [{ v: 'android', t: 'Voz do Android, no próprio celular' }, { v: 'gemini', t: 'Voz neural do Gemini, pela internet' }] },
+    { k: 'fonte', t: 'De onde vem a voz', tipo: 'sel', op: noPc
+      ? [{ v: 'android', t: 'Voz do Windows, uma das vozes instaladas no computador' }, { v: 'nvda', t: 'Voz do NVDA: grava o NVDA lendo cada frase' }, { v: 'gemini', t: 'Voz neural do Gemini, pela internet' }]
+      : [{ v: 'android', t: 'Voz do Android, no próprio celular' }, { v: 'gemini', t: 'Voz neural do Gemini, pela internet' }] },
+    { k: 'nvdaVez', t: 'Gravar as frases de novo com a voz atual do NVDA', tipo: 'acao', se: c => c.fonte === 'nvda',
+      ajuda: 'O NVDA lê cada frase com a voz, a velocidade e a altura que ele estiver usando agora, e o programa grava só o som dele. Troque a voz no próprio NVDA (NVDA+Control+V) antes de gravar. As frases gravadas ficam guardadas: se você trocar a voz do NVDA depois, use este botão para gravar tudo de novo. Durante a gravação, não mexa no computador: o que o NVDA falar entra no áudio.',
+      acao: c => { c.nvdaVez = Date.now(); mexeu(); anunciar('Pronto. Na próxima prévia ou gravação, o NVDA lê as frases de novo.'); } },
     { k: 'vozGemini', t: 'Voz do Gemini', tipo: 'sel', op: VOZES_GEMINI, se: c => c.fonte === 'gemini' },
     { k: 'estiloGemini', t: 'Jeito de falar', tipo: 'sel', op: ESTILOS_GEMINI, se: c => c.fonte === 'gemini' },
     { k: 'sotaque', t: 'Pedir sotaque brasileiro', tipo: 'bool', se: c => c.fonte === 'gemini' },
-    { k: 'voz', t: 'Voz', tipo: 'voz', se: c => c.fonte !== 'gemini' },
-    { k: 'todosIdiomas', t: 'Mostrar vozes de todos os idiomas', tipo: 'bool', se: c => c.fonte !== 'gemini' },
-    { k: 'velFala', t: 'Velocidade da fala', se: c => c.fonte !== 'gemini', tipo: 'sel', op: OP([0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3], v => v === 1 ? 'Normal' : numBr(v) + ' vezes') },
-    { k: 'tomVoz', t: 'Altura da voz', se: c => c.fonte !== 'gemini', tipo: 'sel', op: [{ v: 0.6, t: 'Bem grave' }, { v: 0.8, t: 'Grave' }, { v: 1, t: 'Normal' }, { v: 1.25, t: 'Aguda' }, { v: 1.5, t: 'Bem aguda' }] },
+    { k: 'voz', t: 'Voz', tipo: 'voz', se: c => vozDoAparelho(c) },
+    { k: 'todosIdiomas', t: 'Mostrar vozes de todos os idiomas', tipo: 'bool', se: c => vozDoAparelho(c) },
+    { k: 'velFala', t: 'Velocidade da fala', se: c => vozDoAparelho(c), tipo: 'sel', op: OP([0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3], v => v === 1 ? 'Normal' : numBr(v) + ' vezes') },
+    { k: 'tomVoz', t: 'Altura da voz', se: c => vozDoAparelho(c), tipo: 'sel', op: [{ v: 0.6, t: 'Bem grave' }, { v: 0.8, t: 'Grave' }, { v: 1, t: 'Normal' }, { v: 1.25, t: 'Aguda' }, { v: 1.5, t: 'Bem aguda' }] },
     { k: 'vol', t: 'Volume', tipo: 'vol' },
     { k: 'intervalo', t: 'Pausa entre as frases', tipo: 'sel', op: OP([0, 0.25, 0.5, 1, 2, 3, 5], v => v === 0 ? 'Sem pausa' : numBr(v) + (v === 1 ? ' segundo' : ' segundos')) },
     { k: 'repetir', t: 'Cada frase repetida em seguida', tipo: 'sel', op: OP([1, 2, 3, 5], v => v === 1 ? '1 vez' : v + ' vezes') },
@@ -450,7 +468,7 @@ function mexeu() { if (P) { P.mexido = Date.now(); salvar(); } }
 function resumoCamada(c) {
   let s = TIPOS[c.tipo].nome;
   if (c.tipo === 'voz') {
-    s += ': ' + (c.fonte === 'gemini' ? 'Gemini, ' + c.vozGemini : nomeVoz(c.voz));
+    s += ': ' + (c.fonte === 'gemini' ? 'Gemini, ' + c.vozGemini : c.fonte === 'nvda' ? 'voz do NVDA' : nomeVoz(c.voz));
     const extras = [];
     if (c.copias > 1) extras.push(c.copias + ' vozes sobrepostas');
     if (c.acelerar > 1) extras.push('acelerada ' + numBr(c.acelerar) + ' vezes');
@@ -535,12 +553,12 @@ function carregarVozes() {
   VOZES.sort((a, b) => peso(a) - peso(b) || a.idiomaNome.localeCompare(b.idiomaNome) || (a.rede - b.rede) || a.nome.localeCompare(b.nome));
   for (const v of VOZES) {
     cont[v.idioma] = (cont[v.idioma] || 0) + 1;
-    v.rotulo = v.idiomaNome + ', voz ' + cont[v.idioma] + (v.rede ? ', precisa de internet' : '');
+    v.rotulo = v.exibir ? v.exibir + ', ' + v.idiomaNome : v.idiomaNome + ', voz ' + cont[v.idioma] + (v.rede ? ', precisa de internet' : '');
   }
 }
 function peso(v) { return v.idioma === 'pt-BR' ? 0 : v.idioma.startsWith('pt') ? 1 : 2; }
 function nomeVoz(nome) {
-  if (!nome) return 'voz padrão do aparelho';
+  if (!nome) return noPc ? 'voz padrão do Windows' : 'voz padrão do aparelho';
   const v = VOZES.find(x => x.nome === nome);
   return v ? v.rotulo : 'voz escolhida';
 }
@@ -576,6 +594,10 @@ function pedirPonte(chamar, prazo) {
 function sintetizar(texto, c, aviso) {
   if (!temAndroid) return Promise.reject(new Error('A voz só funciona dentro do app no Android.'));
   if (c.fonte === 'gemini') return sintetizarGemini(texto, c, aviso || anunciar);
+  if (c.fonte === 'nvda') {
+    if (!noPc) return Promise.reject(new Error('A voz do NVDA só existe no programa de Windows.'));
+    return pedirPonte(id => Android.nvda(id, texto), 240000);
+  }
   return pedirPonte(id => Android.sintetizar(id, texto, c.voz || '', +c.velFala || 1, +c.tomVoz || 1));
 }
 
@@ -629,6 +651,7 @@ const memArquivos = {};   // id -> [L, R]
 const memVozes = {};      // chave -> Float32Array
 
 function chaveVoz(c, frase) {
+  if (c.fonte === 'nvda') return ['nvda', c.nvdaVez || 0, frase].join('|');
   if (c.fonte === 'gemini') return ['gemini', configGemini().modelo, c.vozGemini || 'Sulafat', estiloDe(c), frase].join('|');
   return [c.voz || '', +c.velFala || 1, +c.tomVoz || 1, frase].join('|');
 }
@@ -664,6 +687,14 @@ async function prepararRecursos(projeto, so, aviso) {
   const vozes = usadas.filter(c => c.tipo === 'voz');
   if (vozes.length && !frases.length) throw new Error('Escreva pelo menos uma afirmação antes.');
   let feitas = 0, total = vozes.length * frases.length, ultimo = 0;
+  // voz do NVDA: avisa uma vez, espera o NVDA terminar de ler o aviso e segura os outros até acabar
+  const nvdaFalta = vozes.filter(c => c.fonte === 'nvda').reduce((n, c) => n + frases.filter(f => !memVozes[chaveVoz(c, f)]).length, 0);
+  if (nvdaFalta) {
+    aviso('O NVDA vai ler ' + plural(nvdaFalta, 'frase', 'frases') + ' para eu gravar. Não mexa no computador até ele terminar.');
+    await esperar(5000);
+    segurarAvisos++;
+  }
+  try {
   for (const c of vozes) {
     rec.vozes[c.id] = [];
     for (const f of frases) {
@@ -672,6 +703,9 @@ async function prepararRecursos(projeto, so, aviso) {
       rec.vozes[c.id].push(await vozDaFrase(c, f, aviso));
       feitas++;
     }
+  }
+  } finally {
+    if (nvdaFalta) { segurarAvisos--; avisoGuardado = ''; if (!segurarAvisos) anunciar('O NVDA terminou de ler as frases.'); }
   }
   // libera da memória as músicas que não vão tocar agora
   const precisa = new Set();
@@ -798,6 +832,14 @@ function desenharCamada() {
       return;
     }
     if (f.tipo === 'vol') { box.appendChild(controleVolume(id, f.t, C, f.k, 100)); return; }
+    if (f.tipo === 'acao') {
+      if (ajuda) box.appendChild(ajuda);
+      const bt = document.createElement('button'); bt.type = 'button'; bt.id = id; bt.textContent = f.t;
+      if (ajuda) bt.setAttribute('aria-describedby', ajuda.id);
+      bt.onclick = () => f.acao(C);
+      box.appendChild(bt);
+      return;
+    }
     const lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = f.t;
     wrap.appendChild(lab);
     if (ajuda) wrap.appendChild(ajuda);
@@ -833,7 +875,7 @@ function desenharCamada() {
 function redesenharMantendoFoco(id) { desenharCamada(); const e = $(id); if (e) e.focus(); }
 
 function opcoesVoz(c) {
-  const ops = [{ v: '', t: 'Voz padrão do aparelho' }];
+  const ops = [{ v: '', t: noPc ? 'Voz padrão do Windows' : 'Voz padrão do aparelho' }];
   if (!temAndroid) return ops;
   if (!VOZES.length) carregarVozes();
   for (const v of VOZES) if (c.todosIdiomas || v.idioma.startsWith('pt') || v.nome === c.voz) ops.push({ v: v.nome, t: v.rotulo });
@@ -985,7 +1027,7 @@ async function exportar() {
     }
     atualizar('Finalizando o arquivo…');
     await new Promise(r => setTimeout(r, 30));
-    const res = JSON.parse(Android.exportarTerminar());
+    const res = JSON.parse(await Android.exportarTerminar());
     if (!res.ok) throw new Error('Não consegui salvar: ' + res.erro);
     $('exp-andamento').hidden = true; $('exp-fim').hidden = false;
     $('exp-resultado').textContent = 'Pronto! O arquivo ' + res.nome + ' foi salvo em ' + res.pasta + '.';
@@ -1105,7 +1147,20 @@ $('b-parar-camada').onclick = () => pararPrevia(true);
 $('b-testar-voz').onclick = async () => {
   if (!temAndroid) { anunciar('A voz só funciona dentro do app no Android.'); return; }
   const f = listaAfirmacoes(P)[0] || 'Esta é a voz escolhida para as suas afirmações.';
-  if (C.fonte !== 'gemini') { Android.falar(f, C.voz || '', +C.velFala || 1, +C.tomVoz || 1); return; }
+  if (vozDoAparelho(C)) { Android.falar(f, C.voz || '', +C.velFala || 1, +C.tomVoz || 1); return; }
+  if (C.fonte === 'nvda') {
+    // o NVDA lê a frase (gravando) e depois o programa toca a gravação
+    anunciar('O NVDA vai ler a primeira frase para gravar; depois eu toco a gravação.');
+    cancelarPreparo = false;
+    try {
+      await esperar(3500);
+      segurarAvisos++;
+      let x;
+      try { x = await vozDaFrase(C, f, anunciar); } finally { segurarAvisos--; avisoGuardado = ''; }
+      tocarClipe(x);
+    } catch (e) { anunciar(e.message); }
+    return;
+  }
   anunciar('Gerando a frase com o Gemini…');
   cancelarPreparo = false;
   try { tocarClipe(await vozDaFrase(C, f, anunciar)); }
@@ -1168,6 +1223,12 @@ window.aoSair = () => { salvarJa(); pararPrevia(); };
 if (temAndroid) { try { if (Android.vozPronta()) carregarVozes(); } catch (e) { /* ainda não */ } }
 desenharInicio();
 mostrar('inicio');
+if (noPc) {
+  $('b-abrir').textContent = 'Abrir no reprodutor do computador';
+  $('b-compartilhar').textContent = 'Mostrar o arquivo na pasta';
+  $('b-compartilhar').onclick = () => { if (!Android.compartilharExportado()) anunciar('Não achei o arquivo.'); };
+  for (const e of document.querySelectorAll('.so-pc')) e.hidden = false;
+}
 if (!temAndroid) anunciar('Aberto fora do app: dá para montar e ouvir as camadas, mas a voz e a gravação só funcionam no Android.');
 </script>
 </body>

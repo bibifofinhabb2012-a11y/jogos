@@ -55,3 +55,18 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 - ElevenLabs como terceira fonte de voz.
 - Gemini em lote: várias frases num pedido só, separadas por pausas e cortadas pelo silêncio, para gastar menos da cota grátis.
 - Exportar e importar projetos como texto, para não perder ao reinstalar.
+
+## Versão de Windows (pasta `pc/`)
+
+- Electron com a mesma página (`web/` é copiada para `pc/web` na compilação e servida em `app://estudio/`, para o IndexedDB ter origem). `preload.js` monta o mesmo objeto `window.Android`, com `plataforma() = 'pc'`; a página usa `noPc` para mudar textos, mostrar a ajuda `.so-pc` e oferecer a voz do NVDA. No Android nada muda (`Android.plataforma` não existe lá).
+- `pc/vozes/voz.cpp` (MSVC, C++/WinRT), compilado em 64 bits (`voz.exe`) e 32 bits (`voz32.exe`, só para as vozes SAPI de 32 bits):
+  - `listar`: vozes SAPI 5 (tokens) e OneCore (WinRT `SpeechSynthesizer::AllVoices`). Na página, o nome da voz é `onecore|id`, `sapi64|id` ou `sapi32|id`; `exibir` dá o nome de verdade (Maria, Daniel...).
+  - `sapi` / `onecore`: fala para WAV. Velocidade e altura da página (0,5 a 3; 0,6 a 1,5) convertidas em `main.js` (`sapiVel`, `sapiTom`) ou passadas direto (OneCore aceita 0,5 a 6 e 0 a 2).
+  - `nvda`: usa o `nvdaControllerClient.dll` (LGPL, baixado no fluxo, versão 2025.3, licença junto). Cala o NVDA, liga a captura por programa (`PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE`, pid por `nvdaController_getProcessId` ou pela lista de processos), manda `speakSsml` síncrono (NVDA 2024.1+; sabe quando acaba) ou `speakText` (mais velhos; espera 1,2 s de silêncio). Grava 48 kHz mono, corta o silêncio do começo e do fim. Sem som em 12 s: erro.
+  - `m4a`: WAV para AAC 192 kbps com Media Foundation.
+- Na página, a voz do NVDA tem a chave `nvda|nvdaVez|frase` (o botão "Gravar as frases de novo" muda `nvdaVez`). Enquanto o NVDA grava, `anunciar` fica segurado (`segurarAvisos`), senão a fala do aviso entraria na gravação; antes, um aviso e 5 s de espera.
+- Gemini: o mesmo pedido do `Gemini.java`, refeito no `main.js` com `net.fetch`.
+- Arquivo final: `Música\Subliminais` do Windows. `exportarTerminar` devolve uma promessa no PC (a página usa `await`, que no Android não muda nada).
+- Fluxo `.github/workflows/estudio-subliminal-pc.yml`, publica sozinho na release `estudio-subliminal-pc` (`EstudioSubliminal-instalar.exe`). Versão = `versionName` do Android + número da compilação.
+- Não testado aqui: o wine desta sessão não roda; o `voz.exe` só é compilado e testado no Windows.
+- Os projetos do celular e do computador são separados (cada um guarda os seus). Exportar e importar projetos continua nas ideias para depois.

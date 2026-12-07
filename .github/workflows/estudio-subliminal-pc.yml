@@ -1,0 +1,65 @@
+name: Estúdio Subliminal para Windows
+
+on:
+  push:
+    paths:
+      - 'estudio-subliminal/web/**'
+      - 'estudio-subliminal/pc/**'
+      - '.github/workflows/estudio-subliminal-pc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar o programa de voz (C++, 64 e 32 bits)
+        shell: bash
+        working-directory: estudio-subliminal/pc/vozes
+        run: |
+          cmake -S . -B build64 -A x64
+          cmake --build build64 --config Release
+          cmake -S . -B build32 -A Win32
+          cmake --build build32 --config Release
+          cp build64/Release/voz.exe ../voz.exe
+          cp build32/Release/voz.exe ../voz32.exe
+      # Ponte com o NVDA (NVDA Controller Client, licença LGPL 2.1, da NV Access): manda o NVDA ler cada frase
+      - name: Baixar o NVDA Controller Client
+        shell: bash
+        working-directory: estudio-subliminal/pc
+        run: |
+          curl -fsSL -o cc.zip https://download.nvaccess.org/releases/2025.3/nvda_2025.3_controllerClient.zip
+          mkdir cc && cd cc && unzip -q ../cc.zip && cd ..
+          cp cc/x64/nvdaControllerClient.dll nvdaControllerClient.dll
+          cp cc/license.txt nvdaControllerClient-licenca.txt
+          rm -rf cc cc.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Montar o instalador
+        shell: bash
+        working-directory: estudio-subliminal/pc
+        run: |
+          rm -rf web && cp -r ../web web
+          npm install --no-audit --no-fund
+          # mesma versão do app de Android (1.2 vira 1.2.<número da compilação>)
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" ../app/build.gradle)
+          npm pkg set version="$v.${GITHUB_RUN_NUMBER}"
+          echo "versão: $v.${GITHUB_RUN_NUMBER}"
+          npm run pacote
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estudio-subliminal-windows
+          path: estudio-subliminal/pc/dist/EstudioSubliminal-instalar.exe
+      # link direto e fixo para baixar: .../releases/download/estudio-subliminal-pc/EstudioSubliminal-instalar.exe
+      - name: Publicar para baixar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view estudio-subliminal-pc >/dev/null 2>&1 || gh release create estudio-subliminal-pc --target "$GITHUB_SHA" --title "Estúdio Subliminal para Windows" --notes "Instalador do Estúdio Subliminal para Windows. Baixe EstudioSubliminal-instalar.exe e abra: ele instala e já abre."
+          gh release upload estudio-subliminal-pc estudio-subliminal/pc/dist/EstudioSubliminal-instalar.exe --clobber

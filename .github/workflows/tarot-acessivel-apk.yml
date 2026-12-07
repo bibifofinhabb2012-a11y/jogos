@@ -10,6 +10,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: tarot-acessivel
@@ -46,3 +48,25 @@ jobs:
           path: |
             tarot-acessivel/tarot-acessivel.apk
             tarot-acessivel/chave.txt
+      - name: Pôr o APK em downloads/
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          if ! grep -q "baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8" chave.txt; then
+            echo "::warning::Certificado diferente do de sempre (ou chave de depuração): o APK não vai para downloads/."
+            exit 0
+          fi
+          cp tarot-acessivel.apk "$RUNNER_TEMP/tarot-acessivel.apk"
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp "$RUNNER_TEMP/tarot-acessivel.apk" downloads/tarot-acessivel.apk
+            if git diff --quiet -- downloads/tarot-acessivel.apk; then echo "O APK em downloads/ já é este."; exit 0; fi
+            versao=$(grep -oP "versionName '\K[^']+" tarot-acessivel/app/build.gradle)
+            git add downloads/tarot-acessivel.apk
+            git commit -q -m "Ânima (Tarot Acessível) $versao: APK"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

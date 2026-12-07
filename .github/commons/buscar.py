@@ -12,10 +12,10 @@ BUSCA = os.environ.get('BUSCA', 'Lenormand')
 
 def pedir(params):
     params = dict(params, format='json', formatversion='2')
-    url = API + '?' + urllib.parse.urlencode(params)
+    dados = urllib.parse.urlencode(params).encode()
     for tentativa in range(5):
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            req = urllib.request.Request(API, data=dados, headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)
         except Exception as e:
@@ -36,7 +36,9 @@ cats = set()
 for termo in [BUSCA, BUSCA + ' cards', BUSCA + ' deck']:
     r = pedir({'action': 'query', 'list': 'search', 'srsearch': termo, 'srnamespace': 14, 'srlimit': 100})
     cats.update(x['title'] for x in r['query']['search'])
-print('categorias:', sorted(cats))
+print('todas as categorias:', sorted(cats))
+cats = {c for c in cats if re.search(r'card|deck|karte|cartoman|jeu|spiel|oracle|wahrsag|tarot', c, re.I)}
+print('categorias de cartas:', sorted(cats))
 
 arquivos = {}
 for cat in sorted(cats):
@@ -48,16 +50,16 @@ for cat in sorted(cats):
         if 'continue' not in r: break
         cont = r['continue']
 # busca solta por arquivos
-for termo in [BUSCA, 'Mlle ' + BUSCA, 'Petit ' + BUSCA]:
-    r = pedir({'action': 'query', 'list': 'search', 'srsearch': termo, 'srnamespace': 6, 'srlimit': 500})
+for termo in [BUSCA + ' card', 'Mlle ' + BUSCA, 'Petit ' + BUSCA, BUSCA + ' Karte']:
+    r = pedir({'action': 'query', 'list': 'search', 'srsearch': termo, 'srnamespace': 6, 'srlimit': 200})
     for x in r['query']['search']:
         arquivos.setdefault(x['title'], set()).add('(busca)')
 print(len(arquivos), 'arquivos')
 
 lista = []
 titulos = sorted(arquivos)
-for i in range(0, len(titulos), 40):
-    lote = titulos[i:i + 40]
+for i in range(0, len(titulos), 20):
+    lote = titulos[i:i + 20]
     r = pedir({'action': 'query', 'titles': '|'.join(lote), 'prop': 'imageinfo', 'iiprop': 'url|size|extmetadata', 'iiurlwidth': 260})
     for p in r['query']['pages']:
         ii = (p.get('imageinfo') or [{}])[0]

@@ -123,6 +123,9 @@ final class Foto {
         b = cor(b, e);
         int nit = e.optInt("nitidez", 0);
         if (nit > 0) b = nitidez(b, nit / 100f);
+        // estilo de câmera ou filme (grão, cantos escuros, moldura, data): depois da cor, antes dos textos
+        String estilo = e.optString("camera", "");
+        if (Filme.existe(estilo)) b = Filme.aplicar(b, estilo, e.has("dataFoto") ? e.optBoolean("dataFoto") : null);
         JSONArray textos = e.optJSONArray("textos");
         if (textos != null && textos.length() > 0) {
             b = b.isMutable() ? b : b.copy(Bitmap.Config.ARGB_8888, true);

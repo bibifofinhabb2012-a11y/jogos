@@ -85,6 +85,23 @@ public class Ponte {
 
     @JavascriptInterface public long tempoGravado() { return tela.gravador.tempo(); }
 
+    // ---------- Webcam do computador ----------
+
+    /** Liga o servidor da webcam (a câmera abre pela página, com configurarCamera {webcam:true}). Respostas: window.webcamEstado, webcamMedida, webcamErro. */
+    @JavascriptInterface public void webcamLigar() { tela.webcam.ligar(); tela.manterTela(true); }
+
+    @JavascriptInterface public void webcamDesligar() { tela.webcam.desligar(); tela.manterTela(false); tela.escurecer(false); }
+
+    /** qualidade do JPEG (40 a 95) e preencher (corta as bordas para encher o quadro do computador). */
+    @JavascriptInterface public void webcamOpcoes(int qualidade, boolean preencher) {
+        tela.webcam.qualidade = Math.max(40, Math.min(95, qualidade));
+        tela.webcam.preencher = preencher;
+    }
+
+    @JavascriptInterface public String webcamEnderecos() { return Webcam.enderecos().toString(); }
+
+    @JavascriptInterface public void escurecerTela(boolean sim) { tela.escurecer(sim); }
+
     // ---------- Live ----------
 
     /** pedido: {destinos:[{nome,url}], emPe, qualidade, frente, copia, filtro}. Fecha a câmera de gravar antes. */
@@ -204,6 +221,15 @@ public class Ponte {
         });
     }
 
+    /** Manda um texto (um link, por exemplo) por qualquer app: WhatsApp, e-mail, para si mesma. */
+    @JavascriptInterface
+    public void mandarTexto(String texto) {
+        tela.runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto);
+            try { tela.startActivity(Intent.createChooser(i, "Mandar o link")); } catch (Exception e) { /* nada */ }
+        });
+    }
+
     /** Apaga um arquivo gravado pelo próprio app (nunca da galeria). */
     @JavascriptInterface
     public boolean apagarGravacao(String caminho) {
@@ -254,6 +280,55 @@ public class Ponte {
 
     /** Fotos da galeria em fotos de clipe. Resposta: window.fotosPreparadas(id, json, erro). */
     @JavascriptInterface public void prepararFotos(String id, String lista) { Foto.prepararVarias(tela, id, lista); }
+
+    // ---------- Áudio: voz gravada, ouvir com a posição exata, som tirado de vídeo ----------
+
+    @JavascriptInterface public String gravarVoz() {
+        tela.manterTela(true);
+        String r = tela.audio.gravar();
+        if (!r.isEmpty()) tela.manterTela(false);
+        return r;
+    }
+    @JavascriptInterface public boolean pausarVoz() { return tela.audio.pausar(); }
+    @JavascriptInterface public boolean continuarVoz() { return tela.audio.continuar(); }
+    @JavascriptInterface public long tempoVoz() { return tela.audio.tempoGravado(); }
+    /** guardar: false joga fora. Resposta (guardar): window.vozGravada(json). */
+    @JavascriptInterface public void pararVoz(boolean guardar) { tela.manterTela(false); tela.audio.parar(guardar); }
+
+    @JavascriptInterface public String tocarAudio(String uri, long desdeMs, float volume) {
+        FutureTask<String> f = new FutureTask<>(() -> tela.audio.tocar(uri, desdeMs, volume));
+        tela.runOnUiThread(f);
+        try { return f.get(8, TimeUnit.SECONDS); } catch (Exception e) { return "Não consegui tocar."; }
+    }
+    @JavascriptInterface public long posicaoAudio() { return tela.audio.posicao(); }
+    @JavascriptInterface public boolean tocandoAudio() { return tela.audio.tocando(); }
+    @JavascriptInterface public void pausarAudio() { tela.runOnUiThread(tela.audio::pausarTocar); }
+    @JavascriptInterface public void continuarAudio() { tela.runOnUiThread(tela.audio::continuarTocar); }
+    @JavascriptInterface public void pularAudio(long ms) { tela.runOnUiThread(() -> tela.audio.pularPara(ms)); }
+    @JavascriptInterface public void pararAudio() { tela.runOnUiThread(tela.audio::pararDeTocar); }
+
+    /** O som de um vídeo vira arquivo de áudio. Resposta: window.audioExtraido(id, json, erro). */
+    @JavascriptInterface public void extrairAudio(String id, String uri, String nome) { tela.audio.extrair(id, uri, nome); }
+
+    /** Áudio do celular (um só). Resposta: window.arquivosEscolhidos('audio', json). */
+    @JavascriptInterface public void escolherAudio() { tela.escolher("audio"); }
+
+    /** Várias fotos, na ordem escolhida. Resposta: window.arquivosEscolhidos('slides', json). */
+    @JavascriptInterface public void escolherSlides() { tela.escolher("slides"); }
+
+    /** Um vídeo para tirar o som. Resposta: window.arquivosEscolhidos('somDoVideo', json). */
+    @JavascriptInterface public void escolherVideoParaSom() { tela.escolher("somDoVideo"); }
+
+    /** Manda o áudio (a cópia em Música, content://) por outro app. */
+    @JavascriptInterface public void mandarAudio(String caminho) {
+        tela.runOnUiThread(() -> {
+            try {
+                Uri u = Uri.parse(caminho); // a cópia em Música (content://)
+                Intent i = new Intent(Intent.ACTION_SEND).setType("audio/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                tela.startActivity(Intent.createChooser(i, "Mandar o áudio"));
+            } catch (Exception e) { tela.js("window.anunciarDoAndroid && window.anunciarDoAndroid(" + org.json.JSONObject.quote("Não consegui mandar: " + e.getMessage()) + ")"); }
+        });
+    }
 
     /** Plano da montagem pela IA. Resposta: window.montagemPlano(id, json, erro). */
     @JavascriptInterface

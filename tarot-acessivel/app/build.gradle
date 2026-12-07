@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.tarotacessivel.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'br.tarotacessivel.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 8
+        versionName '1.7'
+    }
+
+    // a interface vem direto de web/
+    sourceSets {
+        main {
+            assets.srcDirs = ['../web']
+        }
+    }
+
+    // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).
+    // Sem ela (aqui na máquina, ou sem o segredo), assina com a de depuração.
+    signingConfigs {
+        fixa {
+            def ks = System.getenv('TAROT_CHAVE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('TAROT_CHAVE_SENHA')
+                keyAlias 'tarot'
+                keyPassword System.getenv('TAROT_CHAVE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('TAROT_CHAVE') ? signingConfigs.fixa : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // FileProvider: mandar a imagem da tiragem e receber a foto da câmera
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.activity:activity:1.10.1'
+    // câmera dentro do app para fotografar as cartas sem ajuda
+    def camerax = '1.5.0'
+    implementation "androidx.camera:camera-core:$camerax"
+    implementation "androidx.camera:camera-camera2:$camerax"
+    implementation "androidx.camera:camera-lifecycle:$camerax"
+}

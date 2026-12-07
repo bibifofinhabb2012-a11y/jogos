@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<title>Cena Falada</title>
+<style>
+  :root { color-scheme: dark; --fundo: #16181f; --texto: #f2f2f6; --destaque: #ffc85a; --caixa: #23263a; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 18px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 1.2rem; }
+  h1 { color: var(--destaque); font-size: 1.7rem; margin: .2rem 0 .6rem; }
+  h2 { font-size: 1.25rem; margin: 1.6rem 0 .5rem; }
+  .caixa { background: var(--caixa); border-radius: 10px; padding: .8rem 1rem; }
+  button, input, select { font: inherit; }
+  button { display: block; width: 100%; margin: .45rem 0; padding: .7rem 1rem; border-radius: 10px; border: 2px solid #4a4f70; background: #2c3050; color: var(--texto); text-align: left; cursor: pointer; }
+  button.grande { background: #3a4a8a; border-color: #6a7ad0; font-weight: 600; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+  input, select { width: 100%; box-sizing: border-box; padding: .6rem; border-radius: 8px; border: 2px solid #4a4f70; background: #101219; color: var(--texto); margin: .2rem 0 .6rem; }
+  label { display: block; margin-top: .4rem; }
+  .linha { display: flex; gap: .6rem; align-items: center; }
+  .linha input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin: 0; }
+  .ajuda { color: #c8c8d8; }
+  .ruim { color: #ff9a8a; }
+  .vis { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo" tabindex="-1">Cena Falada: webcam do celular</h1>
+  <p id="situacao" class="caixa">Ligando a câmera…</p>
+  <div id="aviso" class="vis" aria-live="assertive"></div>
+
+  <button class="grande" id="b-como-esta">Como está a imagem</button>
+  <button id="b-desconectar" hidden>Desconectar do celular</button>
+  <button id="b-religar" hidden>Ligar a câmera de novo</button>
+
+  <h2 id="t-celulares">Celulares encontrados</h2>
+  <div id="lista" role="list" aria-labelledby="t-celulares"></div>
+  <p id="sem-celular" class="ajuda">Nenhum celular encontrado ainda. No celular, abra o Cena Falada e toque em "Usar o celular como webcam do computador". Os dois precisam estar no mesmo Wi-Fi.</p>
+  <button id="b-buscar">Procurar de novo</button>
+
+  <h2>Conectar pelo endereço</h2>
+  <p class="ajuda">Se o celular não aparecer, toque nele em "Falar o endereço deste celular" e digite aqui, com os pontos. Exemplo: 192.168.0.12.</p>
+  <label for="endereco">Endereço do celular</label>
+  <input id="endereco" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+  <button id="b-conectar-endereco">Conectar a este endereço</button>
+
+  <h2>Ajustes</h2>
+  <label for="tamanho">Tamanho da câmera Cena Falada</label>
+  <select id="tamanho">
+    <option value="1280x720">1280 por 720 (720p): o normal das chamadas</option>
+    <option value="1920x1080">1920 por 1080 (1080p): para gravar ou para o OBS</option>
+    <option value="640x360">640 por 360: computador fraco</option>
+  </select>
+  <div class="linha"><input type="checkbox" id="automatico"><label for="automatico">Conectar sozinho quando achar o celular</label></div>
+  <div class="linha"><input type="checkbox" id="com-windows"><label for="com-windows">Abrir junto com o Windows (fica perto do relógio)</label></div>
+
+  <h2>Como usar</h2>
+  <div class="ajuda">
+    <p>1. No celular, abra o Cena Falada e toque em "Usar o celular como webcam do computador".</p>
+    <p>2. Aqui, o programa acha o celular sozinho e conecta. O celular avisa quando o computador conecta.</p>
+    <p>3. No programa de chamada ou de gravação (Zoom, Google Meet no navegador, Microsoft Teams, Discord, WhatsApp, OBS), vá nas configurações de vídeo e escolha a câmera "Cena Falada". Se ela não aparecer, feche e abra esse programa de novo.</p>
+    <p>4. O som continua pelo microfone do computador. A câmera, o guia de enquadramento, a lanterna e o zoom se controlam pelo celular.</p>
+    <p>Fechar esta janela não desliga a câmera: o programa fica perto do relógio. Enquanto o celular não estiver conectado, a câmera Cena Falada mostra uma tela escrita "Esperando o celular".</p>
+    <p>O app Câmera do próprio Windows e alguns programas novos só aceitam câmeras de um tipo mais moderno e podem não mostrar a Cena Falada. Os programas de chamada mais usados mostram.</p>
+  </div>
+  <p id="versao" class="ajuda"></p>
+  <button id="b-sair">Fechar de vez (a câmera para)</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const C = window.cena || null;
+let D = null, ultimoAviso = 0;
+
+function avisar(t) {
+  const a = $('aviso');
+  // o mesmo texto duas vezes seguidas também precisa ser lido
+  a.textContent = '';
+  setTimeout(() => { a.textContent = t; }, 60);
+  ultimoAviso = Date.now();
+}
+function textoSituacao(d) {
+  const e = d.estado;
+  if (!d.ponteViva || d.ponteErro) return { t: 'Câmera Cena Falada desligada. ' + (d.ponteErro || ''), ruim: true };
+  if (!e.pronta) return { t: 'Ligando a câmera Cena Falada…', ruim: false };
+  let t;
+  if (e.conectado) t = 'Conectado ao ' + e.nome + ' (' + e.ip + '). ' + (e.qps >= 1 ? Math.round(e.qps) + ' quadros por segundo.' : 'Esperando a imagem do celular.');
+  else if (e.conectando) t = 'Conectando ao celular ' + e.ip + '…';
+  else t = 'Câmera Cena Falada pronta. Procurando o celular na rede.';
+  t += e.usando ? ' Um programa está usando a câmera.' : ' Nenhum programa está usando a câmera agora.';
+  return { t, ruim: false };
+}
+function desenhar(d) {
+  D = d;
+  const s = textoSituacao(d);
+  $('situacao').textContent = s.t;
+  $('situacao').classList.toggle('ruim', s.ruim);
+  document.title = d.estado.conectado ? 'Cena Falada: conectado' : 'Cena Falada';
+  $('b-desconectar').hidden = !(d.estado.conectado || d.estado.conectando);
+  $('b-religar').hidden = d.ponteViva && !d.ponteErro;
+  // lista: só refaz se mudou, para não tirar o foco de quem está nela
+  const chave = d.celulares.map(c => c.ip + c.nome).join('|') + '|' + d.estado.conectado + d.estado.ip;
+  const lista = $('lista');
+  if (lista.dataset.chave !== chave) {
+    const focado = document.activeElement && lista.contains(document.activeElement) ? document.activeElement.dataset.ip : null;
+    lista.dataset.chave = chave;
+    lista.textContent = '';
+    for (const c of d.celulares) {
+      const item = document.createElement('div'); item.setAttribute('role', 'listitem');
+      const b = document.createElement('button');
+      const este = d.estado.conectado && d.estado.ip === c.ip;
+      b.textContent = este ? c.nome + ' (' + c.ip + '): conectado' : 'Conectar ao ' + c.nome + ' (' + c.ip + ')';
+      b.dataset.ip = c.ip;
+      b.onclick = () => { if (este) { avisar('Já está conectado ao ' + c.nome + '.'); return; } if (C) C.conectar(c.ip, c.porta); avisar('Conectando ao ' + c.nome + '…'); };
+      item.appendChild(b); lista.appendChild(item);
+      if (focado === c.ip) b.focus();
+    }
+  }
+  $('sem-celular').hidden = d.celulares.length > 0;
+  if (document.activeElement !== $('tamanho')) $('tamanho').value = d.config.tamanho;
+  $('automatico').checked = !!d.config.automatico;
+  $('com-windows').checked = !!d.config.comWindows;
+}
+
+$('b-como-esta').onclick = () => {
+  if (!D) return;
+  const e = D.estado;
+  let t = textoSituacao(D).t;
+  if (e.conectado && e.qps >= 1) t += e.qps >= 24 ? ' Imagem fluida.' : e.qps >= 15 ? ' Dá para chamada, um pouco travada.' : ' Imagem travando: no celular, escolha a qualidade leve, ou chegue o celular mais perto do roteador.';
+  if (e.pronta) t += ' Tamanho da câmera: ' + e.largura + ' por ' + e.altura + '.';
+  avisar(t);
+};
+$('b-desconectar').onclick = () => { if (C) C.desconectar(); };
+$('b-religar').onclick = () => { if (C) C.religar(); avisar('Ligando a câmera de novo…'); };
+$('b-buscar').onclick = () => { if (C) C.buscar(); avisar('Procurando o celular na rede…'); };
+$('b-conectar-endereco').onclick = () => {
+  const ip = $('endereco').value.trim().replace(/,/g, '.').replace(/\s+/g, '');
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) { avisar('Endereço incompleto. Digite os quatro números separados por pontos, como 192.168.0.12.'); $('endereco').focus(); return; }
+  if (C) C.conectar(ip, 47820);
+  avisar('Conectando a ' + ip + '…');
+};
+$('endereco').onkeydown = e => { if (e.key === 'Enter') $('b-conectar-endereco').click(); };
+$('tamanho').onchange = () => {
+  if (C) C.config('tamanho', $('tamanho').value);
+  avisar('Trocando o tamanho. A câmera desliga por um instante: no programa de chamada, escolha a câmera Cena Falada de novo, ou feche e abra o vídeo.');
+};
+$('automatico').onchange = () => { if (C) C.config('automatico', $('automatico').checked); };
+$('com-windows').onchange = () => { if (C) C.config('comWindows', $('com-windows').checked); avisar($('com-windows').checked ? 'Vai abrir junto com o Windows, perto do relógio.' : 'Não vai mais abrir junto com o Windows.'); };
+$('b-sair').onclick = () => { if (C) C.sair(); };
+
+if (C) {
+  C.aoMudar(desenhar);
+  C.aoAvisar(avisar);
+  C.tudo().then(desenhar);
+  C.versao().then(v => { $('versao').textContent = 'Versão ' + v + '.'; });
+}
+setTimeout(() => $('titulo').focus(), 200);
+</script>
+</body>
+</html>

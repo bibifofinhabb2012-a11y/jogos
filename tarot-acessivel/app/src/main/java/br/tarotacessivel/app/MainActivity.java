@@ -1,0 +1,288 @@
+package br.tarotacessivel.app;
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.content.ClipData;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import androidx.activity.ComponentActivity;
+import androidx.core.content.FileProvider;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Tela única: a interface roda numa WebView servida em https://tarot.local/ (pasta web/).
+ * As fotos dos baralhos feitos no app ficam em files/baralhos/ e são servidas em https://tarot.local/meus/.
+ */
+public class MainActivity extends ComponentActivity {
+    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, PEDIDO_CAMERA = 20;
+    static final String AUTORIDADE = "br.tarotacessivel.app.arquivos";
+
+    WebView web;
+    Sacudir sacudir;
+    Baralhos baralhos;
+    Sozinha sozinha;
+    private Runnable depoisDaPermissao;
+
+    /** Para onde vai a próxima foto (guardado também no estado, caso o Android feche o app enquanto a câmera está aberta). */
+    String fotoBaralho = "", fotoCarta = "", fotosLista = "[]";
+    /** Respostas que chegaram antes da página carregar. */
+    final List<String> pendentes = new ArrayList<>();
+    boolean paginaPronta = false;
+
+    @Override
+    protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+        if (estado != null) {
+            fotoBaralho = estado.getString("fotoBaralho", "");
+            fotoCarta = estado.getString("fotoCarta", "");
+            fotosLista = estado.getString("fotosLista", "[]");
+        }
+        sacudir = new Sacudir(this);
+        baralhos = new Baralhos(this);
+        sozinha = new Sozinha(this);
+
+        web = new WebView(this);
+        WebSettings ws = web.getSettings();
+        float escala = getResources().getConfiguration().fontScale;
+        if (ws.getTextZoom() == 100 && Math.abs(escala - 1f) > 0.01f) ws.setTextZoom(Math.round(escala * 100));
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        ws.setAllowFileAccess(false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!"tarot.local".equals(u.getHost())) return null;
+                String caminho = u.getPath();
+                if (caminho == null || caminho.equals("/") || caminho.isEmpty()) caminho = "/index.html";
+                try {
+                    InputStream in;
+                    if (caminho.equals("/solo/foto.jpg")) {
+                        in = new FileInputStream(sozinha.arquivo());
+                    } else if (caminho.startsWith("/meus/")) {
+                        File f = baralhos.arquivo(caminho.substring(6));
+                        if (f == null || !f.exists()) throw new Exception("sem arquivo");
+                        in = new FileInputStream(f);
+                    } else {
+                        in = getAssets().open(caminho.substring(1));
+                    }
+                    WebResourceResponse r = new WebResourceResponse(tipo(caminho), "utf-8", in);
+                    java.util.Map<String, String> cab = new java.util.HashMap<>();
+                    cab.put("Cache-Control", "no-cache");
+                    r.setResponseHeaders(cab);
+                    return r;
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if ("tarot.local".equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* sem navegador */ }
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                paginaPronta = true;
+                for (String p : pendentes) web.evaluateJavascript(p, null);
+                pendentes.clear();
+            }
+        });
+        web.addJavascriptInterface(new Ponte(this), "Android");
+        setContentView(web);
+        web.loadUrl("https://tarot.local/index.html");
+        receber(getIntent());
+    }
+
+    static String tipo(String c) {
+        c = c.toLowerCase();
+        if (c.endsWith(".html")) return "text/html";
+        if (c.endsWith(".js")) return "application/javascript";
+        if (c.endsWith(".css")) return "text/css";
+        if (c.endsWith(".jpg") || c.endsWith(".jpeg")) return "image/jpeg";
+        if (c.endsWith(".png")) return "image/png";
+        if (c.endsWith(".json")) return "application/json";
+        return "application/octet-stream";
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle s) {
+        super.onSaveInstanceState(s);
+        s.putString("fotoBaralho", fotoBaralho);
+        s.putString("fotoCarta", fotoCarta);
+        s.putString("fotosLista", fotosLista);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        receber(i);
+    }
+
+    /** Baralho em .zip mandado por outro app (WhatsApp, arquivos). */
+    private void receber(Intent i) {
+        if (i == null) return;
+        Uri u = null;
+        if (Intent.ACTION_SEND.equals(i.getAction())) u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+        else if (Intent.ACTION_VIEW.equals(i.getAction())) u = i.getData();
+        if (u != null) baralhos.importar(u);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        sacudir.pausar();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // tela apagada ou app escondido: solta a câmera; a página reabre quando voltar
+        sozinha.fechar();
+        js("window.telaApagou && window.telaApagou()");
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        js("window.telaVoltou && window.telaVoltou()");
+    }
+
+    // ---------- Permissão da câmera ----------
+
+    boolean temCamera() {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Roda depois de ter a permissão; sem ela, avisa a página. */
+    void comCamera(Runnable r) {
+        runOnUiThread(() -> {
+            if (temCamera()) { r.run(); return; }
+            depoisDaPermissao = r;
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, PEDIDO_CAMERA);
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int pedido, String[] permissoes, int[] resultados) {
+        super.onRequestPermissionsResult(pedido, permissoes, resultados);
+        if (pedido != PEDIDO_CAMERA) return;
+        Runnable r = depoisDaPermissao;
+        depoisDaPermissao = null;
+        if (temCamera() && r != null) r.run();
+        else js("window.semPermissaoCamera && window.semPermissaoCamera()");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        sacudir.retomar();
+    }
+
+    // ---------- Fotos das cartas ----------
+
+    File arquivoCamera() {
+        File pasta = new File(getCacheDir(), "camera");
+        if (!pasta.exists()) pasta.mkdirs();
+        return new File(pasta, "foto.jpg");
+    }
+
+    void fotografar(String baralho, String carta) {
+        comCamera(() -> {
+            fotoBaralho = baralho;
+            fotoCarta = carta;
+            File f = arquivoCamera();
+            if (f.exists()) f.delete();
+            Uri u = FileProvider.getUriForFile(this, AUTORIDADE, f);
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u)
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.setClipData(ClipData.newRawUri("foto", u));
+            try { startActivityForResult(i, FOTO_CAMERA); }
+            catch (Exception e) { js("window.fotoPronta && window.fotoPronta(" + JSONObject.quote(baralho) + "," + JSONObject.quote(carta) + ",'',\"Não achei o app de câmera.\")"); }
+        });
+    }
+
+    /** lista: JSON com as cartas (em ordem) que vão receber as fotos escolhidas. */
+    void escolherFotos(String baralho, String lista) {
+        runOnUiThread(() -> {
+            fotoBaralho = baralho;
+            fotosLista = lista;
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try { startActivityForResult(i, FOTOS_GALERIA); }
+            catch (Exception e) { js("window.fotosImportadas && window.fotosImportadas('[]',\"Não achei a galeria.\")"); }
+        });
+    }
+
+    void abrirBaralho() {
+        runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+            try { startActivityForResult(i, ABRIR_BARALHO); }
+            catch (Exception e) { js("window.baralhoImportado && window.baralhoImportado('',\"Não achei onde escolher o arquivo.\")"); }
+        });
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int pedido, int resultado, Intent dados) {
+        super.onActivityResult(pedido, resultado, dados);
+        if (pedido == FOTO_CAMERA) {
+            File f = arquivoCamera();
+            if (resultado == RESULT_OK && f.exists() && f.length() > 0) {
+                Fotos.daCamera(this, fotoBaralho, fotoCarta, f);
+            } else {
+                js("window.fotoPronta && window.fotoPronta(" + JSONObject.quote(fotoBaralho) + "," + JSONObject.quote(fotoCarta) + ",'','cancelada')");
+            }
+        } else if (pedido == FOTOS_GALERIA) {
+            List<Uri> uris = new ArrayList<>();
+            if (resultado == RESULT_OK && dados != null) {
+                ClipData cd = dados.getClipData();
+                if (cd != null) for (int k = 0; k < cd.getItemCount(); k++) uris.add(cd.getItemAt(k).getUri());
+                else if (dados.getData() != null) uris.add(dados.getData());
+            }
+            Fotos.daGaleria(this, fotoBaralho, fotosLista, uris);
+        } else if (pedido == ABRIR_BARALHO) {
+            if (resultado == RESULT_OK && dados != null && dados.getData() != null) baralhos.importar(dados.getData());
+            else js("window.baralhoImportado && window.baralhoImportado('','cancelado')");
+        }
+    }
+
+    // ---------- Utilidades ----------
+
+    void js(String codigo) {
+        runOnUiThread(() -> {
+            if (web == null) return;
+            if (paginaPronta) web.evaluateJavascript(codigo, null);
+            else pendentes.add(codigo);
+        });
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        web.evaluateJavascript("window.voltarAndroid ? String(window.voltarAndroid()) : 'false'", v -> {
+            if (!"\"true\"".equals(v)) moveTaskToBack(true);
+        });
+    }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "cena-falada-pc",
+  "productName": "Cena Falada",
+  "version": "2.6.0",
+  "description": "Webcam do celular para o computador, acessível com leitor de tela",
+  "main": "main.js",
+  "author": "Cena Falada",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pacote": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "br.cenafalada.pc",
+    "productName": "Cena Falada",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "icone.png", "web/**/*"],
+    "extraResources": [
+      { "from": "ponte.exe", "to": "ponte.exe" },
+      { "from": "softcam.dll", "to": "softcam.dll" },
+      { "from": "softcam32.dll", "to": "x86/softcam.dll" }
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "icone.png",
+      "artifactName": "CenaFalada-instalar.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Cena Falada",
+      "include": "instalador.nsh"
+    }
+  }
+}

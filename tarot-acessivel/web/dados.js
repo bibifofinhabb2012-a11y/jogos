@@ -72,6 +72,8 @@ const TIRAGENS = [
   { id: 'mandala13', nome: 'Mandala, 12 cartas e uma no centro', titulo: 'Mandala', pos: mandala(12).concat([{ x: 3.2, y: 2.1 }]),
     explica: 'Doze em círculo e a 13 no meio.' },
   { id: 'mesa-real', nome: 'Mesa Real, 36 cartas (9 por linha)', titulo: 'Mesa Real', pos: emGrade(36, 9) },
+  { id: 'europeu', nome: 'Método europeu: 1 arcano maior e 1 ou 2 menores (só tarot)', titulo: 'Método europeu', europeu: true },
+  { id: 'montes', nome: 'Escolha um monte (carrossel do Instagram, com cristais ou números)', titulo: 'Escolha um monte', montes: true },
   { id: 'livre', nome: 'Livre: eu escolho quantas cartas e quantas por linha', livre: true }
 ];
 
@@ -83,3 +85,20 @@ const EMBUTIDOS = [
     pastaSemTexto: 'lenormand-limpo',
     cartas: () => CIGANO_36.map((nome, i) => ({ id: 'l' + String(i + 1).padStart(2, '0'), nome })) }
 ];
+
+/** Cristais que marcam os montes do carrossel: nome e cor (desenhados na hora, sem imagem). */
+const CRISTAIS = [
+  { id: 'ametista', nome: 'Ametista', cor: '#9b5fd6' },
+  { id: 'quartzo-rosa', nome: 'Quartzo rosa', cor: '#f4a6c6' },
+  { id: 'citrino', nome: 'Citrino', cor: '#f2b632' },
+  { id: 'agua-marinha', nome: 'Água-marinha', cor: '#6fd6e3' },
+  { id: 'esmeralda', nome: 'Esmeralda', cor: '#2fb36d' },
+  { id: 'rubi', nome: 'Rubi', cor: '#e0304e' },
+  { id: 'lapis-lazuli', nome: 'Lápis-lazúli', cor: '#3557d4' },
+  { id: 'quartzo-branco', nome: 'Quartzo branco', cor: '#e9f1f8' },
+  { id: 'olho-de-tigre', nome: 'Olho de tigre', cor: '#c07a2c' }
+];
+
+/** Outros nomes que os arcanos maiores costumam ter nos baralhos (para reconhecer as cartas dos baralhos próprios). */
+const MAIORES_OUTROS_NOMES = ['os amantes', 'o enamorado', 'o papa', 'a papisa', 'a alta sacerdotisa', 'o pendurado', 'o juizo', 'o julgamento final',
+  'o arcano sem nome', 'a roda', 'a forca', 'a temperanca', 'o mundo', 'o bobo', 'o tolo', 'o mago', 'o mágico', 'o louco'];

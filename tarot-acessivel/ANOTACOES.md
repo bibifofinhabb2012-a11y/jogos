@@ -34,7 +34,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 4, versão 1.3).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 5, versão 1.4).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`, link direto pela branch.
 
 ## Não testado em aparelho
@@ -61,3 +61,12 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - Guardar: `Ponte.guardarSolo(baralho, carta, giro)` → `Fotos.guardarSolo` → `fotoPronta` com `info.solo`; a página volta para a câmera.
 - A câmera é solta em `onStop` e reaberta em `telaVoltou`.
 - Não testado em aparelho até a publicação da 1.3: os limiares de detecção vieram de testes com imagens sintéticas. Precisa de contraste (carta clara em pano escuro liso).
+
+## Versão 1.4 — Método europeu e carrossel de montes
+
+- Tiragens especiais em `TIRAGENS` (dados.js): `europeu` e `montes`. O `pos` delas é montado em `montarTiragem()` a partir dos campos da tela de escolha (`#e-menores`, `#e-montes`). As preferências ficam em `CFG.menores`, `qtdMontes`, `porMonte`, `marca`, `sortearCristais`, `nomeCristal` e `formato`.
+- Uma posição pode ter `grupo: 'maior' | 'menor'`. Quem classifica é `grupoDaCarta`: no RWS, pelo id (`m..`); nos baralhos próprios, pelo nome (naipe → menor; nome de arcano maior, aceitando número na frente e os nomes alternativos de `MAIORES_OUTROS_NOMES` → maior). O Lenormand não tem grupo.
+- O monte é um só. `tirar(k)` pega a k-ésima carta entre as `elegiveis()` do grupo da vez. `problemaDaTiragem` recusa baralhos sem maiores ou sem menores.
+- Montes: posição com `monte: m` (uma linha por monte na imagem comum). `leitura.tiragem.montes` = {n, marca, cristais, titulo, formato '45' | '11', nomeCristal}. Os cristais (`CRISTAIS`) são desenhados em canvas (`desenharCristal`), sem imagem.
+- Carrossel: `desenharCapa` (pilhas viradas, com o verso desenhado ou a foto da carta "Verso" do baralho próprio, que fica fora do monte por `ehVerso`) e `desenharMonteAberto`. São imagens de 1080x1350 ou 1080x1080.
+- Java (Ponte): `carrosselComecar` / `carrosselParte(b64, nome)` gravam em `cache/carrossel`. `carrosselMandar(texto)` usa ACTION_SEND_MULTIPLE. `carrosselGuardar` grava na galeria da última para a capa, uma por segundo, para a capa ser a mais nova.

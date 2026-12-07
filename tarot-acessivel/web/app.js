@@ -36,7 +36,11 @@ const A = window.Android || (() => {
     soloLanterna: () => true,
     lerCarta: (chave, modelo, nomes) => { window.__teste.lida = { chave, modelo, nomes: JSON.parse(nomes) }; setTimeout(() => window.cartaLida(window.__teste.respostaGemini || '{"nome":"O Louco","lista":"","giro":90,"legivel":true,"problema":""}', ''), 30); },
     guardarSolo: (id, c, giro) => setTimeout(() => { const o = ler(); o[id].fotos[c] = { v: Date.now(), w: 600, h: 1000 }; gravar(o); window.__teste.giro = giro; window.fotoPronta(id, c, JSON.stringify({ w: 600, h: 1000, v: Date.now(), solo: true }), ''); }, 30),
-    colar: () => 'AIzaTESTE123'
+    colar: () => 'AIzaTESTE123',
+    carrosselComecar: () => { window.__teste.carrossel = []; },
+    carrosselParte: (b64, nome) => { window.__teste.carrossel.push({ nome, b64 }); return true; },
+    carrosselMandar: (texto) => { window.__teste.carrosselMandado = texto; },
+    carrosselGuardar: () => setTimeout(() => window.imagemGuardada(true, 'Guardei as imagens.'), 30)
   };
 })();
 
@@ -48,7 +52,8 @@ const CFG = Object.assign({
   fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', tamanho: '320',
   sensib: '2', som: true, vibrar: true, falarSacudidas: false, legenda: true, invertidas: false,
   semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
-  baralho: 'rws', tiragem: 'tres', livreQtd: 6, livrePorLinha: 6
+  baralho: 'rws', tiragem: 'tres', livreQtd: 6, livrePorLinha: 6,
+  menores: '1', qtdMontes: '3', porMonte: '3', marca: 'cristais', sortearCristais: false, nomeCristal: true, formato: '45'
 }, guardado('tarot.cfg', {}));
 const salvarCfg = () => guardar('tarot.cfg', CFG);
 
@@ -182,10 +187,34 @@ function descreverBaralho(b) {
   return b.nome + ', ' + n + (n === 1 ? ' carta' : ' cartas') + ', ' + (f === n ? 'todas com foto' : f + ' com foto');
 }
 
+// ---------------------------------------------------------------- Arcanos maiores e menores, verso
+const normal = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const semArtigo = (t) => t.replace(/^(o|a|os|as)\s+/, '');
+const NOMES_MAIORES = new Set(ARCANOS_MAIORES.concat(MAIORES_OUTROS_NOMES).map((n) => semArtigo(normal(n))));
+const NAIPES_RE = /\b(paus|copas|espadas|ouros|bastoes|bastos|varas|calices|tacas|pentaculos|pentagramas|moedas|discos)\b/;
+/** A carta chamada "Verso" de um baralho próprio é a foto das costas das cartas: não entra no monte. */
+const ehVerso = (c) => normal(c.nome) === 'verso';
+/** 'maior', 'menor' ou '' (não é tarot, ou o nome não diz). */
+function grupoDaCarta(b, c) {
+  if (!b || !c) return '';
+  if (b.embutido) return b.id === 'rws' ? (c.id[0] === 'm' ? 'maior' : 'menor') : '';
+  // tira número na frente: "XIII A Morte", "13 - A Morte"
+  const n = normal(c.nome).replace(/^([ivxl]+|\d+)\s+/, '');
+  if (NAIPES_RE.test(n)) return 'menor';
+  if (NOMES_MAIORES.has(semArtigo(n))) return 'maior';
+  return '';
+}
+function contarGrupos(b) {
+  const r = { maior: 0, menor: 0 };
+  b.cartas.forEach((c) => { const g = grupoDaCarta(b, c); if (g) r[g]++; });
+  return r;
+}
+const cartasDoMonte = (b) => b.cartas.filter((c) => !ehVerso(c));
+
 // ---------------------------------------------------------------- Monte (a ordem das cartas de cada baralho, guardada entre tiragens)
 function monteDe(b) {
   const g = guardado('tarot.monte.' + b.id, null);
-  const ids = b.cartas.map((c) => c.id);
+  const ids = cartasDoMonte(b).map((c) => c.id);
   let ordem = g && Array.isArray(g.ordem) ? g.ordem.filter((id) => ids.includes(id)) : [];
   const inv = new Set(g && Array.isArray(g.inv) ? g.inv.filter((id) => ids.includes(id)) : []);
   // cartas novas, ou que estavam numa tiragem, voltam por cima
@@ -311,21 +340,52 @@ PREPARAR.escolha = () => {
   $('e-qtd').value = CFG.livreQtd; $('e-porlinha').value = CFG.livrePorLinha;
   $('e-invertidas').checked = !!CFG.invertidas;
   $('e-cliente').value = '';
+  $('e-menores').value = CFG.menores; $('e-qtd-montes').value = CFG.qtdMontes; $('e-por-monte').value = CFG.porMonte;
+  $('e-marca').value = CFG.marca; $('e-sortear').checked = !!CFG.sortearCristais; $('e-nome-cristal').checked = CFG.nomeCristal !== false;
+  $('e-formato').value = CFG.formato;
   atualizarEscolha();
 };
 function atualizarEscolha() {
   const t = todasTiragens().find((x) => x.id === $('e-tiragem').value) || TIRAGENS[1];
   $('e-livre').hidden = !t.livre;
   $('e-apagar-minha').hidden = !t.minha;
+  $('e-montes').hidden = !t.montes;
+  const europeuNoMonte = t.montes && $('e-por-monte').value === 'europeu';
+  $('e-europeu').hidden = !(t.europeu || europeuNoMonte);
+  const cristais = $('e-marca').value === 'cristais';
+  $('e-sortear-caixa').hidden = !cristais; $('e-nome-cristal-caixa').hidden = !cristais;
   const b = acharBaralho($('e-baralho').value);
-  let ex = t.explica || '';
-  const n = t.livre ? Number($('e-qtd').value) : t.pos.length;
-  if (b && n > b.cartas.length) ex += ' Atenção: este baralho tem só ' + b.cartas.length + ' cartas.';
+  const m = montarTiragem();
+  let ex = m.explica || '';
+  const erro = b && problemaDaTiragem(b, m);
+  if (erro) ex += ' Atenção: ' + erro;
   $('e-explica').textContent = ex;
+}
+/** Diz por que esta tiragem não dá com este baralho (ou ''). */
+function problemaDaTiragem(b, t) {
+  const total = cartasDoMonte(b).length;
+  if (!total) return 'este baralho não tem cartas.';
+  const pede = { maior: 0, menor: 0 };
+  t.pos.forEach((p) => { if (p.grupo) pede[p.grupo]++; });
+  if (pede.maior || pede.menor) {
+    const tem = contarGrupos(b);
+    if (!tem.maior || !tem.menor) return 'o método europeu só funciona com tarot, e não achei ' + (!tem.maior ? 'arcanos maiores' : 'arcanos menores') + ' em ' + b.nome + '.' + (b.embutido ? '' : ' Nos baralhos próprios, o app reconhece pelo nome da carta: os maiores pelo nome (O Louco, A Morte...) e os menores pelo naipe (Paus, Copas, Espadas, Ouros).');
+    if (pede.maior > tem.maior) return 'pede ' + pede.maior + ' arcanos maiores e ' + b.nome + ' tem ' + tem.maior + '.';
+    if (pede.menor > tem.menor) return 'pede ' + pede.menor + ' arcanos menores e ' + b.nome + ' tem ' + tem.menor + '.';
+  }
+  if (t.pos.length > total) return 'esta tiragem pede ' + t.pos.length + ' cartas e ' + b.nome + ' tem ' + total + '.';
+  return '';
 }
 $('e-tiragem').onchange = () => { CFG.tiragem = $('e-tiragem').value; salvarCfg(); atualizarEscolha(); };
 $('e-baralho').onchange = () => { CFG.baralho = $('e-baralho').value; salvarCfg(); atualizarEscolha(); };
 $('e-qtd').onchange = atualizarEscolha;
+$('e-menores').onchange = () => { CFG.menores = $('e-menores').value; salvarCfg(); atualizarEscolha(); };
+$('e-qtd-montes').onchange = () => { CFG.qtdMontes = $('e-qtd-montes').value; salvarCfg(); atualizarEscolha(); };
+$('e-por-monte').onchange = () => { CFG.porMonte = $('e-por-monte').value; salvarCfg(); atualizarEscolha(); };
+$('e-marca').onchange = () => { CFG.marca = $('e-marca').value; salvarCfg(); atualizarEscolha(); };
+$('e-sortear').onchange = () => { CFG.sortearCristais = $('e-sortear').checked; salvarCfg(); };
+$('e-nome-cristal').onchange = () => { CFG.nomeCristal = $('e-nome-cristal').checked; salvarCfg(); };
+$('e-formato').onchange = () => { CFG.formato = $('e-formato').value; salvarCfg(); };
 $('e-invertidas').onchange = () => { CFG.invertidas = $('e-invertidas').checked; salvarCfg(); };
 $('e-guardar-livre').onclick = async () => {
   const qtd = Math.max(1, Math.min(200, Math.round(Number($('e-qtd').value) || 1)));
@@ -357,15 +417,39 @@ function montarTiragem() {
     const nome = $('e-nome-livre').value.trim();
     return { id: 'livre', nome: nome || (qtd === 1 ? 'Uma carta' : qtd + ' cartas'), pos: emGrade(qtd, porLinha) };
   }
+  if (t.europeu) {
+    const k = Number($('e-menores').value) === 2 ? 2 : 1;
+    return { id: t.id, nome: t.titulo, pos: gruposEuropeu(k).map((grupo, x) => ({ x, y: 0, grupo })),
+      explica: k === 1 ? 'A 1 é um arcano maior e a 2 um arcano menor. Os dois saem do mesmo monte embaralhado: o app pega o primeiro maior e o primeiro menor de cima.'
+        : 'A 1 é um arcano maior; a 2 e a 3 são arcanos menores. Saem do mesmo monte embaralhado: o app pega os primeiros de cima de cada tipo.' };
+  }
+  if (t.montes) {
+    const n = Math.max(2, Math.min(6, Number($('e-qtd-montes').value) || 3));
+    const europeu = $('e-por-monte').value === 'europeu';
+    const grupos = europeu ? gruposEuropeu(Number($('e-menores').value) === 2 ? 2 : 1) : Array.from({ length: Math.max(1, Math.min(6, Number($('e-por-monte').value) || 3)) }, () => '');
+    const pos = [];
+    for (let m = 0; m < n; m++) grupos.forEach((grupo, x) => { const p = { x, y: m, monte: m }; if (grupo) p.grupo = grupo; pos.push(p); });
+    const marca = $('e-marca').value === 'numeros' ? 'numeros' : 'cristais';
+    let cristais = CRISTAIS.map((c) => c.id);
+    if ($('e-sortear').checked) for (let i = cristais.length - 1; i > 0; i--) { const j = aleatorio(i + 1); [cristais[i], cristais[j]] = [cristais[j], cristais[i]]; }
+    cristais = cristais.slice(0, n);
+    const titulo = $('e-titulo-car').value.trim();
+    const quem = marca === 'numeros' ? 'números de 1 a ' + n : $('e-sortear').checked ? 'cristais sorteados' : 'os cristais ' + cristais.map(nomeCristal).join(', ');
+    return { id: t.id, nome: titulo || t.titulo, pos,
+      montes: { n, marca, cristais, titulo, formato: $('e-formato').value === '11' ? '11' : '45', nomeCristal: $('e-nome-cristal').checked },
+      explica: n + ' montes, marcados com ' + quem + '. ' + (europeu ? 'Em cada monte, 1 arcano maior e ' + (grupos.length - 1) + (grupos.length === 2 ? ' menor' : ' menores') : grupos.length + (grupos.length === 1 ? ' carta' : ' cartas') + ' em cada monte') + '. As cartas saem do monte 1 primeiro, depois do 2, e assim por diante.' };
+  }
   return { id: t.id, nome: t.titulo || t.nome, pos: t.pos.map((p) => Object.assign({}, p)), explica: t.explica };
 }
+const gruposEuropeu = (k) => ['maior'].concat(Array(k).fill('menor'));
+const nomeCristal = (id) => (CRISTAIS.find((c) => c.id === id) || { nome: id }).nome;
 
 $('e-ir').onclick = () => {
   const b = acharBaralho($('e-baralho').value);
   if (!b) return;
   const t = montarTiragem();
-  if (!b.cartas.length) { falar('Este baralho não tem cartas.', true); return; }
-  if (t.pos.length > b.cartas.length) { falar('Esta tiragem pede ' + t.pos.length + ' cartas e o baralho tem ' + b.cartas.length + '.', true); return; }
+  const erro = problemaDaTiragem(b, t);
+  if (erro) { falar('Não dá: ' + erro, true); return; }
   novaLeitura(b, t, $('e-cliente').value.trim(), $('e-invertidas').checked);
   ir('embaralhar');
 };
@@ -374,7 +458,7 @@ $('e-ir').onclick = () => {
 function novaLeitura(b, tiragem, cliente, invertidas) {
   leitura = {
     id: 't' + Date.now().toString(36), data: Date.now(), cliente, baralhoId: b.id, baralhoNome: b.nome,
-    tiragem: { id: tiragem.id, nome: tiragem.nome, pos: tiragem.pos, explica: tiragem.explica || '' },
+    tiragem: { id: tiragem.id, nome: tiragem.nome, pos: tiragem.pos, explica: tiragem.explica || '', montes: tiragem.montes },
     cartas: tiragem.pos.map(() => null), extras: 0, invertidas: !!invertidas, embaralhadas: 0, travado: false
   };
   guardar('tarot.leitura', leitura);
@@ -485,10 +569,23 @@ function monteSemAsDaMesa(b, l) {
 }
 
 function nomeCartaNaMesa(c) { return c ? c.nome + (c.inv ? ', invertida' : '') : 'vazia'; }
+/** "Monte 2, Ametista, arcano maior" — o que a posição é, além do número. */
+function papelDaPosicao(l, i) {
+  const p = l.tiragem.pos[i], M = l.tiragem.montes, partes = [];
+  if (!p) return '';
+  if (M && p.monte != null) {
+    partes.push('monte ' + (p.monte + 1) + (M.marca === 'cristais' ? ', ' + nomeCristal(M.cristais[p.monte]) : ''));
+    if (!p.grupo) partes.push('carta ' + (l.tiragem.pos.filter((q, k) => k <= i && q.monte === p.monte).length));
+  }
+  if (p.grupo === 'maior') partes.push('arcano maior');
+  if (p.grupo === 'menor') partes.push('arcano menor');
+  return partes.join(', ');
+}
 function textoPosicao(l, i) {
   const p = l.tiragem.pos[i];
   const extra = i >= l.tiragem.pos.length - (l.extras || 0);
-  let t = (extra ? 'Extra, posição ' : 'Posição ') + (i + 1) + ': ' + nomeCartaNaMesa(l.cartas[i]);
+  const papel = papelDaPosicao(l, i);
+  let t = (extra ? 'Extra, posição ' : 'Posição ') + (i + 1) + (papel ? ', ' + papel : '') + ': ' + nomeCartaNaMesa(l.cartas[i]);
   if (p && p.sobre != null) t += ' (deitada, cruzando a ' + (p.sobre + 1) + ')';
   return t;
 }
@@ -501,7 +598,7 @@ PREPARAR.mesa = () => {
   $('m-apagar').hidden = !mesaSoLeitura;
   $('m-cliente').value = l.cliente || '';
   $('m-legenda').checked = !!CFG.legenda;
-  $('m-previa').hidden = true;
+  $('m-previa').hidden = true; $('m-car-previa').hidden = true; $('m-car-previa').innerHTML = '';
   if (!mesaSoLeitura && !baralhoDoMonte) {
     $('mesa-tirar').hidden = true;
     falar('O baralho desta tiragem não existe mais.', true);
@@ -531,18 +628,42 @@ function atualizarMesa() {
     $('m-todas').disabled = $('m-proxima').disabled;
     $('m-extra').disabled = falta || !monte || !monte.ordem.length;
     $('m-desfazer').disabled = !l.cartas.some(Boolean);
-    $('m-numero').max = monte ? monte.ordem.length : 1;
+    const el = monte ? elegiveis().length : 0, g = grupoDaVez();
+    $('m-numero').max = Math.max(1, el);
+    $('m-numero-rotulo').textContent = 'Tirar pelo número (quem consulta escolhe um número de 1 a ' + el + (g ? ', entre os arcanos ' + (g === 'maior' ? 'maiores' : 'menores') : '') + ')';
+  }
+  $('m-carrossel').hidden = !l.tiragem.montes;
+  if (l.tiragem.montes) {
+    $('m-car-explica').textContent = 'Capa com os ' + l.tiragem.montes.n + ' montes virados e depois uma imagem para cada monte, com as cartas abertas, no formato ' + (l.tiragem.montes.formato === '11' ? 'quadrado' : '4 por 5') + '.';
+    const completo = l.cartas.indexOf(null) < 0;
+    $('m-car-mandar').disabled = !completo; $('m-car-guardar').disabled = !completo; $('m-car-ver').disabled = !completo;
   }
   $('m-mandar').disabled = !l.cartas.some(Boolean);
   $('m-guardar').disabled = $('m-mandar').disabled;
   $('m-ver').disabled = $('m-mandar').disabled;
 }
 
-function tirar(indiceNoMonte) {
+/** O tipo de carta que a próxima posição pede ('maior', 'menor' ou ''). */
+function grupoDaVez() {
+  const l = leituraNaMesa, pos = l.cartas.indexOf(null);
+  return pos >= 0 && l.tiragem.pos[pos] ? l.tiragem.pos[pos].grupo || '' : '';
+}
+/** Índices, no monte, das cartas que podem sair agora. */
+function elegiveis() {
+  if (!monte) return [];
+  const g = grupoDaVez();
+  const r = [];
+  monte.ordem.forEach((id, i) => { if (!g || grupoDaCarta(baralhoDoMonte, acharCarta(baralhoDoMonte, id)) === g) r.push(i); });
+  return r;
+}
+/** Tira a k-ésima carta (de cima) entre as que podem sair agora. */
+function tirar(k) {
   const l = leituraNaMesa, b = baralhoDoMonte;
   const pos = l.cartas.indexOf(null);
   if (pos < 0 || !monte || !monte.ordem.length) return null;
-  const id = monte.ordem.splice(indiceNoMonte, 1)[0];
+  const el = elegiveis();
+  if (k < 0 || k >= el.length) return null;
+  const id = monte.ordem.splice(el[k], 1)[0];
   const carta = acharCarta(b, id);
   const inv = l.invertidas && monte.inv.has(id);
   l.cartas[pos] = { id, nome: carta ? carta.nome : '?', inv };
@@ -567,7 +688,8 @@ $('m-proxima').onclick = () => {
 };
 $('m-pelo-numero').onclick = () => {
   const n = Math.round(Number($('m-numero').value));
-  if (!monte || !(n >= 1 && n <= monte.ordem.length)) { falar('Escolha um número de 1 a ' + (monte ? monte.ordem.length : 0) + '.', true); $('m-numero').focus(); return; }
+  const el = elegiveis().length;
+  if (!monte || !(n >= 1 && n <= el)) { falar('Escolha um número de 1 a ' + el + '.', true); $('m-numero').focus(); return; }
   const pos = tirar(n - 1);
   if (pos == null) return;
   somTirar();
@@ -632,7 +754,7 @@ $('m-legenda').onchange = () => { CFG.legenda = $('m-legenda').checked; salvarCf
 $('m-nova').onclick = () => {
   const l = leituraNaMesa, b = acharBaralho(l.baralhoId);
   if (!b) return;
-  const t = { id: l.tiragem.id, nome: l.tiragem.nome, pos: l.tiragem.pos.filter((p) => !p.extra), explica: l.tiragem.explica };
+  const t = { id: l.tiragem.id, nome: l.tiragem.nome, pos: l.tiragem.pos.filter((p) => !p.extra), explica: l.tiragem.explica, montes: l.tiragem.montes };
   novaLeitura(b, t, '', l.invertidas);
   pilha.length = 0; pilha.push('inicio');
   ir('embaralhar', true);
@@ -650,6 +772,7 @@ const FUNDOS = {
 };
 
 function textoLegenda(l) {
+  if (l.tiragem.montes) return textoLegendaMontes(l);
   const linhas = [l.tiragem.nome + (l.cliente ? ' para ' + l.cliente : '') + ' (' + new Date(l.data).toLocaleDateString('pt-BR') + ')'];
   l.cartas.forEach((c, i) => { if (c) linhas.push((i + 1) + '. ' + c.nome + (c.inv ? ' (invertida)' : '')); });
   return linhas.join('\n');
@@ -841,6 +964,316 @@ $('m-ver').onclick = async () => {
   im.hidden = false;
   falar('A imagem está logo abaixo do botão.');
 };
+
+// ---------------------------------------------------------------- Carrossel dos montes
+function nomeDoMonte(M, m) {
+  return 'Monte ' + (m + 1) + (M.marca === 'cristais' ? ' · ' + nomeCristal(M.cristais[m]) : '');
+}
+function textoLegendaMontes(l) {
+  const M = l.tiragem.montes, linhas = [l.tiragem.nome + (l.cliente ? ' para ' + l.cliente : '')];
+  for (let m = 0; m < M.n; m++) {
+    const cs = l.cartas.filter((c, i) => c && l.tiragem.pos[i].monte === m).map((c) => c.nome + (c.inv ? ' (invertida)' : ''));
+    linhas.push(nomeDoMonte(M, m).replace(' · ', ', ') + ': ' + (cs.join(', ') || 'ainda sem cartas'));
+  }
+  return linhas.join('\n');
+}
+
+/** Cristal em ponta (prisma de 6 faces com a ponta para cima), centro em cx, cy e altura h. */
+function desenharCristal(ctx, cx, cy, h, cor) {
+  const w = h * 0.44, topo = cy - h / 2, base = cy + h / 2, ombro = cy - h * 0.1;
+  const xL = cx - w / 2, xR = cx + w / 2, xA = cx - w * 0.14, xB = cx + w * 0.2, desce = h * 0.045;
+  const tom = (f) => { // f > 0 clareia, f < 0 escurece
+    const n = parseInt(cor.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
+    return 'rgb(' + rgb.map((v) => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f))).join(',') + ')';
+  };
+  const face = (pts, fill) => { ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
+  ctx.save();
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, h * 0.012); ctx.strokeStyle = tom(-0.55);
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = h * 0.08; ctx.shadowOffsetY = h * 0.03;
+  face([[xL, ombro], [cx, topo], [xR, ombro], [xR, base - h * 0.03], [xB, base], [xA, base - h * 0.02], [xL, base]], tom(0));
+  ctx.shadowColor = 'transparent';
+  // faces do corpo
+  face([[xL, ombro], [xA, ombro + desce], [xA, base - h * 0.02], [xL, base]], tom(0.35));
+  face([[xA, ombro + desce], [xB, ombro + desce], [xB, base], [xA, base - h * 0.02]], tom(0.05));
+  face([[xB, ombro + desce], [xR, ombro], [xR, base - h * 0.03], [xB, base]], tom(-0.3));
+  // faces da ponta
+  face([[xL, ombro], [cx, topo], [xA, ombro + desce]], tom(0.55));
+  face([[xA, ombro + desce], [cx, topo], [xB, ombro + desce]], tom(0.25));
+  face([[xB, ombro + desce], [cx, topo], [xR, ombro]], tom(-0.1));
+  // brilho
+  ctx.globalAlpha = 0.45; ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.moveTo(xA + w * 0.05, ombro + desce + h * 0.04); ctx.lineTo(xA + w * 0.13, ombro + desce + h * 0.04); ctx.lineTo(xA + w * 0.1, base - h * 0.12); ctx.lineTo(xA + w * 0.03, base - h * 0.12); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+  // estrelinha perto da ponta
+  const ex = cx + w * 0.42, ey = topo + h * 0.12, r = h * 0.07;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? r * 0.22 : r; ctx.lineTo(ex + rr * Math.sin(a), ey - rr * Math.cos(a)); }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/** Costas da carta: a foto da carta "Verso" do baralho próprio ou um verso desenhado. */
+function desenharVerso(ctx, x, y, w, h, im) {
+  const raio = w * 0.05;
+  ctx.save();
+  caixaArredondada(ctx, x, y, w, h, raio); ctx.clip();
+  if (im) {
+    const s = Math.max(w / im.width, h / im.height);
+    ctx.drawImage(im, x + (w - im.width * s) / 2, y + (h - im.height * s) / 2, im.width * s, im.height * s);
+  } else {
+    const gr = ctx.createLinearGradient(x, y, x + w, y + h);
+    gr.addColorStop(0, '#3b2a66'); gr.addColorStop(1, '#1c1238');
+    ctx.fillStyle = gr; ctx.fillRect(x, y, w, h);
+    const ouro = '#d9b44a', m = w * 0.07;
+    ctx.strokeStyle = ouro; ctx.lineWidth = Math.max(1.5, w * 0.015);
+    caixaArredondada(ctx, x + m, y + m, w - 2 * m, h - 2 * m, raio * 0.6); ctx.stroke();
+    ctx.lineWidth = Math.max(1, w * 0.007);
+    caixaArredondada(ctx, x + m * 1.5, y + m * 1.5, w - 3 * m, h - 3 * m, raio * 0.4); ctx.stroke();
+    // estrela de oito pontas e lua no meio
+    const cx = x + w / 2, cy = y + h / 2, r = w * 0.27;
+    ctx.lineWidth = Math.max(1.5, w * 0.012);
+    for (const giro of [0, Math.PI / 4]) {
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const a = giro + k * Math.PI / 2; ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+      ctx.closePath(); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = ouro;
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.36, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a1c4f';
+    ctx.beginPath(); ctx.arc(cx + r * 0.14, cy - r * 0.06, r * 0.31, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = ouro;
+    [[0.5, 0.16], [0.5, 0.84], [0.2, 0.5], [0.8, 0.5]].forEach(([fx, fy]) => { ctx.beginPath(); ctx.arc(x + w * fx, y + h * fy, w * 0.02, 0, Math.PI * 2); ctx.fill(); });
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1.5, w * 0.01);
+  caixaArredondada(ctx, x, y, w, h, raio); ctx.stroke();
+  ctx.restore();
+}
+
+/** O cristal ou o número do monte, centrado em cx, cy, cabendo em tam. Devolve a altura ocupada pelo nome embaixo. */
+function desenharMarca(ctx, M, m, cx, cy, tam, cores) {
+  const [corFundo, corTexto, corDestaque] = cores;
+  if (M.marca === 'numeros') {
+    const r = tam * 0.42;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = r * 0.2;
+    ctx.fillStyle = corDestaque; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = corFundo; ctx.lineWidth = r * 0.06; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = corFundo; ctx.font = '700 ' + Math.round(r * 1.15) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(m + 1), cx, cy + r * 0.05);
+    ctx.restore();
+    return 0;
+  }
+  const cr = CRISTAIS.find((c) => c.id === M.cristais[m]) || CRISTAIS[m % CRISTAIS.length];
+  desenharCristal(ctx, cx, cy, tam, cr.cor);
+  if (M.nomeCristal === false) return 0;
+  const f = Math.round(tam * 0.2);
+  ctx.save();
+  ctx.fillStyle = corTexto; ctx.font = '600 ' + f + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText(cr.nome, cx, cy + tam / 2 + f * 0.35);
+  ctx.restore();
+  return f * 1.5;
+}
+
+function novaTela(W, H) {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  return [cv, ctx];
+}
+function fundoCarrossel(ctx, W, H, cores) {
+  ctx.fillStyle = cores[0]; ctx.fillRect(0, 0, W, H);
+  // moldura fina
+  ctx.strokeStyle = cores[2]; ctx.globalAlpha = 0.6; ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, W - 56, H - 56); ctx.globalAlpha = 1;
+}
+function rodapeCarrossel(ctx, W, H, cores) {
+  const ass = (CFG.assinatura || '').trim();
+  if (!ass) return 0;
+  ctx.save();
+  ctx.fillStyle = cores[2]; ctx.font = 'italic 600 34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(ass, W / 2, H - 58);
+  ctx.restore();
+  return 80;
+}
+
+async function imagemDoVerso(b) {
+  if (!b || b.embutido) return null;
+  const v = b.cartas.find((c) => ehVerso(c) && temFoto(b, c));
+  return v ? carregarImagem(urlCarta(b, v)) : null;
+}
+
+/** Capa: os montes virados, cada um com o seu cristal ou número. */
+async function desenharCapa(l) {
+  const M = l.tiragem.montes, b = acharBaralho(l.baralhoId);
+  const prop = b ? b.proporcao : 350 / 600;
+  const W = 1080, H = M.formato === '11' ? 1080 : 1350;
+  const cores = FUNDOS[CFG.fundo] || FUNDOS.escuro;
+  const [cv, ctx] = novaTela(W, H);
+  fundoCarrossel(ctx, W, H, cores);
+  const verso = await imagemDoVerso(b);
+  // título
+  let y = 90;
+  const titulo = M.titulo || l.tiragem.nome || 'Escolha um monte';
+  ctx.fillStyle = cores[2]; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  let ft = 76;
+  ctx.font = '700 ' + ft + 'px serif';
+  let linhas = quebrar(ctx, titulo, W - 160);
+  if (linhas.length > 2) { ft = 58; ctx.font = '700 ' + ft + 'px serif'; linhas = quebrar(ctx, titulo, W - 160); }
+  linhas.slice(0, 3).forEach((t) => { ctx.fillText(t, W / 2, y); y += ft * 1.18; });
+  if (M.titulo) { ctx.fillStyle = cores[1]; ctx.font = '500 38px sans-serif'; ctx.fillText('Escolha um monte', W / 2, y + 6); y += 60; }
+  y += 20;
+  const rodape = rodapeCarrossel(ctx, W, H, cores);
+  // grade dos montes
+  const n = M.n, porLinha = n <= (M.formato === '11' ? 4 : 3) ? n : Math.ceil(n / 2), nLinhas = Math.ceil(n / porLinha);
+  const areaH = H - y - rodape - 70, areaW = W - 140;
+  const temNome = M.marca === 'cristais' && M.nomeCristal !== false;
+  // altura de um bloco: marca (0.55 cw) + nome + espaço + monte (ch + pilha)
+  const blocoPorCw = (cw) => cw * 0.62 + (temNome ? cw * 0.62 * 0.3 : 0) + cw * 0.12 + cw / prop + cw * 0.1;
+  let cw = Math.min(areaW / porLinha * 0.66, 300);
+  while (cw > 60 && blocoPorCw(cw) * nLinhas + (nLinhas - 1) * 40 > areaH) cw -= 4;
+  const blocoH = blocoPorCw(cw), ch = cw / prop;
+  const totalH = blocoH * nLinhas + (nLinhas - 1) * 40;
+  let topo = y + (areaH - totalH) / 2;
+  for (let linha = 0; linha < nLinhas; linha++) {
+    const nesta = Math.min(porLinha, n - linha * porLinha);
+    const passo = areaW / porLinha;
+    const x0 = W / 2 - (nesta * passo) / 2;
+    for (let k = 0; k < nesta; k++) {
+      const m = linha * porLinha + k, cx = x0 + passo * (k + 0.5);
+      const tam = cw * 0.62;
+      const nomeH = desenharMarca(ctx, M, m, cx, topo + tam / 2, tam, cores);
+      const yMonte = topo + tam + (temNome ? tam * 0.3 : nomeH) + cw * 0.12;
+      // a pilha: algumas cartas por baixo, deslocadas
+      const camadas = 4;
+      for (let c = camadas; c >= 0; c--) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = cw * 0.04; ctx.shadowOffsetY = cw * 0.01;
+        const dx = c * cw * 0.018, dy = c * cw * 0.022;
+        caixaArredondada(ctx, cx - cw / 2 + dx, yMonte + dy, cw, ch, cw * 0.05); ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.restore();
+        desenharVerso(ctx, cx - cw / 2 + dx, yMonte + dy, cw, ch, verso);
+      }
+    }
+    topo += blocoH + 40;
+  }
+  return cv;
+}
+
+/** Um monte aberto: a marca em cima e as cartas do monte, retas, com o nome embaixo. */
+async function desenharMonteAberto(l, m) {
+  const M = l.tiragem.montes, b = acharBaralho(l.baralhoId);
+  const prop = b ? b.proporcao : 350 / 600;
+  const W = 1080, H = M.formato === '11' ? 1080 : 1350;
+  const cores = FUNDOS[CFG.fundo] || FUNDOS.escuro;
+  const [cv, ctx] = novaTela(W, H);
+  fundoCarrossel(ctx, W, H, cores);
+  const idx = l.tiragem.pos.map((p, i) => i).filter((i) => l.tiragem.pos[i].monte === m);
+  const cartas = idx.map((i) => l.cartas[i]);
+  const imagens = await Promise.all(cartas.map((c) => (c && b ? carregarImagem(urlCarta(b, acharCarta(b, c.id) || c)) : Promise.resolve(null))));
+  // cabeçalho: marca e "Monte 1"
+  const tamMarca = M.formato === '11' ? 120 : 150;
+  let y = 70;
+  const nomeH = desenharMarca(ctx, M, m, W / 2, y + tamMarca / 2, tamMarca, cores);
+  y += tamMarca + nomeH + 14;
+  ctx.fillStyle = cores[2]; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.font = '700 52px serif';
+  ctx.fillText('Monte ' + (m + 1), W / 2, y);
+  y += 80;
+  const rodape = rodapeCarrossel(ctx, W, H, cores);
+  // cartas
+  const k = cartas.length;
+  const porLinha = k <= 3 ? k : k === 4 ? 2 : 3, nLinhas = Math.ceil(k / porLinha);
+  const areaW = W - 120, areaH = H - y - rodape - 60;
+  const fonte = (cw) => Math.max(22, Math.min(40, Math.round(cw * 0.11)));
+  const rotH = (cw) => (CFG.nomes ? fonte(cw) * 2.6 : 0);
+  let cw = Math.min(areaW / porLinha / 1.12, 420);
+  while (cw > 60 && (cw / prop + rotH(cw)) * nLinhas + (nLinhas - 1) * cw * 0.1 > areaH) cw -= 4;
+  const ch = cw / prop, f = fonte(cw), passo = cw * 1.12, linhaH = ch + rotH(cw) + cw * 0.1;
+  let topo = y + (areaH - (linhaH * nLinhas - cw * 0.1)) / 2;
+  for (let linha = 0; linha < nLinhas; linha++) {
+    const nesta = Math.min(porLinha, k - linha * porLinha);
+    const x0 = W / 2 - (nesta * passo) / 2;
+    for (let j = 0; j < nesta; j++) {
+      const q = linha * porLinha + j, c = cartas[q], im = imagens[q];
+      const cx = x0 + passo * (j + 0.5), cy = topo + ch / 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (c && c.inv) ctx.rotate(Math.PI);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = cw * 0.05; ctx.shadowOffsetY = cw * 0.015;
+      caixaArredondada(ctx, -cw / 2, -ch / 2, cw, ch, cw * 0.045); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.save(); caixaArredondada(ctx, -cw / 2, -ch / 2, cw, ch, cw * 0.045); ctx.clip();
+      if (im) {
+        const s2 = Math.min(cw / im.width, ch / im.height);
+        ctx.fillStyle = '#000'; ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+        ctx.drawImage(im, -im.width * s2 / 2, -im.height * s2 / 2, im.width * s2, im.height * s2);
+      } else {
+        ctx.fillStyle = '#f4ead2'; ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+        ctx.fillStyle = '#2a1d10'; ctx.font = '600 ' + f + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        quebrar(ctx, c ? c.nome : '', cw * 0.85).forEach((t, z, arr) => ctx.fillText(t, 0, (z - (arr.length - 1) / 2) * f * 1.2));
+      }
+      ctx.restore(); ctx.restore();
+      if (CFG.nomes && c) {
+        ctx.fillStyle = cores[1]; ctx.font = '600 ' + f + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        quebrar(ctx, c.nome + (c.inv ? ' (invertida)' : ''), passo * 0.98).slice(0, 2).forEach((t, z) => ctx.fillText(t, cx, topo + ch + f * 0.45 + z * f * 1.15));
+      }
+    }
+    topo += linhaH;
+  }
+  return cv;
+}
+
+/** As imagens do carrossel, na ordem: capa e um monte por imagem. */
+async function imagensDoCarrossel(l, soCapa) {
+  const M = l.tiragem.montes, base = nomeArquivo(l);
+  const r = [{ url: (await desenharCapa(l)).toDataURL('image/jpeg', 0.92), nome: base + ' - capa', alt: 'Capa: ' + (M.titulo || 'Escolha um monte') + '. ' + M.n + ' montes virados, ' + Array.from({ length: M.n }, (_, m) => nomeDoMonte(M, m)).join(', ') + '.' }];
+  if (soCapa) return r;
+  for (let m = 0; m < M.n; m++) {
+    const cs = l.cartas.filter((c, i) => c && l.tiragem.pos[i].monte === m).map((c) => c.nome + (c.inv ? ', invertida' : ''));
+    r.push({ url: (await desenharMonteAberto(l, m)).toDataURL('image/jpeg', 0.92), nome: base + ' - monte ' + (m + 1), alt: nomeDoMonte(M, m).replace(' · ', ', ') + ': ' + cs.join(', ') + '.' });
+  }
+  return r;
+}
+async function prepararCarrossel(soCapa) {
+  const imgs = await imagensDoCarrossel(leituraNaMesa, soCapa);
+  A.carrosselComecar();
+  for (const im of imgs) if (!A.carrosselParte(im.url, im.nome)) throw new Error('o Android não aceitou a imagem');
+  return imgs;
+}
+async function comCarrossel(fazer) {
+  if (ocupado) return; ocupado = true;
+  try { await fazer(); } catch (e) { falar('Não consegui montar o carrossel: ' + e.message, true); }
+  ocupado = false;
+}
+$('m-car-mandar').onclick = () => comCarrossel(async () => {
+  falar('Montando as imagens do carrossel.');
+  const imgs = await prepararCarrossel(false);
+  A.carrosselMandar(CFG.legenda ? textoLegenda(leituraNaMesa) : '');
+  falar(imgs.length + ' imagens prontas: a capa e ' + (imgs.length - 1) + ' montes.');
+});
+$('m-car-guardar').onclick = () => comCarrossel(async () => {
+  falar('Montando as imagens do carrossel.');
+  const imgs = await prepararCarrossel(false);
+  A.carrosselGuardar();
+  falar('Guardando ' + imgs.length + ' imagens. Leva uns ' + imgs.length + ' segundos, uma por vez, para a galeria ficar na ordem.');
+});
+$('m-car-capa').onclick = () => comCarrossel(async () => {
+  falar('Montando a capa.');
+  await prepararCarrossel(true);
+  A.carrosselMandar('');
+});
+$('m-car-ver').onclick = () => comCarrossel(async () => {
+  const imgs = await imagensDoCarrossel(leituraNaMesa, false);
+  const d = $('m-car-previa');
+  d.innerHTML = '';
+  imgs.forEach((im, k) => { const e = document.createElement('img'); e.className = 'previa'; e.src = im.url; e.alt = 'Imagem ' + (k + 1) + ' de ' + imgs.length + '. ' + im.alt; d.appendChild(e); });
+  d.hidden = false;
+  falar('As ' + imgs.length + ' imagens estão logo abaixo do botão.');
+});
 
 // ---------------------------------------------------------------- Histórico
 PREPARAR.historico = () => {

@@ -70,6 +70,24 @@
   <label for="e-tiragem">Tiragem</label>
   <select id="e-tiragem"></select>
   <p id="e-explica" class="ajuda"></p>
+  <div id="e-montes" hidden>
+    <label for="e-qtd-montes">Quantos montes</label>
+    <select id="e-qtd-montes"><option value="2">2 montes</option><option value="3" selected>3 montes</option><option value="4">4 montes</option><option value="5">5 montes</option><option value="6">6 montes</option></select>
+    <label for="e-por-monte">Cartas em cada monte</label>
+    <select id="e-por-monte"><option value="1">1 carta</option><option value="2">2 cartas</option><option value="3" selected>3 cartas</option><option value="4">4 cartas</option><option value="5">5 cartas</option><option value="6">6 cartas</option><option value="europeu">Método europeu em cada monte: 1 arcano maior e menores</option></select>
+    <label for="e-marca">O que marca cada monte na imagem</label>
+    <select id="e-marca"><option value="cristais">Um cristal diferente em cada monte</option><option value="numeros">Números: 1, 2, 3...</option></select>
+    <label class="marca" id="e-sortear-caixa"><input type="checkbox" id="e-sortear"> Sortear os cristais a cada tiragem (desmarcado: sempre Ametista, Quartzo rosa, Citrino, Água-marinha, Esmeralda, Rubi)</label>
+    <label class="marca" id="e-nome-cristal-caixa"><input type="checkbox" id="e-nome-cristal"> Escrever o nome do cristal embaixo dele</label>
+    <label for="e-titulo-car">Título da capa (por exemplo: O que vem para você no amor; pode deixar vazio)</label>
+    <input type="text" id="e-titulo-car" autocomplete="off">
+    <label for="e-formato">Formato das imagens</label>
+    <select id="e-formato"><option value="45">Retrato 4 por 5, 1080 por 1350 pixels (o maior que o feed mostra)</option><option value="11">Quadrado, 1080 por 1080 pixels</option></select>
+  </div>
+  <div id="e-europeu" hidden>
+    <label for="e-menores">Quantos arcanos menores junto com o maior</label>
+    <select id="e-menores"><option value="1">1 arcano menor</option><option value="2">2 arcanos menores</option></select>
+  </div>
   <div id="e-livre" hidden>
     <label for="e-qtd">Quantas cartas</label>
     <input type="number" id="e-qtd" min="1" max="78" value="6" inputmode="numeric">
@@ -112,13 +130,22 @@
   <div id="mesa-tirar">
     <button class="principal" id="m-proxima">Tirar a próxima carta</button>
     <div class="caixa">
-      <label for="m-numero">Tirar pelo número (quem consulta escolhe um número do monte)</label>
+      <label for="m-numero" id="m-numero-rotulo">Tirar pelo número (quem consulta escolhe um número do monte)</label>
       <input type="number" id="m-numero" min="1" inputmode="numeric">
       <button id="m-pelo-numero">Tirar a carta deste número</button>
     </div>
     <button id="m-todas">Tirar todas as que faltam</button>
     <button id="m-extra">Tirar mais uma carta (extra)</button>
     <button id="m-desfazer">Devolver a última carta ao monte</button>
+  </div>
+  <div id="m-carrossel" hidden>
+    <h3>Carrossel do Instagram</h3>
+    <p class="ajuda" id="m-car-explica"></p>
+    <button class="principal" id="m-car-mandar">Mandar o carrossel (capa e uma imagem para cada monte)</button>
+    <button id="m-car-guardar">Guardar o carrossel na galeria</button>
+    <button id="m-car-capa">Mandar só a capa (os montes virados)</button>
+    <button id="m-car-ver">Mostrar o carrossel aqui (para quem enxerga conferir)</button>
+    <div id="m-car-previa" hidden></div>
   </div>
   <h3>Cartas na mesa</h3>
   <ul class="lista posicoes" id="mesa-lista"></ul>
@@ -331,6 +358,11 @@
   <p>No baralho, toque em Fotografar sem ajuda. Ponha uma carta sobre um pano escuro e liso (a carta precisa ter cor bem diferente do pano) e segure o celular por cima, com a tela para cima, a uns 30 centímetros. O app fala e bipa: o bipe vem do lado para onde mover o celular; "aproxime" e "afaste" falam da distância. Quando a carta está inteira e parada, ele tira a foto sozinho, corta a mesa e endireita a carta.</p>
   <p>Com a chave do Gemini nos Ajustes, o app lê o nome da carta e escolhe na lista do baralho. Confira o que ele falou e toque em Guardar, ou escolha outra carta na lista. Sem a chave, escolha a carta na lista ou escreva o nome. Num baralho começado vazio, cada carta nova entra com o nome lido.</p>
   <p>Um baralho pronto pode ser mandado para outra pessoa como arquivo .zip; quem recebe abre em Baralhos, Abrir um baralho recebido.</p>
+  <h3>Método europeu</h3>
+  <p>Em Nova tiragem, escolha Método europeu e diga se quer 1 ou 2 arcanos menores. Só funciona com tarot. O monte é um só, embaralhado junto. Na mesa, a primeira posição pega o primeiro arcano maior de cima, e as outras pegam os primeiros menores. No "tirar pelo número", o número conta só as cartas do tipo da vez: de 1 a 22 para o maior, de 1 a 56 para o menor. Nos baralhos próprios, o app reconhece o maior pelo nome (O Louco, A Morte...) e o menor pelo naipe (Paus, Copas, Espadas, Ouros).</p>
+  <h3>Escolha um monte (carrossel do Instagram)</h3>
+  <p>Em Nova tiragem, escolha Escolha um monte. Diga quantos montes (de 2 a 6), quantas cartas em cada um (ou o método europeu em cada monte), se os montes são marcados por cristais ou por números, o título da capa e o formato. Na mesa, tire as cartas: saem primeiro as do monte 1, depois as do 2, e assim por diante.</p>
+  <p>Com tudo tirado, Mandar o carrossel abre o compartilhar com todas as imagens na ordem: primeiro a capa, com os montes virados, depois uma imagem para cada monte, com as cartas abertas. Guardar o carrossel na galeria grava uma imagem por segundo, para a ordem da galeria ficar certa: a capa fica como a mais nova. A sua assinatura dos Ajustes vai embaixo de cada imagem. Para usar o verso do seu baralho nas pilhas, crie no baralho próprio uma carta chamada Verso e fotografe as costas de uma carta. Ela não entra no sorteio.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>

@@ -118,29 +118,111 @@ class Ponte {
         Baralhos.fila.execute(() -> {
             try {
                 File f = gravarImagem(base64, nomeDeArquivo(nome));
-                String arq = f.getName().replace(".jpg", "") + " " + System.currentTimeMillis() % 100000 + ".jpg";
-                ContentValues v = new ContentValues();
-                v.put(MediaStore.Images.Media.DISPLAY_NAME, arq);
-                v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                Uri colecao;
-                if (Build.VERSION.SDK_INT >= 29) {
-                    v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Tarot Acessível");
-                    colecao = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-                } else {
-                    File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Tarot Acessível");
-                    if (!pasta.exists()) pasta.mkdirs();
-                    v.put(MediaStore.Images.Media.DATA, new File(pasta, arq).getAbsolutePath());
-                    colecao = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-                }
-                Uri u = tela.getContentResolver().insert(colecao, v);
-                if (u == null) throw new Exception("o Android não criou o arquivo");
-                try (java.io.InputStream in = new java.io.FileInputStream(f); OutputStream out = tela.getContentResolver().openOutputStream(u)) {
-                    if (out == null) throw new Exception("o Android não abriu o arquivo");
-                    byte[] buf = new byte[1 << 16];
-                    int k;
-                    while ((k = in.read(buf)) > 0) out.write(buf, 0, k);
-                }
+                naGaleria(f, f.getName().replace(".jpg", "") + " " + System.currentTimeMillis() % 100000 + ".jpg", System.currentTimeMillis());
                 tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei na galeria, na pasta Tarot Acessível.") + ")");
+            } catch (Exception e) {
+                tela.js("window.imagemGuardada && window.imagemGuardada(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
+    private void naGaleria(File f, String arq, long quando) throws Exception {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Images.Media.DISPLAY_NAME, arq);
+        v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+        v.put(MediaStore.Images.Media.DATE_TAKEN, quando);
+        Uri colecao;
+        if (Build.VERSION.SDK_INT >= 29) {
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Tarot Acessível");
+            colecao = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        } else {
+            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Tarot Acessível");
+            if (!pasta.exists()) pasta.mkdirs();
+            v.put(MediaStore.Images.Media.DATA, new File(pasta, arq).getAbsolutePath());
+            colecao = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        }
+        Uri u = tela.getContentResolver().insert(colecao, v);
+        if (u == null) throw new Exception("o Android não criou o arquivo");
+        try (java.io.InputStream in = new java.io.FileInputStream(f); OutputStream out = tela.getContentResolver().openOutputStream(u)) {
+            if (out == null) throw new Exception("o Android não abriu o arquivo");
+            byte[] buf = new byte[1 << 16];
+            int k;
+            while ((k = in.read(buf)) > 0) out.write(buf, 0, k);
+        }
+    }
+
+    // ---- Carrossel: a página manda as imagens uma a uma (carrosselParte) e depois pede para mandar ou guardar.
+    private final java.util.List<File> carrossel = new java.util.ArrayList<>();
+
+    @JavascriptInterface public void carrosselComecar() {
+        synchronized (carrossel) {
+            carrossel.clear();
+            File pasta = new File(tela.getCacheDir(), "carrossel");
+            File[] velhos = pasta.listFiles();
+            if (velhos != null) for (File v : velhos) v.delete();
+        }
+    }
+
+    @JavascriptInterface public boolean carrosselParte(String base64, String nome) {
+        try {
+            String dados = base64.contains(",") ? base64.substring(base64.indexOf(',') + 1) : base64;
+            byte[] bytes = Base64.decode(dados, Base64.DEFAULT);
+            File pasta = new File(tela.getCacheDir(), "carrossel");
+            if (!pasta.exists()) pasta.mkdirs();
+            synchronized (carrossel) {
+                File f = new File(pasta, String.format(java.util.Locale.ROOT, "%02d ", carrossel.size() + 1) + nomeDeArquivo(nome));
+                try (OutputStream out = new FileOutputStream(f)) { out.write(bytes); }
+                carrossel.add(f);
+            }
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Todas as imagens, na ordem, para o Instagram (ou outro app) montar o carrossel. */
+    @JavascriptInterface public void carrosselMandar(String texto) {
+        try {
+            java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+            android.content.ClipData clip = null;
+            synchronized (carrossel) {
+                for (File f : carrossel) {
+                    Uri u = FileProvider.getUriForFile(tela, MainActivity.AUTORIDADE, f);
+                    uris.add(u);
+                    if (clip == null) clip = android.content.ClipData.newRawUri(f.getName(), u);
+                    else clip.addItem(new android.content.ClipData.Item(u));
+                }
+            }
+            if (uris.isEmpty()) throw new Exception("nenhuma imagem");
+            Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/jpeg")
+                    .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (texto != null && !texto.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, texto);
+            i.setClipData(clip);
+            tela.runOnUiThread(() -> {
+                try { tela.startActivity(Intent.createChooser(i, "Mandar o carrossel")); }
+                catch (Exception e) { tela.js("window.aviso && window.aviso('Não achei app para mandar as imagens.')"); }
+            });
+        } catch (Exception e) {
+            tela.js("window.aviso && window.aviso(" + JSONObject.quote("Não consegui preparar as imagens: " + e.getMessage()) + ")");
+        }
+    }
+
+    /**
+     * Guarda todas na galeria. A última é guardada primeiro e a capa por último, com um segundo entre elas:
+     * assim a capa fica no topo da galeria (a mais nova) e as outras seguem na ordem do carrossel.
+     */
+    @JavascriptInterface public void carrosselGuardar() {
+        Baralhos.fila.execute(() -> {
+            try {
+                java.util.List<File> lista;
+                synchronized (carrossel) { lista = new java.util.ArrayList<>(carrossel); }
+                if (lista.isEmpty()) throw new Exception("nenhuma imagem");
+                long base = System.currentTimeMillis();
+                String marca = " " + base % 100000;
+                for (int k = lista.size() - 1; k >= 0; k--) {
+                    File f = lista.get(k);
+                    naGaleria(f, f.getName().replace(".jpg", "") + marca + ".jpg", base + (lista.size() - k) * 1000L);
+                    if (k > 0) Thread.sleep(1100);
+                }
+                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei as " + lista.size() + " imagens na galeria, na pasta Tarot Acessível. A capa é a mais nova.") + ")");
             } catch (Exception e) {
                 tela.js("window.imagemGuardada && window.imagemGuardada(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }

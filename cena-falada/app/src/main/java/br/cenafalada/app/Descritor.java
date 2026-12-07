@@ -204,6 +204,11 @@ final class Descritor {
     }
 
     static String gemini(String chave, String modelo, List<Object> partes, String instrucoes) throws Exception {
+        return gemini(chave, modelo, partes, instrucoes, null);
+    }
+
+    /** config: generationConfig do Gemini (por exemplo, resposta em JSON), ou null. */
+    static String gemini(String chave, String modelo, List<Object> partes, String instrucoes, JSONObject config) throws Exception {
         if (chave == null || chave.trim().isEmpty()) throw new Exception("Falta a chave do Gemini. Ponha em Configurações, ou use a descrição rápida, sem internet.");
         JSONArray ps = new JSONArray();
         for (Object o : partes) {
@@ -215,6 +220,7 @@ final class Descritor {
         JSONObject corpo = new JSONObject()
                 .put("system_instruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", instrucoes))))
                 .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", ps)));
+        if (config != null) corpo.put("generationConfig", config);
         String end = "https://generativelanguage.googleapis.com/v1beta/models/" + modelo.trim() + ":generateContent";
         HttpURLConnection c = (HttpURLConnection) new URL(end).openConnection();
         c.setRequestMethod("POST");
@@ -246,7 +252,7 @@ final class Descritor {
             JSONObject p = rp.optJSONObject(i);
             if (p != null && !p.optBoolean("thought") && p.has("text")) sb.append(p.optString("text"));
         }
-        String t = sb.toString().replace("*", "").trim();
+        String t = config != null ? sb.toString().trim() : sb.toString().replace("*", "").trim();
         if (t.isEmpty()) throw new Exception("O Gemini respondeu vazio. Tente de novo.");
         return t;
     }

@@ -112,7 +112,7 @@ final class Tocador {
                     int w = Math.round(tam[0] * Math.min(1f, f)) & ~1, hh = Math.round(tam[1] * Math.min(1f, f)) & ~1;
                     JSONObject fundo = o.optJSONObject("fundo");
                     String tipo = fundo == null ? "nenhum" : fundo.optString("tipo", "nenhum");
-                    novos = Exportador.efeitosDeImagem(c, w, hh, tipo, Exportador.imagemDoFundo(tela, fundo), () -> posicao);
+                    novos = Exportador.efeitosDeImagem(tela, c, null, w, hh, tipo, Exportador.imagemDoFundo(tela, fundo), () -> posicao);
                 }
             } catch (Exception e) {
                 tela.js("window.previaFalhou && window.previaFalhou(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");

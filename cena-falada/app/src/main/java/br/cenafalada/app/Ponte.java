@@ -244,6 +244,21 @@ public class Ponte {
 
     @JavascriptInterface public void escolherFoto() { tela.escolher("foto"); }
 
+    // ---------- Montagem rápida ----------
+
+    /** Várias fotos e vídeos de uma vez. Resposta: window.arquivosEscolhidos('montagem', json). */
+    @JavascriptInterface public void escolherMontagem() { tela.escolher("montagem"); }
+
+    /** Batidas da música. Resposta: window.batidas(id, json, erro). */
+    @JavascriptInterface public void batidas(String id, String uri) { Batidas.analisar(tela, id, uri); }
+
+    /** Fotos da galeria em fotos de clipe. Resposta: window.fotosPreparadas(id, json, erro). */
+    @JavascriptInterface public void prepararFotos(String id, String lista) { Foto.prepararVarias(tela, id, lista); }
+
+    /** Plano da montagem pela IA. Resposta: window.montagemPlano(id, json, erro). */
+    @JavascriptInterface
+    public void planejarMontagem(String id, String pedido, String chave, String modelo) { Montador.planejar(tela, id, pedido, chave, modelo); }
+
     // ---------- Imagem na tela (para quem enxerga) ----------
 
     /** Onde fica o quadro de imagem, em pixels da tela, e qual imagem mostrar: camera, video, projeto, live ou vazio. */

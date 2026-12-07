@@ -1,0 +1,37 @@
+name: Copiar do repositório original
+
+# Uma vez por dia, traz para o elliphas/apps tudo o que entrou na main do bibifofinhabb2012-a11y/jogos.
+# Se a mesma linha mudou nos dois, vale a do original. Só roda no elliphas/apps.
+on:
+  schedule:
+    - cron: '17 9 * * *'   # 6h17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  copiar:
+    if: github.repository == 'elliphas/apps'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Juntar a main do original
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q https://github.com/bibifofinhabb2012-a11y/jogos main
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then echo "Nada novo no original."; exit 0; fi
+          antes=$(git rev-parse HEAD)
+          if ! git merge --no-edit -X theirs -m "Copiar do repositório original" FETCH_HEAD; then
+            # o que ainda ficou em conflito (apagado de um lado, por exemplo) fica como está no original
+            git diff --name-only -z --diff-filter=U | while IFS= read -r -d '' f; do
+              if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then git checkout FETCH_HEAD -- "$f"; else git rm -q -- "$f"; fi
+            done
+            git commit -q --no-edit
+          fi
+          echo "Arquivos que mudaram:"; git diff --stat "$antes" HEAD | tail -20
+          git push origin HEAD:main

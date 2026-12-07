@@ -6,10 +6,11 @@ Antes de mexer no Meu Bebê, leia `meu-bebe/ANOTACOES.md`: tem a estrutura do jo
 
 ## Regras rápidas
 
+- Repositório de trabalho: `bibifofinhabb2012-a11y/jogos` (o original, público): é nele que se mexe e se envia (`origin`). O `elliphas/apps` (privado, de outra pessoa) é uma cópia: o fluxo "Copiar do repositório original" (`.github/workflows/copiar-do-original.yml`, só roda lá) traz a `main` do original uma vez por dia, às 6h17 de Brasília, e vale a versão do original quando a mesma linha mudou nos dois. Para copiar na hora: Actions do `elliphas/apps`, esse fluxo, "Run workflow". Os APKs chegam lá prontos em `downloads/`. Os fluxos de APK só podem ser disparados à mão quando estão na `main`; nas outras branches, rodam com push na pasta do app.
 - Fonte da verdade do Meu Bebê: `meu-bebe/web/meu-bebe.html`. Copie para `meu-bebe/app/src/main/assets/index.html` em toda mudança.
 - Cada versão nova: suba `versionCode` e `versionName` em `meu-bebe/app/build.gradle`, faça push na `main` e mande o link da execução do GitHub Actions (item `meu-bebe-apk`).
 - Sons novos vão em `meu-bebe/sons/` e entram no jogo com `python3 meu-bebe/ferramentas/embutir_sons.py`. Registre autor e licença nos créditos de "Como jogar".
-- Nada de chaves, senhas ou keystores no repositório: ele é público.
+- Nada de chaves, senhas ou keystores no repositório, mesmo sendo privado: o original é público e cópias podem ser abertas.
 - Não suponha o gênero de quem joga nos textos.
 - Freesound: a rede da sessão do Claude recebe 403 do Freesound (mesmo com acesso completo). A busca roda no GitHub Actions: fluxo "Buscar sons no Freesound" (`.github/workflows/freesound.yml`), que usa o segredo `FREESOUND_API_KEY` do repositório e salva os candidatos na branch `sons-candidatos`, com `creditos.json`. Depois, puxe a branch, passe no classificador e mande para ela só os melhores.
 - Simulador de Vida (computador, C++): antes de mexer, leia `simulador-de-vida/ANOTACOES.md`. Compila para Windows no fluxo `simulador-windows.yml` (item `simulador-de-vida-windows`); aqui, testa-se com `--roteiro`.

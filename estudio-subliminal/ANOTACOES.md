@@ -37,7 +37,7 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 1. Mude `web/`. Teste no Chromium com um `window.Android` de mentira (voz falsa devolvendo WAV, exportador contando bytes).
 2. Suba `versionCode` e `versionName` em `app/build.gradle` (última: versionCode 2, versão 1.1).
 3. Push. Como ela não consegue baixar o artefato do Actions pelo celular, baixe o APK (actions_get download_workflow_run_artifact), ponha em `downloads/estudio-subliminal.apk`, faça push e mande o link direto `https://github.com/bibifofinhabb2012-a11y/jogos/raw/<branch>/downloads/estudio-subliminal.apk`. O fluxo `.github/workflows/estudio-subliminal-apk.yml` compila; o APK fica no item `estudio-subliminal-apk`.
-4. Mesma limitação do Meu Bebê: chave de depuração nova a cada compilação, então para atualizar é preciso desinstalar antes. Os projetos ficam no app e se perdem ao desinstalar; os áudios já gravados em Música/Subliminais ficam.
+4. Desde a 1.3, assinatura fixa derivada do segredo `VOZ_FRASE` (`ferramentas/chave_assinatura.py`, sal próprio do Estúdio): as versões novas instalam por cima, sem apagar os projetos. Confira `chave.txt` no artefato antes de publicar; a impressão digital tem de ser sempre a mesma. Da 1.2 ou anterior para a 1.3 foi preciso desinstalar uma vez.
 
 ## Limites conhecidos
 
@@ -77,3 +77,8 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 - Adicionar uma camada de voz quando já existe outra: a nova vem com `propria` e texto vazio, vai toda para a direita (a primeira, se estava no centro, vai toda para a esquerda), e a tela volta ao projeto com o foco no campo novo (`#afirmacoes-extras`, um textarea por camada própria). Na tela da camada: caixa "Esta camada tem afirmações próprias" e o mesmo texto.
 - Afirmações prontas: com camadas próprias, aparece "Acrescentar em" (`#modelo-destino`).
 - APK 1.2 não publicado ainda: a assinatura é de depuração, instalar por cima exige desinstalar e apaga os projetos. Pendente a decisão dela de passar para a assinatura fixa (`VOZ_FRASE`, como o Tarot) e desligar o `allowBackup`.
+
+## Versão 1.3 — Assinatura fixa e sem backup
+
+- Assinatura fixa (veja Publicar). Primeira impressão digital: anotar aqui depois da primeira compilação.
+- `allowBackup="false"`, `fullBackupContent="false"` e `dataExtractionRules` (`res/xml/sem_backup.xml`) excluindo tudo da nuvem e da transferência entre aparelhos: os projetos são material de cliente e ficam só no celular, a pedido dela.

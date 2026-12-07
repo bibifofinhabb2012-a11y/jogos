@@ -8,6 +8,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('br.estudiosubliminal.pc');
+// O nome do programa entra no User-Agent de cada pedido. Com o "ú" de Estúdio, o Electron não consegue
+// montar os cabeçalhos para o protocolo app:// e todo arquivo da página (motor.js, que abre o áudio) falha.
+app.userAgentFallback = app.userAgentFallback.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '');
 
 let janela = null;
 const js = codigo => { if (janela && !janela.isDestroyed()) janela.webContents.executeJavaScript(codigo).catch(() => {}); };

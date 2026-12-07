@@ -254,7 +254,7 @@ const SOLFEGGIO = [
 
 const TIPOS = {
   voz: { nome: 'Voz das afirmações', padrao: { fonte: 'android', voz: '', todosIdiomas: false, velFala: 1, tomVoz: 1, vozGemini: 'Sulafat', estiloGemini: 'calm and relaxed', sotaque: true, vol: 25, intervalo: 0.5, repetir: 1, copias: 1, espalhar: false, pan: 0, acelerar: 1, invertida: false, modo: 'normal' } },
-  arquivo: { nome: 'Músicas e sons do seu celular', padrao: { arquivos: [], transicao: 3, vol: 70, repetir: true, pan: 0 } },
+  arquivo: { nome: noPc ? 'Músicas e sons do seu computador' : 'Músicas e sons do seu celular', padrao: { arquivos: [], transicao: 3, vol: 70, repetir: true, pan: 0 } },
   natureza: { nome: 'Som da natureza', padrao: { som: 'chuva', vol: 50 } },
   binaural: { nome: 'Batida binaural, com fone', padrao: { base: 200, diferenca: 6, vol: 30 } },
   isocronico: { nome: 'Tom isocrônico', padrao: { freq: 200, pulso: 10, vol: 25, pan: 0 } },
@@ -917,7 +917,8 @@ function campoArquivo(wrap, id) {
   wrap.appendChild(ul);
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true; inp.hidden = true;
   const b = document.createElement('button'); b.className = 'principal';
-  b.textContent = L.length ? 'Acrescentar mais arquivos do celular' : 'Escolher arquivos de áudio do celular';
+  const onde = noPc ? 'do computador' : 'do celular';
+  b.textContent = L.length ? 'Acrescentar mais arquivos ' + onde : 'Escolher arquivos de áudio ' + onde;
   b.id = id + '-b';
   b.onclick = () => inp.click();
   inp.onchange = async () => {

@@ -68,5 +68,6 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 - Gemini: o mesmo pedido do `Gemini.java`, refeito no `main.js` com `net.fetch`.
 - Arquivo final: `Música\Subliminais` do Windows. `exportarTerminar` devolve uma promessa no PC (a página usa `await`, que no Android não muda nada).
 - Fluxo `.github/workflows/estudio-subliminal-pc.yml`, publica sozinho na release `estudio-subliminal-pc` (`EstudioSubliminal-instalar.exe`). Versão = `versionName` do Android + número da compilação.
+- **User-Agent sem acento:** o Electron põe o nome do programa ("Estúdio Subliminal") no User-Agent, e o "ú" impede o `protocol.handle` de montar os cabeçalhos (erro de ByteString no processo principal). A navegação abria, mas todo arquivo pedido pela página falhava com `ERR_UNEXPECTED`: o `motor.js` não carregava, `TAXA` não existia e nenhum áudio abria (nem a prévia). `main.js` tira os acentos de `app.userAgentFallback` logo no começo. Testado aqui com o Electron 33 no Linux (xvfb + Playwright `_electron`): MP3, M4A e WAV entram e a prévia toca.
 - Não testado aqui: o wine desta sessão não roda; o `voz.exe` só é compilado e testado no Windows.
 - Os projetos do celular e do computador são separados (cada um guarda os seus). Exportar e importar projetos continua nas ideias para depois.

@@ -78,5 +78,7 @@ const TIRAGENS = [
 const EMBUTIDOS = [
   { id: 'rws', nome: 'Rider-Waite-Smith', pasta: 'rws', prop: 350 / 600, cartas: cartasRWS },
   { id: 'lenormand', nome: 'Petit Lenormand francês (século XIX)', pasta: 'lenormand', prop: 516 / 760,
+    // a mesma carta com o texto em francês apagado e o número reescrito (ferramentas/limpar_lenormand.py)
+    pastaSemTexto: 'lenormand-limpo',
     cartas: () => CIGANO_36.map((nome, i) => ({ id: 'l' + String(i + 1).padStart(2, '0'), nome })) }
 ];

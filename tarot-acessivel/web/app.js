@@ -39,6 +39,7 @@ const guardar = (chave, v) => localStorage.setItem(chave, JSON.stringify(v));
 const CFG = Object.assign({
   fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', tamanho: '320',
   sensib: '2', som: true, vibrar: true, falarSacudidas: false, legenda: true, invertidas: false,
+  semTexto: { lenormand: true },
   baralho: 'rws', tiragem: 'tres', livreQtd: 6, livrePorLinha: 6
 }, guardado('tarot.cfg', {}));
 const salvarCfg = () => guardar('tarot.cfg', CFG);
@@ -136,7 +137,8 @@ function proporcaoDe(b) {
 function carregarBaralhos() {
   const embutidos = EMBUTIDOS.map((e) => {
     const nomes = nomesEmbutidos[e.id] || {};
-    return { id: e.id, nome: e.nome, embutido: true, pasta: e.pasta, prop: e.prop, cartas: e.cartas().map((c) => ({ id: c.id, nome: nomes[c.id] || c.nome })) };
+    const limpa = e.pastaSemTexto && (CFG.semTexto || {})[e.id] !== false;
+    return { id: e.id, nome: e.nome, embutido: true, temSemTexto: !!e.pastaSemTexto, pasta: limpa ? e.pastaSemTexto : e.pasta, prop: e.prop, cartas: e.cartas().map((c) => ({ id: c.id, nome: nomes[c.id] || c.nome })) };
   });
   let meus = [];
   try { meus = JSON.parse(A.listarBaralhos()) || []; } catch (e) { meus = []; }
@@ -905,6 +907,8 @@ PREPARAR.baralho = () => {
   $('bd-resumo').textContent = descreverBaralho(b) + '.' + (b.id === CFG.baralho ? ' É o baralho em uso.' : '');
   $('bd-meu').hidden = !!b.embutido;
   $('bd-embutido').hidden = !b.embutido;
+  $('bd-sem-texto-caixa').hidden = !b.temSemTexto;
+  $('bd-sem-texto').checked = !!b.temSemTexto && (CFG.semTexto || {})[b.id] !== false;
   $('bd-usar').disabled = b.id === CFG.baralho;
   const semFoto = b.cartas.filter((c) => !temFoto(b, c)).length;
   $('bd-sequencia').disabled = !semFoto;
@@ -994,6 +998,13 @@ $('bd-restaurar').onclick = async () => {
   if (!(await perguntar('Voltar todos os nomes de ' + acharBaralho(baralhoAberto).nome + ' aos originais?', { sim: 'Voltar' }))) return;
   nomesEmbutidos[baralhoAberto] = {}; guardar('tarot.nomesEmbutidos', nomesEmbutidos);
   carregarBaralhos(); PREPARAR.baralho(); falar('Nomes originais de volta.');
+};
+
+$('bd-sem-texto').onchange = () => {
+  CFG.semTexto = Object.assign({}, CFG.semTexto, { [baralhoAberto]: $('bd-sem-texto').checked });
+  salvarCfg();
+  carregarBaralhos();
+  falar($('bd-sem-texto').checked ? 'Pronto: as cartas aparecem sem o texto.' : 'Pronto: as cartas aparecem com o texto original.');
 };
 
 // ---------------------------------------------------------------- Uma carta do baralho

@@ -7,6 +7,7 @@
 <style>
   :root { --fundo: #1d1530; --texto: #f6eedc; --cartao: #2c2147; --borda: #d4af37; --botao: #4a2f7a; --botao-texto: #fff; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; font-family: system-ui, sans-serif; font-size: 1.1rem; line-height: 1.45; background: var(--fundo); color: var(--texto); }
   main { max-width: 760px; margin: 0 auto; padding: 0.8rem 1rem 3rem; }
   h1, h2 { color: var(--borda); margin: 0.4rem 0 0.8rem; font-size: 1.5rem; }
@@ -182,6 +183,7 @@
     <button id="bd-apagar" class="perigo">Apagar este baralho</button>
   </div>
   <div id="bd-embutido">
+    <label class="marca" id="bd-sem-texto-caixa"><input type="checkbox" id="bd-sem-texto"> Cartas sem o texto em francês (o app apagou o texto impresso e deixou só o número)</label>
     <p class="ajuda">Este baralho vem com o app. Dá para mudar o nome de cada carta (por exemplo, O Papa em vez de O Hierofante, ou As Flores em vez de O Buquê).</p>
     <button id="bd-restaurar">Voltar aos nomes originais</button>
   </div>

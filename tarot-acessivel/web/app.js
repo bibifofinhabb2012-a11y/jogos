@@ -28,7 +28,15 @@ const A = window.Android || (() => {
     sacudirLigar: () => {}, sacudirDesligar: () => {},
     vibrar: () => { window.__teste.vibrou++; },
     mandarImagem: (b64, texto, nome) => window.__teste.mandadas.push({ tamanho: b64.length, texto, nome, b64 }),
-    guardarImagem: (b64, nome) => { window.__teste.guardadas.push({ tamanho: b64.length, nome }); setTimeout(() => window.imagemGuardada(true, 'Guardei na galeria.'), 30); }
+    guardarImagem: (b64, nome) => { window.__teste.guardadas.push({ tamanho: b64.length, nome }); setTimeout(() => window.imagemGuardada(true, 'Guardei na galeria.'), 30); },
+    soloAbrir: () => { window.__teste.solo = 'aberta'; setTimeout(() => window.soloPronta(''), 30); },
+    soloFechar: () => { window.__teste.solo = 'fechada'; },
+    soloContinuar: () => { window.__teste.solo = 'continuar'; },
+    soloTirar: () => setTimeout(() => { window.guiaCarta('{"estado":"foto"}'); window.soloFoto('{"w":600,"h":1000,"endireitada":true}'); }, 30),
+    soloLanterna: () => true,
+    lerCarta: (chave, modelo, nomes) => { window.__teste.lida = { chave, modelo, nomes: JSON.parse(nomes) }; setTimeout(() => window.cartaLida(window.__teste.respostaGemini || '{"nome":"O Louco","lista":"","giro":90,"legivel":true,"problema":""}', ''), 30); },
+    guardarSolo: (id, c, giro) => setTimeout(() => { const o = ler(); o[id].fotos[c] = { v: Date.now(), w: 600, h: 1000 }; gravar(o); window.__teste.giro = giro; window.fotoPronta(id, c, JSON.stringify({ w: 600, h: 1000, v: Date.now(), solo: true }), ''); }, 30),
+    colar: () => 'AIzaTESTE123'
   };
 })();
 
@@ -39,7 +47,7 @@ const guardar = (chave, v) => localStorage.setItem(chave, JSON.stringify(v));
 const CFG = Object.assign({
   fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', tamanho: '320',
   sensib: '2', som: true, vibrar: true, falarSacudidas: false, legenda: true, invertidas: false,
-  semTexto: { lenormand: true },
+  semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
   baralho: 'rws', tiragem: 'tres', livreQtd: 6, livrePorLinha: 6
 }, guardado('tarot.cfg', {}));
 const salvarCfg = () => guardar('tarot.cfg', CFG);
@@ -90,6 +98,7 @@ let dialogoAberto = null;
 let telaAtual = 'inicio';
 const pilha = [];
 function ir(nome, semPilha) {
+  if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
   if (telaAtual === 'embaralhar' && nome !== 'embaralhar') { pararSensor(); if (monte && baralhoDoMonte) salvarMonte(baralhoDoMonte, monte); }
   if (!semPilha && telaAtual !== nome) pilha.push(telaAtual);
   document.querySelectorAll('.tela').forEach((t) => { t.hidden = t.id !== 'tela-' + nome; });
@@ -912,6 +921,7 @@ PREPARAR.baralho = () => {
   $('bd-usar').disabled = b.id === CFG.baralho;
   const semFoto = b.cartas.filter((c) => !temFoto(b, c)).length;
   $('bd-sequencia').disabled = !semFoto;
+  $('bd-sozinha').hidden = !!b.embutido;
   $('bd-galeria').disabled = !semFoto;
   const ol = $('bd-cartas');
   ol.innerHTML = '';
@@ -1007,6 +1017,199 @@ $('bd-sem-texto').onchange = () => {
   falar($('bd-sem-texto').checked ? 'Pronto: as cartas aparecem sem o texto.' : 'Pronto: as cartas aparecem com o texto original.');
 };
 
+// ---------------------------------------------------------------- Fotografar sem ajuda
+// A câmera (Java, Sozinha) manda window.guiaCarta umas 4 vezes por segundo; aqui viram bipes e falas.
+const SOLO = { ligada: false, ultimaFala: '', falouEm: 0, estado: '', estadoDesde: 0, bipeEm: 0, giro: 0, lanterna: false, esperando: false };
+
+$('bd-sozinha').onclick = () => ir('sozinha');
+PREPARAR.sozinha = () => {
+  $('so-camera').hidden = false; $('so-confirmar').hidden = true;
+  SOLO.esperando = false; SOLO.lanterna = false; $('so-lanterna').textContent = 'Ligar a lanterna';
+  resumoSolo();
+  falar('Abrindo a câmera.');
+  A.soloAbrir();
+  SOLO.ligada = true;
+};
+function resumoSolo() {
+  const b = acharBaralho(baralhoAberto);
+  if (!b) return;
+  const sem = b.cartas.filter((c) => !temFoto(b, c)).length;
+  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave do Gemini nos Ajustes, o app não lê o nome: você escolhe na lista ou escreve.');
+}
+function soloSair() {
+  if (SOLO.ligada) A.soloFechar();
+  SOLO.ligada = false;
+}
+window.telaApagou = () => { /* o Java já soltou a câmera */ };
+window.telaVoltou = () => { if (telaAtual === 'sozinha' && SOLO.ligada && !SOLO.esperando) A.soloAbrir(); };
+window.soloPronta = (erro) => {
+  if (erro) { falar(erro, true); return; }
+  falar('Câmera pronta. Ponha uma carta na mesa e segure o celular por cima, a uns 30 centímetros.');
+};
+window.soloErro = (msg) => falar(msg, true);
+window.semPermissaoCamera = () => falar('Sem a permissão da câmera não dá para fotografar. Dá para liberar nas configurações do Android, em Apps, Tarot Acessível, Permissões.', true);
+
+function bipe(freq, dur, pan, volume) {
+  const ac = ctxAudio(); if (!ac) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(volume || 0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let saida = g;
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)); g.connect(p); saida = p; }
+  o.connect(g); saida.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function somFoto() {
+  if (!CFG.som) return;
+  bipe(880, 0.08, 0, 0.4); setTimeout(() => bipe(1320, 0.14, 0, 0.4), 90);
+}
+
+const LADO = { esquerda: 'para a esquerda', direita: 'para a direita', cima: 'para a frente, para longe de você', baixo: 'para trás, para perto de você' };
+function falaDoGuia(g) {
+  switch (g.estado) {
+    case 'nada': return 'Não vejo a carta. Ponha a carta sobre um pano escuro e liso, e o celular por cima dela.';
+    case 'longe': return 'Aproxime o celular da carta.';
+    case 'perto': return 'Afaste o celular da carta.';
+    case 'cortada': return 'A carta está saindo do quadro. Mova o celular ' + (g.lados || []).map((l) => LADO[l]).join(' e ') + '.';
+    case 'centro': {
+      const partes = [];
+      if (Math.abs(g.dx) > 0.26) partes.push(g.dx > 0 ? LADO.direita : LADO.esquerda);
+      if (Math.abs(g.dy) > 0.26) partes.push(g.dy > 0 ? LADO.baixo : LADO.cima);
+      return 'Mova o celular ' + (partes.join(' e ') || 'um pouco') + '.';
+    }
+    case 'torta': return 'A carta está torta. Gire a carta para ela ficar reta.';
+    case 'ok': return 'Assim. Segure parado.';
+    default: return '';
+  }
+}
+window.guiaCarta = (json) => {
+  if (telaAtual !== 'sozinha' || SOLO.esperando) return;
+  let g; try { g = JSON.parse(json); } catch (e) { return; }
+  const agora = Date.now();
+  if (g.estado !== SOLO.estado) { SOLO.estado = g.estado; SOLO.estadoDesde = agora; }
+  if (g.estado === 'foto') { somFoto(); if (CFG.vibrar) A.vibrar(40); return; }
+  // bipes: do lado para onde mover; agudo e rápido quando está bom
+  if (CFG.som) {
+    if (g.estado === 'ok' && agora - SOLO.bipeEm > 240) { SOLO.bipeEm = agora; bipe(1046, 0.05, 0, 0.25); }
+    else if ((g.estado === 'centro' || g.estado === 'cortada') && agora - SOLO.bipeEm > 520) { SOLO.bipeEm = agora; bipe(660, 0.07, (g.dx || 0) * 2.4, 0.3); }
+    else if ((g.estado === 'longe' || g.estado === 'perto') && agora - SOLO.bipeEm > 700) { SOLO.bipeEm = agora; bipe(g.estado === 'longe' ? 440 : 330, 0.09, 0, 0.3); }
+    else if (g.estado === 'nada' && agora - SOLO.bipeEm > 1600) { SOLO.bipeEm = agora; bipe(220, 0.12, 0, 0.3); }
+  }
+  // fala: só depois que o estado se firmou um pouco, e sem repetir a mesma frase toda hora
+  const frase = falaDoGuia(g);
+  const firme = agora - SOLO.estadoDesde > (g.estado === 'ok' ? 200 : 700);
+  if (frase && firme && ((frase !== SOLO.ultimaFala && agora - SOLO.falouEm > 1800) || agora - SOLO.falouEm > 6000)) {
+    SOLO.ultimaFala = frase; SOLO.falouEm = agora;
+    falar(frase);
+  }
+};
+$('so-tirar').onclick = () => { falar('Tirando.'); A.soloTirar(); };
+$('so-lanterna').onclick = () => {
+  SOLO.lanterna = !SOLO.lanterna;
+  if (!A.soloLanterna(SOLO.lanterna)) { SOLO.lanterna = false; falar('Este celular não tem lanterna na câmera de trás.'); return; }
+  $('so-lanterna').textContent = SOLO.lanterna ? 'Desligar a lanterna' : 'Ligar a lanterna';
+  falar(SOLO.lanterna ? 'Lanterna ligada.' : 'Lanterna desligada.');
+};
+
+/** Lista de escolha: cartas do baralho (as sem foto primeiro) e "carta nova". */
+function montarListaSolo(escolhida) {
+  const b = acharBaralho(baralhoAberto), sel = $('so-lista');
+  sel.innerHTML = '';
+  const nova = document.createElement('option'); nova.value = '_nova'; nova.textContent = 'Carta nova (escrever o nome)';
+  const sem = b.cartas.filter((c) => !temFoto(b, c)), com = b.cartas.filter((c) => temFoto(b, c));
+  sem.concat(com).forEach((c) => {
+    const o = document.createElement('option'); o.value = c.id;
+    o.textContent = c.nome + (temFoto(b, c) ? ' (já tem foto: troca)' : '');
+    sel.appendChild(o);
+  });
+  sel.appendChild(nova);
+  sel.value = escolhida || (sem.length ? sem[0].id : '_nova');
+  $('so-nome-caixa').hidden = sel.value !== '_nova';
+}
+$('so-lista').onchange = () => { $('so-nome-caixa').hidden = $('so-lista').value !== '_nova'; };
+
+window.soloFoto = (json) => {
+  if (telaAtual !== 'sozinha') return;
+  SOLO.esperando = true;
+  let info = {}; try { info = JSON.parse(json); } catch (e) { info = {}; }
+  SOLO.giro = 0;
+  $('so-camera').hidden = true; $('so-confirmar').hidden = false;
+  $('so-foto').src = 'solo/foto.jpg?v=' + Date.now();
+  $('so-nome').value = '';
+  const b = acharBaralho(baralhoAberto);
+  montarListaSolo(b.cartas.length ? null : '_nova');
+  if (CFG.chave) {
+    $('so-lido').textContent = 'Foto tirada. Lendo a carta...';
+    $('so-guardar').disabled = true;
+    falar('Foto tirada. Lendo a carta.', true);
+    A.lerCarta(CFG.chave, CFG.modelo || 'gemini-4-hydrogen', JSON.stringify(b.cartas.map((c) => c.nome)));
+  } else {
+    $('so-lido').textContent = 'Foto tirada. Escolha qual carta é, ou escreva o nome.';
+    falar('Foto tirada' + (info.endireitada ? '' : ', mas não achei a borda da carta') + '. Escolha qual carta é na lista, ou escreva o nome.', true);
+    setTimeout(() => $('so-lista').focus(), 150);
+  }
+};
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+window.cartaLida = (json, erro) => {
+  if (telaAtual !== 'sozinha') return;
+  $('so-guardar').disabled = false;
+  if (!json) {
+    $('so-lido').textContent = 'Não consegui ler a carta: ' + erro + '. Escolha na lista ou escreva o nome.';
+    falar('Não consegui ler a carta: ' + erro + '. Escolha na lista ou escreva o nome.', true);
+    setTimeout(() => $('so-lista').focus(), 150);
+    return;
+  }
+  let r = {}; try { r = JSON.parse(json); } catch (e) { r = {}; }
+  const g = Number(r.giro); SOLO.giro = [0, 90, 180, 270].includes(g) ? g : 0;
+  const b = acharBaralho(baralhoAberto);
+  const alvo = semAcento(r.lista) || semAcento(r.nome);
+  const c = alvo ? b.cartas.find((x) => semAcento(x.nome) === alvo) : null;
+  let msg;
+  if (c) {
+    montarListaSolo(c.id);
+    msg = 'É ' + c.nome + (temFoto(b, c) ? ', que já tem foto: guardar troca a foto.' : '.');
+  } else {
+    montarListaSolo('_nova');
+    $('so-nome').value = r.nome || '';
+    msg = b.cartas.length ? 'Li ' + (r.nome || 'nada') + ', que não está na lista do baralho. Vai como carta nova, ou escolha na lista.' : 'Li ' + (r.nome || 'nada') + '.';
+  }
+  if (r.legivel === false || r.problema) msg += ' Atenção: ' + (r.problema || 'a carta não ficou legível') + '. Talvez seja melhor tirar de novo.';
+  else msg += ' Toque em Guardar para confirmar.';
+  $('so-lido').textContent = msg;
+  falar(msg, true);
+  setTimeout(() => $('so-guardar').focus(), 200);
+};
+$('so-guardar').onclick = () => {
+  const b = acharBaralho(baralhoAberto);
+  let id = $('so-lista').value;
+  if (id === '_nova') {
+    const nome = $('so-nome').value.trim();
+    if (!nome) { falar('Escreva o nome da carta nova.', true); $('so-nome').focus(); return; }
+    b.prox = Math.max(b.prox || 1, b.cartas.length + 1);
+    do { id = 'k' + b.prox++; } while (b.cartas.some((c) => c.id === id));
+    b.cartas.push({ id, nome });
+    if (!salvarBaralho(b)) return;
+  }
+  $('so-guardar').disabled = true;
+  A.guardarSolo(b.id, id, SOLO.giro);
+};
+function soloGuardada(baralhoId, cartaId, infoJson, erro) {
+  $('so-guardar').disabled = false;
+  if (!infoJson) { falar('Não consegui guardar: ' + erro, true); return; }
+  carregarBaralhos();
+  const b = acharBaralho(baralhoId), c = acharCarta(b, cartaId);
+  const sem = b.cartas.filter((x) => !temFoto(b, x)).length;
+  falar('Guardei ' + (c ? c.nome : 'a carta') + '. ' + (b.cartas.length ? (sem ? 'Faltam ' + sem + ' sem foto. ' : 'Todas as cartas têm foto. ') : '') + 'Pode pôr a próxima carta.', true);
+  voltarACamera();
+}
+function voltarACamera() {
+  SOLO.esperando = false; SOLO.estado = ''; SOLO.ultimaFala = '';
+  $('so-confirmar').hidden = true; $('so-camera').hidden = false;
+  resumoSolo();
+  A.soloContinuar();
+  setTimeout(() => $('so-tirar').focus(), 150);
+}
+$('so-de-novo').onclick = () => { falar('Pode ajeitar a carta.'); voltarACamera(); };
+
 // ---------------------------------------------------------------- Uma carta do baralho
 PREPARAR.carta = () => {
   const b = acharBaralho(baralhoAberto);
@@ -1047,6 +1250,7 @@ $('ct-nome').onchange = () => {
 $('ct-tirar').onclick = () => { falar('Abrindo a câmera.'); A.fotografar(baralhoAberto, cartaAtual().id); };
 $('ct-galeria').onclick = () => { falar('Escolha uma foto.'); A.escolherFotos(baralhoAberto, JSON.stringify([cartaAtual().id])); };
 window.fotoPronta = (baralhoId, cartaId, infoJson, erro) => {
+  if (telaAtual === 'sozinha') { soloGuardada(baralhoId, cartaId, infoJson, erro); return; }
   if (!infoJson) { if (erro !== 'cancelada') falar('Não consegui guardar a foto: ' + erro, true); else falar('Foto cancelada.'); return; }
   let info = {};
   try { info = JSON.parse(infoJson); } catch (e) { info = {}; }
@@ -1127,7 +1331,7 @@ $('ct-apagar').onclick = async () => {
 };
 
 // ---------------------------------------------------------------- Ajustes
-const CAMPOS_CFG = { 'cf-fundo': 'fundo', 'cf-tamanho': 'tamanho', 'cf-sensib': 'sensib', 'cf-assinatura': 'assinatura' };
+const CAMPOS_CFG = { 'cf-chave': 'chave', 'cf-modelo': 'modelo', 'cf-fundo': 'fundo', 'cf-tamanho': 'tamanho', 'cf-sensib': 'sensib', 'cf-assinatura': 'assinatura' };
 const MARCAS_CFG = { 'cf-nomes': 'nomes', 'cf-numeros': 'numeros', 'cf-titulo': 'titulo', 'cf-data': 'data', 'cf-som': 'som', 'cf-vibrar': 'vibrar', 'cf-falar-sacudidas': 'falarSacudidas' };
 PREPARAR.ajustes = () => {
   Object.entries(CAMPOS_CFG).forEach(([id, k]) => { $(id).value = CFG[k]; });
@@ -1135,6 +1339,13 @@ PREPARAR.ajustes = () => {
 };
 Object.entries(CAMPOS_CFG).forEach(([id, k]) => { $(id).onchange = () => { CFG[k] = $(id).value; salvarCfg(); }; });
 Object.entries(MARCAS_CFG).forEach(([id, k]) => { $(id).onchange = () => { CFG[k] = $(id).checked; salvarCfg(); }; });
+
+$('cf-colar').onclick = () => {
+  const t = (A.colar ? A.colar() : '').trim();
+  if (!t) { falar('Não há nada copiado.', true); return; }
+  CFG.chave = t; salvarCfg(); $('cf-chave').value = t;
+  falar('Chave colada, com ' + t.length + ' letras.');
+};
 
 PREPARAR.como = () => { $('como-versao').textContent = 'Versão ' + A.versao() + '.'; };
 

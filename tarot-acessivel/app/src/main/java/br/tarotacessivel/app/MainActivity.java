@@ -1,6 +1,8 @@
 package br.tarotacessivel.app;
 
-import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
@@ -12,6 +14,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.activity.ComponentActivity;
 import androidx.core.content.FileProvider;
 
 import org.json.JSONObject;
@@ -26,13 +29,15 @@ import java.util.List;
  * Tela única: a interface roda numa WebView servida em https://tarot.local/ (pasta web/).
  * As fotos dos baralhos feitos no app ficam em files/baralhos/ e são servidas em https://tarot.local/meus/.
  */
-public class MainActivity extends Activity {
-    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3;
+public class MainActivity extends ComponentActivity {
+    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, PEDIDO_CAMERA = 20;
     static final String AUTORIDADE = "br.tarotacessivel.app.arquivos";
 
     WebView web;
     Sacudir sacudir;
     Baralhos baralhos;
+    Sozinha sozinha;
+    private Runnable depoisDaPermissao;
 
     /** Para onde vai a próxima foto (guardado também no estado, caso o Android feche o app enquanto a câmera está aberta). */
     String fotoBaralho = "", fotoCarta = "", fotosLista = "[]";
@@ -50,6 +55,7 @@ public class MainActivity extends Activity {
         }
         sacudir = new Sacudir(this);
         baralhos = new Baralhos(this);
+        sozinha = new Sozinha(this);
 
         web = new WebView(this);
         WebSettings ws = web.getSettings();
@@ -68,7 +74,9 @@ public class MainActivity extends Activity {
                 if (caminho == null || caminho.equals("/") || caminho.isEmpty()) caminho = "/index.html";
                 try {
                     InputStream in;
-                    if (caminho.startsWith("/meus/")) {
+                    if (caminho.equals("/solo/foto.jpg")) {
+                        in = new FileInputStream(sozinha.arquivo());
+                    } else if (caminho.startsWith("/meus/")) {
                         File f = baralhos.arquivo(caminho.substring(6));
                         if (f == null || !f.exists()) throw new Exception("sem arquivo");
                         in = new FileInputStream(f);
@@ -147,6 +155,45 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        // tela apagada ou app escondido: solta a câmera; a página reabre quando voltar
+        sozinha.fechar();
+        js("window.telaApagou && window.telaApagou()");
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        js("window.telaVoltou && window.telaVoltou()");
+    }
+
+    // ---------- Permissão da câmera ----------
+
+    boolean temCamera() {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Roda depois de ter a permissão; sem ela, avisa a página. */
+    void comCamera(Runnable r) {
+        runOnUiThread(() -> {
+            if (temCamera()) { r.run(); return; }
+            depoisDaPermissao = r;
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, PEDIDO_CAMERA);
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int pedido, String[] permissoes, int[] resultados) {
+        super.onRequestPermissionsResult(pedido, permissoes, resultados);
+        if (pedido != PEDIDO_CAMERA) return;
+        Runnable r = depoisDaPermissao;
+        depoisDaPermissao = null;
+        if (temCamera() && r != null) r.run();
+        else js("window.semPermissaoCamera && window.semPermissaoCamera()");
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         sacudir.retomar();
@@ -161,7 +208,7 @@ public class MainActivity extends Activity {
     }
 
     void fotografar(String baralho, String carta) {
-        runOnUiThread(() -> {
+        comCamera(() -> {
             fotoBaralho = baralho;
             fotoCarta = carta;
             File f = arquivoCamera();

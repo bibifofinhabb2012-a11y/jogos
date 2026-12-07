@@ -173,6 +173,7 @@
   <p id="bd-resumo"></p>
   <button class="principal" id="bd-usar">Usar este baralho nas tiragens</button>
   <div id="bd-meu">
+    <button id="bd-sozinha">Fotografar sem ajuda (o app guia por som e lê o nome de cada carta)</button>
     <button id="bd-sequencia">Fotografar as cartas sem foto, uma depois da outra</button>
     <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
     <p class="ajuda">As fotos escolhidas da galeria entram na ordem do nome do arquivo, que é a ordem em que a câmera tirou. Então fotografe as cartas na mesma ordem da lista abaixo.</p>
@@ -239,6 +240,30 @@
   <button class="voltar">Voltar para o baralho</button>
 </section>
 
+<!-- ===================== Fotografar sem ajuda ===================== -->
+<section class="tela" id="tela-sozinha" hidden>
+  <h2 tabindex="-1">Fotografar sem ajuda</h2>
+  <div id="so-camera">
+    <p>Ponha uma carta em pé sobre um pano ou mesa escura e lisa, com o alto da carta para longe de você. Segure o celular em pé, deitado por cima da carta, com a tela para cima, a uns 30 centímetros. Siga os bipes e as falas: o bipe vem do lado para onde mover o celular. Quando a carta estiver toda no quadro, segure parado: o app tira a foto sozinho.</p>
+    <p id="so-resumo" class="ajuda"></p>
+    <button class="principal" id="so-tirar">Tirar a foto agora</button>
+    <button id="so-lanterna">Ligar a lanterna</button>
+  </div>
+  <div id="so-confirmar" hidden>
+    <p id="so-lido"></p>
+    <label for="so-lista">Qual carta é</label>
+    <select id="so-lista"></select>
+    <div id="so-nome-caixa">
+      <label for="so-nome">Nome da carta nova</label>
+      <input type="text" id="so-nome" autocomplete="off">
+    </div>
+    <button class="principal" id="so-guardar">Guardar</button>
+    <button id="so-de-novo">Tirar a foto de novo</button>
+    <img class="foto-carta" id="so-foto" alt="Foto que o app acabou de tirar">
+  </div>
+  <button class="voltar">Parar e voltar ao baralho</button>
+</section>
+
 <!-- ===================== Ajustes ===================== -->
 <section class="tela" id="tela-ajustes" hidden>
   <h2 tabindex="-1">Ajustes</h2>
@@ -274,6 +299,18 @@
   </select>
   <label class="marca"><input type="checkbox" id="cf-som"> Som de cartas ao embaralhar e tirar</label>
   <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar a cada sacudida</label>
+  <h3>Ler o nome das cartas com IA (Gemini)</h3>
+  <p class="ajuda">Para fotografar sem ajuda, o app manda a foto da carta ao Gemini, do Google, que lê o nome. A chave é a mesma do Cena Falada e do Estúdio Subliminal (grátis no Google AI Studio). Fica só neste celular.</p>
+  <label for="cf-chave">Chave do Gemini</label>
+  <input type="text" id="cf-chave" autocomplete="off" spellcheck="false">
+  <button id="cf-colar">Colar a chave copiada</button>
+  <label for="cf-modelo">Modelo</label>
+  <select id="cf-modelo">
+    <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (padrão, grátis)</option>
+    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (grátis, mais simples)</option>
+    <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+  </select>
+  <h3>Embaralhar, sons</h3>
   <label class="marca"><input type="checkbox" id="cf-falar-sacudidas"> Avisar a contagem de vezes enquanto embaralha (a cada 10)</label>
   <button class="voltar">Voltar</button>
 </section>
@@ -290,6 +327,9 @@
   <h3>Baralho com fotos</h3>
   <p>Em Baralhos, crie um baralho novo, dê o nome e escolha o modelo de cartas (o tarot de 78 já vem com os nomes). Com alguém que enxerga, fotografe cada carta. Dá para fotografar em sequência, uma carta depois da outra, ou tirar todas as fotos com a câmera do celular, na ordem da lista, e depois escolher todas de uma vez na galeria.</p>
   <p>Cada carta pode ser girada e cortada. O corte automático procura a carta sobre a mesa e tira o que está em volta; funciona melhor com a mesa de cor bem diferente da carta.</p>
+  <h3>Fotografar sem ajuda</h3>
+  <p>No baralho, toque em Fotografar sem ajuda. Ponha uma carta sobre um pano escuro e liso (a carta precisa ter cor bem diferente do pano) e segure o celular por cima, com a tela para cima, a uns 30 centímetros. O app fala e bipa: o bipe vem do lado para onde mover o celular; "aproxime" e "afaste" falam da distância. Quando a carta está inteira e parada, ele tira a foto sozinho, corta a mesa e endireita a carta.</p>
+  <p>Com a chave do Gemini nos Ajustes, o app lê o nome da carta e escolhe na lista do baralho. Confira o que ele falou e toque em Guardar, ou escolha outra carta na lista. Sem a chave, escolha a carta na lista ou escreva o nome. Num baralho começado vazio, cada carta nova entra com o nome lido.</p>
   <p>Um baralho pronto pode ser mandado para outra pessoa como arquivo .zip; quem recebe abre em Baralhos, Abrir um baralho recebido.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>

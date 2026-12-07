@@ -46,6 +46,34 @@ class Ponte {
     @JavascriptInterface public void sacudirDesligar() { tela.runOnUiThread(() -> tela.sacudir.desligar()); }
     @JavascriptInterface public void vibrar(int ms) { tela.sacudir.vibrar(ms); }
 
+    // ---------- Fotografar sem ajuda ----------
+
+    @JavascriptInterface public void soloAbrir() { tela.comCamera(() -> tela.sozinha.abrir()); }
+    @JavascriptInterface public void soloFechar() { tela.sozinha.fechar(); }
+    @JavascriptInterface public void soloContinuar() { tela.sozinha.continuar(); }
+    @JavascriptInterface public void soloTirar() { tela.sozinha.tirarAgora(); }
+    @JavascriptInterface public boolean soloLanterna(boolean ligar) { return tela.sozinha.lanterna(ligar); }
+    @JavascriptInterface public void lerCarta(String chave, String modelo, String nomes) { Gemini.lerCarta(tela, chave, modelo, nomes); }
+    @JavascriptInterface public void guardarSolo(String baralho, String carta, int giro) { Fotos.guardarSolo(tela, baralho, carta, giro); }
+
+    /** Texto copiado (para colar a chave do Gemini sem digitar). */
+    @JavascriptInterface public String colar() {
+        final String[] r = {""};
+        final java.util.concurrent.CountDownLatch pronto = new java.util.concurrent.CountDownLatch(1);
+        tela.runOnUiThread(() -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) tela.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(tela);
+                    if (t != null) r[0] = t.toString();
+                }
+            } catch (Exception e) { /* nada */ }
+            pronto.countDown();
+        });
+        try { pronto.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { /* nada */ }
+        return r[0];
+    }
+
     // ---------- Imagem da tiragem ----------
 
     private File gravarImagem(String base64, String nome) throws Exception {

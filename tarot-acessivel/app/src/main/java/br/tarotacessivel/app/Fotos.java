@@ -115,6 +115,22 @@ class Fotos {
         });
     }
 
+    /** A foto tirada sem ajuda (cache/solo/foto.jpg) vira a foto da carta, girada como a leitura mandou. */
+    static void guardarSolo(MainActivity tela, String baralho, String carta, int giro) {
+        Baralhos.fila.execute(() -> {
+            try {
+                Bitmap b = BitmapFactory.decodeFile(tela.sozinha.arquivo().getAbsolutePath());
+                if (b == null) throw new Exception("a foto sumiu; tire de novo");
+                b = girar(b, giro);
+                JSONObject info = guardar(tela, baralho, carta, b);
+                info.put("solo", true);
+                tela.js("window.fotoPronta && window.fotoPronta(" + JSONObject.quote(baralho) + "," + JSONObject.quote(carta) + "," + JSONObject.quote(info.toString()) + ",'')");
+            } catch (Exception e) {
+                tela.js("window.fotoPronta && window.fotoPronta(" + JSONObject.quote(baralho) + "," + JSONObject.quote(carta) + ",''," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
     static double clamp(double v) { return Math.max(0, Math.min(45, v)); }
 
     private static JSONObject guardar(Context ctx, String baralho, String carta, Bitmap b) throws Exception {

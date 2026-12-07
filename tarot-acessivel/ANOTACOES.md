@@ -34,7 +34,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 3, versão 1.2).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 4, versão 1.3).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`, link direto pela branch.
 
 ## Não testado em aparelho
@@ -50,3 +50,14 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 - Endireitar a foto inclinada (perspectiva) sozinho.
 - Verso das cartas e animação de virar; tirar com a carta virada para baixo e revelar uma a uma.
 - Posições com nome nas tiragens próprias.
+
+## Versão 1.3 — Fotografar sem ajuda
+
+Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotografar sem ajuda" (tela `sozinha`). Também há o modelo "Começar vazio" em `MODELOS.semnomes` (baralho sem cartas; os nomes vão entrando conforme fotografa).
+
+- `Sozinha.java`: CameraX (prévia em superfície invisível + ImageAnalysis 1920x1440). A cada quadro, grade de ~200 px; fundo = mediana da borda; carta = maior componente que difere do fundo (distância YUV > 45); cantos pelos extremos de x+y e x−y. Estados enviados a `window.guiaCarta` a cada 250 ms: nada, longe (área < 0.2), perto (encosta em 3 lados ou área > 0.82), cortada (lados), centro (desvio > 0.13), torta (preenchimento < 0.62), ok. Ok e parado por 900 ms → tira sozinha (estado "foto"), endireita pela perspectiva dos cantos e salva `cache/solo/foto.jpg` (servida em `/solo/foto.jpg`) → `window.soloFoto`. A análise pausa até `soloContinuar`.
+- Na página: bipe com pan estéreo para o lado onde mover (cima da imagem = longe de quem segura), bipe agudo rápido quando ok, fala com intervalo mínimo de 1,8 s e repetição a cada 6 s.
+- `Gemini.java`: se há chave nos Ajustes (`CFG.chave`, `CFG.modelo`, padrão `gemini-4-hydrogen`), manda a foto e a lista de nomes do baralho; resposta JSON {nome, lista, giro, legivel, problema} → `window.cartaLida`. Sem chave, a pessoa escolhe na lista ou escreve. Botão "Colar a chave copiada" usa `Ponte.colar`.
+- Guardar: `Ponte.guardarSolo(baralho, carta, giro)` → `Fotos.guardarSolo` → `fotoPronta` com `info.solo`; a página volta para a câmera.
+- A câmera é solta em `onStop` e reaberta em `telaVoltou`.
+- Não testado em aparelho até a publicação da 1.3: os limiares de detecção vieram de testes com imagens sintéticas. Precisa de contraste (carta clara em pano escuro liso).

@@ -31,6 +31,7 @@ const MODELOS = {
   tarot78: { nome: 'Tarot completo, 78 cartas (nomes já escritos)', nomes: nomesTarot78 },
   maiores22: { nome: 'Só os arcanos maiores, 22 cartas', nomes: () => ARCANOS_MAIORES.slice() },
   cigano36: { nome: 'Baralho cigano, 36 cartas', nomes: () => CIGANO_36.slice() },
+  semnomes: { nome: 'Começar vazio: vou fotografando sem ajuda e o app lê o nome de cada carta', nomes: () => [] },
   vazio: { nome: 'Outro: eu digo quantas cartas e escrevo os nomes', nomes: null }
 };
 

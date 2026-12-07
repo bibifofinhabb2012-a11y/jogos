@@ -76,6 +76,8 @@ final class Gravador implements SensorEventListener {
     private VideoCapture<Recorder> captura;
     /** modo foto: no lugar do vídeo, tira fotos (ImageCapture) */
     private boolean modoFoto;
+    /** modo webcam: sem gravar; cada imagem da análise (YUV, 16:9) vai para o computador pelo Webcam */
+    private boolean modoWebcam;
     private androidx.camera.core.ImageCapture fotoCaptura;
     private ImageAnalysis analise;
     private Recording gravacao;
@@ -155,20 +157,26 @@ final class Gravador implements SensorEventListener {
         if (estabilizar) vb.setVideoStabilizationEnabled(true);
         if (sessenta) vb.setTargetFrameRate(new Range<>(60, 60));
         vb.setMirrorMode(espelhar ? androidx.camera.core.MirrorMode.MIRROR_MODE_ON_FRONT_ONLY : androidx.camera.core.MirrorMode.MIRROR_MODE_OFF);
-        captura = modoFoto ? null : vb.build();
+        captura = modoFoto || modoWebcam ? null : vb.build();
         fotoCaptura = null;
-        if (modoFoto) {
+        if (modoFoto && !modoWebcam) {
             fotoCaptura = new androidx.camera.core.ImageCapture.Builder()
                     .setCaptureMode(androidx.camera.core.ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                     .setFlashMode(flashDaFoto())
                     .build();
         }
+        ResolutionSelector.Builder rs = new ResolutionSelector.Builder();
+        if (modoWebcam) {
+            Size alvo = "1080".equals(qualidade) ? new Size(1920, 1080) : "480".equals(qualidade) ? new Size(854, 480) : new Size(1280, 720);
+            rs.setAspectRatioStrategy(androidx.camera.core.resolutionselector.AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+              .setResolutionStrategy(new ResolutionStrategy(alvo, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER));
+        } else {
+            rs.setResolutionStrategy(new ResolutionStrategy(new Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER));
+        }
         analise = new ImageAnalysis.Builder()
-                .setResolutionSelector(new ResolutionSelector.Builder()
-                        .setResolutionStrategy(new ResolutionStrategy(new Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
-                        .build())
+                .setResolutionSelector(rs.build())
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setOutputImageFormat(modoSeguro >= 1 ? ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888 : ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                .setOutputImageFormat(modoSeguro >= 1 || modoWebcam ? ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888 : ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .build();
         if (rostos == null) {
             rostos = FaceDetection.getClient(new FaceDetectorOptions.Builder()
@@ -180,7 +188,8 @@ final class Gravador implements SensorEventListener {
         analise.setAnalyzer(fila, this::analisar);
         CameraSelector sel = frente ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA;
         boolean naTela = comImagem && !imagemRecusada;
-        Preview previa = naTela ? previaNaTela() : modoSeguro >= 2 ? previaInvisivel() : null;
+        // na webcam, sempre com prévia (mesmo invisível): é a combinação mais garantida (prévia + análise)
+        Preview previa = naTela ? previaNaTela() : modoSeguro >= 2 || modoWebcam ? previaInvisivel() : null;
         try {
             cam = provedor.bindToLifecycle(tela, sel, casos(previa, principal(), analise));
         } catch (Exception e) {
@@ -191,6 +200,7 @@ final class Gravador implements SensorEventListener {
                 ligar(qualidade);
                 return;
             }
+            if (modoWebcam) throw new RuntimeException(e.getMessage(), e);
             if (estabilizar || sessenta) {
                 // o aparelho não aguentou com 60 quadros ou estabilização: tenta sem
                 estabilizar = sessenta = false;
@@ -274,7 +284,8 @@ final class Gravador implements SensorEventListener {
     private Preview previaNaTela() {
         Preview p = new Preview.Builder()
                 .setResolutionSelector(new ResolutionSelector.Builder()
-                        .setAspectRatioStrategy(androidx.camera.core.resolutionselector.AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                        .setAspectRatioStrategy(modoWebcam ? androidx.camera.core.resolutionselector.AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+                                : androidx.camera.core.resolutionselector.AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                         .build())
                 .build();
         p.setSurfaceProvider(ContextCompat.getMainExecutor(tela), tela.palco.camera.getSurfaceProvider());
@@ -361,7 +372,7 @@ final class Gravador implements SensorEventListener {
     }
 
     private void conferirQuadros() {
-        if (cam == null || principal() == null || analise == null) return;
+        if (cam == null || (principal() == null && !modoWebcam) || analise == null) return;
         if (quadros > 0 && ultimoQuadro != null) return; // tudo certo
         if (gravacao == null && modoSeguro < 2) {
             modoSeguro++;
@@ -490,8 +501,10 @@ final class Gravador implements SensorEventListener {
     private void analisar(ImageProxy img) {
         quadros++;
         try {
+            if (modoWebcam) tela.webcam.quadro(img);
             long agora = System.currentTimeMillis();
-            if (agora - ultimaAnalise < 400) return;
+            // na webcam o guia olha menos vezes, para sobrar tempo de mandar os quadros
+            if (agora - ultimaAnalise < (modoWebcam ? 700 : 400)) return;
             ultimaAnalise = agora;
             int rot = img.getImageInfo().getRotationDegrees();
             Bitmap b = img.toBitmap();
@@ -527,7 +540,7 @@ final class Gravador implements SensorEventListener {
             double graus = Math.toDegrees(Math.atan2(ax, ay));
             double desvio = graus - 90 * Math.round(graus / 90);
             g.put("desvio", Math.round(desvio)).put("deitado", Math.abs(az) > 8.0)
-                    .put("frente", frente).put("gravando", gravacao != null).put("tempo", tempo());
+                    .put("frente", frente).put("gravando", gravacao != null).put("webcam", modoWebcam).put("tempo", tempo());
             tela.js("window.guia && window.guia(" + g + ")");
         } catch (Exception e) {
             // quadro ruim: espera o próximo (fica anotado para o diagnóstico)
@@ -574,6 +587,7 @@ final class Gravador implements SensorEventListener {
             sessenta = o.optBoolean("sessenta");
             espelhar = o.optBoolean("espelhar");
             modoFoto = o.optBoolean("foto");
+            modoWebcam = o.optBoolean("webcam");
         } catch (Exception e) { /* nada */ }
     }
 

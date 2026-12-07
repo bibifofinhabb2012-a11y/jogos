@@ -105,6 +105,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
   <button id="b-importar-novo">Editar um vídeo da galeria</button>
   <button id="b-live-abrir">Fazer uma live</button>
+  <button id="b-webcam-novo">Usar o celular como webcam do computador</button>
   <button id="b-ia-novo">Criar um vídeo com IA</button>
   <h2>Meus projetos</h2>
   <div id="lista-projetos"></div>
@@ -129,6 +130,26 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
 <section id="tela-gravar" class="tela" aria-labelledby="t-gravar" hidden>
   <h1 id="t-gravar" tabindex="-1">Gravar</h1>
   <p id="gr-situacao" class="caixa">Abrindo a câmera…</p>
+  <div id="gr-webcam" hidden>
+    <p id="wc-situacao" class="caixa" aria-live="polite">Ligando a webcam…</p>
+    <button class="grande" id="b-wc-endereco">Falar o endereço deste celular</button>
+    <button id="b-wc-medida">Como a imagem está chegando no computador</button>
+    <label for="wc-qualidade">Qualidade da imagem</label>
+    <select id="wc-qualidade">
+      <option value="480">Leve (480p): para Wi-Fi fraco</option>
+      <option value="720">Boa (720p): o normal das chamadas</option>
+      <option value="1080">Alta (1080p): Wi-Fi bom e celular perto do roteador</option>
+    </select>
+    <label for="wc-encaixe">Quando a imagem não tem o formato da tela do computador</label>
+    <select id="wc-encaixe">
+      <option value="preencher">Preencher: corta as bordas, sem faixas pretas</option>
+      <option value="inteira">Inteira: mostra tudo, com faixas pretas dos lados</option>
+    </select>
+    <button id="b-wc-escurecer">Apagar a luz da tela (a imagem continua indo)</button>
+    <p class="ajuda">No computador, instale o programa Cena Falada para Windows (é de graça, deste mesmo app). Celular e computador precisam estar no mesmo Wi-Fi. Abra o programa: ele acha o celular sozinho. Depois, no Zoom, Meet, Discord, WhatsApp ou OBS, escolha a câmera "Cena Falada". Deixe o celular deitado (de lado) num apoio, com a tela para você se usar a câmera da frente. Não bloqueie o celular: com a tela bloqueada a câmera para. O guia continua: com bipes ou falado, ele avisa se você saiu do quadro; o som sai pelo celular, então use fone no celular ou deixe o guia "Só na tela".</p>
+    <a id="wc-link-pc" href="https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/cena-falada-pc/CenaFalada-instalar.exe">Baixar o programa do computador (abre o navegador; o melhor é abrir este link no próprio computador)</a>
+    <button id="b-wc-mandar-link">Mandar o link do programa do computador (para abrir lá)</button>
+  </div>
   <button class="grande" id="b-gravar">Começar a gravar</button>
   <button id="b-pausar" hidden>Pausar</button>
   <button id="b-enquadramento">Como está o enquadramento</button>
@@ -975,6 +996,8 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <p>"Criar um vídeo com IA", no início, ou "Criar um clipe com IA", no projeto: você escreve a cena e o Google (modelo Gemini Omni Flash) faz um take de 4 a 15 segundos, com imagem e som. Pode começar só do texto, do último quadro de um clipe (para continuar a cena) ou de uma foto. Usa a mesma chave do Gemini, mas criar vídeo é pago: precisa do faturamento ativado no Google AI Studio. O preço aproximado aparece no botão antes de criar; 360p serve de rascunho barato. Quando o clipe chega, o app descreve o que apareceu, para você conferir se a IA fez o que foi pedido.</p>
   <h2>Slides com a sua voz</h2>
   <p>No início, "Slides com a sua voz". Primeiro a narração: grave na hora (de preferência com fone, para a voz do leitor de tela não entrar), use um áudio do celular ou o som de um vídeo. Depois escolha as fotos, na ordem. Em "Começar a marcar", a narração toca com a foto 1 na tela; cada toque em "Próxima foto agora" (ou um botão de volume, ou o controle Bluetooth) põe a próxima foto naquele instante. "Conferir" toca de novo, com um bipe em cada troca. Para acertar uma foto só: toque nela na lista e use "meio segundo antes", "meio segundo depois" ou "digitar o momento exato". "Montar o vídeo" cria o projeto; dele, "Mudar em que momento cada foto aparece" volta aqui.</p>
+  <h2>Webcam do computador</h2>
+  <p>O celular vira a câmera do computador, pelo Wi-Fi. No computador (Windows 10 ou 11), instale o programa Cena Falada para Windows: o link está na tela da webcam, com um botão para mandar o link para você abrir lá. O instalador pede permissão de administrador uma vez, para criar a câmera "Cena Falada" no Windows. Depois: no celular, toque em "Usar o celular como webcam do computador"; no computador, abra o programa. Ele procura o celular na rede e conecta sozinho; se não achar, toque em "Falar o endereço deste celular" e digite o endereço no programa. O celular avisa quando o computador conecta e quando cai. Aí, no Zoom, Google Meet, Microsoft Teams, Discord, WhatsApp ou OBS, escolha a câmera "Cena Falada". Ajustes da câmera (lanterna, zoom, exposição, foco) e o guia de enquadramento valem durante a chamada. O som da chamada continua pelo microfone do computador. Dicas: celular deitado (de lado) num apoio; carregador ligado; não bloqueie o celular (a câmera para), mas pode apagar a luz da tela pelo botão da própria tela. Programas que só aceitam câmeras "modernas" do Windows, como o app Câmera do próprio Windows, podem não mostrar a Cena Falada.</p>
   <h2>Narração e som de vídeo</h2>
   <p>Todo projeto pode ter narração, por cima do som dos clipes: no projeto, "Gravar a narração, ou usar um áudio". A música de fundo abaixa enquanto a narração toca. "Tirar o som de um vídeo", no início, guarda o som como áudio em Música, Cena Falada, para ouvir, mandar ou usar nos slides.</p>
   <h2>Câmera profissional</h2>
@@ -1053,7 +1076,7 @@ function cam() { return telaAtual === 'ajustes' ? origemAjustes : telaAtual; }
 const TECLAS_CONTROLE = [24, 25, 27, 79, 85, 126];
 function atualizarControle() {
   if (!A || !A.capturarControle) return;
-  const quer = ((cam() === 'gravar' || cam() === 'live') && CFG.controle === 'sim') || (telaAtual === 'slides' && typeof slMarcando !== 'undefined' && slMarcando);
+  const quer = (((cam() === 'gravar' && modoCamera !== 'webcam') || cam() === 'live') && CFG.controle === 'sim') || (telaAtual === 'slides' && typeof slMarcando !== 'undefined' && slMarcando);
   A.capturarControle(quer ? TECLAS_CONTROLE.concat(CFG.teclasAprendidas || []).join(',') : '');
 }
 /** Pergunta com campo de texto; devolve o texto, ou null se cancelar. */
@@ -1451,8 +1474,9 @@ let gravando = false, pausado = false, cameraAberta = false, destinoGravacao = n
 let modoCamera = 'video';
 function abrirGravacao(projeto, modo) {
   destinoGravacao = projeto;
-  modoCamera = modo === 'foto' ? 'foto' : 'video';
+  modoCamera = modo === 'foto' || modo === 'webcam' ? modo : 'video';
   desenharModo();
+  if (modoCamera === 'webcam') abrirWebcam();
   prepararPainel('gravar');
   mostrar('gravar');
   $('gr-situacao').textContent = 'Abrindo a câmera…';
@@ -1525,7 +1549,7 @@ window.guia = g => {
   if (cam() !== 'gravar') return;
   const { texto, tipo } = guiaTexto(g);
   const agora = Date.now();
-  if (g.gravando && !pausado) {
+  if ((g.gravando || (g.webcam && wcConectada)) && !pausado) {
     const modo = $('gr-guia').value;
     if (modo === 'vibracao' || modo === 'bipes') avisoDurante(tipo, modo, 3000);
     else if (modo === 'falado' && texto !== ultimaFalaGuia && agora - ultimaVibra > 3000) {
@@ -1541,7 +1565,7 @@ window.guia = g => {
 let contagem = null;
 function textoBotaoGravar() { return modoCamera === 'foto' ? 'Tirar foto' : 'Começar a gravar'; }
 function botaoGravar() {
-  if (!A) return;
+  if (!A || modoCamera === 'webcam') return;
   if (contagem) { clearInterval(contagem); contagem = null; $('b-gravar').textContent = textoBotaoGravar(); anunciar('Temporizador cancelado.'); return; }
   if (!gravando && +CFG.camera.temporizador > 0) {
     if (!cameraAberta) { anunciar('A câmera ainda não está pronta.'); return; }
@@ -1602,6 +1626,7 @@ function sairDaGravacao() {
   if (contagem) { clearInterval(contagem); contagem = null; }
   luzTela(false);
   fecharCamera();
+  if (modoCamera === 'webcam') { fecharWebcam(); modoCamera = 'video'; desenharModo(); desenharInicio(); mostrar('inicio', 'b-webcam-novo'); return; }
   if (modoCamera === 'foto' && !destinoGravacao) { if (fotosDaVez) { abrirFotos(); return; } desenharInicio(); mostrar('inicio', 'b-fotos-novo'); return; }
   if (destinoGravacao && destinoGravacao.clipes.length) abrirProjeto(destinoGravacao);
   else { if (destinoGravacao && !destinoGravacao.clipes.length) { projetos = projetos.filter(x => x !== destinoGravacao); salvar(); } desenharInicio(); mostrar('inicio'); }
@@ -1995,7 +2020,9 @@ const AJ_PRO = ['estilo', 'dataFoto', 'iso', 'obturador', 'distancia'];
 function abrirCam(frente, qualidade) {
   if (!A) return;
   const c = CFG.camera;
-  A.configurarCamera(JSON.stringify({ estabilizacao: c.estabilizacao === 'sim', sessenta: c.sessenta === 'sim', espelhar: c.espelhar === 'sim', foto: cam() === 'gravar' && modoCamera === 'foto' }));
+  const wc = cam() === 'gravar' && modoCamera === 'webcam';
+  if (wc) qualidade = CFG.wcQualidade || '720';
+  A.configurarCamera(JSON.stringify({ estabilizacao: c.estabilizacao === 'sim', sessenta: c.sessenta === 'sim', espelhar: c.espelhar === 'sim', foto: cam() === 'gravar' && modoCamera === 'foto', webcam: wc }));
   A.abrirCamera(frente, qualidade);
 }
 function ajustesDeAgora(live) {
@@ -2764,8 +2791,11 @@ function salvarFotos() { try { localStorage.setItem('cena.fotos', JSON.stringify
 let fotosDaVez = 0, fotoAberta = null, fotoPara = 'ia', fotoTirando = false;
 if (CFG.depoisFoto === undefined) CFG.depoisFoto = (A && A.leitorDeTela && A.leitorDeTela()) ? 'descrever' : 'avisar';
 function desenharModo() {
-  const foto = modoCamera === 'foto';
-  $('t-gravar').textContent = foto ? 'Fotos' : 'Gravar';
+  const foto = modoCamera === 'foto', wc = modoCamera === 'webcam';
+  $('gr-webcam').hidden = !wc;
+  for (const id of ['b-gravar', 'b-tempo-gravado', 'b-modo']) $(id).hidden = wc;
+  if (wc) { $('b-pausar').hidden = true; $('r-gr-depois-foto').hidden = $('gr-depois-foto').hidden = $('b-ultima-foto').hidden = true; }
+  $('t-gravar').textContent = wc ? 'Webcam do computador' : foto ? 'Fotos' : 'Gravar';
   $('b-modo').textContent = foto ? 'Mudar para vídeo' : 'Mudar para fotos';
   if (!gravando && !contagem) $('b-gravar').textContent = textoBotaoGravar();
   $('b-tempo-gravado').hidden = foto;
@@ -3525,7 +3555,7 @@ if (CFG.icones === undefined) CFG.icones = 'sim';
 // sem leitor de tela, o guia padrão passa a ser o desenhado na tela (quem já escolheu outro fica com o seu)
 if (!CFG.migrouVisual) { CFG.migrouVisual = true; if (!leitorLigado && !CFG.guiaEscolhido) { CFG.guiaGravando = 'tela'; CFG.liveGuia = 'tela'; CFG.guiaAntes = 'pedido'; } }
 const ICONES = {
-  'b-gravar-novo': '⏺', 'b-importar-novo': '🖼', 'b-live-abrir': '📡', 'b-config': '⚙', 'b-ajuda': '❓',
+  'b-gravar-novo': '⏺', 'b-importar-novo': '🖼', 'b-live-abrir': '📡', 'b-webcam-novo': '💻', 'b-wc-endereco': '📶', 'b-config': '⚙', 'b-ajuda': '❓',
   'b-gravar': '⏺', 'b-pausar': '⏸', 'b-enquadramento': '🎯', 'b-descrever-camera': '👁', 'b-tempo-gravado': '⏱', 'b-trocar-camera': '🔄', 'b-ajustes-gravar': '⚙',
   'b-img-gravar': '⛶', 'b-img-live': '⛶', 'b-img-clipe': '⛶', 'b-live': '🔴', 'b-live-camera': '🔄', 'b-ajustes-live': '⚙', 'b-live-descrever': '👁', 'b-live-enquadramento': '🎯',
   'b-pr-gravar': '⏺', 'b-pr-importar': '🖼', 'b-musica': '🎵', 'b-fundo': '🏞', 'b-exportar': '💾', 'b-desfazer': '↶', 'b-renomear': '✏', 'b-apagar-projeto': '🗑', 'b-ver-projeto': '▶',
@@ -4193,6 +4223,85 @@ function narracaoParaMontar(p) {
 
 // ---------- tirar o som de um vídeo ----------
 let somPara = 'inicio', somFeito = null, somOuvindo = false, somPedido = 0;
+// ---------- webcam do computador ----------
+// O celular manda a imagem pelo Wi-Fi para o programa Cena Falada do Windows, que cria a câmera "Cena Falada".
+let wcConectada = false, wcPc = '', wcEnderecos = [], wcNome = '', wcMedida = null, wcEscura = false, wcLenta = 0;
+if (!CFG.wcQualidade) CFG.wcQualidade = '720';
+if (!CFG.wcEncaixe) CFG.wcEncaixe = 'preencher';
+const WC_JPEG = { '480': 70, '720': 75, '1080': 80 };
+function wcOpcoes() { if (A && A.webcamOpcoes) A.webcamOpcoes(WC_JPEG[CFG.wcQualidade] || 75, CFG.wcEncaixe !== 'inteira'); }
+function abrirWebcam() {
+  wcConectada = false; wcPc = ''; wcMedida = null; wcLenta = 0;
+  $('wc-qualidade').value = CFG.wcQualidade; $('wc-encaixe').value = CFG.wcEncaixe;
+  wcEscura = false; $('b-wc-escurecer').textContent = 'Apagar a luz da tela (a imagem continua indo)';
+  $('wc-situacao').textContent = 'Ligando a webcam…';
+  if (!A || !A.webcamLigar) return;
+  wcOpcoes();
+  A.webcamLigar();
+}
+function fecharWebcam() {
+  if (A && A.webcamDesligar) A.webcamDesligar();
+  wcConectada = false; wcEscura = false;
+}
+function textoEndereco() {
+  if (!wcEnderecos.length) return 'Este celular não está em nenhuma rede Wi-Fi. Ligue o Wi-Fi, na mesma rede do computador.';
+  const e = wcEnderecos.map(x => x.split('.').join(' ponto ')).join(', ou ');
+  return 'Endereço deste celular: ' + e + '.';
+}
+function textoWebcam() {
+  if (wcConectada) return 'Conectado ao computador ' + wcPc + '. A imagem está indo. Nos programas de chamada, escolha a câmera Cena Falada.';
+  if (!wcEnderecos.length) return textoEndereco();
+  return 'Esperando o computador. Abra o programa Cena Falada no Windows: ele procura sozinho e mostra ' + wcNome + '. Se não achar, digite lá o endereço ' + wcEnderecos.join(' ou ') + '.';
+}
+window.webcamEstado = j => {
+  if (modoCamera !== 'webcam') return;
+  const antes = wcConectada;
+  wcConectada = !!j.conectada; wcPc = j.pc || 'computador'; wcEnderecos = j.enderecos || []; wcNome = j.nome || 'o celular';
+  const t = textoWebcam();
+  $('wc-situacao').textContent = t;
+  if (wcConectada && !antes) { anunciar('Computador ' + wcPc + ' conectado. A imagem está indo.'); if (A) A.vibrar('0,60,80,60'); }
+  else if (!wcConectada && antes) { anunciar('O computador desconectou.'); if (A) A.vibrar('0,400'); }
+  else if (!antes && !wcConectada) anunciar(t);
+};
+window.webcamMedida = m => {
+  wcMedida = m;
+  // imagem chegando devagar por um tempo: avisa uma vez
+  if (m.qps < 8 && cameraAberta) { wcLenta++; if (wcLenta === 5) anunciar('A imagem está chegando devagar no computador, ' + Math.round(m.qps) + ' quadros por segundo. Tente a qualidade leve ou chegue o celular mais perto do roteador.'); }
+  else wcLenta = 0;
+};
+window.webcamErro = t => { $('wc-situacao').textContent = t; anunciar(t); };
+$('b-webcam-novo').onclick = () => abrirGravacao(null, 'webcam');
+$('b-wc-endereco').onclick = () => {
+  if (A && A.webcamEnderecos) { try { wcEnderecos = JSON.parse(A.webcamEnderecos()); } catch (e) { /* fica o que tinha */ } }
+  anunciar(textoEndereco());
+};
+$('b-wc-medida').onclick = () => {
+  if (!wcConectada) { anunciar('Nenhum computador conectado ainda. ' + textoWebcam()); return; }
+  if (!cameraAberta) { anunciar('Conectado, mas a câmera está fechada.'); return; }
+  if (!wcMedida) { anunciar('Conectado ao ' + wcPc + '. Ainda medindo.'); return; }
+  const q = Math.round(wcMedida.qps);
+  let t = q + ' quadros por segundo, ' + wcMedida.mbps.toFixed(1).replace('.', ',') + ' megabits.';
+  t += q >= 24 ? ' Imagem fluida.' : q >= 15 ? ' Dá para chamada, um pouco travada.' : ' Imagem travando: tente a qualidade leve ou chegue o celular perto do roteador.';
+  anunciar(t);
+};
+$('wc-qualidade').onchange = () => {
+  CFG.wcQualidade = $('wc-qualidade').value; salvar(); wcOpcoes();
+  anunciar('Trocando a qualidade. A imagem some por um instante.');
+  if (A && cameraAberta) { calarCamera = true; abrirCam(CFG.frente, CFG.wcQualidade); }
+};
+$('wc-encaixe').onchange = () => { CFG.wcEncaixe = $('wc-encaixe').value; salvar(); wcOpcoes(); };
+$('b-wc-escurecer').onclick = () => {
+  wcEscura = !wcEscura;
+  if (A && A.escurecerTela) A.escurecerTela(wcEscura);
+  $('b-wc-escurecer').textContent = wcEscura ? 'Acender a luz da tela' : 'Apagar a luz da tela (a imagem continua indo)';
+  anunciar(wcEscura ? 'Luz da tela no mínimo. Não bloqueie o celular.' : 'Luz da tela de volta.');
+};
+$('b-wc-mandar-link').onclick = () => {
+  const url = $('wc-link-pc').href;
+  if (A && A.mandarTexto) A.mandarTexto('Cena Falada para Windows (webcam): ' + url);
+  else anunciar('O link é ' + url);
+};
+
 $('b-som-novo').onclick = () => { somPara = 'inicio'; somFeito = null; desenharSom('Escolha o vídeo.'); mostrar('som'); if (A) A.escolherVideoParaSom(); };
 $('b-som-outro').onclick = () => { somPara = 'inicio'; if (A) A.escolherVideoParaSom(); };
 function desenharSom(t) {

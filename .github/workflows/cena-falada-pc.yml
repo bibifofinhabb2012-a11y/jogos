@@ -1,0 +1,97 @@
+name: Cena Falada para Windows (webcam)
+
+on:
+  push:
+    paths:
+      - 'cena-falada/pc/**'
+      - '.github/workflows/cena-falada-pc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+
+      # Câmera virtual: softcam (MIT, filtro DirectShow), numa versão fixa, com nome, identificador e
+      # memória compartilhada próprios (para não brigar com outro programa feito com o softcam)
+      # e com a biblioteca do C++ embutida (não depende do Visual C++ instalado no computador).
+      - name: Baixar e ajustar o softcam
+        shell: bash
+        run: |
+          git clone https://github.com/tshino/softcam softcam
+          cd softcam && git checkout fa38d892bd931b761588f9b7641ba49f006953f0
+          python - <<'EOF'
+          import pathlib, re
+          p = pathlib.Path('src/softcam/softcam.cpp'); s = p.read_text(encoding='utf-8')
+          s = s.replace('L"DirectShow Softcam"', 'L"Cena Falada"')
+          s = s.replace('0xaef3b972, 0x5fa5, 0x4647, 0x95, 0x71, 0x35, 0x8e, 0xb4, 0x72, 0xbc, 0x9e',
+                        '0x08f8b7dd, 0xd7e2, 0x4967, 0x9b, 0xee, 0xb2, 0x3f, 0x2f, 0xb9, 0xce, 0xd7')
+          assert 'L"Cena Falada"' in s and '0x08f8b7dd' in s
+          p.write_text(s, encoding='utf-8')
+          p = pathlib.Path('src/softcamcore/FrameBuffer.cpp'); s = p.read_text(encoding='utf-8')
+          assert s.count('"DirectShow Softcam/') == 2
+          p.write_text(s.replace('"DirectShow Softcam/', '"Cena Falada Webcam/'), encoding='utf-8')
+          for p in pathlib.Path('src').glob('*/*.vcxproj'):
+              s = p.read_text(encoding='utf-8')
+              p.write_text(s.replace('msvcrt.lib;', '').replace('msvcrtd.lib;', ''), encoding='utf-8')
+          pathlib.Path('Directory.Build.props').write_text('''<Project>
+            <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+              <ClCompile><RuntimeLibrary>MultiThreaded</RuntimeLibrary></ClCompile>
+            </ItemDefinitionGroup>
+          </Project>
+          ''', encoding='utf-8')
+          print('softcam ajustado')
+          EOF
+
+      - name: Compilar a câmera virtual (64 e 32 bits)
+        shell: pwsh
+        working-directory: softcam
+        run: |
+          $raiz = (Get-Location).Path + '\'
+          msbuild src\softcam\softcam.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir=$raiz
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          msbuild src\softcam\softcam.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:SolutionDir=$raiz
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem -Recurse dist | Select-Object FullName, Length
+
+      - name: Compilar a ponte (C++)
+        shell: bash
+        working-directory: cena-falada/pc/ponte
+        run: |
+          cmake -S . -B build -A x64 -DSOFTCAM_DIR="$GITHUB_WORKSPACE/softcam/dist"
+          cmake --build build --config Release
+          cp build/Release/ponte.exe ../ponte.exe
+          cp "$GITHUB_WORKSPACE/softcam/dist/bin/x64/softcam.dll" ../softcam.dll
+          cp "$GITHUB_WORKSPACE/softcam/dist/bin/Win32/softcam.dll" ../softcam32.dll
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Montar o instalador
+        shell: bash
+        working-directory: cena-falada/pc
+        run: |
+          npm install --no-audit --no-fund
+          # mesma versão do app de Android (2.6 vira 2.6.<número da compilação>)
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" ../app/build.gradle)
+          npm pkg set version="$v.${GITHUB_RUN_NUMBER}"
+          echo "versão: $v.${GITHUB_RUN_NUMBER}"
+          npm run pacote
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cena-falada-windows
+          path: cena-falada/pc/dist/CenaFalada-instalar.exe
+      # link direto e fixo para baixar: .../releases/download/cena-falada-pc/CenaFalada-instalar.exe
+      - name: Publicar para baixar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view cena-falada-pc >/dev/null 2>&1 || gh release create cena-falada-pc --target "$GITHUB_SHA" --title "Cena Falada para Windows" --notes "Webcam do celular: instalador do Cena Falada para Windows. Baixe CenaFalada-instalar.exe e abra: ele pede permissão de administrador uma vez (para criar a câmera Cena Falada), instala e já abre."
+          gh release upload cena-falada-pc cena-falada/pc/dist/CenaFalada-instalar.exe --clobber

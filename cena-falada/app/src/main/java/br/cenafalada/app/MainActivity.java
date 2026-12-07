@@ -31,6 +31,7 @@ public class MainActivity extends ComponentActivity {
 
     WebView web;
     Gravador gravador;
+    Webcam webcam;
     Audio audio;
     AoVivo aoVivo;
     Comentarios comentarios;
@@ -45,6 +46,7 @@ public class MainActivity extends ComponentActivity {
         super.onCreate(estado);
         vigiarFone();
         gravador = new Gravador(this);
+        webcam = new Webcam(this);
         audio = new Audio(this);
         aoVivo = new AoVivo(this);
         comentarios = new Comentarios(this);
@@ -231,6 +233,15 @@ public class MainActivity extends ComponentActivity {
         });
     }
 
+    /** Tela quase apagada (a imagem continua indo para o computador): economiza bateria na webcam. */
+    void escurecer(boolean sim) {
+        runOnUiThread(() -> {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.screenBrightness = sim ? 0.01f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            getWindow().setAttributes(lp);
+        });
+    }
+
     void manterTela(boolean ligada) {
         runOnUiThread(() -> {
             if (ligada) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -281,6 +292,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         gravador.fechar();
+        webcam.desligar();
         audio.fechar();
         tocador.fechar();
         aoVivo.parar();

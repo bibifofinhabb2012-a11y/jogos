@@ -85,6 +85,23 @@ public class Ponte {
 
     @JavascriptInterface public long tempoGravado() { return tela.gravador.tempo(); }
 
+    // ---------- Webcam do computador ----------
+
+    /** Liga o servidor da webcam (a câmera abre pela página, com configurarCamera {webcam:true}). Respostas: window.webcamEstado, webcamMedida, webcamErro. */
+    @JavascriptInterface public void webcamLigar() { tela.webcam.ligar(); tela.manterTela(true); }
+
+    @JavascriptInterface public void webcamDesligar() { tela.webcam.desligar(); tela.manterTela(false); tela.escurecer(false); }
+
+    /** qualidade do JPEG (40 a 95) e preencher (corta as bordas para encher o quadro do computador). */
+    @JavascriptInterface public void webcamOpcoes(int qualidade, boolean preencher) {
+        tela.webcam.qualidade = Math.max(40, Math.min(95, qualidade));
+        tela.webcam.preencher = preencher;
+    }
+
+    @JavascriptInterface public String webcamEnderecos() { return Webcam.enderecos().toString(); }
+
+    @JavascriptInterface public void escurecerTela(boolean sim) { tela.escurecer(sim); }
+
     // ---------- Live ----------
 
     /** pedido: {destinos:[{nome,url}], emPe, qualidade, frente, copia, filtro}. Fecha a câmera de gravar antes. */
@@ -201,6 +218,15 @@ public class Ponte {
                     .putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             try { tela.startActivity(Intent.createChooser(i, "Mandar o vídeo")); } catch (Exception e) { /* nada */ }
+        });
+    }
+
+    /** Manda um texto (um link, por exemplo) por qualquer app: WhatsApp, e-mail, para si mesma. */
+    @JavascriptInterface
+    public void mandarTexto(String texto) {
+        tela.runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto);
+            try { tela.startActivity(Intent.createChooser(i, "Mandar o link")); } catch (Exception e) { /* nada */ }
         });
     }
 

@@ -53,7 +53,7 @@ const CFG = Object.assign({
   sensib: '2', som: true, vibrar: true, falarSacudidas: false, legenda: true, invertidas: false,
   semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
   baralho: 'rws', tiragem: 'tres', livreQtd: 6, livrePorLinha: 6,
-  menores: '1', qtdMontes: '3', porMonte: '3', marca: 'cristais', sortearCristais: false, nomeCristal: true, formato: '45'
+  menores: '1', porPosicao: '1', qtdMontes: '3', porMonte: '3', marca: 'cristais', sortearCristais: false, nomeCristal: true, formato: '45'
 }, guardado('tarot.cfg', {}));
 const salvarCfg = () => guardar('tarot.cfg', CFG);
 
@@ -340,6 +340,7 @@ PREPARAR.escolha = () => {
   $('e-qtd').value = CFG.livreQtd; $('e-porlinha').value = CFG.livrePorLinha;
   $('e-invertidas').checked = !!CFG.invertidas;
   $('e-cliente').value = '';
+  $('e-por-posicao').value = CFG.porPosicao;
   $('e-menores').value = CFG.menores; $('e-qtd-montes').value = CFG.qtdMontes; $('e-por-monte').value = CFG.porMonte;
   $('e-marca').value = CFG.marca; $('e-sortear').checked = !!CFG.sortearCristais; $('e-nome-cristal').checked = CFG.nomeCristal !== false;
   $('e-formato').value = CFG.formato;
@@ -350,6 +351,7 @@ function atualizarEscolha() {
   $('e-livre').hidden = !t.livre;
   $('e-apagar-minha').hidden = !t.minha;
   $('e-montes').hidden = !t.montes;
+  $('e-afrodite').hidden = !t.afrodite;
   const europeuNoMonte = t.montes && $('e-por-monte').value === 'europeu';
   $('e-europeu').hidden = !(t.europeu || europeuNoMonte);
   const cristais = $('e-marca').value === 'cristais';
@@ -379,6 +381,8 @@ function problemaDaTiragem(b, t) {
 $('e-tiragem').onchange = () => { CFG.tiragem = $('e-tiragem').value; salvarCfg(); atualizarEscolha(); };
 $('e-baralho').onchange = () => { CFG.baralho = $('e-baralho').value; salvarCfg(); atualizarEscolha(); };
 $('e-qtd').onchange = atualizarEscolha;
+$('e-por-posicao').onchange = () => { CFG.porPosicao = $('e-por-posicao').value; salvarCfg(); atualizarEscolha(); };
+$('e-pessoa1').onchange = atualizarEscolha; $('e-pessoa2').onchange = atualizarEscolha;
 $('e-menores').onchange = () => { CFG.menores = $('e-menores').value; salvarCfg(); atualizarEscolha(); };
 $('e-qtd-montes').onchange = () => { CFG.qtdMontes = $('e-qtd-montes').value; salvarCfg(); atualizarEscolha(); };
 $('e-por-monte').onchange = () => { CFG.porMonte = $('e-por-monte').value; salvarCfg(); atualizarEscolha(); };
@@ -423,6 +427,7 @@ function montarTiragem() {
       explica: k === 1 ? 'A 1 é um arcano maior e a 2 um arcano menor. Os dois saem do mesmo monte embaralhado: o app pega o primeiro maior e o primeiro menor de cima.'
         : 'A 1 é um arcano maior; a 2 e a 3 são arcanos menores. Saem do mesmo monte embaralhado: o app pega os primeiros de cima de cada tipo.' };
   }
+  if (t.afrodite) return tiragemAfrodite(t, Number($('e-por-posicao').value) === 2 ? 2 : 1, $('e-pessoa1').value.trim(), $('e-pessoa2').value.trim());
   if (t.montes) {
     const n = Math.max(2, Math.min(6, Number($('e-qtd-montes').value) || 3));
     const europeu = $('e-por-monte').value === 'europeu';
@@ -440,6 +445,27 @@ function montarTiragem() {
       explica: n + ' montes, marcados com ' + quem + '. ' + (europeu ? 'Em cada monte, 1 arcano maior e ' + (grupos.length - 1) + (grupos.length === 2 ? ' menor' : ' menores') : grupos.length + (grupos.length === 1 ? ' carta' : ' cartas') + ' em cada monte') + '. As cartas saem do monte 1 primeiro, depois do 2, e assim por diante.' };
   }
   return { id: t.id, nome: t.titulo || t.nome, pos: t.pos.map((p) => Object.assign({}, p)), explica: t.explica };
+}
+/**
+ * Templo de Afrodite: forma de H. Coluna da esquerda = pessoa 1 (pensamento, coração, atração sexual, de cima para baixo);
+ * coluna da direita = pessoa 2 (pensamento, coração, desejo); no meio, na altura do coração, a síntese (futuro da relação).
+ * k = cartas por posição (1 ou 2, lado a lado). Ordem de tirar: pessoa 1, pessoa 2, síntese.
+ */
+function tiragemAfrodite(t, k, n1, n2) {
+  const p1 = n1 || 'Pessoa 1', p2 = n2 || 'Pessoa 2';
+  const colE = 0, colM = k + 0.2, colD = 2 * k + 0.4; // um pouco de folga entre as colunas, para o H aparecer
+  const pos = [];
+  const pondo = (xBase, y, papel, curto) => { for (let j = 0; j < k; j++) pos.push({ x: xBase + j, y, papel: papel + (k === 2 ? ', carta ' + (j + 1) + ' de 2' : ''), curto: j === 0 ? curto : '' }); };
+  pondo(colE, 0, p1 + ', pensamento (o que pensa)', p1 + ' · Pensamento');
+  pondo(colE, 1, p1 + ', coração (o que sente)', p1 + ' · Coração');
+  pondo(colE, 2, p1 + ', atração sexual', p1 + ' · Atração');
+  pondo(colD, 0, p2 + ', pensamento (o que pensa)', p2 + ' · Pensamento');
+  pondo(colD, 1, p2 + ', coração (o que sente)', p2 + ' · Coração');
+  pondo(colD, 2, p2 + ', desejo', p2 + ' · Desejo');
+  pondo(colM, 1, 'Síntese (o futuro da relação)', 'Síntese');
+  const nomeT = t.titulo + (n1 && n2 ? ': ' + n1 + ' e ' + n2 : '');
+  return { id: t.id, nome: nomeT, pos,
+    explica: (k === 1 ? '7 cartas' : '14 cartas, 2 em cada posição, lado a lado') + ', em forma de H. Coluna da esquerda, ' + p1 + ': pensamento em cima, coração no meio, atração sexual embaixo. Coluna da direita, ' + p2 + ': pensamento, coração e desejo. No meio, entre as duas, a síntese, que mostra também o futuro da relação. Ordem de tirar: primeiro a coluna de ' + p1 + ', de cima para baixo, depois a de ' + p2 + ', e a síntese por último. Funciona com qualquer baralho.' };
 }
 const gruposEuropeu = (k) => ['maior'].concat(Array(k).fill('menor'));
 const nomeCristal = (id) => (CRISTAIS.find((c) => c.id === id) || { nome: id }).nome;
@@ -577,6 +603,7 @@ function papelDaPosicao(l, i) {
     partes.push('monte ' + (p.monte + 1) + (M.marca === 'cristais' ? ', ' + nomeCristal(M.cristais[p.monte]) : ''));
     if (!p.grupo) partes.push('carta ' + (l.tiragem.pos.filter((q, k) => k <= i && q.monte === p.monte).length));
   }
+  if (p.papel) partes.push(p.papel);
   if (p.grupo === 'maior') partes.push('arcano maior');
   if (p.grupo === 'menor') partes.push('arcano menor');
   return partes.join(', ');
@@ -774,7 +801,7 @@ const FUNDOS = {
 function textoLegenda(l) {
   if (l.tiragem.montes) return textoLegendaMontes(l);
   const linhas = [l.tiragem.nome + (l.cliente ? ' para ' + l.cliente : '') + ' (' + new Date(l.data).toLocaleDateString('pt-BR') + ')'];
-  l.cartas.forEach((c, i) => { if (c) linhas.push((i + 1) + '. ' + c.nome + (c.inv ? ' (invertida)' : '')); });
+  l.cartas.forEach((c, i) => { const p = l.tiragem.pos[i]; if (c) linhas.push((i + 1) + '. ' + (p && p.papel ? p.papel + ': ' : '') + c.nome + (c.inv ? ' (invertida)' : '')); });
   return linhas.join('\n');
 }
 
@@ -834,6 +861,8 @@ async function desenharTiragem(l) {
       let t = CFG.numeros ? String(i + 1) + (CFG.nomes ? '. ' : '') : '';
       if (CFG.nomes) t += c ? c.nome + (c.inv ? ' (invertida)' : '') : '';
       const alvo = p.sobre != null ? p.sobre : i;
+      // posição com nome (Templo de Afrodite): o nome curto vem antes, na primeira carta de cada posição
+      if (p.curto) rotulos[alvo].push(...quebrar(ctx, p.curto, CW * 1.12));
       rotulos[alvo].push(...quebrar(ctx, t, CW * 1.12));
     });
   }

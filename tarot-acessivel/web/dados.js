@@ -72,6 +72,7 @@ const TIRAGENS = [
   { id: 'mandala13', nome: 'Mandala, 12 cartas e uma no centro', titulo: 'Mandala', pos: mandala(12).concat([{ x: 3.2, y: 2.1 }]),
     explica: 'Doze em círculo e a 13 no meio.' },
   { id: 'mesa-real', nome: 'Mesa Real, 36 cartas (9 por linha)', titulo: 'Mesa Real', pos: emGrade(36, 9) },
+  { id: 'afrodite', nome: 'Templo de Afrodite, 7 ou 14 cartas (relacionamento, em forma de H)', titulo: 'Templo de Afrodite', afrodite: true },
   { id: 'europeu', nome: 'Método europeu: 1 arcano maior e 1 ou 2 menores (só tarot)', titulo: 'Método europeu', europeu: true },
   { id: 'montes', nome: 'Escolha um monte (carrossel do Instagram, com cristais ou números)', titulo: 'Escolha um monte', montes: true },
   { id: 'livre', nome: 'Livre: eu escolho quantas cartas e quantas por linha', livre: true }

@@ -34,7 +34,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 5, versão 1.4).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 6, versão 1.5).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`, link direto pela branch.
 
 ## Não testado em aparelho
@@ -70,3 +70,8 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - Montes: posição com `monte: m` (uma linha por monte na imagem comum). `leitura.tiragem.montes` = {n, marca, cristais, titulo, formato '45' | '11', nomeCristal}. Os cristais (`CRISTAIS`) são desenhados em canvas (`desenharCristal`), sem imagem.
 - Carrossel: `desenharCapa` (pilhas viradas, com o verso desenhado ou a foto da carta "Verso" do baralho próprio, que fica fora do monte por `ehVerso`) e `desenharMonteAberto`. São imagens de 1080x1350 ou 1080x1080.
 - Java (Ponte): `carrosselComecar` / `carrosselParte(b64, nome)` gravam em `cache/carrossel`. `carrosselMandar(texto)` usa ACTION_SEND_MULTIPLE. `carrosselGuardar` grava na galeria da última para a capa, uma por segundo, para a capa ser a mais nova.
+
+## Versão 1.5 — Templo de Afrodite
+
+- `TIRAGENS` ganha `afrodite` (tiragem especial, como europeu e montes). `tiragemAfrodite(t, k, nome1, nome2)` monta o `pos` em H: coluna da esquerda (pessoa 1: pensamento, coração, atração sexual), coluna da direita (pessoa 2: pensamento, coração, desejo), síntese no meio na altura do coração; k = 1 ou 2 cartas por posição (`CFG.porPosicao`, campos `#e-por-posicao`, `#e-pessoa1`, `#e-pessoa2`). Ordem: pessoa 1, pessoa 2, síntese.
+- Posição pode ter `papel` (falado na mesa por `papelDaPosicao` e escrito na legenda de texto) e `curto` (linha a mais no rótulo da imagem, só na primeira carta da posição; aparece quando nomes ou números estão ligados).

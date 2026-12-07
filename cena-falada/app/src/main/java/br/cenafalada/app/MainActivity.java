@@ -27,10 +27,11 @@ import java.io.InputStream;
  * Câmera, tocador, descrição de imagens e exportação ficam no Java (Gravador, Tocador, Quadros, Exportador).
  */
 public class MainActivity extends ComponentActivity {
-    static final int PEDIDO_PERMISSOES = 1, ESCOLHER_VIDEOS = 10, ESCOLHER_MUSICA = 11, ESCOLHER_FUNDO = 12, ESCOLHER_FOTO = 13, ESCOLHER_MONTAGEM = 14;
+    static final int PEDIDO_PERMISSOES = 1, ESCOLHER_VIDEOS = 10, ESCOLHER_MUSICA = 11, ESCOLHER_FUNDO = 12, ESCOLHER_FOTO = 13, ESCOLHER_MONTAGEM = 14, ESCOLHER_SLIDES = 15, ESCOLHER_SOM_DO_VIDEO = 16, ESCOLHER_AUDIO = 17;
 
     WebView web;
     Gravador gravador;
+    Audio audio;
     AoVivo aoVivo;
     Comentarios comentarios;
     Voz voz;
@@ -44,6 +45,7 @@ public class MainActivity extends ComponentActivity {
         super.onCreate(estado);
         vigiarFone();
         gravador = new Gravador(this);
+        audio = new Audio(this);
         aoVivo = new AoVivo(this);
         comentarios = new Comentarios(this);
         voz = new Voz(this);
@@ -143,6 +145,9 @@ public class MainActivity extends ComponentActivity {
             if ("video".equals(tipo)) { i.setType("video/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); pedido = ESCOLHER_VIDEOS; }
             else if ("foto".equals(tipo)) { i.setType("image/*"); pedido = ESCOLHER_FOTO; }
             else if ("montagem".equals(tipo)) { i.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); pedido = ESCOLHER_MONTAGEM; }
+            else if ("slides".equals(tipo)) { i.setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); pedido = ESCOLHER_SLIDES; }
+            else if ("somDoVideo".equals(tipo)) { i.setType("video/*"); pedido = ESCOLHER_SOM_DO_VIDEO; }
+            else if ("audio".equals(tipo)) { i.setType("audio/*"); pedido = ESCOLHER_AUDIO; }
             else if ("fundo".equals(tipo)) { i.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"}); pedido = ESCOLHER_FUNDO; }
             else { i.setType("audio/*"); pedido = ESCOLHER_MUSICA; }
             try { startActivityForResult(i, pedido); }
@@ -154,8 +159,10 @@ public class MainActivity extends ComponentActivity {
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
-        if (pedido != ESCOLHER_VIDEOS && pedido != ESCOLHER_MUSICA && pedido != ESCOLHER_FUNDO && pedido != ESCOLHER_FOTO && pedido != ESCOLHER_MONTAGEM) return;
-        String tipo = pedido == ESCOLHER_VIDEOS ? "video" : pedido == ESCOLHER_MONTAGEM ? "montagem" : pedido == ESCOLHER_FUNDO ? "fundo" : pedido == ESCOLHER_FOTO ? "foto" : "musica";
+        if (pedido != ESCOLHER_VIDEOS && pedido != ESCOLHER_MUSICA && pedido != ESCOLHER_FUNDO && pedido != ESCOLHER_FOTO && pedido != ESCOLHER_MONTAGEM
+                && pedido != ESCOLHER_SLIDES && pedido != ESCOLHER_SOM_DO_VIDEO && pedido != ESCOLHER_AUDIO) return;
+        String tipo = pedido == ESCOLHER_VIDEOS ? "video" : pedido == ESCOLHER_MONTAGEM ? "montagem" : pedido == ESCOLHER_FUNDO ? "fundo" : pedido == ESCOLHER_FOTO ? "foto"
+                : pedido == ESCOLHER_SLIDES ? "slides" : pedido == ESCOLHER_SOM_DO_VIDEO ? "somDoVideo" : pedido == ESCOLHER_AUDIO ? "audio" : "musica";
         JSONArray lista = new JSONArray();
         if (resultado == RESULT_OK && dados != null) {
             java.util.List<Uri> uris = new java.util.ArrayList<>();
@@ -260,6 +267,9 @@ public class MainActivity extends ComponentActivity {
             js("window.telaApagou && window.telaApagou()");
             gravador.fecharPorBloqueio(); // a câmera desliga aqui, mesmo que a página não responda
         }
+        // com o app escondido o Android corta o microfone: a gravação de voz termina e fica guardada
+        if (audio.gravandoVoz()) audio.parar(true);
+        audio.pausarTocar();
     }
 
     @Override
@@ -271,6 +281,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         gravador.fechar();
+        audio.fechar();
         tocador.fechar();
         aoVivo.parar();
         comentarios.parar();

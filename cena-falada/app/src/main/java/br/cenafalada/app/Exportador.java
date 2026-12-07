@@ -163,6 +163,20 @@ final class Exportador {
                     .build();
             seqs.add(new EditedMediaItemSequence.Builder(musica).setIsLooping(true).build());
         }
+        // narração: a voz gravada por cima de tudo, do começo do vídeo, sem repetir
+        JSONObject nr = p.optJSONObject("narracao");
+        if (nr != null && nr.optString("uri").length() > 0) {
+            List<AudioProcessor> an = new ArrayList<>();
+            an.add(volume(nr.optInt("volume", 100) / 100f));
+            long a = Math.max(0, nr.optLong("ini", 0)), b = nr.optLong("fim", 0);
+            MediaItem.ClippingConfiguration.Builder cb = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(a);
+            if (b > a) cb.setEndPositionMs(b);
+            EditedMediaItem voz = new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(nr.getString("uri"))).setClippingConfiguration(cb.build()).build())
+                    .setRemoveVideo(true)
+                    .setEffects(new Effects(an, new ArrayList<>()))
+                    .build();
+            seqs.add(new EditedMediaItemSequence.Builder(voz).build());
+        }
         return new Composition.Builder(seqs).build();
     }
 

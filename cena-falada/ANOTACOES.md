@@ -57,7 +57,19 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
   - Textos (`TextoNaTela.java`, saiu de dentro do Exportador): `animacao` (nenhuma, aparecer, subir, crescer, digitar com spans transparentes para nada pular, batida), `estilo` (caixa, contorno, etiqueta, neon), `cor`, `letra` (forte, classica, manuscrita = família "cursive", maquina), tamanho "gigante". O editor de fotos ainda usa o desenho antigo (sem esses campos).
   - Música: `musica.ini` (começo, por ClippingConfiguration; "Escolher onde a música começa" no projeto, encaixa numa batida), `Exportador.envelope`: GainProcessor com DefaultGainProvider, abaixa a 25% nos trechos `abaixar` (clipes com `abaixarMusica`, rampas de 350 ms) e some nos últimos `sumir` ms (padrão 2 s, até 1/3 do vídeo) com silêncio depois. Isso vale para projetos antigos também (antes a música cortava seco). Se a música repetir, as posições do ganho podem recomeçar a cada volta (não conferido).
 
+- Versão 2.5, slides com narração, som de vídeo e câmera profissional.
+  - `Audio.java`: voz por `MediaRecorder` (AAC 48 kHz, 160 kbps, mono, `audios/voz-*.m4a`, com pausa), pico pelo `getMaxAmplitude` (`window.nivelVoz`; no fim, `pico` de 0 a 100 avisa se ficou baixa ou estourou). Ouvir por `MediaPlayer`, e a página lê a posição exata com `A.posicaoAudio()` (síncrono). Som de vídeo: Transformer com `setRemoveVideo(true)`, AAC → `audios/*.m4a`. Tudo também vai para Música/Cena Falada (`MediaStore.Audio`). App escondido com a voz gravando: `onStop` termina e guarda (o Android corta o microfone em segundo plano).
+  - Escolher: novos tipos `slides` (várias imagens), `audio`, `somDoVideo`.
+  - Página: `tela-slides` (rascunho em `S`, guardado em `localStorage['cena.slides']` ou em `P.slidesRascunho`) e `tela-som`. Foto k entra em `S.fotos[k].inicio` (ms da narração já cortada); a foto 1 sempre em 0; as sem marca dividem o tempo que sobra (`slArrumarTempos`). Marcar: a narração toca, cada "Próxima foto agora" (ou tecla de volume/controle, por `capturarControle` enquanto `slMarcando`) grava `posicao − ini − adiantar` (padrão 150 ms, pelo atraso do toque duplo). Durante a marcação não se fala nada, só um bipe curto. "Conferir" toca com bipe a cada troca.
+  - Gravar a voz: anuncia, espera 1,5 s, bipe, começa 260 ms depois; o fim sai cortado em 350 ms (o toque para parar).
+  - Montar: clipes de foto com a duração de cada slide, `movimento` (nenhum, aproximar, alternar) e transição misturar opcional; `P.narracao` {uri, nome, duracao, ini, fim, volume, galeria} e `P.slides` (para remarcar). Narração vale para qualquer projeto (`b-pr-narracao` abre a tela no modo `S.so`).
+  - Exportador: a narração é mais uma sequência de áudio (sem repetir, cortada no tamanho do vídeo por `narracaoParaMontar`). A música abaixa durante a narração (intervalos de `abaixar` juntados, porque o `DefaultGainProvider` não aceita trechos sobrepostos).
+  - `Filme.java`: estilos de câmera/filme (retrato, dourado, japones, slide, cinema, noturno, pb, pb-duro, instantanea, descartavel, lomo, anos70): curvas por canal numa tabela (contraste em S, tons nas sombras e nas luzes, desbotado), ganho de cor, saturação, grão (mais nos meios-tons), cantos escuros, clarão de flash, halo vermelho nas luzes, moldura quadrada de instantânea e a data laranja. Entra no `Foto.aplicar` (`edicao.camera`, `edicao.dataFoto`) depois da cor e antes dos textos. Na câmera (`ajustes.estilo`, `ajustes.dataFoto`), a cópia da galeria sai com o estilo e a original fica no app com `edicao.camera`.
+  - Manual: `iso`, `obturador` (ns), `distancia` (dioptrias; 0 = infinito) por `Camera2CameraControl`: AE desligada com SENSOR_SENSITIVITY e SENSOR_EXPOSURE_TIME (o que estiver em auto fica em ISO 400 ou 1/60), AF desligado com LENS_FOCUS_DISTANCE. Limites em `opcoes()` (`manual`, `isoMin/Max`, `obtMin/Max`, `focoMin`). Só na câmera de gravar e fotografar, não na live. Os estilos não aparecem na prévia da tela, só na foto.
+
 ## Não testado em aparelho (conferir quando ela usar)
+
+- 2.5: gravação de voz (nível, pausa, corte do fim), posição do MediaPlayer na marcação (atraso real do toque), som tirado de vídeos com áudio estranho (AMR, Opus, vários canais), narração + música + transição na exportação, estilos em foto de 50 MP (memória e tempo), ISO/obturador/foco manual em cada aparelho (muitos só fingem aceitar), moldura da instantânea com o corte do editor.
 
 - 2.4: batidas em músicas reais (andamento dobrado ou pela metade é o erro mais comum desse método), música em float em algum aparelho, transições com vídeos deitados e em pé misturados, giro e clarão na tela, tempo da IA com muitos itens, texto "manuscrita" (depende da fonte do aparelho), abaixar e sumir da música no CompositionPlayer.
 
@@ -92,7 +104,6 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 ## Ideias para depois
 
 - Ouvir a emenda entre dois clipes.
-- Narração gravada por cima.
 - Transição de verdade entre dois clipes em movimento (hoje a imagem anterior fica parada enquanto some).
 - Detectar fala no som do vídeo sem IA, para abaixar a música sozinho.
 - Montagem: pôr fotos do app (Minhas fotos) na lista; modelos com frases prontas.

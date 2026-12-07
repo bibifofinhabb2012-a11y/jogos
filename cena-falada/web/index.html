@@ -101,6 +101,8 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
   <button class="grande" id="b-fotos-novo">Tirar fotos</button>
   <button class="grande" id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
+  <button class="grande" id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
+  <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
   <button id="b-importar-novo">Editar um vídeo da galeria</button>
   <button id="b-live-abrir">Fazer uma live</button>
   <button id="b-ia-novo">Criar um vídeo com IA</button>
@@ -224,6 +226,32 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <select id="aj-espelhar"><option value="nao">Como as outras pessoas te veem (normal)</option><option value="sim">Espelhado, como num espelho</option></select>
   <label for="aj-temporizador" id="r-aj-temporizador">Temporizador: espera antes de começar a gravar</label>
   <select id="aj-temporizador"><option value="0">Sem espera</option><option value="3">3 segundos</option><option value="5">5 segundos</option><option value="10">10 segundos</option></select>
+  <div id="aj-pro">
+  <h2>Câmera profissional</h2>
+  <p class="ajuda" id="aj-pro-ajuda">Estilos de câmeras e filmes de verdade e os ajustes manuais das câmeras avulsas. O estilo vale para as fotos: a cópia da galeria já sai com ele; a original fica no app e pode ser trocada de estilo depois, em Minhas fotos.</p>
+  <label for="aj-estilo" id="r-aj-estilo">Estilo da câmera (fotos)</label>
+  <select id="aj-estilo"><option value="nenhum">Nenhum: foto normal do celular</option>
+    <option value="retrato">Filme de retrato: pele quente e suave, pouco contraste (tipo Kodak Portra)</option>
+    <option value="dourado">Filme do dia a dia: amarelado, alegre, de férias (tipo Kodak Gold)</option>
+    <option value="japones">Filme japonês: verdes frios e sombras azuladas (tipo Fuji Superia)</option>
+    <option value="slide">Filme de slide: cores fortes e contraste alto (tipo Velvia)</option>
+    <option value="cinema">Cinema: sombras azul-petróleo e pele alaranjada</option>
+    <option value="noturno">Cinema à noite: brilho vermelho em volta das luzes (tipo CineStill)</option>
+    <option value="pb">Preto e branco de filme, com grão (tipo Ilford)</option>
+    <option value="pb-duro">Preto e branco de rua: contraste forte e grão grosso</option>
+    <option value="instantanea">Câmera instantânea: quadrada, cores lavadas e moldura branca (tipo Polaroid)</option>
+    <option value="descartavel">Câmera descartável: flash forte, cor esverdeada e a data laranja no canto</option>
+    <option value="lomo">Lomo: cores fortes e cantos bem escuros</option>
+    <option value="anos70">Foto dos anos 70: desbotada e amarelada</option></select>
+  <label for="aj-data-foto" id="r-aj-data-foto">Data laranja no canto da foto</label>
+  <select id="aj-data-foto"><option value="estilo">Só nos estilos que têm (câmera descartável)</option><option value="sim">Sempre que tiver estilo</option><option value="nao">Nunca</option></select>
+  <label for="aj-iso" id="r-aj-iso">Sensibilidade (ISO): mais alto clareia no escuro, com mais granulado</label>
+  <select id="aj-iso"></select>
+  <label for="aj-obturador" id="r-aj-obturador">Velocidade do obturador: rápida congela o movimento; lenta junta mais luz e borra o que mexe</label>
+  <select id="aj-obturador"></select>
+  <label for="aj-distancia" id="r-aj-distancia">Foco manual: a distância que fica nítida</label>
+  <select id="aj-distancia"></select>
+  </div>
   <button id="b-aj-normal">Voltar todos os ajustes da câmera ao normal</button>
   <h2>Bipes</h2>
   <p id="aj-fone" class="ajuda"></p>
@@ -331,6 +359,13 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <button id="b-musica-ini" hidden>Escolher onde a música começa</button>
   <label for="pr-vol-musica">Volume da música</label>
   <select id="pr-vol-musica"></select>
+  <h2>Narração: a sua voz por cima</h2>
+  <p id="pr-narracao"></p>
+  <button id="b-pr-narracao">Gravar a narração</button>
+  <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
+  <button id="b-tirar-narracao" hidden>Tirar a narração</button>
+  <label for="pr-vol-narracao">Volume da narração</label>
+  <select id="pr-vol-narracao"></select>
   <h2>Fundo atrás da pessoa</h2>
   <p id="pr-fundo"></p>
   <button id="b-fundo">Escolher um fundo</button>
@@ -536,6 +571,22 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
     <option value="quente">Quente: mais amarelo e vermelho</option><option value="frio">Frio: mais azul</option><option value="vivo">Cores vivas</option>
     <option value="suave">Cores suaves</option><option value="noite">Noite: mais escuro e azulado</option>
   </select>
+  <label for="ft-camera">Estilo de câmera ou filme</label>
+  <select id="ft-camera"><option value="nenhum">Nenhum: foto normal do celular</option>
+    <option value="retrato">Filme de retrato: pele quente e suave, pouco contraste (tipo Kodak Portra)</option>
+    <option value="dourado">Filme do dia a dia: amarelado, alegre, de férias (tipo Kodak Gold)</option>
+    <option value="japones">Filme japonês: verdes frios e sombras azuladas (tipo Fuji Superia)</option>
+    <option value="slide">Filme de slide: cores fortes e contraste alto (tipo Velvia)</option>
+    <option value="cinema">Cinema: sombras azul-petróleo e pele alaranjada</option>
+    <option value="noturno">Cinema à noite: brilho vermelho em volta das luzes (tipo CineStill)</option>
+    <option value="pb">Preto e branco de filme, com grão (tipo Ilford)</option>
+    <option value="pb-duro">Preto e branco de rua: contraste forte e grão grosso</option>
+    <option value="instantanea">Câmera instantânea: quadrada, cores lavadas e moldura branca (tipo Polaroid)</option>
+    <option value="descartavel">Câmera descartável: flash forte, cor esverdeada e a data laranja no canto</option>
+    <option value="lomo">Lomo: cores fortes e cantos bem escuros</option>
+    <option value="anos70">Foto dos anos 70: desbotada e amarelada</option></select>
+  <label for="ft-data">Data laranja no canto</label>
+  <select id="ft-data"><option value="estilo">Como o estilo pede</option><option value="sim">Pôr a data</option><option value="nao">Sem data</option></select>
   <label for="ft-brilho">Brilho</label>
   <select id="ft-brilho"></select>
   <label for="ft-contraste">Contraste: diferença entre claro e escuro</label>
@@ -656,6 +707,71 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
 </section>
 
 <!-- ============ TEXTO ============ -->
+<!-- ============ SLIDES COM NARRAÇÃO ============ -->
+<section id="tela-slides" class="tela" aria-labelledby="t-slides" hidden>
+  <h1 id="t-slides" tabindex="-1">Slides com a sua voz</h1>
+  <p id="sl-resumo" class="caixa"></p>
+  <h2>1. A narração</h2>
+  <p id="sl-narracao"></p>
+  <p class="ajuda">Use fone de ouvido: assim o que o leitor de tela fala não entra na gravação. Depois do toque em Gravar, o app espera um bipe e começa. O fim da gravação já sai cortado, sem o barulho do toque para parar.</p>
+  <button class="grande" id="b-sl-gravar">Gravar a narração agora</button>
+  <button id="b-sl-pausar-voz" hidden>Pausar a gravação</button>
+  <button id="b-sl-tempo-voz" hidden>Quanto tempo já gravei</button>
+  <button id="b-sl-audio">Usar um áudio do celular</button>
+  <button id="b-sl-som-video">Usar o som de um vídeo</button>
+  <button id="b-sl-ouvir" hidden>Ouvir a narração</button>
+  <button id="b-sl-cortar-ini" hidden>Cortar o começo da narração</button>
+  <button id="b-sl-cortar-fim" hidden>Cortar o fim da narração</button>
+  <button id="b-sl-mandar-audio" hidden>Mandar o áudio da narração</button>
+  <div id="sl-bloco-fotos">
+  <h2>2. As fotos</h2>
+  <p id="sl-fotos-info"></p>
+  <button id="b-sl-fotos">Escolher fotos da galeria (entram na ordem em que você escolher)</button>
+  <div id="sl-lista"></div>
+  <div id="sl-foto-acoes" class="caixa" hidden>
+    <p id="sl-foto-qual" tabindex="-1"></p>
+    <button id="b-sl-ouvir-foto">Ouvir o trecho desta foto</button>
+    <button id="b-sl-antes">Entrar meio segundo antes</button>
+    <button id="b-sl-depois">Entrar meio segundo depois</button>
+    <button id="b-sl-momento">Digitar o momento exato em que ela entra</button>
+    <button id="b-sl-descrever">Descrever a foto</button>
+    <button id="b-sl-subir">Mover para antes</button>
+    <button id="b-sl-descer">Mover para depois</button>
+    <button id="b-sl-tirar" class="vermelho">Tirar esta foto</button>
+    <button id="b-sl-fechar-foto">Fechar as opções desta foto</button>
+  </div>
+  <h2>3. Marcar quando cada foto entra</h2>
+  <p class="ajuda">A narração toca e a primeira foto já está na tela. Cada vez que você tocar em Próxima foto agora, a foto seguinte entra naquele instante. Com controle Bluetooth ou com os botões de volume, a marca é mais exata que o toque duplo.</p>
+  <label for="sl-marcar-de">Começar a marcar</label>
+  <select id="sl-marcar-de"></select>
+  <label for="sl-adiantar">Adiantar cada marca (o toque duplo chega um pouco atrasado)</label>
+  <select id="sl-adiantar"><option value="0">Não adiantar</option><option value="150">0,15 segundo</option><option value="300">0,3 segundo</option><option value="500">Meio segundo</option></select>
+  <button class="grande" id="b-sl-marcar">Começar a marcar</button>
+  <button class="grande" id="b-sl-proxima" hidden>Próxima foto agora</button>
+  <button id="b-sl-conferir">Conferir: tocar a narração com um bipe em cada troca de foto</button>
+  <h2>4. O vídeo</h2>
+  <label for="sl-formato">Formato</label>
+  <select id="sl-formato"><option value="vertical">Em pé, 9 por 16: status, Reels, TikTok</option><option value="horizontal">Deitado, 16 por 9: YouTube, aula, apresentação</option><option value="quadrado">Quadrado</option></select>
+  <label for="sl-movimento">Movimento das fotos</label>
+  <select id="sl-movimento"><option value="nenhum">Paradas, como slides</option><option value="aproximar">Aproximando devagar</option><option value="alternar">Alternando: aproxima, afasta, desliza</option></select>
+  <label for="sl-transicao">Troca de uma foto para a outra</label>
+  <select id="sl-transicao"><option value="corte">Seca, na hora marcada</option><option value="misturar">Misturando, meio segundo</option></select>
+  </div>
+  <button class="grande" id="b-sl-montar">Montar o vídeo</button>
+  <button id="b-voltar-slides">Voltar</button>
+</section>
+
+<!-- ============ SOM TIRADO DE UM VÍDEO ============ -->
+<section id="tela-som" class="tela" aria-labelledby="t-som" hidden>
+  <h1 id="t-som" tabindex="-1">Som do vídeo</h1>
+  <p id="som-situacao" class="caixa"></p>
+  <button id="b-som-ouvir" hidden>Ouvir</button>
+  <button id="b-som-mandar" hidden>Mandar o áudio</button>
+  <button id="b-som-slides" hidden>Fazer slides com este áudio</button>
+  <button id="b-som-outro">Tirar o som de outro vídeo</button>
+  <button id="b-voltar-som">Voltar</button>
+</section>
+
 <section id="tela-texto" class="tela" aria-labelledby="t-texto" hidden>
   <h1 id="t-texto" tabindex="-1">Texto na tela</h1>
   <p id="tx-quando"></p>
@@ -857,6 +973,12 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <p>No projeto, "Pôr uma foto do app" mostra suas fotos (com a edição que você fez) e "Pôr uma foto da galeria" abre a galeria. A foto entra no fim do vídeo como um clipe de 3 segundos, aproximando devagar; com "Mover para antes" ela vai para o lugar certo. Ao abrir esse clipe, você escolhe quanto tempo a foto fica na tela (de 2 a 15 segundos) e o movimento: aproximar, afastar, passear para a direita ou para a esquerda, ou parada. Filtro, máscara, texto, transição e fundo funcionam como em qualquer clipe. A foto não tem som: a música do projeto continua por baixo.</p>
   <h2>Clipe criado por IA</h2>
   <p>"Criar um vídeo com IA", no início, ou "Criar um clipe com IA", no projeto: você escreve a cena e o Google (modelo Gemini Omni Flash) faz um take de 4 a 15 segundos, com imagem e som. Pode começar só do texto, do último quadro de um clipe (para continuar a cena) ou de uma foto. Usa a mesma chave do Gemini, mas criar vídeo é pago: precisa do faturamento ativado no Google AI Studio. O preço aproximado aparece no botão antes de criar; 360p serve de rascunho barato. Quando o clipe chega, o app descreve o que apareceu, para você conferir se a IA fez o que foi pedido.</p>
+  <h2>Slides com a sua voz</h2>
+  <p>No início, "Slides com a sua voz". Primeiro a narração: grave na hora (de preferência com fone, para a voz do leitor de tela não entrar), use um áudio do celular ou o som de um vídeo. Depois escolha as fotos, na ordem. Em "Começar a marcar", a narração toca com a foto 1 na tela; cada toque em "Próxima foto agora" (ou um botão de volume, ou o controle Bluetooth) põe a próxima foto naquele instante. "Conferir" toca de novo, com um bipe em cada troca. Para acertar uma foto só: toque nela na lista e use "meio segundo antes", "meio segundo depois" ou "digitar o momento exato". "Montar o vídeo" cria o projeto; dele, "Mudar em que momento cada foto aparece" volta aqui.</p>
+  <h2>Narração e som de vídeo</h2>
+  <p>Todo projeto pode ter narração, por cima do som dos clipes: no projeto, "Gravar a narração, ou usar um áudio". A música de fundo abaixa enquanto a narração toca. "Tirar o som de um vídeo", no início, guarda o som como áudio em Música, Cena Falada, para ouvir, mandar ou usar nos slides.</p>
+  <h2>Câmera profissional</h2>
+  <p>Nos ajustes da câmera, no modo de fotos: estilos de câmeras e filmes (retrato quente, filme do dia a dia, japonês, slide, cinema, cinema à noite, preto e branco, câmera instantânea com moldura, descartável com a data laranja, lomo, anos 70), com grão, cantos escuros e cor de cada um. A cópia na galeria já sai com o estilo; a original fica no app, e em Minhas fotos dá para trocar o estilo depois. Nos celulares que deixam, também ISO, velocidade do obturador e foco manual por distância.</p>
   <h2>Montagem rápida</h2>
   <p>"Montagem rápida", no início, faz um vídeo a partir de fotos e vídeos da galeria, no ritmo da música, como os apps de edição rápida. Escolha os itens (dá para escolher vários de uma vez), a música e um estilo: Animado, Calmo, Festa e aniversário, Viagem e passeio, Lembranças ou Simples. O app ouve a música, acha as batidas e troca de item exatamente nelas. Cada estilo tem seu jeito de cortar, de passar de um item para o outro, um filtro de cor e um jeito de escrever as frases. A IA (a mesma chave do Gemini, no modelo grátis) olha cada foto e alguns pedaços de cada vídeo e escolhe a ordem que conta melhor a história, o melhor trecho de cada vídeo, quem está falando (aí a música abaixa sozinha), um título, legendas e uma frase de fim. No fim, o app diz como o vídeo ficou, e tudo vira um projeto comum: cada clipe pode ser ouvido, descrito, cortado e mudado. Para refazer com outro estilo, use "Montar de novo" no projeto. Num projeto que já tem clipes gravados, "Montagem rápida com os clipes deste projeto" faz o mesmo com eles.</p>
   <h2>Transições, frases animadas e ritmo</h2>
@@ -917,7 +1039,7 @@ function anunciar(t) {
 function falarTempo(ms) {
   const s = Math.max(0, ms) / 1000;
   const fmt = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
-  if (s < 60) return fmt(s) + (s >= 1 && s < 2 ? ' segundo' : ' segundos');
+  if (s < 59.95) return fmt(s) + (Math.round(s * 10) === 10 ? ' segundo' : ' segundos');
   const m = Math.floor(s / 60), r = s - m * 60;
   return m + (m === 1 ? ' minuto' : ' minutos') + (r >= 0.05 ? ' e ' + fmt(r) + ' segundos' : '');
 }
@@ -931,7 +1053,7 @@ function cam() { return telaAtual === 'ajustes' ? origemAjustes : telaAtual; }
 const TECLAS_CONTROLE = [24, 25, 27, 79, 85, 126];
 function atualizarControle() {
   if (!A || !A.capturarControle) return;
-  const quer = (cam() === 'gravar' || cam() === 'live') && CFG.controle === 'sim';
+  const quer = ((cam() === 'gravar' || cam() === 'live') && CFG.controle === 'sim') || (telaAtual === 'slides' && typeof slMarcando !== 'undefined' && slMarcando);
   A.capturarControle(quer ? TECLAS_CONTROLE.concat(CFG.teclasAprendidas || []).join(',') : '');
 }
 /** Pergunta com campo de texto; devolve o texto, ou null se cancelar. */
@@ -955,6 +1077,7 @@ function mostrar(nome, foco) {
   const alvo = foco ? $(foco) : $('t-' + nome);
   if (nome !== 'projeto' && typeof pararProjetoInteiro === 'function') pararProjetoInteiro();
   if (nome !== 'montagem' && typeof pararOuvirMt === 'function') pararOuvirMt();
+  if (nome !== 'slides' && typeof slPararTudo === 'function' && S) slPararTudo();
   if (typeof atualizarPalco === 'function') atualizarPalco();
   if (alvo) setTimeout(() => alvo.focus(), 60);
 }
@@ -967,7 +1090,8 @@ const CFG_LIVE = {
   outroNome: '', outroServidor: '', outroChave: '',
   liveDestinos: [], liveFormato: 'pe', liveQualidade: '720', liveComentarios: 'voz', liveVelVoz: '1.3', liveCopia: 'sim', liveGuia: 'bipes', liveFiltro: 'nenhum'
 };
-const CAMERA_PADRAO = { lanterna: 'desligada', forca: '', zoom: '1', exposicao: '0', foco: 'auto', brancos: 'auto', estabilizacao: 'nao', sessenta: 'nao', espelhar: 'nao', temporizador: '0', luzTela: 'nao' };
+const CAMERA_PADRAO = { lanterna: 'desligada', forca: '', zoom: '1', exposicao: '0', foco: 'auto', brancos: 'auto', estabilizacao: 'nao', sessenta: 'nao', espelhar: 'nao', temporizador: '0', luzTela: 'nao',
+  estilo: 'nenhum', dataFoto: 'estilo', iso: 'auto', obturador: 'auto', distancia: 'auto' };
 const CFG_PADRAO = { controle: 'sim', controleLive: 'estado', teclasAprendidas: [], ...CFG_LIVE, camera: { ...CAMERA_PADRAO }, descricao: 'rapido', chave: '', modelo: 'gemini-4-hydrogen', modeloImagem: 'gemini-nano-banana-2.1', pixabay: '', pexels: '', fonteFundo: 'pixabay', qualidade: '1080', guiaAntes: 'falado', guiaGravando: 'bipes', bipesDirecao: 'sim', volumeBipes: 'medio', alvo: 'pessoas', frente: false };
 let CFG = Object.assign({}, CFG_PADRAO);
 let projetos = [];
@@ -1066,6 +1190,12 @@ function desenharProjeto() {
   $('b-tirar-musica').hidden = $('b-ouvir-musica').hidden = !P.musica;
   $('pr-vol-musica').value = String(P.musica ? P.musica.volume : 30);
   $('pr-vol-musica').disabled = !P.musica;
+  $('pr-narracao').textContent = textoNarracao(P);
+  $('b-pr-narracao').textContent = P.narracao ? 'Trocar ou cortar a narração' : 'Gravar a narração, ou usar um áudio';
+  $('b-tirar-narracao').hidden = !P.narracao;
+  $('b-pr-slides').hidden = !P.slides;
+  $('pr-vol-narracao').value = String(P.narracao ? P.narracao.volume || 100 : 100);
+  $('pr-vol-narracao').disabled = !P.narracao;
   $('pr-fundo').textContent = textoFundo(P.fundo);
   $('b-fundo').textContent = P.fundo ? 'Trocar o fundo' : 'Escolher um fundo';
   $('b-tirar-fundo').hidden = !P.fundo;
@@ -1255,6 +1385,7 @@ window.descricao = (id, texto, erro) => {
   }
   if (e.tipo === 'camera') { anunciar(texto); $('gr-situacao').textContent = texto; return; }
   if (e.tipo === 'foto') { fotoDescrita(e, texto); return; }
+  if (e.tipo === 'slide') { const f = S && S.fotos.find(x => x.id === e.foto); if (f) { f.desc = texto.replace(/\s+/g, ' ').trim(); if (telaAtual === 'slides') desenharSlides(); } anunciar(texto); return; }
   if (e.tipo === 'mtItem') {
     const it = M.itens.find(x => x.id === e.item);
     if (it) { it.desc = texto.replace(/\s+/g, ' ').trim(); if (telaAtual === 'montagem') { const b = $('mt-item-' + it.id); if (b) b.textContent = nomeItem(it, M.itens.indexOf(it)); } }
@@ -1492,6 +1623,15 @@ window.arquivosEscolhidos = (tipo, json) => {
     return;
   }
   if (tipo === 'montagem') { itensEscolhidosMt(lista); return; }
+  if (tipo === 'slides') { if (S) slFotosEscolhidas(lista); return; }
+  if (tipo === 'audio') {
+    const a = lista[0];
+    if (!a || !S) { anunciar('Nenhum áudio escolhido.'); return; }
+    slUsarAudio({ uri: a.uri, nome: a.nome, duracao: a.duracao || 0, ini: 0, fim: a.duracao || 0, volume: 100, galeria: a.uri });
+    anunciar('Narração: ' + a.nome + ', ' + falarTempo(a.duracao || 0) + '.');
+    return;
+  }
+  if (tipo === 'somDoVideo') { const v = lista[0]; if (!v) { anunciar('Nenhum vídeo escolhido.'); if (telaAtual === 'som') desenharSom('Nenhum vídeo escolhido.'); return; } tirarSom(v); return; }
   if (tipo === 'musica') {
     const para = musicaPara; musicaPara = 'projeto';
     if (!lista.length) return;
@@ -1849,7 +1989,9 @@ $('b-treino-repetir').onclick = () => { if (surpresa) exemploBipe(surpresa); };
 
 // ---------- ajustes da câmera ----------
 let painelEm = 'gravar', capsCamera = {};
-const AJ_VIVOS = ['lanterna', 'forca', 'zoom', 'exposicao', 'foco', 'brancos'];
+const AJ_VIVOS = ['lanterna', 'forca', 'zoom', 'exposicao', 'foco', 'brancos', 'estilo', 'dataFoto', 'iso', 'obturador', 'distancia'];
+// os da câmera profissional só valem na câmera de gravar e fotografar (a live usa outra câmera)
+const AJ_PRO = ['estilo', 'dataFoto', 'iso', 'obturador', 'distancia'];
 function abrirCam(frente, qualidade) {
   if (!A) return;
   const c = CFG.camera;
@@ -1858,7 +2000,7 @@ function abrirCam(frente, qualidade) {
 }
 function ajustesDeAgora(live) {
   const c = CFG.camera, o = {};
-  for (const k of AJ_VIVOS) if (c[k] !== '' && c[k] !== undefined) o[k] = k === 'foco' && c[k] !== 'travar' ? 'auto' : c[k];
+  for (const k of AJ_VIVOS) if (c[k] !== '' && c[k] !== undefined && !(live && AJ_PRO.includes(k))) o[k] = k === 'foco' && c[k] !== 'travar' ? 'auto' : c[k];
   if (live) o.estabilizacao = c.estabilizacao;
   return o;
 }
@@ -1919,6 +2061,7 @@ function montarAjustes() {
   mostrarCampo('aj-sessenta', painelEm === 'gravar' && modoCamera !== 'foto' && !!k.sessenta); $('aj-sessenta').value = c.sessenta;
   mostrarCampo('aj-espelhar', painelEm === 'gravar' && !!k.frente); $('aj-espelhar').value = c.espelhar;
   $('aj-temporizador').value = c.temporizador; $('aj-luz-tela').value = c.luzTela;
+  montarPro(k);
   luzTela(c.luzTela === 'sim');
   // aplica o que estava guardado
   const aj = ajustesDeAgora(live);
@@ -1937,6 +2080,7 @@ function luzTela(sim) {
 window.cameraAviso = t => { anunciar(t); const s = $(cam() === 'live' ? 'lv-situacao' : 'gr-situacao'); if (s && cam() !== 'live') s.textContent = t; };
 const diagnosticoCamera = () => (A && A.diagnosticoCamera ? ' ' + A.diagnosticoCamera() : '');
 window.botaoControle = codigo => {
+  if (telaAtual === 'slides') { slMarcar(); return; }
   if (A) A.vibrar('0,40');
   if (cam() === 'gravar') { botaoGravar(); return; }
   if (cam() !== 'live') return;
@@ -1965,7 +2109,7 @@ $('aj-controle').onchange = () => { CFG.controle = $('aj-controle').value; salva
 $('aj-controle-live').onchange = () => { CFG.controleLive = $('aj-controle-live').value; salvar(); anunciar('Guardado.'); };
 function guardarAjuste(nome, valor, frase) {
   CFG.camera[nome] = valor; salvar();
-  if (A && AJ_VIVOS.includes(nome)) A.ajustarCamera(nome, valor);
+  if (A && AJ_VIVOS.includes(nome) && !(liveNoAr && AJ_PRO.includes(nome))) A.ajustarCamera(nome, valor);
   if (frase) anunciar(frase);
 }
 const textoDe = id => $(id).options[$(id).selectedIndex].text;
@@ -1982,6 +2126,40 @@ $('aj-foco').onchange = () => {
   }
   guardarAjuste('foco', v, v === 'travar' ? 'Foco travado: não muda mais até você voltar ao automático.' : 'Foco automático.');
 };
+// ---- câmera profissional ----
+const OBTURADORES = [[4000, '1/4000: congela tudo, precisa de muita luz'], [2000, '1/2000'], [1000, '1/1000: esporte, criança correndo'], [500, '1/500'], [250, '1/250'], [125, '1/125: pessoa andando'],
+  [60, '1/60: o comum dentro de casa'], [30, '1/30'], [15, '1/15: noite, com o celular apoiado'], [8, '1/8'], [4, '1/4'], [2, 'Meio segundo: rastro de luz, celular parado'], [1, '1 segundo']];
+function montarPro(k) {
+  const naLive = painelEm !== 'gravar', c = CFG.camera, fotosAgora = modoCamera === 'foto';
+  mostrarCampo('aj-estilo', !naLive && fotosAgora); mostrarCampo('aj-data-foto', !naLive && fotosAgora);
+  $('aj-estilo').value = c.estilo || 'nenhum'; $('aj-data-foto').value = c.dataFoto || 'estilo';
+  const manual = !naLive && !!k.manual;
+  const isos = [['auto', 'Automático']];
+  if (manual && k.isoMax) for (const v of [50, 100, 200, 400, 800, 1600, 3200, 6400]) if (v >= k.isoMin && v <= k.isoMax) isos.push([String(v), 'ISO ' + v + (v <= 100 ? ': dia claro, imagem mais limpa' : v >= 1600 ? ': noite, mais granulado' : '')]);
+  opcoes($('aj-iso'), isos); mostrarCampo('aj-iso', isos.length > 1);
+  const obts = [['auto', 'Automático']];
+  if (manual && k.obtMax) for (const [d, t] of OBTURADORES) { const ns = Math.round(1e9 / d); if (ns >= k.obtMin && ns <= k.obtMax) obts.push([String(ns), t]); }
+  opcoes($('aj-obturador'), obts); mostrarCampo('aj-obturador', obts.length > 1);
+  const dist = [['auto', 'Automático']];
+  if (manual && k.focoMin > 0) {
+    dist.push(['0', 'Infinito: paisagem, tudo longe']);
+    for (const [m, t] of [[5, '5 metros: grupo de pessoas'], [2, '2 metros: uma pessoa inteira'], [1, '1 metro: rosto e ombros'], [0.5, 'Meio metro: rosto bem perto'], [0.25, '25 centímetros: objeto na mesa'], [0.1, '10 centímetros: bem de perto (macro)']])
+      if (1 / m <= k.focoMin + 0.01) dist.push([String(Math.round(1000 / m) / 1000), t]);
+  }
+  opcoes($('aj-distancia'), dist); mostrarCampo('aj-distancia', dist.length > 1);
+  for (const [id, n] of [['aj-iso', 'iso'], ['aj-obturador', 'obturador'], ['aj-distancia', 'distancia']]) {
+    if (![...$(id).options].some(o => o.value === c[n])) c[n] = 'auto';
+    $(id).value = c[n];
+  }
+  $('aj-pro').hidden = naLive;
+  $('aj-pro-ajuda').textContent = 'Estilos de câmeras e filmes de verdade e os ajustes manuais das câmeras avulsas. ' + (fotosAgora ? 'O estilo vale para as fotos: a cópia da galeria já sai com ele; a original fica no app e pode trocar de estilo depois, em Minhas fotos.' : 'Os estilos aparecem no modo de fotos.')
+    + (manual ? '' : ' Este celular não deixa a câmera no manual (ISO, obturador e foco ficam no automático).');
+}
+$('aj-estilo').onchange = () => guardarAjuste('estilo', $('aj-estilo').value, 'Estilo: ' + textoDe('aj-estilo').split(':')[0].toLowerCase() + '.');
+$('aj-data-foto').onchange = () => guardarAjuste('dataFoto', $('aj-data-foto').value, 'Data: ' + textoDe('aj-data-foto').toLowerCase() + '.');
+$('aj-iso').onchange = () => guardarAjuste('iso', $('aj-iso').value, textoDe('aj-iso').split(':')[0] + '.' + ($('aj-iso').value !== 'auto' && CFG.camera.obturador === 'auto' ? ' O obturador fica em 1/60 enquanto o ISO estiver no manual. O flash automático desliga.' : ''));
+$('aj-obturador').onchange = () => guardarAjuste('obturador', $('aj-obturador').value, 'Obturador ' + textoDe('aj-obturador').split(':')[0].toLowerCase() + '.' + ($('aj-obturador').value !== 'auto' && CFG.camera.iso === 'auto' ? ' O ISO fica em 400 enquanto o obturador estiver no manual.' : '') + (+$('aj-obturador').value >= 1e8 ? ' Apoie o celular: com o obturador lento, qualquer tremida borra.' : ''));
+$('aj-distancia').onchange = () => guardarAjuste('distancia', $('aj-distancia').value, 'Foco ' + textoDe('aj-distancia').split(':')[0].toLowerCase() + '.');
 $('aj-brancos').onchange = () => guardarAjuste('brancos', $('aj-brancos').value, 'Cor da luz: ' + textoDe('aj-brancos').toLowerCase() + '.');
 $('aj-luz-tela').onchange = () => { CFG.camera.luzTela = $('aj-luz-tela').value; salvar(); luzTela(CFG.camera.luzTela === 'sim'); anunciar(CFG.camera.luzTela === 'sim' ? 'Luz da tela ligada. A tela fica branca; o leitor de tela continua funcionando.' : 'Luz da tela desligada.'); };
 $('aj-temporizador').onchange = () => { CFG.camera.temporizador = $('aj-temporizador').value; salvar(); anunciar(CFG.camera.temporizador === '0' ? 'Sem temporizador.' : 'Ao tocar em gravar, espera ' + CFG.camera.temporizador + ' segundos, contando os 3 últimos.'); };
@@ -2230,7 +2408,13 @@ function musicaParaMontar(p) {
     if (c.abaixarMusica) { const u = abaixar[abaixar.length - 1]; if (u && u[1] >= t - 1) u[1] = t + d; else abaixar.push([t, t + d]); }
     t += d;
   }
-  if (abaixar.length) m.abaixar = abaixar.map(a => [Math.round(a[0]), Math.round(a[1])]);
+  // com narração, a música fica baixa enquanto a voz toca
+  const nr = narracaoParaMontar(p);
+  if (nr) abaixar.push([0, nr.fim - nr.ini]);
+  abaixar.sort((x, y) => x[0] - y[0]);
+  const juntos = [];
+  for (const a of abaixar) { const u = juntos[juntos.length - 1]; if (u && a[0] <= u[1] + 800) u[1] = Math.max(u[1], a[1]); else juntos.push([a[0], a[1]]); }
+  if (juntos.length) m.abaixar = juntos.map(a => [Math.round(a[0]), Math.round(a[1])]);
   if (p.musica.sumir !== 0) { m.fim = Math.round(t); m.sumir = Math.min(p.musica.sumir || 2000, Math.round(t / 3)); }
   return m;
 }
@@ -2241,7 +2425,7 @@ function abrirExportar() {
   if (!P.clipes.length) return;
   $('ex-nome').value = P.nome;
   if (P.formato) $('ex-formato').value = P.formato;
-  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (P.musica ? ', com música.' : '.');
+  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (P.musica ? ', com música' : '') + (P.narracao ? ', com narração' : '') + '.';
   $('ex-progresso').hidden = true; $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = true;
   $('b-comecar-export').hidden = false; $('b-cancelar-export').hidden = true;
   if (A) A.fecharTocador();
@@ -2252,7 +2436,7 @@ function comecarExport() {
   if (!A || exportandoAgora) return;
   const pedido = {
     nome: $('ex-nome').value.trim() || P.nome, formato: $('ex-formato').value, altura: +$('ex-altura').value,
-    clipes: clipesParaMontar(P), musica: musicaParaMontar(P), fundo: P.fundo || null
+    clipes: clipesParaMontar(P), musica: musicaParaMontar(P), narracao: narracaoParaMontar(P), fundo: P.fundo || null
   };
   exportandoAgora = true; exportado = null;
   $('b-comecar-export').hidden = true; $('b-cancelar-export').hidden = false;
@@ -2604,10 +2788,10 @@ window.fotoTirada = json => {
   if (o.erro || !o.caminho) { anunciar(o.erro || 'A foto falhou.'); return; }
   if (A) A.vibrar('0,40');
   const g = ultimoGuia && Date.now() - ultimoGuia.em < 1500 ? guiaTexto(ultimoGuia).texto : '';
-  const f = { id: novoId(), caminho: o.caminho, galeria: o.galeria || '', nome: o.nome, largura: o.largura, altura: o.altura, quando: Date.now(), origem: 'camera', desc: '', edicao: {} };
+  const f = { id: novoId(), caminho: o.caminho, galeria: o.galeria || '', nome: o.nome, largura: o.largura, altura: o.altura, quando: Date.now(), origem: 'camera', desc: '', edicao: o.edicao || {} };
   fotos.unshift(f); salvarFotos(); fotosDaVez++;
   $('b-ultima-foto').hidden = false;
-  const t = 'Foto ' + fotos.length + ' tirada' + (o.galeria ? ', na galeria' : '') + '.' + (o.avisoGaleria ? ' Aviso: ' + o.avisoGaleria + '.' : '');
+  const t = 'Foto ' + fotos.length + ' tirada' + (o.edicao ? ' com o estilo ' + textoDe('aj-estilo').split(':')[0].toLowerCase() : '') + (o.galeria ? ', na galeria' : '') + '.' + (o.avisoGaleria ? ' Aviso: ' + o.avisoGaleria + '.' : '') + (o.avisoEstilo ? ' Aviso: ' + o.avisoEstilo + '.' : '');
   $('gr-situacao').textContent = t + (g ? ' ' + g : '');
   anunciar(t);
   if (CFG.depoisFoto === 'descrever') descreverFoto(f, false);
@@ -2641,7 +2825,7 @@ function abrirFotos(foco) {
 }
 function temEdicao(f) {
   const e = f.edicao || {};
-  return (e.corte && e.corte !== 'original') || (e.zoom && +e.zoom !== 100) || (e.girar % 360) || e.espelhar || (e.filtro && e.filtro !== 'nenhum') || +e.brilho || +e.contraste || +e.nitidez || (e.textos && e.textos.length);
+  return (e.corte && e.corte !== 'original') || (e.zoom && +e.zoom !== 100) || (e.girar % 360) || e.espelhar || (e.filtro && e.filtro !== 'nenhum') || (e.camera && e.camera !== 'nenhum') || e.dataFoto !== undefined || +e.brilho || +e.contraste || +e.nitidez || (e.textos && e.textos.length);
 }
 const NOMES_CORTE = { quadrado: 'quadrada', retrato: 'em retrato 4 por 5', vertical: 'vertical 9 por 16', horizontal: 'horizontal 16 por 9' };
 function resumoFoto(f) {
@@ -2651,6 +2835,8 @@ function resumoFoto(f) {
   if (e.girar % 360) p.push('girada ' + (e.girar % 360) + ' graus');
   if (e.espelhar) p.push('espelhada');
   if (e.filtro && e.filtro !== 'nenhum') p.push('filtro ' + textoDe('ft-filtro').split(':')[0].toLowerCase());
+  if (e.camera && e.camera !== 'nenhum') p.push('estilo ' + textoDe('ft-camera').split(':')[0].toLowerCase());
+  if (e.dataFoto !== undefined) p.push(e.dataFoto ? 'com a data' : 'sem a data');
   if (+e.brilho) p.push('brilho ' + (e.brilho > 0 ? 'mais ' : 'menos ') + Math.abs(e.brilho));
   if (+e.contraste) p.push('contraste ' + (e.contraste > 0 ? 'mais ' : 'menos ') + Math.abs(e.contraste));
   if (+e.nitidez) p.push('mais nítida');
@@ -2673,6 +2859,7 @@ function desenharFoto() {
   $('ft-resumo').textContent = (f.largura ? f.largura + ' por ' + f.altura + ' pontos. ' : '') + (r ? 'Edição: ' + r + '.' : 'Sem edição.') + (f.salvas ? ' Cópias editadas guardadas: ' + f.salvas + '.' : '');
   $('ft-corte').value = e.corte || 'original'; $('ft-zoom').value = String(e.zoom || 100);
   $('ft-filtro').value = e.filtro || 'nenhum'; $('ft-brilho').value = String(e.brilho || 0);
+  $('ft-camera').value = e.camera || 'nenhum'; $('ft-data').value = e.dataFoto === undefined ? 'estilo' : e.dataFoto ? 'sim' : 'nao';
   $('ft-contraste').value = String(e.contraste || 0); $('ft-nitidez').value = String(e.nitidez || 0);
   const l = $('ft-textos'); l.textContent = '';
   (e.textos || []).forEach((t, k) => {
@@ -2708,6 +2895,8 @@ for (const [id, campo] of [['ft-corte', 'corte'], ['ft-zoom', 'zoom'], ['ft-filt
   fotoAberta.edicao[campo] = isNaN(+v) ? v : +v;
   mudouFoto(textoDe(id).split(':')[0] + '.');
 };
+$('ft-camera').onchange = () => { const v = $('ft-camera').value; if (v === 'nenhum') delete fotoAberta.edicao.camera; else fotoAberta.edicao.camera = v; mudouFoto('Estilo: ' + textoDe('ft-camera').split(':')[0].toLowerCase() + '.'); };
+$('ft-data').onchange = () => { const v = $('ft-data').value; if (v === 'estilo') delete fotoAberta.edicao.dataFoto; else fotoAberta.edicao.dataFoto = v === 'sim'; mudouFoto(textoDe('ft-data') + '.' + (v === 'sim' && !fotoAberta.edicao.camera ? ' A data só aparece com um estilo escolhido.' : '')); };
 $('b-ft-girar').onclick = () => { const e = fotoAberta.edicao; e.girar = ((e.girar || 0) + 90) % 360; mudouFoto(e.girar ? 'Girada ' + e.girar + ' graus para a direita.' : 'De volta à posição original.'); };
 $('b-ft-espelhar').onclick = () => { const e = fotoAberta.edicao; e.espelhar = !e.espelhar; mudouFoto(e.espelhar ? 'Espelhada.' : 'Sem espelhar.'); };
 $('b-ft-texto').onclick = async () => {
@@ -3060,8 +3249,10 @@ function cortesMontagem(ordem, E, mus, alvo, ritmo) {
 }
 
 // ---- itens ----
-window.fotosPreparando = (id, feitas, total) => { if (mtEsperando === id && (feitas % 5 === 0 || feitas === total)) anunciar('Preparando as fotos: ' + feitas + ' de ' + total + '.'); };
+window.fotosPreparando = (id, feitas, total) => {
+  if (id.startsWith('sl')) { if (feitas % 5 === 0 || feitas === total) anunciar('Preparando as fotos: ' + feitas + ' de ' + total + '.'); return; } if (mtEsperando === id && (feitas % 5 === 0 || feitas === total)) anunciar('Preparando as fotos: ' + feitas + ' de ' + total + '.'); };
 window.fotosPreparadas = (id, json, erro) => {
+  if (id.startsWith('sl')) { if (S && slEsperando === id) slFotosPreparadas(json, erro); return; }
   if (mtEsperando === id) mtEsperando = null;
   let lista = []; try { lista = JSON.parse(json); } catch (e) { /* nada */ }
   let ruins = 0;
@@ -3552,7 +3743,7 @@ $('b-ver-projeto').onclick = () => {
   atualizarPalco();
   A.tocarProjeto(JSON.stringify({
     formato: P.formato || 'original', altura: 720,
-    clipes: clipesParaMontar(P), musica: musicaParaMontar(P), fundo: P.fundo || null
+    clipes: clipesParaMontar(P), musica: musicaParaMontar(P), narracao: narracaoParaMontar(P), fundo: P.fundo || null
   }));
   anunciar('Tocando o projeto inteiro, ' + falarTempo(duracaoProjeto(P)) + '.');
 };
@@ -3598,6 +3789,456 @@ $('cf-explicacoes').onchange = () => { CFG.explicacoes = $('cf-explicacoes').val
 $('cf-icones').onchange = () => { CFG.icones = $('cf-icones').value; salvar(); aplicarAparencia(); anunciar(CFG.icones === 'sim' ? 'Desenhos nos botões.' : 'Botões só com texto.'); };
 if (A && A.imagemCamera) A.imagemCamera(CFG.imagem === 'sim');
 salvar();
+
+// ---------- slides com narração (2.5) ----------
+// S: o rascunho aberto. narracao {uri, nome, duracao, ini, fim, volume, galeria}; fotos [{id, uri, origem, nome, largura, altura, inicio (ms da narração cortada), desc}]
+var S = null, slSel = -1, slPedido = 0, slEsperando = null;
+var gravandoVoz = false, vozPausada = false, slMarcando = false, slMarcaIdx = 0, slConferindo = false, slRelogio = null, slOuvindo = false, slParaEm = null;
+function slNovo(projeto) {
+  return { projeto: projeto ? projeto.id : null, so: false, narracao: null, fotos: [], formato: 'vertical', movimento: 'nenhum', transicao: 'corte', adiantar: 150 };
+}
+function slGuardar() { try { localStorage.setItem('cena.slides', JSON.stringify(S)); } catch (e) { /* cheio */ } }
+const narrDur = n => n ? Math.max(0, (n.fim || n.duracao || 0) - (n.ini || 0)) : 0;
+/** Fotos sem marca dividem o tempo que sobra depois da última marcada. */
+function slArrumarTempos() {
+  const F = S.fotos, T = narrDur(S.narracao);
+  if (!F.length) return;
+  F[0].inicio = 0;
+  let k = 1;
+  while (k < F.length) {
+    if (F[k].inicio != null && F[k].inicio > F[k - 1].inicio) { k++; continue; }
+    let j = k; while (j < F.length && !(F[j].inicio != null && F[j].inicio > F[k - 1].inicio)) j++;
+    const a = F[k - 1].inicio, b = j < F.length ? F[j].inicio : Math.max(T, a + (j - k + 1) * 3000);
+    const passo = (b - a) / (j - k + 1);
+    for (let q = k; q < j; q++) F[q].inicio = Math.round(a + passo * (q - k + 1));
+    k = j;
+  }
+}
+function slDuracaoFoto(i) {
+  const F = S.fotos, T = narrDur(S.narracao);
+  const fim = i + 1 < F.length ? F[i + 1].inicio : Math.max(T, F[i].inicio + 3000);
+  return Math.max(300, fim - F[i].inicio);
+}
+function abrirSlides(projeto, so) {
+  if (projeto && projeto.slides) S = JSON.parse(JSON.stringify(projeto.slides));
+  else if (projeto) { S = slNovo(projeto); S.narracao = projeto.narracao ? Object.assign({}, projeto.narracao) : null; S.formato = projeto.formato && projeto.formato !== 'original' ? projeto.formato : 'vertical'; }
+  else { let r = null; try { r = JSON.parse(localStorage.getItem('cena.slides') || 'null'); } catch (e) { r = null; } S = r && !r.projeto ? r : slNovo(null); }
+  S.projeto = projeto ? projeto.id : null;
+  S.so = !!so;
+  slSel = -1;
+  desenharSlides();
+  mostrar('slides');
+}
+function desenharSlides() {
+  const n = S.narracao, T = narrDur(n);
+  $('t-slides').textContent = S.so ? 'Narração do vídeo' : 'Slides com a sua voz';
+  $('sl-bloco-fotos').hidden = S.so;
+  $('sl-narracao').textContent = gravandoVoz ? 'Gravando' + (vozPausada ? ', em pausa.' : '…')
+    : n ? 'Narração: ' + (n.nome || 'gravada') + ', ' + falarTempo(T) + (n.ini ? ', sem os primeiros ' + falarTempo(n.ini) : '') + (n.fim && n.duracao && n.fim < n.duracao - 50 ? ', sem os últimos ' + falarTempo(n.duracao - n.fim) : '') + '.' : 'Ainda sem narração.';
+  $('b-sl-gravar').textContent = gravandoVoz ? 'Terminar a gravação' : n ? 'Gravar outra narração no lugar desta' : 'Gravar a narração agora';
+  $('b-sl-pausar-voz').hidden = $('b-sl-tempo-voz').hidden = !gravandoVoz;
+  $('b-sl-pausar-voz').textContent = vozPausada ? 'Continuar a gravação' : 'Pausar a gravação';
+  for (const id of ['b-sl-ouvir', 'b-sl-cortar-ini', 'b-sl-cortar-fim']) $(id).hidden = !n || gravandoVoz;
+  $('b-sl-mandar-audio').hidden = !n || !n.galeria || gravandoVoz;
+  $('b-sl-ouvir').textContent = slOuvindo ? 'Parar de ouvir' : 'Ouvir a narração';
+  const F = S.fotos;
+  $('sl-fotos-info').textContent = F.length ? (F.length === 1 ? '1 foto' : F.length + ' fotos') + (F.some(f => f.preparando) ? ', preparando…' : '.') : 'Nenhuma foto ainda.';
+  const l = $('sl-lista'); l.textContent = '';
+  F.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.id = 'sl-foto-' + f.id;
+    b.textContent = 'Foto ' + (i + 1) + (T ? ': entra em ' + falarTempo(f.inicio || 0) + ', fica ' + falarTempo(slDuracaoFoto(i)) : '') + (f.preparando ? ', preparando' : '') + '. ' + (f.desc ? f.desc.replace(/\s+/g, ' ').slice(0, 120) : f.nome || '');
+    b.onclick = () => slAbrirFoto(i);
+    l.appendChild(b);
+  });
+  $('sl-foto-acoes').hidden = slSel < 0 || slSel >= F.length;
+  if (slSel >= 0 && slSel < F.length) $('sl-foto-qual').textContent = 'Foto ' + (slSel + 1) + ' de ' + F.length + ', entra em ' + falarTempo(F[slSel].inicio || 0) + '.';
+  $('b-sl-antes').disabled = $('b-sl-depois').disabled = $('b-sl-momento').disabled = slSel <= 0;
+  const de = $('sl-marcar-de'), antes = de.value; de.textContent = '';
+  for (let i = 1; i < F.length; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i === 1 ? 'Do começo: a narração toca do início e o primeiro toque põe a foto 2' : 'Da foto ' + (i + 1) + ' em diante (toca do começo da foto ' + i + ')'; de.appendChild(o); }
+  if (antes && +antes < F.length) de.value = antes;
+  $('b-sl-marcar').textContent = slMarcando ? 'Parar de marcar' : 'Começar a marcar';
+  $('b-sl-marcar').disabled = !n || F.length < 2 || gravandoVoz;
+  $('b-sl-proxima').hidden = !slMarcando;
+  $('b-sl-conferir').textContent = slConferindo ? 'Parar de conferir' : 'Conferir: tocar a narração com um bipe em cada troca de foto';
+  $('b-sl-conferir').disabled = !n || F.length < 2 || gravandoVoz;
+  $('sl-adiantar').value = String(S.adiantar);
+  $('sl-formato').value = S.formato; $('sl-movimento').value = S.movimento; $('sl-transicao').value = S.transicao;
+  $('b-sl-montar').textContent = S.so ? 'Usar esta narração no projeto' : S.projeto ? 'Montar de novo o vídeo do projeto' : 'Montar o vídeo';
+  $('b-sl-montar').disabled = S.so ? !n : (!F.length || F.some(f => f.preparando) || gravandoVoz);
+  $('sl-resumo').textContent = S.so ? (n ? 'A narração começa junto com o vídeo, por cima do som dele. A música, se tiver, abaixa enquanto você fala.' : 'Grave a narração ou use um áudio.')
+    : !n ? 'Comece pela narração: grave a sua voz, ou use um áudio ou o som de um vídeo. Depois escolha as fotos e marque quando cada uma entra.'
+    : !F.length ? 'Narração pronta. Agora escolha as fotos.'
+    : 'Vídeo de ' + falarTempo(Math.max(T, (F[F.length - 1].inicio || 0) + slDuracaoFoto(F.length - 1))) + ' com ' + F.length + (F.length === 1 ? ' foto.' : ' fotos.');
+}
+function slAbrirFoto(i) { slSel = i; desenharSlides(); $('sl-foto-qual').focus(); }
+$('b-slides-novo').onclick = () => abrirSlides(null, false);
+$('b-voltar-slides').onclick = () => {
+  slPararTudo();
+  if (gravandoVoz) { anunciar('Termine a gravação antes de sair.'); return; }
+  const p = S && S.projeto ? projetos.find(x => x.id === S.projeto) : null;
+  if (!S.projeto) slGuardar();
+  if (p) abrirProjeto(p, S.so ? 'b-pr-narracao' : 'b-pr-slides'); else { desenharInicio(); mostrar('inicio', 'b-slides-novo'); }
+};
+
+// ---- gravar a voz ----
+let vozEspera = null;
+$('b-sl-gravar').onclick = () => {
+  if (!A) return;
+  if (gravandoVoz) {
+    gravandoVoz = false; vozPausada = false;
+    A.pararVoz(true);
+    desenharSlides();
+    anunciar('Guardando a gravação…');
+    return;
+  }
+  if (vozEspera) return;
+  slPararTudo();
+  anunciar('Gravando depois do bipe.');
+  vozEspera = setTimeout(() => {
+    tom(880, 140);
+    vozEspera = setTimeout(() => {
+      vozEspera = null;
+      const erro = A.gravarVoz();
+      if (erro) { anunciar(erro); return; }
+      gravandoVoz = true; vozPausada = false; vozPico = 0;
+      desenharSlides();
+    }, 260);
+  }, 1500);
+};
+let vozPico = 0;
+window.nivelVoz = pct => { vozPico = Math.max(vozPico, pct); };
+$('b-sl-pausar-voz').onclick = () => {
+  if (!gravandoVoz) return;
+  if (vozPausada) { if (A.continuarVoz()) { vozPausada = false; anunciar('Continuando.'); } }
+  else if (A.pausarVoz()) { vozPausada = true; anunciar('Em pausa. O que já foi gravado está guardado.'); }
+  else anunciar('Este celular não deixa pausar a gravação.');
+  desenharSlides();
+};
+$('b-sl-tempo-voz').onclick = () => anunciar(falarTempo(A ? A.tempoVoz() : 0) + ' gravados' + (vozPausada ? ', em pausa.' : '.'));
+window.vozGravada = json => {
+  let o; try { o = JSON.parse(json); } catch (e) { o = { erro: 'resposta estranha' }; }
+  gravandoVoz = false; vozPausada = false;
+  if (o.erro) { if (telaAtual === 'slides') desenharSlides(); anunciar(o.erro); return; }
+  // o toque para parar e o leitor de tela ficam no fim: sai cortado
+  const fim = Math.max(500, (o.duracao || 0) - 350);
+  slUsarAudio({ uri: o.caminho, nome: 'voz gravada em ' + dataCurta(Date.now()), duracao: o.duracao, ini: 0, fim, volume: 100, galeria: o.galeria || '' });
+  let aviso = '';
+  if (o.pico < 12) aviso = ' A voz ficou baixa: fale mais perto do microfone.';
+  else if (o.pico > 97) aviso = ' Em algum momento o som estourou: fale um pouco mais longe do microfone.';
+  anunciar('Gravei ' + falarTempo(fim) + '. Também está em Música, Cena Falada.' + aviso);
+};
+function slUsarAudio(n) {
+  if (!S) S = slNovo(null);
+  S.narracao = n;
+  for (const f of S.fotos) if (f.inicio > narrDur(n)) f.inicio = null;
+  slArrumarTempos();
+  if (!S.projeto) slGuardar();
+  if (telaAtual === 'slides') desenharSlides();
+}
+$('b-sl-audio').onclick = () => { if (A) A.escolherAudio(); };
+$('b-sl-som-video').onclick = () => { somPara = 'slides'; if (A) A.escolherVideoParaSom(); };
+$('b-sl-mandar-audio').onclick = () => { if (A && S.narracao && S.narracao.galeria) A.mandarAudio(S.narracao.galeria); };
+async function slCortar(qual) {
+  const n = S.narracao; if (!n) return;
+  const atual = qual === 'ini' ? (n.ini || 0) : Math.max(0, (n.duracao || 0) - (n.fim || n.duracao || 0));
+  const v = await perguntar(qual === 'ini' ? 'Quantos segundos tirar do começo' : 'Quantos segundos tirar do fim', String(atual / 1000).replace('.', ','), 'decimal');
+  if (v === null) return;
+  const ms = Math.round(parseFloat(String(v).replace(',', '.')) * 1000);
+  if (!(ms >= 0) || ms >= (n.duracao || 0) - 500) { anunciar('Número fora do tamanho da narração.'); return; }
+  if (qual === 'ini') n.ini = ms; else n.fim = (n.duracao || 0) - ms;
+  for (const f of S.fotos) if (f.inicio > narrDur(n)) f.inicio = null;
+  slArrumarTempos(); if (!S.projeto) slGuardar(); desenharSlides();
+  anunciar('A narração agora tem ' + falarTempo(narrDur(n)) + '.');
+}
+$('b-sl-cortar-ini').onclick = () => slCortar('ini');
+$('b-sl-cortar-fim').onclick = () => slCortar('fim');
+
+// ---- ouvir, marcar e conferir ----
+function slTocar(desde, ate) {
+  const n = S.narracao;
+  if (!A || !n) return false;
+  const erro = A.tocarAudio(n.uri, (n.ini || 0) + Math.max(0, desde), (n.volume || 100) / 100);
+  if (erro) { anunciar(erro); return false; }
+  slParaEm = ate != null ? (n.ini || 0) + ate : (n.fim || null);
+  clearInterval(slRelogio);
+  slRelogio = setInterval(slAcompanhar, 40);
+  return true;
+}
+let slUltimaPos = -1;
+function slAcompanhar() {
+  if (!A) return;
+  const p = A.posicaoAudio();
+  if (p < 0) return;
+  const n = S.narracao, t = p - (n.ini || 0);
+  if (slConferindo) {
+    // bipe na hora em que cada foto entra
+    S.fotos.forEach((f, i) => { if (i > 0 && f.inicio > slUltimaPos && f.inicio <= t) tom(i % 2 ? 1046 : 784, 70); });
+  }
+  slUltimaPos = t;
+  if (slParaEm != null && p >= slParaEm) { slPararTudo(); window.audioAcabou(); }
+}
+function slPararTudo() {
+  clearInterval(slRelogio); slRelogio = null;
+  if (A && (slOuvindo || slMarcando || slConferindo)) A.pararAudio();
+  const marcava = slMarcando;
+  slOuvindo = slMarcando = slConferindo = false; slUltimaPos = -1;
+  if (marcava) slFimDaMarcacao();
+  atualizarControle();
+}
+window.audioAcabou = () => {
+  if (telaAtual === 'som') { $('b-som-ouvir').textContent = 'Ouvir'; somOuvindo = false; return; }
+  if (!S) return;
+  const marcava = slMarcando, conferia = slConferindo;
+  clearInterval(slRelogio); slRelogio = null;
+  slOuvindo = slMarcando = slConferindo = false; slUltimaPos = -1;
+  atualizarControle();
+  if (marcava) slFimDaMarcacao();
+  else { desenharSlides(); anunciar(conferia ? 'Fim da conferência.' : 'Fim.'); }
+};
+function slFimDaMarcacao() {
+  const F = S.fotos, faltam = F.length - slMarcaIdx;
+  for (let k = slMarcaIdx; k < F.length; k++) F[k].inicio = null;
+  slArrumarTempos();
+  if (S.projeto) slProjetoMudou(); else slGuardar();
+  desenharSlides();
+  anunciar('Marcação feita até a foto ' + slMarcaIdx + '.' + (faltam === 1 ? ' A última foto ficou sem marca: entrou no meio do tempo que sobrou.' : faltam > 1 ? ' As ' + faltam + ' últimas fotos ficaram sem marca: dividi entre elas o tempo que sobrou.' : ' Todas as fotos marcadas.') + ' Use Conferir para ouvir com os bipes.');
+  setTimeout(() => $('b-sl-conferir').focus(), 120);
+}
+$('b-sl-ouvir').onclick = () => {
+  if (slOuvindo) { slPararTudo(); desenharSlides(); anunciar('Parado.'); return; }
+  slPararTudo();
+  if (slTocar(0)) { slOuvindo = true; desenharSlides(); }
+};
+$('sl-adiantar').onchange = () => { S.adiantar = +$('sl-adiantar').value; if (!S.projeto) slGuardar(); anunciar('Guardado.'); };
+$('b-sl-marcar').onclick = () => {
+  if (slMarcando) { slPararTudo(); return; }
+  if (S.fotos.length < 2) { anunciar('Escolha pelo menos duas fotos.'); return; }
+  slPararTudo();
+  const de = Math.max(1, +$('sl-marcar-de').value || 1);
+  slMarcaIdx = de;
+  if (!slTocar(de > 1 ? S.fotos[de - 1].inicio : 0)) return;
+  slMarcando = true;
+  atualizarControle();
+  desenharSlides();
+  // nada de fala durante a marcação: ela atrapalharia a narração
+  setTimeout(() => $('b-sl-proxima').focus(), 60);
+};
+function slMarcar() {
+  if (!slMarcando || !A) return;
+  const F = S.fotos;
+  if (slMarcaIdx >= F.length) { tom(330, 120); return; }
+  const n = S.narracao, t = A.posicaoAudio() - (n.ini || 0) - (S.adiantar || 0);
+  F[slMarcaIdx].inicio = Math.max((F[slMarcaIdx - 1].inicio || 0) + 300, Math.round(t));
+  slMarcaIdx++;
+  tom(slMarcaIdx >= F.length ? 1318 : 988, 60);
+  if (A.vibrar) A.vibrar('0,25');
+}
+$('b-sl-proxima').onclick = slMarcar;
+$('b-sl-conferir').onclick = () => {
+  if (slConferindo) { slPararTudo(); desenharSlides(); anunciar('Parado.'); return; }
+  slPararTudo();
+  slUltimaPos = -1;
+  if (slTocar(0)) { slConferindo = true; desenharSlides(); }
+};
+
+// ---- fotos ----
+$('b-sl-fotos').onclick = () => { if (A) A.escolherSlides(); };
+function slFotosEscolhidas(lista) {
+  const novas = lista.filter(f => f.imagem);
+  if (!novas.length) { anunciar('Nenhuma foto escolhida.'); return; }
+  const env = [];
+  for (const f of novas) { const it = { id: novoId(), uri: f.uri, origem: f.uri, nome: f.nome || '', largura: f.largura, altura: f.altura, inicio: null, preparando: true, desc: '' }; S.fotos.push(it); env.push({ uri: f.uri }); }
+  slArrumarTempos();
+  slEsperando = 'sl' + (++slPedido);
+  if (A) A.prepararFotos(slEsperando, JSON.stringify(env));
+  desenharSlides();
+  anunciar((novas.length === 1 ? '1 foto' : novas.length + ' fotos') + ' na lista, que agora tem ' + S.fotos.length + '. Preparando…');
+}
+function slFotosPreparadas(json, erro) {
+  slEsperando = null;
+  let lista = []; try { lista = JSON.parse(json); } catch (e) { /* nada */ }
+  let ruins = 0;
+  for (const o of lista) {
+    const f = S.fotos.find(x => x.preparando && x.origem === o.uri);
+    if (!f) continue;
+    f.preparando = false;
+    if (o.erro || !o.caminho) { f.erro = true; ruins++; continue; }
+    f.uri = o.caminho; f.largura = o.largura; f.altura = o.altura;
+  }
+  S.fotos = S.fotos.filter(f => !f.erro);
+  slArrumarTempos();
+  if (S.projeto) slProjetoMudou(); else slGuardar();
+  if (telaAtual === 'slides') desenharSlides();
+  anunciar(erro ? 'Não consegui preparar as fotos: ' + erro : 'Fotos prontas.' + (ruins ? ' ' + ruins + ' não abriram e saíram da lista.' : '') + (S.narracao && S.fotos.length > 1 ? ' Agora marque quando cada uma entra.' : ''));
+}
+function slMudarInicio(ms, frase) {
+  const F = S.fotos, i = slSel;
+  if (i <= 0) return;
+  const min = F[i - 1].inicio + 300, max = i + 1 < F.length ? F[i + 1].inicio - 300 : Math.max(narrDur(S.narracao) - 300, min);
+  F[i].inicio = Math.max(min, Math.min(max, ms));
+  if (S.projeto) slProjetoMudou(); else slGuardar();
+  desenharSlides();
+  anunciar((frase || '') + 'A foto ' + (i + 1) + ' entra em ' + falarTempo(F[i].inicio) + '.');
+}
+$('b-sl-antes').onclick = () => slMudarInicio(S.fotos[slSel].inicio - 500);
+$('b-sl-depois').onclick = () => slMudarInicio(S.fotos[slSel].inicio + 500);
+$('b-sl-momento').onclick = async () => {
+  const f = S.fotos[slSel];
+  const v = await perguntar('Em que segundo da narração a foto ' + (slSel + 1) + ' entra (por exemplo 12,5)', String(Math.round(f.inicio / 100) / 10).replace('.', ','), 'decimal');
+  if (v === null) return;
+  const s = parseFloat(String(v).replace(',', '.'));
+  if (!(s >= 0)) { anunciar('Não entendi o número.'); return; }
+  slMudarInicio(Math.round(s * 1000));
+};
+$('b-sl-ouvir-foto').onclick = () => {
+  const i = slSel; if (i < 0) return;
+  slPararTudo();
+  // um pouco antes da troca, até a próxima foto entrar
+  const de = Math.max(0, S.fotos[i].inicio - (i > 0 ? 1500 : 0));
+  if (slTocar(de, S.fotos[i].inicio + slDuracaoFoto(i))) { slOuvindo = true; slConferindo = true; slUltimaPos = de - 1; desenharSlides(); }
+};
+$('b-sl-descrever').onclick = () => {
+  const f = S.fotos[slSel]; if (!f || !A) return;
+  if (f.desc) { anunciar(f.desc); return; }
+  const id = 'sd' + (++pedidoDescricao), modo = CFG.descricao === 'ia' && CFG.chave ? 'ia' : 'rapido';
+  esperando[id] = { tipo: 'slide', foto: f.id, modo };
+  anunciar(modo === 'ia' ? 'Descrevendo com IA…' : 'Olhando…');
+  A.descreverImagem(id, f.uri, modo, CFG.chave, CFG.modelo);
+};
+function slMover(d) {
+  const F = S.fotos, i = slSel, j = i + d;
+  if (j < 0 || j >= F.length) return;
+  const ti = F[i].inicio, tj = F[j].inicio;
+  [F[i], F[j]] = [F[j], F[i]];
+  F[i].inicio = ti; F[j].inicio = tj; // os tempos ficam no lugar; trocam as fotos
+  slSel = j;
+  if (S.projeto) slProjetoMudou(); else slGuardar();
+  desenharSlides();
+  anunciar('Agora é a foto ' + (j + 1) + '.');
+}
+$('b-sl-subir').onclick = () => slMover(-1);
+$('b-sl-descer').onclick = () => slMover(1);
+$('b-sl-tirar').onclick = () => {
+  const F = S.fotos, i = slSel; if (i < 0) return;
+  F.splice(i, 1);
+  if (F.length) F[0].inicio = 0;
+  slSel = -1; slArrumarTempos();
+  if (S.projeto) slProjetoMudou(); else slGuardar();
+  desenharSlides();
+  anunciar('Foto tirada. Ficaram ' + F.length + '.');
+  $('b-sl-fotos').focus();
+};
+$('b-sl-fechar-foto').onclick = () => { const i = slSel; slSel = -1; desenharSlides(); const b = S.fotos[i] && $('sl-foto-' + S.fotos[i].id); if (b) b.focus(); };
+$('sl-formato').onchange = () => { S.formato = $('sl-formato').value; if (!S.projeto) slGuardar(); anunciar(textoDe('sl-formato').split(':')[0] + '.'); };
+$('sl-movimento').onchange = () => { S.movimento = $('sl-movimento').value; if (!S.projeto) slGuardar(); anunciar(textoDe('sl-movimento') + '.'); };
+$('sl-transicao').onchange = () => { S.transicao = $('sl-transicao').value; if (!S.projeto) slGuardar(); anunciar(textoDe('sl-transicao') + '.'); };
+/** Com o projeto aberto pelos slides, as mudanças de tempo já valem no projeto. */
+function slProjetoMudou() { /* os clipes só mudam ao montar: fica guardado no rascunho do projeto */
+  const p = projetos.find(x => x.id === S.projeto);
+  if (p) { p.slidesRascunho = JSON.parse(JSON.stringify(S)); salvar(); }
+}
+
+// ---- montar ----
+const MOV_ALTERNAR = ['aproximar', 'afastar', 'direita', 'esquerda'];
+$('b-sl-montar').onclick = () => {
+  slPararTudo();
+  let p = S.projeto ? projetos.find(x => x.id === S.projeto) : null;
+  if (S.so) {
+    if (!p || !S.narracao) return;
+    P = p; lembrar();
+    p.narracao = Object.assign({}, S.narracao);
+    salvar(); abrirProjeto(p, 'pr-narracao');
+    anunciar('Narração posta no projeto: ' + falarTempo(narrDur(p.narracao)) + '.' + (narrDur(p.narracao) > duracaoProjeto(p) + 300 ? ' Ela é maior que o vídeo: o fim dela fica de fora.' : ''));
+    return;
+  }
+  if (!S.fotos.length) return;
+  slArrumarTempos();
+  if (!p) p = novoProjeto('Slides de ' + dataCurta(Date.now()));
+  P = p; lembrar();
+  p.clipes = S.fotos.map((f, i) => {
+    const d = Math.round(slDuracaoFoto(i));
+    return { id: novoId(), uri: f.uri, nome: f.nome, ini: 0, fim: d, fonteDur: d, largura: f.largura, altura: f.altura, temAudio: false,
+      imagem: true, movimento: S.movimento === 'alternar' ? MOV_ALTERNAR[i % 4] : S.movimento, volume: 100, textos: [], origem: 'foto', quando: Date.now(), desc: f.desc || '',
+      transicao: i > 0 && S.transicao === 'misturar' ? { tipo: 'misturar', dur: 500 } : undefined };
+  });
+  p.narracao = S.narracao ? Object.assign({}, S.narracao) : null;
+  p.formato = S.formato;
+  p.slides = JSON.parse(JSON.stringify(Object.assign({}, S, { projeto: p.id, so: false })));
+  delete p.slidesRascunho;
+  salvar();
+  if (!S.projeto) localStorage.removeItem('cena.slides');
+  S.projeto = p.id;
+  abrirProjeto(p, 'b-ver-projeto');
+  anunciar('Vídeo montado: ' + p.clipes.length + (p.clipes.length === 1 ? ' foto' : ' fotos') + ', ' + falarTempo(duracaoProjeto(p)) + (p.narracao ? ', com a sua narração' : '') + '. Toque em Tocar o projeto inteiro para ouvir, ou em Exportar.');
+};
+
+// ---- narração no projeto ----
+function textoNarracao(p) {
+  const n = p.narracao;
+  if (!n) return 'Sem narração.';
+  return 'Narração: ' + (n.nome || 'gravada') + ', ' + falarTempo(narrDur(n)) + ', volume ' + (n.volume || 100) + ' por cento.' + (narrDur(n) > duracaoProjeto(p) + 300 ? ' Ela é maior que o vídeo: o fim fica de fora.' : '');
+}
+$('b-pr-narracao').onclick = () => abrirSlides(P, true);
+$('b-pr-slides').onclick = () => { const r = P.slidesRascunho || P.slides; abrirSlides(Object.assign({}, P, { slides: r }), false); };
+$('b-tirar-narracao').onclick = () => { lembrar(); P.narracao = null; if (P.slides) P.slides.narracao = null; salvar(); desenharProjeto(); anunciar('Narração tirada.'); };
+opcoesVolume($('pr-vol-narracao'), 200);
+$('pr-vol-narracao').onchange = () => { if (!P.narracao) return; lembrar(); P.narracao.volume = +$('pr-vol-narracao').value; salvar(); anunciar('Narração em ' + P.narracao.volume + ' por cento.'); };
+function narracaoParaMontar(p) {
+  const n = p.narracao;
+  if (!n || !n.uri) return null;
+  const ini = n.ini || 0, fim = Math.min(n.fim || n.duracao || 0, ini + Math.round(duracaoProjeto(p)));
+  return { uri: n.uri, ini, fim, volume: n.volume || 100 };
+}
+
+// ---------- tirar o som de um vídeo ----------
+let somPara = 'inicio', somFeito = null, somOuvindo = false, somPedido = 0;
+$('b-som-novo').onclick = () => { somPara = 'inicio'; somFeito = null; desenharSom('Escolha o vídeo.'); mostrar('som'); if (A) A.escolherVideoParaSom(); };
+$('b-som-outro').onclick = () => { somPara = 'inicio'; if (A) A.escolherVideoParaSom(); };
+function desenharSom(t) {
+  $('som-situacao').textContent = t;
+  for (const id of ['b-som-ouvir', 'b-som-mandar', 'b-som-slides']) $(id).hidden = !somFeito;
+  $('b-som-mandar').hidden = !somFeito || !somFeito.galeria;
+}
+function tirarSom(v) {
+  if (!v || !A) return;
+  if (v.temAudio === false) { anunciar('Esse vídeo não tem som.'); return; }
+  const id = 'sx' + (++somPedido);
+  esperandoSom[id] = somPara;
+  if (somPara === 'inicio') desenharSom('Tirando o som de ' + (v.nome || 'o vídeo') + '…');
+  anunciar('Tirando o som de ' + (v.nome || 'o vídeo') + '…');
+  A.extrairAudio(id, v.uri, v.nome || '');
+}
+const esperandoSom = {};
+window.extraindo = (id, pct) => { if (pct % 25 === 0 && pct > 0 && pct < 100) anunciar(pct + ' por cento.'); };
+window.audioExtraido = (id, json, erro) => {
+  const para = esperandoSom[id]; delete esperandoSom[id];
+  if (erro || !json) { anunciar('Não consegui tirar o som: ' + erro); if (para === 'inicio') desenharSom('Não deu: ' + erro); return; }
+  const o = JSON.parse(json);
+  const a = { uri: o.caminho, nome: o.nome, duracao: o.duracao, ini: 0, fim: o.duracao, volume: 100, galeria: o.galeria || '' };
+  if (para === 'slides' && S) { slUsarAudio(a); anunciar('Pronto: o som do vídeo, ' + falarTempo(o.duracao) + ', é a narração. Também ficou em Música, Cena Falada.'); return; }
+  somFeito = a;
+  desenharSom('Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Está em Música, Cena Falada.' : '.'));
+  anunciar($('som-situacao').textContent);
+  if (telaAtual === 'som') $('b-som-ouvir').focus();
+};
+$('b-som-ouvir').onclick = () => {
+  if (!A || !somFeito) return;
+  if (somOuvindo) { A.pararAudio(); somOuvindo = false; $('b-som-ouvir').textContent = 'Ouvir'; return; }
+  const e = A.tocarAudio(somFeito.uri, 0, 1);
+  if (e) { anunciar(e); return; }
+  somOuvindo = true; $('b-som-ouvir').textContent = 'Parar de ouvir';
+};
+$('b-som-mandar').onclick = () => { if (A && somFeito && somFeito.galeria) A.mandarAudio(somFeito.galeria); };
+$('b-som-slides').onclick = () => {
+  if (A && somOuvindo) { A.pararAudio(); somOuvindo = false; }
+  const a = somFeito;
+  abrirSlides(null, false);
+  slUsarAudio(a);
+  anunciar('Este áudio é a narração. Agora escolha as fotos.');
+};
+$('b-voltar-som').onclick = () => { if (A && somOuvindo) { A.pararAudio(); somOuvindo = false; $('b-som-ouvir').textContent = 'Ouvir'; } desenharInicio(); mostrar('inicio', 'b-som-novo'); };
+window.anunciarDoAndroid = t => anunciar(t);
 
 // ---------- começo ----------
 aplicarAparencia();

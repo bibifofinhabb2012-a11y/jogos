@@ -238,7 +238,21 @@ final class Gravador implements SensorEventListener {
                 try {
                     int[] t = Foto.tamanho(tela, f.getAbsolutePath());
                     o.put("caminho", f.getAbsolutePath()).put("nome", f.getName()).put("largura", t[0]).put("altura", t[1]);
-                    try { o.put("galeria", Foto.guardarNaGaleria(tela, f, f.getName()).toString()); }
+                    // com estilo de câmera, a cópia da galeria já sai com ele; a original fica no app, sem mudar
+                    String estilo = ajustes.optString("estilo", "nenhum");
+                    String dataFoto = ajustes.optString("dataFoto", "estilo");
+                    File paraGaleria = f;
+                    if (Filme.existe(estilo)) {
+                        JSONObject ed = new JSONObject().put("camera", estilo);
+                        if (!"estilo".equals(dataFoto)) ed.put("dataFoto", "sim".equals(dataFoto));
+                        o.put("edicao", ed);
+                        try {
+                            android.graphics.Bitmap bm = Foto.aplicar(tela, Foto.abrir(tela, f.getAbsolutePath(), 4096), ed);
+                            paraGaleria = new File(tela.getCacheDir(), f.getName().replace(".jpg", "-estilo.jpg"));
+                            try (java.io.OutputStream out = new java.io.FileOutputStream(paraGaleria)) { bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 94, out); }
+                        } catch (Throwable te) { paraGaleria = f; o.put("avisoEstilo", "não consegui aplicar o estilo: " + te.getMessage()); }
+                    }
+                    try { o.put("galeria", Foto.guardarNaGaleria(tela, paraGaleria, f.getName()).toString()); if (paraGaleria != f) paraGaleria.delete(); }
                     catch (Exception e) { o.put("avisoGaleria", "não consegui pôr uma cópia na galeria: " + e.getMessage()); }
                     o.put("erro", "");
                 } catch (Exception e) { try { o.put("erro", String.valueOf(e.getMessage())); } catch (Exception ignorado) { /* nada */ } }
@@ -546,7 +560,8 @@ final class Gravador implements SensorEventListener {
             o.put("estabilizacao", est);
             boolean s60 = false;
             for (Range<Integer> r : ci.getSupportedFrameRateRanges()) if (r.getUpper() >= 60) s60 = true;
-            o.put("sessenta", s60).put("foco", true).put("brancos", true).put("gravacao", true);
+            o.put("sessenta", s60).put("foco", true).put("brancos", true).put("gravacao", true).put("fotos", modoFoto);
+            limitesManuais(ci, o);
         } catch (Exception e) { /* parcial */ }
         return o.toString();
     }
@@ -626,9 +641,52 @@ final class Gravador implements SensorEventListener {
                             .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, modo).build());
                     break;
                 }
+                case "iso": case "obturador": case "distancia": manual(cc); break;
                 default: break;
             }
         } catch (Exception e) { /* ajuste não aceito por este aparelho */ }
+    }
+
+    /**
+     * Modo manual (câmera profissional): ISO e tempo do obturador desligam a exposição automática (e o flash automático);
+     * a distância do foco desliga o foco automático. "auto" volta ao automático.
+     */
+    @androidx.annotation.OptIn(markerClass = androidx.camera.camera2.interop.ExperimentalCamera2Interop.class)
+    private void manual(androidx.camera.core.CameraControl cc) {
+        String iso = ajustes.optString("iso", "auto"), obt = ajustes.optString("obturador", "auto"), dist = ajustes.optString("distancia", "auto");
+        CaptureRequestOptions.Builder b = new CaptureRequestOptions.Builder();
+        boolean expManual = !"auto".equals(iso) || !"auto".equals(obt);
+        if (expManual) {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF);
+            // com um só dos dois no manual, o outro fica num valor comum
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, "auto".equals(iso) ? 400 : Integer.parseInt(iso));
+            long ns = "auto".equals(obt) ? 16_666_666L : Long.parseLong(obt);
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, ns);
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, Math.max(ns, 33_333_333L));
+        } else b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
+        if (!"auto".equals(dist)) {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF);
+            b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, Float.parseFloat(dist)); // dioptrias = 1 / metros; 0 = infinito
+        } else b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, modoFoto ? CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE : CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
+        Camera2CameraControl.from(cc).addCaptureRequestOptions(b.build());
+    }
+
+    /** Limites do modo manual: {manual, isoMin, isoMax, obtMin, obtMax (ns), focoMin (dioptrias)}. */
+    @androidx.annotation.OptIn(markerClass = androidx.camera.camera2.interop.ExperimentalCamera2Interop.class)
+    private void limitesManuais(androidx.camera.core.CameraInfo ci, JSONObject o) {
+        try {
+            androidx.camera.camera2.interop.Camera2CameraInfo c2 = androidx.camera.camera2.interop.Camera2CameraInfo.from(ci);
+            int[] caps = c2.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES);
+            boolean manual = false;
+            if (caps != null) for (int k : caps) if (k == android.hardware.camera2.CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) manual = true;
+            o.put("manual", manual);
+            Range<Integer> iso = c2.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE);
+            Range<Long> exp = c2.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE);
+            Float foco = c2.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
+            if (iso != null) o.put("isoMin", iso.getLower()).put("isoMax", iso.getUpper());
+            if (exp != null) o.put("obtMin", exp.getLower()).put("obtMax", exp.getUpper());
+            o.put("focoMin", foco == null ? 0 : foco);
+        } catch (Throwable t) { /* aparelho sem Camera2 completa */ }
     }
 
     private static int area(Rect r) { return r.width() * r.height(); }

@@ -1,4 +1,4 @@
-// Tarot Acessível: material em PDF para o cliente (versão 1.6).
+// Ânima: material em PDF para o cliente (versão 1.6).
 // Um material = páginas (capa, tiragem, carta com explicação, texto) + uma aparência (fontes, cores, fundo, moldura).
 // Cada página vira uma ou mais folhas: o texto que não cabe continua na folha seguinte.
 // As folhas são desenhadas em canvas e entram no PDF como JPEG; por cima vai o texto invisível (modo 3), para o PDF
@@ -705,7 +705,7 @@ function montarPdf(folhas, m) {
   obj(1, '<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) >>');
   obj(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + folhas.length + ' >>');
   obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-  obj(4, '<< /Title ' + hexUtf16(m.nome) + ' /Creator (Tarot Acessivel) /Producer (Tarot Acessivel) >>');
+  obj(4, '<< /Title ' + hexUtf16(m.nome) + ' /Creator ' + hexUtf16('Ânima') + ' /Producer ' + hexUtf16('Ânima') + ' >>');
   folhas.forEach((f, i) => {
     const nImg = 5 + i * 3, nCont = 6 + i * 3, nPag = 7 + i * 3;
     const k = T.pw / f.w;

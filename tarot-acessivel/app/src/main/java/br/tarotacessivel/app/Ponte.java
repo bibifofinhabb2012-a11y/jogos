@@ -113,13 +113,13 @@ class Ponte {
         }
     }
 
-    /** Guarda em Imagens/Tarot Acessível. Resposta: window.imagemGuardada(ok, mensagem). */
+    /** Guarda em Imagens/Ânima. Resposta: window.imagemGuardada(ok, mensagem). */
     @JavascriptInterface public void guardarImagem(String base64, String nome) {
         Baralhos.fila.execute(() -> {
             try {
                 File f = gravarImagem(base64, nomeDeArquivo(nome));
                 naGaleria(f, f.getName().replace(".jpg", "") + " " + System.currentTimeMillis() % 100000 + ".jpg", System.currentTimeMillis());
-                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei na galeria, na pasta Tarot Acessível.") + ")");
+                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei na galeria, na pasta Ânima.") + ")");
             } catch (Exception e) {
                 tela.js("window.imagemGuardada && window.imagemGuardada(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }
@@ -133,10 +133,10 @@ class Ponte {
         v.put(MediaStore.Images.Media.DATE_TAKEN, quando);
         Uri colecao;
         if (Build.VERSION.SDK_INT >= 29) {
-            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Tarot Acessível");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Ânima");
             colecao = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         } else {
-            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Tarot Acessível");
+            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Ânima");
             if (!pasta.exists()) pasta.mkdirs();
             v.put(MediaStore.Images.Media.DATA, new File(pasta, arq).getAbsolutePath());
             colecao = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
@@ -176,7 +176,7 @@ class Ponte {
         } catch (Exception e) { return false; }
     }
 
-    /** acao: "mandar" (compartilhar) ou "guardar" (pasta Download/Tarot Acessível). Resposta: window.pdfPronto(ok, mensagem). */
+    /** acao: "mandar" (compartilhar) ou "guardar" (pasta Download/Ânima). Resposta: window.pdfPronto(ok, mensagem). */
     @JavascriptInterface public void pdfFim(String acao) {
         try {
             if (pdfSaida == null || pdf == null) throw new Exception("o arquivo não foi começado");
@@ -209,12 +209,12 @@ class Ponte {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.MediaColumns.DISPLAY_NAME, arq);
                     v.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
-                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Tarot Acessível");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Ânima");
                     Uri u = tela.getContentResolver().insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
                     if (u == null) throw new Exception("o Android não criou o arquivo");
                     out = tela.getContentResolver().openOutputStream(u);
                 } else {
-                    File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Tarot Acessível");
+                    File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Ânima");
                     if (!pasta.exists()) pasta.mkdirs();
                     out = new FileOutputStream(new File(pasta, arq));
                 }
@@ -224,7 +224,7 @@ class Ponte {
                     int k;
                     while ((k = in.read(buf)) > 0) o.write(buf, 0, k);
                 }
-                tela.js("window.pdfPronto && window.pdfPronto(true," + JSONObject.quote("Guardei o PDF na pasta Download, dentro de Tarot Acessível, com o nome " + arq + ".") + ")");
+                tela.js("window.pdfPronto && window.pdfPronto(true," + JSONObject.quote("Guardei o PDF na pasta Download, dentro de Ânima, com o nome " + arq + ".") + ")");
             } catch (Exception e) {
                 tela.js("window.pdfPronto && window.pdfPronto(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }
@@ -302,7 +302,7 @@ class Ponte {
                     naGaleria(f, f.getName().replace(".jpg", "") + marca + ".jpg", base + (lista.size() - k) * 1000L);
                     if (k > 0) Thread.sleep(1100);
                 }
-                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei as " + lista.size() + " imagens na galeria, na pasta Tarot Acessível. A capa é a mais nova.") + ")");
+                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei as " + lista.size() + " imagens na galeria, na pasta Ânima. A capa é a mais nova.") + ")");
             } catch (Exception e) {
                 tela.js("window.imagemGuardada && window.imagemGuardada(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }

@@ -222,7 +222,7 @@ class Baralhos {
                     }
                 }
                 File j = new File(tmp, "baralho.json");
-                if (!j.exists()) throw new Exception("este arquivo não é um baralho do Tarot Acessível");
+                if (!j.exists()) throw new Exception("este arquivo não é um baralho do app Ânima");
                 JSONObject b = new JSONObject(ler(j));
                 if (b.optJSONArray("cartas") == null) throw new Exception("o baralho veio sem a lista de cartas");
                 String id = "b" + Long.toString(System.currentTimeMillis(), 36);

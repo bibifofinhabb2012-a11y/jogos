@@ -1,4 +1,4 @@
-# Tarot Acessível: anotações
+# Ânima: anotações
 
 Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as imagens das cartas com os nomes, sem significado nem palavra-chave; tiragens organizadas para virar uma imagem reta e alinhada que se manda ao cliente (as fotos de cartas físicas saíam tortas); baralhos próprios fotografados com ajuda de quem enxerga; embaralhar sacudindo o celular, com botão para parar e travar.
 
@@ -15,7 +15,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
   - `Sacudir`: acelerômetro linear (ou o comum menos a gravidade). Acima do limiar (sensibilidade 1/2/3 = 7/4,5/2,6 m/s²), no máximo a cada 140 ms, chama `window.sacudida(forca)`.
   - `Fotos`: abre com giro do EXIF, guarda `CARTA-orig.jpg` (até 1600 px) e `CARTA.jpg` (até 1100 px). `ajustar` refaz a partir da original: giro, corte em % ou `auto` (cor do fundo = mediana das bordas; carta = maior faixa de linhas/colunas com mais de 35% de pixels diferentes). Fotos da galeria entram na ordem natural do nome do arquivo.
   - `Baralhos`: `baralho.json` ({nome, criado, prox, cartas: [{id, nome, ajuste}]}), as fotos existentes são descobertas listando a pasta. Exporta .zip (sem as originais) para compartilhar ou para Download; importa com novo id.
-  - `Ponte`: `window.Android`. Imagem da tiragem chega em base64 JPEG: `mandarImagem` (compartilhar, com a lista das cartas como texto opcional) e `guardarImagem` (Imagens/Tarot Acessível).
+  - `Ponte`: `window.Android`. Imagem da tiragem chega em base64 JPEG: `mandarImagem` (compartilhar, com a lista das cartas como texto opcional) e `guardarImagem` (Imagens/Ânima).
 
 ## Como funciona
 
@@ -34,7 +34,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 6, versão 1.5).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 9, versão 1.8).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`, link direto pela branch.
 
 ## Não testado em aparelho
@@ -81,7 +81,7 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - Código em `web/material.js` (carregado depois do `app.js`, usa as funções dele). Telas `materiais`, `material`, `pagina`, `escolher-tiragem` no `index.html`.
 - Dados em `localStorage['tarot.materiais']`: `{id, nome, criado, mudado, estilo, paginas}`. Tipos de página: `capa`, `tiragem` (guarda uma cópia da leitura, não depende do histórico), `carta` (baralhoId, id, nome, inv, posição, papel) e `texto`. Sem limite de páginas; texto que não cabe continua em outra folha.
 - Cada página é desenhada em canvas (A4 1654x2339, celular 1080x1920, quadrado 1600x1600). A tiragem reaproveita `desenharTiragem` com o CFG trocado por um instante (sem título, data e assinatura; fundo transparente `FUNDOS._pdf`).
-- O PDF é escrito à mão em JS (`montarPdf`): uma imagem JPEG por folha e, por cima, o texto invisível (modo 3, Helvetica WinAnsi), para leitor de tela, busca e cópia. Vai ao Java em pedaços base64 (`pdfComecar`, `pdfParte`, `pdfFim('mandar'|'guardar')`, resposta em `window.pdfPronto`). Guardar: Download/Tarot Acessível.
+- O PDF é escrito à mão em JS (`montarPdf`): uma imagem JPEG por folha e, por cima, o texto invisível (modo 3, Helvetica WinAnsi), para leitor de tela, busca e cópia. Vai ao Java em pedaços base64 (`pdfComecar`, `pdfParte`, `pdfFim('mandar'|'guardar')`, resposta em `window.pdfPronto`). Guardar: Download/Ânima.
 - Fontes em `web/fontes/` (woff2 só com letras latinas, licença OFL junto de cada uma), carregadas com FontFace antes de desenhar. Créditos em "Como usar e créditos".
 - No texto: `#` vira subtítulo, `- ` vira item com bolinha.
 
@@ -89,3 +89,9 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 
 - `marcaDagua(ctx, W, H, corTexto, corFundo)` no `app.js`: a assinatura dos Ajustes repetida na diagonal por cima de tudo, letra na cor do texto com contorno na cor do fundo (aparece no fundo e em cima das cartas). `CFG.marca`: `nenhuma`, `discreta` (padrão, 10% de opacidade, espaçada), `forte` (20%, mais junta). Sem assinatura, não desenha nada.
 - Entra no fim de `desenharTiragem`, `desenharCapa`, `desenharMonteAberto` e de cada folha do PDF (`material.js`). No PDF, a tiragem é desenhada com assinatura vazia, então não sai marca dobrada. A camada de texto do PDF não leva a marca, para o leitor de tela não repetir o @.
+
+## Versão 1.8 — O app passa a se chamar Ânima
+
+- Pedido dela: o nome do app agora é "Ânima". Mudou o que aparece: nome no Android (`app_name`), título da página, avisos falados, pastas onde guarda (Imagens/Ânima e Download/Ânima; o que já estava em "Tarot Acessível" fica lá) e os dados do PDF.
+- Não mudou, de propósito: pacote `br.tarotacessivel.app` e o nome no certificado (mudar qualquer um impede de instalar por cima), a pasta `tarot-acessivel/` no repositório, o fluxo `tarot-acessivel-apk.yml` e o link `downloads/tarot-acessivel.apk`.
+- Baralhos exportados antes continuam abrindo (o .zip não leva o nome do app).

@@ -1,4 +1,4 @@
-name: Gerar APK do Tarot Acessível
+name: Gerar APK do app Ânima (Tarot Acessível)
 
 on:
   push:

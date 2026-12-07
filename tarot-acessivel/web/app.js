@@ -1,4 +1,4 @@
-// Tarot Acessível: tudo da página. Fonte da verdade da interface.
+// Ânima: tudo da página. Fonte da verdade da interface.
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -39,7 +39,7 @@ const A = window.Android || (() => {
     colar: () => 'AIzaTESTE123',
     pdfComecar: (nome) => { window.__teste.pdf = { nome, partes: [] }; return true; },
     pdfParte: (b64) => { window.__teste.pdf.partes.push(b64); return true; },
-    pdfFim: (acao) => { window.__teste.pdf.acao = acao; setTimeout(() => window.pdfPronto(true, acao === 'guardar' ? 'Guardei na pasta Download, em Tarot Acessível.' : ''), 30); },
+    pdfFim: (acao) => { window.__teste.pdf.acao = acao; setTimeout(() => window.pdfPronto(true, acao === 'guardar' ? 'Guardei na pasta Download, em Ânima.' : ''), 30); },
     carrosselComecar: () => { window.__teste.carrossel = []; },
     carrosselParte: (b64, nome) => { window.__teste.carrossel.push({ nome, b64 }); return true; },
     carrosselMandar: (texto) => { window.__teste.carrosselMandado = texto; },
@@ -1542,7 +1542,7 @@ window.soloPronta = (erro) => {
   falar('Câmera pronta. Ponha uma carta na mesa e segure o celular por cima, a uns 30 centímetros.');
 };
 window.soloErro = (msg) => falar(msg, true);
-window.semPermissaoCamera = () => falar('Sem a permissão da câmera não dá para fotografar. Dá para liberar nas configurações do Android, em Apps, Tarot Acessível, Permissões.', true);
+window.semPermissaoCamera = () => falar('Sem a permissão da câmera não dá para fotografar. Dá para liberar nas configurações do Android, em Apps, Ânima, Permissões.', true);
 
 function bipe(freq, dur, pan, volume) {
   const ac = ctxAudio(); if (!ac) return;

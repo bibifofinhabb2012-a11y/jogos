@@ -487,7 +487,8 @@ async function desenharPagina(m, p, numeroInicial, aoTerminar) {
   const lh = Math.round(base * 1.5);
   const mx = Math.round(W * (e.pagina === 'celular' ? 0.085 : 0.11));
   const mt = Math.round(H * 0.06 + (e.efeito === 'lua' ? W * 0.07 : 0) + (e.moldura !== 'nenhuma' ? W * 0.02 : 0));
-  const rodape = e.numeros || (e.assinatura && (CFG.assinatura || '').trim());
+  const quemAtende = CFG.oraculistaPdf !== false ? (CFG.oraculista || '').trim() : '';
+  const rodape = e.numeros || quemAtende || (e.assinatura && (CFG.assinatura || '').trim());
   const mb = Math.round(H * 0.06 + (rodape ? base * 2 : 0) + (e.moldura !== 'nenhuma' ? W * 0.02 : 0));
   const larg = W - 2 * mx;
   const fonteDoTexto = (px, peso, italico) => (italico ? 'italic ' : '') + (peso || 400) + ' ' + Math.round(px) + 'px ' + familiaCss(fX);
@@ -509,7 +510,7 @@ async function desenharPagina(m, p, numeroInicial, aoTerminar) {
     if (rodape) {
       ctx.save(); ctx.globalAlpha = 0.8; ctx.fillStyle = e.texto; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.font = fonteDoTexto(base * 0.8);
-      const t = [e.assinatura ? (CFG.assinatura || '').trim() : '', e.numeros ? String(numeroInicial + folhas) : ''].filter(Boolean).join('   ·   ');
+      const t = [quemAtende, e.assinatura ? (CFG.assinatura || '').trim() : '', e.numeros ? String(numeroInicial + folhas) : ''].filter((x, k, a) => x && a.indexOf(x) === k).join('   ·   ');
       const yr = H - Math.round(H * 0.045) - (e.moldura !== 'nenhuma' ? W * 0.02 : 0);
       ctx.fillText(t, W / 2, yr);
       textos.push({ txt: t, x: W / 2 - ctx.measureText(t).width / 2, y: yr, px: base * 0.8 });
@@ -605,6 +606,10 @@ async function desenharPagina(m, p, numeroInicial, aoTerminar) {
       const pxC = Math.round(base * 1.7);
       blocos.push({ h: Math.round(pxC * 1.4), f: () => linha('para ' + p.cliente, fonteDoTitulo(pxC), e.texto, 'centro', pxC) });
     }
+    if (quemAtende) {
+      const pxO = Math.round(base * 1.15);
+      blocos.push({ h: Math.round(pxO * 1.6), f: () => linha('Leitura feita por ' + quemAtende, fonteDoTexto(pxO, 400, true), e.destaque, 'centro', pxO) });
+    }
     if (p.data !== false) blocos.push({ h: Math.round(lh * 1.2), f: () => linha(new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), fonteDoTexto(base), e.texto, 'centro', base) });
     const total = blocos.reduce((s, b) => s + b.h, 0);
     y = Math.max(mt, Math.round((H - total) / 2 - H * 0.03));
@@ -618,11 +623,11 @@ async function desenharPagina(m, p, numeroInicial, aoTerminar) {
   if (p.tipo === 'tiragem' && p.leitura) {
     const l = p.leitura;
     // a tiragem desenhada pelo próprio app, sem título e com o fundo transparente
-    const salvo = { fundo: CFG.fundo, titulo: CFG.titulo, data: CFG.data, assinatura: CFG.assinatura, tamanho: CFG.tamanho };
+    const salvo = { fundo: CFG.fundo, titulo: CFG.titulo, data: CFG.data, assinatura: CFG.assinatura, tamanho: CFG.tamanho, oraculistaImagem: CFG.oraculistaImagem };
     let tir;
     try {
       FUNDOS._pdf = ['rgba(0,0,0,0)', e.texto, e.destaque];
-      Object.assign(CFG, { fundo: '_pdf', titulo: false, data: false, assinatura: '', tamanho: '420' });
+      Object.assign(CFG, { fundo: '_pdf', titulo: false, data: false, assinatura: '', tamanho: '420', oraculistaImagem: false });
       const c = await desenharTiragem(l);
       tir = document.createElement('canvas'); tir.width = c.width; tir.height = c.height;
       tir.getContext('2d').drawImage(c, 0, 0);

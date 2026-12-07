@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mesa de leitura · Ânima</title>
+<style>
+  :root { --fundo: #1d1530; --fundo2: #35225e; --texto: #f6eedc; --borda: #d4af37; --cartao: #2c2147; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: radial-gradient(ellipse at top, var(--fundo2), var(--fundo) 70%) fixed; background-color: var(--fundo); color: var(--texto);
+    font: 1.1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+  h1, h2 { font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.06em; color: var(--borda); font-weight: 600; }
+  h1 { font-size: 1.8rem; margin: 0.4rem 0; text-align: center; }
+  h2 { font-size: 1.3rem; margin: 1.6rem 0 0.4rem; }
+  .logo { width: 6rem; height: 6rem; margin: 0 auto; display: block; }
+  .logo svg, .logo img { width: 100%; height: 100%; object-fit: contain; }
+  .centro { text-align: center; }
+  button { font: inherit; font-weight: 600; color: var(--fundo); background: linear-gradient(var(--borda), color-mix(in srgb, var(--borda) 75%, #000)); border: 0;
+    border-radius: 2rem; padding: 0.9rem 2.2rem; min-height: 3rem; cursor: pointer; box-shadow: 0 0 18px color-mix(in srgb, var(--borda) 45%, transparent); }
+  button:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
+  .aviso { background: var(--cartao); border: 1px solid var(--borda); border-radius: 0.8rem; padding: 0.8rem 1rem; }
+  .mesa { position: relative; margin: 1rem auto; }
+  .carta { position: absolute; border-radius: 6%; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.5); background: #f4ead2; color: #2a1d10;
+    display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.8rem; padding: 0.2rem; }
+  .carta img { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+  .carta.vazia { background: transparent; border: 2px dashed color-mix(in srgb, var(--texto) 55%, transparent); color: var(--texto); box-shadow: none; font-size: 1.3rem; font-weight: 700; }
+  .carta.nova { animation: virar 0.8s ease-out; }
+  .rotulo { position: absolute; text-align: center; font-size: 0.78rem; line-height: 1.2; }
+  @keyframes virar { from { transform: rotateY(90deg) scale(0.8); opacity: 0.3; } to { transform: none; opacity: 1; } }
+  @keyframes surge { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  #porta .logo { animation: surge 1.2s ease-out; }
+  ul { padding-left: 0; list-style: none; } li { margin: 0.3rem 0; } li.vazia { opacity: 0.75; }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="porta">
+    <div class="logo" id="logo-porta" aria-hidden="true"></div>
+    <h1 id="titulo-porta">Mesa de leitura</h1>
+    <p class="centro" id="quem-porta">Carregando...</p>
+    <p class="centro"><button id="entrar" hidden>Entrar na mesa</button></p>
+    <p class="centro" id="explica-porta" hidden>Ao entrar, toca um sino. Depois, cada carta aparece aqui na hora em que é tirada.</p>
+  </div>
+  <div id="sala" hidden>
+    <div class="logo" id="logo-sala" aria-hidden="true"></div>
+    <h1 id="titulo" tabindex="-1"></h1>
+    <p class="centro" id="sub"></p>
+    <div class="mesa" id="mesa" aria-hidden="true"></div>
+    <h2>Cartas</h2>
+    <p id="resumo"></p>
+    <ul id="lista"></ul>
+    <p id="estado-conexao" class="aviso" hidden></p>
+    <p class="centro" style="opacity:.75;font-size:.9rem">Ânima · mesa ao vivo<span id="validade"></span></p>
+  </div>
+  <div id="anuncio" class="so-leitor" aria-live="polite" aria-atomic="true"></div>
+</main>
+<script src="/sinos.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const ID = location.pathname.split('/')[2];
+const API = '/api/mesa/' + ID;
+let pacote = null, anterior = null, ws = null, tentativas = 0, polling = 0, dentro = false, ac = null;
+
+function logoSvg(c) {
+  const pts = [];
+  for (let k = 0; k < 16; k++) { const a = -Math.PI / 2 + k * Math.PI / 8, r = k % 2 ? 9 : (k % 4 ? 20 : 27); pts.push((126 + r * Math.cos(a)).toFixed(1) + ',' + (92 + r * Math.sin(a)).toFixed(1)); }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity=".75"/></linearGradient>' +
+    '<mask id="l"><rect width="200" height="200" fill="#fff"/><circle cx="132" cy="84" r="62" fill="#000"/></mask></defs>' +
+    '<circle cx="100" cy="100" r="92" fill="none" stroke="url(#g)" stroke-width="1.5" opacity=".55"/><circle cx="100" cy="100" r="76" fill="url(#g)" mask="url(#l)"/>' +
+    '<polygon points="' + pts.join(' ') + '" fill="url(#g)"/></svg>';
+}
+function aplicarVisual(e) {
+  const t = e.tema || {}, r = document.documentElement.style;
+  ['fundo', 'fundo2', 'texto', 'borda', 'cartao'].forEach((k) => { if (/^#[0-9a-fA-F]{3,8}$/.test(t[k] || '')) r.setProperty('--' + k, t[k]); });
+  const html = e.logo === 'nenhum' ? '' : e.logo === 'arquivo' ? '<img alt="" src="' + API + '/arquivo/logo">' : logoSvg(t.borda || '#d4af37');
+  $('logo-porta').innerHTML = html; $('logo-sala').innerHTML = html;
+}
+function falar(t) { $('anuncio').textContent = ''; setTimeout(() => { $('anuncio').textContent = t; }, 60); }
+const nomeCarta = (c) => c ? c.nome + (c.inv ? ', invertida' : '') : 'ainda vazia';
+function textoPos(e, i) {
+  const p = e.pos[i] || {};
+  return (p.extra ? 'Extra, posição ' : 'Posição ') + (i + 1) + (p.papel ? ', ' + p.papel : '') + ': ' + nomeCarta(e.cartas[i]) + (p.sobre != null ? ' (cruzando a ' + (p.sobre + 1) + ')' : '');
+}
+
+async function carregar() {
+  try {
+    const r = await fetch(API + '/estado', { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok) { fim(d.erro || 'Esta mesa não existe mais.'); return; }
+    pacote = d;
+    const e = d.estado;
+    if (e) {
+      aplicarVisual(e);
+      $('titulo-porta').textContent = e.oraculista ? 'Mesa de ' + e.oraculista : 'Mesa de leitura';
+      $('quem-porta').textContent = (e.cliente ? 'Para ' + e.cliente + '. ' : '') + e.titulo + ', com o baralho ' + e.baralho + '.';
+    } else {
+      aplicarVisual({});
+      $('quem-porta').textContent = 'A mesa está sendo preparada.';
+    }
+    $('entrar').hidden = false; $('explica-porta').hidden = false;
+  } catch (err) {
+    $('quem-porta').textContent = 'Não consegui abrir a mesa. Confira a internet e recarregue a página.';
+  }
+}
+function fim(msg) {
+  $('porta').hidden = false; $('sala').hidden = true; $('entrar').hidden = true; $('explica-porta').hidden = true;
+  $('titulo-porta').textContent = 'Mesa encerrada';
+  $('quem-porta').textContent = msg;
+  if (ws) try { ws.close(); } catch (e) { /* já fechou */ }
+  clearInterval(polling);
+  if (dentro) falar('Mesa encerrada. ' + msg);
+}
+
+async function tocarSino() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') await ac.resume();
+    const e = (pacote && pacote.estado) || {};
+    const som = e.som || 'tigela-eletronica', vol = typeof e.volume === 'number' ? Math.max(0, Math.min(1, e.volume)) : 0.8;
+    if (som === 'nenhum' || vol === 0) return;
+    if (window.SINOS_ELETRONICOS && SINOS_ELETRONICOS.includes(som)) { await window.tocarSino(ac, som, vol); return; }
+    const url = som === 'meu' ? API + '/arquivo/som' : '/som/' + som + '.mp3';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('sem som');
+    const dados = await r.arrayBuffer();
+    const buf = await new Promise((ok, no) => ac.decodeAudioData(dados, ok, no));
+    const f = ac.createBufferSource(), g = ac.createGain();
+    f.buffer = buf; g.gain.value = vol; f.connect(g); g.connect(ac.destination); f.start(); f.stop(ac.currentTime + Math.min(10, buf.duration));
+  } catch (err) {
+    try { if (window.tocarSino) await window.tocarSino(ac, 'tigela-eletronica', 0.8); } catch (e) { /* sem som */ }
+  }
+}
+
+$('entrar').onclick = () => {
+  dentro = true;
+  tocarSino();
+  $('porta').hidden = true; $('sala').hidden = false;
+  desenhar(true);
+  $('titulo').focus();
+  conectar();
+};
+
+function conectar() {
+  try {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + API + '/ao-vivo');
+  } catch (e) { usarPolling(); return; }
+  ws.onopen = () => { tentativas = 0; $('estado-conexao').hidden = true; clearInterval(polling); polling = 0; };
+  ws.onmessage = (m) => {
+    if (m.data === 'pong') return;
+    const d = JSON.parse(m.data);
+    if (d.fim) { fim('A mesa foi encerrada.'); return; }
+    if (!pacote || d.versao !== pacote.versao) { pacote = d; desenhar(false); }
+  };
+  ws.onclose = () => {
+    if (!dentro || $('sala').hidden) return;
+    tentativas++;
+    usarPolling();
+    setTimeout(conectar, Math.min(30000, 1000 * Math.pow(2, tentativas)));
+  };
+}
+function usarPolling() {
+  if (polling) return;
+  polling = setInterval(async () => {
+    try {
+      const r = await fetch(API + '/estado', { cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok) { fim(d.erro || 'A mesa foi encerrada.'); return; }
+      $('estado-conexao').hidden = true;
+      if (d.versao !== pacote.versao) { pacote = d; desenhar(false); }
+    } catch (e) {
+      $('estado-conexao').hidden = false; $('estado-conexao').textContent = 'Sem conexão. Tentando de novo...';
+    }
+  }, 4000);
+}
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 25000);
+
+function desenhar(primeira) {
+  const e = pacote && pacote.estado;
+  if (!e) { $('titulo').textContent = 'Mesa de leitura'; $('resumo').textContent = 'A tiragem ainda não começou. As cartas aparecem aqui quando forem tiradas.'; return; }
+  aplicarVisual(e);
+  $('titulo').textContent = e.titulo + (e.cliente ? ', para ' + e.cliente : '');
+  $('sub').textContent = [e.oraculista ? 'Leitura de ' + e.oraculista : '', 'Baralho ' + e.baralho, e.data ? new Date(e.data).toLocaleDateString('pt-BR') : ''].filter(Boolean).join(' · ');
+  if (pacote.expira) $('validade').textContent = ' · link válido até ' + new Date(pacote.expira).toLocaleDateString('pt-BR');
+  const feitas = e.cartas.filter(Boolean).length;
+  $('resumo').textContent = feitas + ' de ' + e.cartas.length + ' cartas na mesa.' + (e.explica ? ' ' + e.explica : '');
+  const ol = $('lista'); ol.innerHTML = '';
+  e.cartas.forEach((c, i) => { const li = document.createElement('li'); li.textContent = textoPos(e, i); if (!c) li.className = 'vazia'; ol.appendChild(li); });
+  // o que mudou desde a última vez: cada carta nova é anunciada
+  const novas = [];
+  if (!primeira && anterior) {
+    e.cartas.forEach((c, i) => {
+      const a = anterior.cartas[i];
+      if (c && (!a || a.nome !== c.nome || a.inv !== c.inv)) novas.push(i);
+    });
+    const voltaram = anterior.cartas.map((a, i) => (a && !e.cartas[i] ? i : -1)).filter((i) => i >= 0);
+    let fala = novas.map((i) => 'Nova carta. ' + textoPos(e, i) + '.').join(' ');
+    if (voltaram.length) fala += ' ' + voltaram.map((i) => 'A carta da posição ' + (i + 1) + ' voltou ao monte.').join(' ');
+    if (novas.length && e.cartas.indexOf(null) < 0) fala += ' Tiragem completa.';
+    if (fala.trim()) falar(fala.trim());
+  } else if (primeira) {
+    falar(feitas ? feitas + ' de ' + e.cartas.length + ' cartas já estão na mesa.' : 'Ninguém tirou cartas ainda. Cada carta nova será anunciada.');
+  }
+  desenharMesa(e, new Set(novas));
+  anterior = JSON.parse(JSON.stringify(e));
+}
+
+function desenharMesa(e, novas) {
+  const mesa = $('mesa'); mesa.innerHTML = '';
+  const pos = e.pos; if (!pos.length) return;
+  const xs = pos.map((p) => p.x), ys = pos.map((p) => p.y);
+  const minX = Math.min(...xs), minY = Math.min(...ys), cols = Math.max(...xs) - minX + 1, lins = Math.max(...ys) - minY + 1;
+  const prop = e.prop || 0.6;
+  const largura = Math.min(mesa.parentElement.clientWidth, 900);
+  const cw = Math.min(150, Math.floor(largura / (cols * 1.22)));
+  const ch = Math.round(cw / prop), rot = 30;
+  const celW = cw * 1.22, celH = ch + rot + cw * 0.18;
+  mesa.style.width = Math.ceil(cols * celW) + 'px'; mesa.style.height = Math.ceil(lins * celH) + 'px';
+  const ordem = pos.map((p, i) => i).sort((a, b) => (pos[a].r ? 1 : 0) - (pos[b].r ? 1 : 0));
+  ordem.forEach((i) => {
+    const p = pos[i], c = e.cartas[i];
+    const left = (p.x - minX) * celW + (celW - cw) / 2, top = (p.y - minY) * celH;
+    const d = document.createElement('div');
+    d.className = 'carta' + (c ? '' : ' vazia') + (novas.has(i) ? ' nova' : '');
+    Object.assign(d.style, { left: left + 'px', top: top + 'px', width: cw + 'px', height: ch + 'px' });
+    const giro = (p.r || 0) + (c && c.inv ? 180 : 0);
+    if (giro) d.style.transform = 'rotate(' + giro + 'deg)';
+    if (c && c.img) { const im = document.createElement('img'); im.alt = ''; im.src = c.img; d.appendChild(im); }
+    else d.textContent = c ? c.nome : String(i + 1);
+    mesa.appendChild(d);
+    if (c && !p.r) {
+      const r = document.createElement('div'); r.className = 'rotulo';
+      Object.assign(r.style, { left: (left - cw * 0.1) + 'px', top: (top + ch + 3) + 'px', width: (cw * 1.2) + 'px' });
+      r.textContent = (i + 1) + '. ' + c.nome + (c.inv ? ' (inv.)' : '');
+      mesa.appendChild(r);
+    }
+  });
+}
+window.addEventListener('resize', () => { if (pacote && pacote.estado && !$('sala').hidden) desenharMesa(pacote.estado, new Set()); });
+carregar();
+</script>
+</body>
+</html>

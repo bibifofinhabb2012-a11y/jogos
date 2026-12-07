@@ -42,7 +42,24 @@ class Ponte {
     // ---------- Embaralhar ----------
 
     @JavascriptInterface public boolean temAcelerometro() { return tela.sacudir.existe(); }
-    @JavascriptInterface public void sacudirLigar(int sensibilidade) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade)); }
+    @JavascriptInterface public void sacudirLigar(int sensibilidade) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade, "embaralhar")); }
+    /** modo: "embaralhar" (mexer, parar, girar o pulso) ou "mesa" (puxão). */
+    @JavascriptInterface public void sacudirModo(int sensibilidade, String modo) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade, modo)); }
+    @JavascriptInterface public boolean temGiroscopio() { return tela.sacudir.existeGiro(); }
+
+    // ---------- Perfis de oraculista (artes e som de abertura) ----------
+
+    @JavascriptInterface public void escolherArte(String perfil, String nome) { tela.perfis.escolherImagem(perfil, nome); }
+    @JavascriptInterface public void escolherSom(String perfil) { tela.perfis.escolherSom(perfil); }
+    @JavascriptInterface public void gravarSom(String perfil) { tela.perfis.gravarComecar(perfil); }
+    @JavascriptInterface public void pararGravacao() { tela.runOnUiThread(() -> tela.perfis.gravarParar()); }
+    @JavascriptInterface public void apagarArquivoPerfil(String perfil, String nome) { tela.perfis.apagarArquivo(perfil, nome); }
+    @JavascriptInterface public void apagarPerfil(String id) { tela.perfis.apagarPerfil(id); }
+    @JavascriptInterface public void copiarPerfil(String de, String para) { tela.perfis.copiarPerfil(de, para); }
+    @JavascriptInterface public void exportarPerfil(String id, String json, String nome, String modo) { tela.perfis.exportar(id, json, nome, modo); }
+    @JavascriptInterface public void importarPerfil() { tela.abrirBaralho(); }
+    /** Recarrega a página (trocar de perfil). */
+    @JavascriptInterface public void recarregar() { tela.runOnUiThread(() -> { tela.paginaPronta = false; tela.web.reload(); }); }
     @JavascriptInterface public void sacudirDesligar() { tela.runOnUiThread(() -> tela.sacudir.desligar()); }
     @JavascriptInterface public void vibrar(int ms) { tela.sacudir.vibrar(ms); }
 
@@ -72,6 +89,32 @@ class Ponte {
         });
         try { pronto.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { /* nada */ }
         return r[0];
+    }
+
+    /** Copia um texto (o link da mesa). */
+    @JavascriptInterface public boolean copiarTexto(String texto) {
+        final boolean[] ok = {false};
+        final java.util.concurrent.CountDownLatch pronto = new java.util.concurrent.CountDownLatch(1);
+        tela.runOnUiThread(() -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) tela.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                if (cm != null) { cm.setPrimaryClip(android.content.ClipData.newPlainText("Link da mesa", texto)); ok[0] = true; }
+            } catch (Exception e) { /* nada */ }
+            pronto.countDown();
+        });
+        try { pronto.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { /* nada */ }
+        return ok[0];
+    }
+
+    /** Abre o compartilhar do Android com um texto (o link da mesa para o cliente). */
+    @JavascriptInterface public void mandarTexto(String texto) {
+        tela.runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, texto);
+            try { tela.startActivity(Intent.createChooser(i, "Mandar o link da mesa")); }
+            catch (Exception e) { tela.js("window.falar && window.falar('Nenhum app para mandar o link.', true)"); }
+        });
     }
 
     // ---------- Imagem da tiragem ----------

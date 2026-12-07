@@ -173,7 +173,7 @@ class Baralhos {
         });
     }
 
-    private void guardarEmDownload(File zip, String nome) throws Exception {
+    void guardarEmDownload(File zip, String nome) throws Exception {
         if (Build.VERSION.SDK_INT >= 29) {
             ContentValues v = new ContentValues();
             v.put(MediaStore.Downloads.DISPLAY_NAME, nome);
@@ -209,7 +209,7 @@ class Baralhos {
                     ZipEntry e;
                     while ((e = z.getNextEntry()) != null) {
                         String n = new File(e.getName()).getName();
-                        if (e.isDirectory() || !(n.equals("baralho.json") || n.matches("[a-z0-9-]{1,60}\\.jpg"))) continue;
+                        if (e.isDirectory() || !(n.equals("baralho.json") || n.equals("perfil.json") || n.matches("[a-z0-9-]{1,60}\\.jpg") || n.matches(Perfis.NOME_ARQ))) continue;
                         try (OutputStream out = new FileOutputStream(new File(tmp, n))) {
                             byte[] buf = new byte[1 << 16];
                             int k;
@@ -220,6 +220,12 @@ class Baralhos {
                             }
                         }
                     }
+                }
+                // um perfil de oraculista (Perfis.exportar) também chega como .zip
+                if (new File(tmp, "perfil.json").exists() && !new File(tmp, "baralho.json").exists()) {
+                    tela.perfis.importarPasta(tmp);
+                    tela.js("window.baralhoImportado && window.baralhoImportado('','perfil')");
+                    return;
                 }
                 File j = new File(tmp, "baralho.json");
                 if (!j.exists()) throw new Exception("este arquivo não é um baralho do app Ânima");

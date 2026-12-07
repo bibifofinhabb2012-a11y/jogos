@@ -1,0 +1,75 @@
+name: Ânima - servidor do link da mesa
+
+# Publica o servidor do link da mesa para o cliente (Worker + Durable Object com SQLite, plano grátis da Cloudflare).
+# Usa o mesmo segredo do Voz Inteira: CLOUDFLARE_API_TOKEN. Endereço: https://anima-mesa.<subdomínio>.workers.dev
+# O app usa o endereço escrito em tarot-acessivel/web/anima.js (SERVIDOR_MESA): se o subdomínio mudar, mude lá também.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tarot-acessivel/mesa/**'
+      - 'tarot-acessivel/web/sinos.js'
+      - 'tarot-acessivel/web/sons/**'
+      - '.github/workflows/anima-mesa.yml'
+
+concurrency: anima-mesa
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tarot-acessivel/mesa
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Conferir o segredo
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Falta o segredo CLOUDFLARE_API_TOKEN no repositório (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - name: Achar a conta
+        run: |
+          api=https://api.cloudflare.com/client/v4
+          h="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          conta=$(curl -sS -H "$h" "$api/accounts?per_page=5" | jq -r '.result[0].id // empty')
+          if [ -z "$conta" ]; then conta=$(curl -sS -H "$h" "$api/memberships" | jq -r '.result[0].account.id // empty'); fi
+          if [ -z "$conta" ]; then echo "::error::O token não enxerga nenhuma conta. Confira as permissões."; exit 1; fi
+          echo "::add-mask::$conta"
+          echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"
+          sub=$(curl -sS -H "$h" "$api/accounts/$conta/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then echo "::error::A conta ainda não tem endereço workers.dev: rode antes o fluxo do servidor de nomes do Voz Inteira."; exit 1; fi
+          echo "SUBDOMINIO=$sub" >> "$GITHUB_ENV"
+      - name: Copiar o sino e os sons do app
+        run: |
+          cp ../web/sinos.js sinos.txt
+          mkdir -p sons && cp ../web/sons/*.mp3 sons/
+      - run: npm install --no-audit --no-fund
+      - name: Publicar
+        run: npx wrangler deploy
+      - name: Conferir e dizer o endereço
+        run: |
+          url="https://anima-mesa.$SUBDOMINIO.workers.dev"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS "$url/" | grep -q anima-mesa; then break; fi
+            sleep 10
+          done
+          curl -fsS "$url/"; echo
+          r=$(curl -fsS -X POST "$url/api/mesa" -d '{"dias":1}')
+          id=$(echo "$r" | jq -r .id); seg=$(echo "$r" | jq -r .segredo)
+          echo "::add-mask::$seg"
+          curl -fsS -X PUT "$url/api/mesa/$id/estado" -H "Authorization: Bearer $seg" -d '{"titulo":"teste"}' > /dev/null
+          curl -fsS "$url/api/mesa/$id/estado" | jq -c '{versao, titulo: .estado.titulo}'
+          curl -fsS -o /dev/null -w 'página do cliente: %{http_code}\n' "$url/m/$id"
+          curl -fsS -o /dev/null -w 'carta: %{http_code}\n' "$url/carta/rws/m00.jpg"
+          curl -fsS -X DELETE "$url/api/mesa/$id" -H "Authorization: Bearer $seg" > /dev/null
+          echo "Servidor do link da mesa: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! grep -q "anima-mesa.$SUBDOMINIO.workers.dev" ../web/anima.js; then
+            echo "::warning::O endereço no app (anima.js, SERVIDOR_MESA) não é $url. Mude lá."
+          fi

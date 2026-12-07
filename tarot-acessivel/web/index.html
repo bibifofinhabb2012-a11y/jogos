@@ -5,20 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ânima</title>
 <style>
-  :root { --fundo: #1d1530; --texto: #f6eedc; --cartao: #2c2147; --borda: #d4af37; --botao: #4a2f7a; --botao-texto: #fff; }
+  /* as cores e letras mudam pelo perfil (Aparência): anima.js troca estas variáveis */
+  @font-face { font-family: 'Cinzel'; src: url(fontes/Cinzel.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Cormorant Garamond'; src: url(fontes/CormorantGaramond.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Marcellus'; src: url(fontes/Marcellus.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Playfair Display'; src: url(fontes/PlayfairDisplay.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Great Vibes'; src: url(fontes/GreatVibes.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Lora'; src: url(fontes/Lora.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Quicksand'; src: url(fontes/Quicksand.woff2) format('woff2'); font-display: swap; }
+  :root { --fundo: #1d1530; --fundo2: #2b1c4a; --texto: #f6eedc; --cartao: #2c2147; --borda: #d4af37; --botao: #4a2f7a; --botao2: #2f1d52;
+    --botao-texto: #fff; --principal-texto: #1d1530; --campo: #2a1f44; --campo-texto: #f6eedc;
+    --letra-titulo: 'Cinzel', Georgia, serif; --letra-texto: system-ui, sans-serif; --tamanho: 1.1rem; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; font-family: system-ui, sans-serif; font-size: 1.1rem; line-height: 1.45; background: var(--fundo); color: var(--texto); }
+  body { margin: 0; font-family: var(--letra-texto); font-size: var(--tamanho); line-height: 1.45; color: var(--texto);
+    background: var(--fundo) linear-gradient(170deg, var(--fundo2), var(--fundo) 60%) fixed; min-height: 100vh; }
+  body.com-arte-fundo { background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.65)), var(--arte-fundo) center / cover fixed, var(--fundo); }
+  main { position: relative; z-index: 1; }
   main { max-width: 760px; margin: 0 auto; padding: 0.8rem 1rem 3rem; }
-  h1, h2 { color: var(--borda); margin: 0.4rem 0 0.8rem; font-size: 1.5rem; }
+  h1, h2 { color: var(--borda); margin: 0.4rem 0 0.8rem; font-size: 1.5rem; font-family: var(--letra-titulo); letter-spacing: 0.02em; }
+  h1 { font-size: 2rem; margin: 0; }
+  .topo { display: flex; align-items: center; gap: 0.7rem; margin: 0.6rem 0 0.2rem; }
+  .logo-topo { width: 3.4rem; height: 3.4rem; flex: none; }
+  .logo-topo svg, .logo-topo img, .ab-logo svg, .ab-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .boas-vindas { font-family: var(--letra-titulo); font-size: 1.15em; margin: 0.3rem 0 0.4rem; opacity: 0.95; }
   h3 { margin: 1.2rem 0 0.5rem; font-size: 1.2rem; }
   h2:focus, h1:focus { outline: none; }
   button, select, input[type=text], input[type=number], textarea { font: inherit; }
-  textarea { width: 100%; padding: 0.5rem; border-radius: 0.4rem; border: 2px solid var(--borda); background: #fff; color: #111; line-height: 1.5; }
+  textarea { width: 100%; padding: 0.5rem; border-radius: 0.4rem; border: 2px solid var(--borda); background: var(--campo); color: var(--campo-texto); line-height: 1.5; }
   #mt-previa img, #pg-previa img { display: block; max-width: 100%; margin: 0.6rem auto; border: 1px solid var(--borda); }
-  button { display: block; width: 100%; min-height: 3rem; margin: 0.45rem 0; padding: 0.6rem 0.9rem; border: 2px solid var(--borda);
-    border-radius: 0.6rem; background: var(--botao); color: var(--botao-texto); text-align: left; }
-  button.principal { background: var(--borda); color: #1d1530; font-weight: 700; }
+  button { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 3rem; margin: 0.45rem 0; padding: 0.6rem 0.9rem; border: 2px solid var(--borda);
+    border-radius: 0.7rem; background: var(--botao); color: var(--botao-texto); text-align: left; position: relative; overflow: hidden; }
+  button.principal { background: var(--borda); color: var(--principal-texto); font-weight: 700; }
+  /* desenho pequeno no botão (anima.js põe cada desenho em --ic); é só enfeite, o leitor de tela não lê */
+  body.com-icones button[data-icone]::before { content: ''; width: 1.5rem; height: 1.5rem; flex: none; background: currentColor;
+    -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+  /* botões com brilho: degradê, borda que reluz e um brilho que passa devagar no principal */
+  body.botoes-brilho button { background: linear-gradient(135deg, var(--botao), var(--botao2)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 0 0 1px rgba(0,0,0,0.25), 0 2px 10px rgba(0,0,0,0.3); }
+  body.botoes-brilho button.principal { background: linear-gradient(135deg, var(--borda), color-mix(in srgb, var(--borda) 70%, #fff)); }
+  body.botoes-brilho.animado button.principal::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.35), transparent); animation: brilho 4.5s ease-in-out infinite; pointer-events: none; }
+  @keyframes brilho { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+  body.botoes-contorno button { background: transparent; }
+  body.botoes-contorno button.principal { background: transparent; color: var(--borda); border-width: 3px; }
+  body.animado button:active { transform: translateY(2px) scale(0.995); }
   button.perigo { border-color: #e06666; }
   button[disabled] { opacity: 0.45; }
   button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -27,8 +57,8 @@
   label { display: block; margin: 0.7rem 0 0.2rem; }
   label.marca { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; }
   label.marca input { width: 1.5rem; height: 1.5rem; }
-  select, input[type=text], input[type=number] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
-    background: #fff; color: #111; }
+  select, input[type=text], input[type=number], input[type=password] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
+    background: var(--campo); color: var(--campo-texto); }
   input[type=range] { width: 100%; min-height: 2.6rem; }
   .ajuda { font-size: 0.95rem; opacity: 0.9; }
   .caixa { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
@@ -39,30 +69,76 @@
   img.previa { display: block; max-width: 100%; margin: 0.6rem auto; border: 2px solid var(--borda); border-radius: 0.4rem; background: #000; }
   img.foto-carta { display: block; max-width: 70%; max-height: 55vh; margin: 0.6rem auto; border-radius: 0.4rem; background: #000; }
   .contador { font-size: 2.6rem; text-align: center; margin: 0.6rem 0; font-variant-numeric: tabular-nums; }
-  #monte-visual { height: 9rem; display: flex; justify-content: center; align-items: center; }
-  #monte-visual div { width: 5rem; height: 8rem; border-radius: 0.5rem; border: 3px solid var(--borda); background: repeating-linear-gradient(45deg, #4a2f7a, #4a2f7a 8px, #2c2147 8px, #2c2147 16px); transition: transform 0.12s; }
-  #monte-visual.mexendo div { transform: rotate(-8deg) translateX(-6px); }
+  .monte-animado { display: block; width: 100%; max-width: 520px; height: auto; margin: 0.2rem auto; }
+  .mesa-visual { display: flex; justify-content: center; min-height: 0; perspective: 900px; }
+  .mesa-visual .carta-virando { width: 9rem; max-width: 45vw; border-radius: 0.5rem; box-shadow: 0 6px 18px rgba(0,0,0,0.5); margin: 0.4rem auto; }
+  body.anima-baralho .mesa-visual .carta-virando { animation: virar 0.7s ease-out; }
+  @keyframes virar { from { transform: rotateY(90deg) translateY(-10px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+  .previa-arte img { display: block; max-width: 70%; max-height: 50vh; margin: 0.6rem auto; border: 2px solid var(--borda); border-radius: 0.4rem; }
+  fieldset.arte { border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); border-radius: 0.6rem; margin: 0.8rem 0; padding: 0.4rem 0.8rem 0.6rem; }
+  fieldset.arte legend { font-family: var(--letra-titulo); color: var(--borda); padding: 0 0.3rem; }
+  /* céu de estrelas (só desenho) */
+  #ceu { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none; }
+  body.ceu-estrelas #ceu, body.ceu-paradas #ceu { display: block; }
+  #ceu i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff8e0; opacity: 0.55; }
+  body.ceu-estrelas.animado #ceu i { animation: piscar 4s ease-in-out infinite; }
+  @keyframes piscar { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.85; } }
+  /* abertura */
+  #abertura { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(circle at 50% 42%, var(--fundo2), var(--fundo) 70%); transition: opacity 0.7s; }
+  #abertura.saindo { opacity: 0; }
+  .ab-centro { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .ab-logo { width: 10rem; height: 10rem; position: relative; z-index: 2; opacity: 0; transform: scale(0.85); }
+  #abertura.tocando .ab-logo { animation: logoEntra 1.1s ease-out forwards; }
+  @keyframes logoEntra { to { opacity: 1; transform: none; } }
+  .ab-aneis { position: absolute; top: 5rem; left: 50%; width: 0; height: 0; z-index: 1; }
+  .ab-aneis span { position: absolute; left: -5rem; top: -5rem; width: 10rem; height: 10rem; border-radius: 50%; border: 2px solid var(--borda); opacity: 0; }
+  #abertura.tocando .ab-aneis span { animation: onda 2.6s ease-out forwards; }
+  #abertura.tocando .ab-aneis span:nth-child(2) { animation-delay: 0.55s; }
+  #abertura.tocando .ab-aneis span:nth-child(3) { animation-delay: 1.1s; }
+  @keyframes onda { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.6); opacity: 0; } }
+  .ab-nome { font-family: var(--letra-titulo); color: var(--borda); font-size: 3rem; letter-spacing: 0.12em; margin-top: 1rem; opacity: 0;
+    text-shadow: 0 0 18px color-mix(in srgb, var(--borda) 60%, transparent); }
+  .ab-frase { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.4rem; color: var(--texto); margin-top: 0.4rem; opacity: 0; }
+  #abertura.tocando .ab-nome { animation: surge 1.2s 0.5s ease-out forwards; }
+  #abertura.tocando .ab-frase { animation: surge 1.2s 1.1s ease-out forwards; }
+  @keyframes surge { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
   .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  #avisos { position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
+  #avisos { z-index: 5; position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
   #avisos:empty { display: none; }
   dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }
   dialog::backdrop { background: #000a; }
 </style>
 </head>
 <body>
+<div id="ceu" aria-hidden="true"></div>
+<!-- abertura: só desenho (o leitor de tela ouve a fala de boas-vindas); qualquer toque pula -->
+<div id="abertura" aria-hidden="true" hidden>
+  <div class="ab-centro">
+    <div class="ab-aneis"><span></span><span></span><span></span></div>
+    <div id="ab-logo" class="ab-logo"></div>
+    <div class="ab-nome">Ânima</div>
+    <div class="ab-frase" id="ab-frase">Bem-vindo(a) ao Ânima</div>
+  </div>
+</div>
 <main>
 
 <!-- ===================== Início ===================== -->
 <section class="tela" id="tela-inicio">
-  <h1 tabindex="-1">Ânima</h1>
+  <div class="topo">
+    <div id="logo-topo" class="logo-topo" aria-hidden="true"></div>
+    <h1 tabindex="-1">Ânima</h1>
+  </div>
+  <p id="inicio-boas-vindas" class="boas-vindas"></p>
   <p id="inicio-baralho" class="ajuda"></p>
-  <button class="principal" id="b-nova">Nova tiragem</button>
-  <button id="b-continuar" hidden>Voltar para a tiragem em andamento</button>
-  <button id="b-historico">Tiragens guardadas</button>
-  <button id="b-materiais">Material em PDF para o cliente</button>
-  <button id="b-baralhos">Baralhos</button>
-  <button id="b-ajustes">Ajustes da imagem e do embaralhar</button>
-  <button id="b-como">Como usar e créditos</button>
+  <button class="principal" id="b-nova" data-icone="cartas">Nova tiragem</button>
+  <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
+  <button id="b-historico" data-icone="livro">Tiragens guardadas</button>
+  <button id="b-materiais" data-icone="pergaminho">Material em PDF para o cliente</button>
+  <button id="b-baralhos" data-icone="baralho">Baralhos</button>
+  <button id="b-perfil" data-icone="perfil">Perfil</button>
+  <button id="b-ajustes" data-icone="engrenagem">Ajustes, aparência e abertura</button>
+  <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
 </section>
 
 <!-- ===================== Escolher a tiragem ===================== -->
@@ -120,16 +196,17 @@
 <section class="tela" id="tela-embaralhar" hidden>
   <h2 tabindex="-1">Embaralhar</h2>
   <p id="emb-instrucao"></p>
-  <div id="monte-visual" aria-hidden="true"><div></div></div>
+  <canvas id="emb-canvas" class="monte-animado" width="640" height="440" aria-hidden="true"></canvas>
   <p class="contador" id="emb-contador" aria-hidden="true">0</p>
   <div id="emb-mexendo">
-    <button class="principal" id="emb-parar">Parar de embaralhar</button>
-    <button id="emb-uma">Embaralhar sem sacudir (uma vez a cada toque)</button>
+    <button class="principal" id="emb-parar" data-icone="cadeado">Travar o monte</button>
+    <button id="emb-uma">Embaralhar sem mexer (uma vez a cada toque)</button>
+    <button id="emb-cortar-mexendo">Cortar o monte</button>
   </div>
   <div id="emb-parado" hidden>
-    <button class="principal" id="emb-mesa">Ir para a mesa e tirar as cartas</button>
+    <button class="principal" id="emb-mesa" data-icone="mesa">Ir para a mesa e tirar as cartas</button>
     <button id="emb-cortar">Cortar o monte</button>
-    <button id="emb-de-novo">Voltar a embaralhar</button>
+    <button id="emb-de-novo">Destravar e embaralhar de novo</button>
   </div>
   <button class="voltar">Voltar</button>
 </section>
@@ -138,6 +215,7 @@
 <section class="tela" id="tela-mesa" hidden>
   <h2 tabindex="-1" id="mesa-titulo">Mesa</h2>
   <p id="mesa-resumo"></p>
+  <div id="mesa-visual" class="mesa-visual" aria-hidden="true"></div>
   <div id="mesa-tirar">
     <button class="principal" id="m-proxima">Tirar a próxima carta</button>
     <div class="caixa">
@@ -169,6 +247,15 @@
   <label for="m-cliente">Nome de quem recebe (título da imagem)</label>
   <input type="text" id="m-cliente" autocomplete="off">
   <button id="m-pdf">Pôr esta tiragem num material em PDF</button>
+  <div id="m-link-caixa">
+    <h3>Para o cliente ver pelo navegador</h3>
+    <p class="ajuda" id="m-link-estado"></p>
+    <label for="m-link-dias">O link vale por</label>
+    <select id="m-link-dias"><option value="1">1 dia</option><option value="7">7 dias</option><option value="30">30 dias</option></select>
+    <button class="principal" id="m-link-mandar" data-icone="link">Mandar o link da mesa para o cliente</button>
+    <button id="m-link-copiar">Copiar o link</button>
+    <button id="m-link-apagar" class="perigo">Apagar o link agora</button>
+  </div>
   <button id="m-nova">Nova tiragem igual a esta (devolve as cartas ao monte)</button>
   <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
   <button class="voltar">Voltar</button>
@@ -425,6 +512,39 @@
 <!-- ===================== Ajustes ===================== -->
 <section class="tela" id="tela-ajustes" hidden>
   <h2 tabindex="-1">Ajustes</h2>
+  <h3>Quem atende</h3>
+  <label for="cf-oraculista">Nome do(a) oraculista deste perfil (vai nos PDFs e, se quiser, na imagem da tiragem)</label>
+  <input type="text" id="cf-oraculista" autocomplete="off">
+  <label class="marca"><input type="checkbox" id="cf-oraculista-imagem"> Escrever "Leitura de" e o nome no pé da imagem da tiragem</label>
+  <label class="marca"><input type="checkbox" id="cf-oraculista-pdf"> Pôr o nome na capa e no rodapé dos PDFs</label>
+  <button id="cf-perfis" data-icone="perfil">Perfis de oraculista</button>
+  <button class="principal" id="cf-aparencia" data-icone="pincel">Aparência e artes</button>
+  <h3>Abertura do app</h3>
+  <label for="cf-abertura">Ao abrir o app</label>
+  <select id="cf-abertura">
+    <option value="completa">Logo animado com o som</option>
+    <option value="som">Só o som, sem animação</option>
+    <option value="nada">Nada: abre direto</option>
+  </select>
+  <label for="cf-som-abertura">Som de abertura</label>
+  <select id="cf-som-abertura">
+    <option value="tigela-eletronica">Sino eletrônico 1: tigela grave</option>
+    <option value="sino-eletronico">Sino eletrônico 2: sino claro</option>
+    <option value="tigela-nepal">Sino gravado 1: tigela do Nepal</option>
+    <option value="tingsha">Sino gravado 2: tingsha, os pratinhos tibetanos</option>
+    <option value="meu">Meu som (gravado ou escolhido do celular)</option>
+    <option value="nenhum">Nenhum som</option>
+  </select>
+  <button id="cf-ouvir-abertura" data-icone="som">Ouvir o som de abertura</button>
+  <div id="cf-meu-som" class="caixa">
+    <p id="cf-meu-som-estado"></p>
+    <button id="cf-gravar" data-icone="microfone">Gravar um som (até 10 segundos)</button>
+    <button id="cf-escolher-som">Escolher um arquivo de som do celular (MP3, M4A, OGG, Opus, WAV ou FLAC)</button>
+    <button id="cf-apagar-som" class="perigo">Apagar o meu som</button>
+  </div>
+  <label for="cf-volume-abertura">Volume do som de abertura</label>
+  <input type="range" id="cf-volume-abertura" min="0" max="100" step="10">
+  <label class="marca"><input type="checkbox" id="cf-falar-boas-vindas"> Falar "Bem-vindo(a) ao Ânima" ao abrir</label>
   <h3>Imagem da tiragem</h3>
   <label for="cf-fundo">Cor do fundo</label>
   <select id="cf-fundo">
@@ -463,6 +583,7 @@
   </select>
   <label class="marca"><input type="checkbox" id="cf-som"> Som de cartas ao embaralhar e tirar</label>
   <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar a cada sacudida</label>
+  <label class="marca"><input type="checkbox" id="cf-gestos"> Gestos: girar o pulso corta o monte; na mesa, um puxão tira a próxima carta</label>
   <h3>Ler o nome das cartas com IA (Gemini)</h3>
   <p class="ajuda">Para fotografar sem ajuda, o app manda a foto da carta ao Gemini, do Google, que lê o nome. A chave é a mesma do Cena Falada e do Estúdio Subliminal (grátis no Google AI Studio). Fica só neste celular.</p>
   <label for="cf-chave">Chave do Gemini</label>
@@ -479,13 +600,60 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<!-- ===================== Perfis ===================== -->
+<section class="tela" id="tela-perfis" hidden>
+  <h2 tabindex="-1">Perfis de oraculista</h2>
+  <p class="ajuda" id="pf-explica">Cada perfil guarda o nome de quem atende, a assinatura, a aparência, as artes, o som de abertura, as tiragens guardadas e os materiais em PDF. Ao trocar de perfil, o app abre de novo com tudo daquele perfil.</p>
+  <ul class="lista" id="pf-lista"></ul>
+  <button class="principal" id="pf-novo" data-icone="mais">Criar um perfil novo</button>
+  <h3 id="pf-titulo-uso">Perfil em uso</h3>
+  <button id="pf-renomear">Mudar o nome do(a) oraculista deste perfil</button>
+  <button id="pf-duplicar">Fazer uma cópia deste perfil (para usar de modelo)</button>
+  <button id="pf-senha">Pôr ou tirar a senha deste perfil</button>
+  <button id="pf-mandar">Mandar este perfil para outro celular</button>
+  <button id="pf-guardar">Guardar este perfil na pasta Download</button>
+  <button id="pf-importar">Abrir um perfil recebido</button>
+  <button id="pf-apagar" class="perigo">Apagar este perfil</button>
+  <label class="marca"><input type="checkbox" id="pf-perguntar"> Perguntar quem vai atender toda vez que abrir o app</label>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Aparência e artes ===================== -->
+<section class="tela" id="tela-aparencia" hidden>
+  <h2 tabindex="-1">Aparência e artes</h2>
+  <p class="ajuda" id="ap-explica"></p>
+  <label class="marca"><input type="checkbox" id="ap-simples"> Modo simples: sem enfeites, sem animações e com fundo liso. Todas as funções continuam.</label>
+  <h3>Estilo</h3>
+  <label for="ap-tema">Cores</label>
+  <select id="ap-tema"></select>
+  <label for="ap-fonte-titulo">Letra dos títulos</label>
+  <select id="ap-fonte-titulo"></select>
+  <label for="ap-fonte-texto">Letra do texto e dos botões</label>
+  <select id="ap-fonte-texto"></select>
+  <label for="ap-letra">Tamanho da letra</label>
+  <select id="ap-letra"><option value="normal">Normal</option><option value="grande">Grande</option><option value="enorme">Muito grande</option></select>
+  <label for="ap-botoes">Estilo dos botões</label>
+  <select id="ap-botoes"><option value="brilho">Com brilho e degradê</option><option value="liso">Lisos, de uma cor só</option><option value="contorno">Só o contorno</option></select>
+  <label class="marca"><input type="checkbox" id="ap-icones"> Desenhos pequenos nos botões</label>
+  <label for="ap-fundo">Fundo das telas</label>
+  <select id="ap-fundo"><option value="estrelas">Estrelas que piscam</option><option value="paradas">Estrelas paradas</option><option value="liso">Liso</option></select>
+  <label for="ap-animacoes">Animações</label>
+  <select id="ap-animacoes"><option value="todas">Todas</option><option value="baralho">Só as do baralho (embaralhar e tirar cartas)</option><option value="nenhuma">Nenhuma</option></select>
+  <h3>Artes</h3>
+  <p class="ajuda">Para cada arte, escolha a do app, uma arte encomendada (quando houver no app), uma imagem do seu celular, ou nenhuma. Imagens do celular ficam só neste aparelho e neste perfil. Escreva quem fez a arte: o nome aparece em Como usar e créditos.</p>
+  <div id="ap-artes"></div>
+  <div id="ap-previa" class="previa-arte" hidden></div>
+  <button class="voltar">Voltar</button>
+</section>
+
 <!-- ===================== Como usar ===================== -->
 <section class="tela" id="tela-como" hidden>
   <h2 tabindex="-1">Como usar</h2>
   <h3>Uma tiragem</h3>
   <p>Em Nova tiragem, escolha o baralho, a tiragem e, se quiser, o nome de quem recebe. Toque em Embaralhar.</p>
-  <p>Na tela de embaralhar, sacuda o celular: cada sacudida mexe o monte como uma mão embaralhando. Quanto mais forte, mais cartas se misturam. O som de cartas acompanha. Quando sentir que está bom, toque em Parar de embaralhar: o monte trava e nenhuma sacudida mexe mais nele. Se o celular não tiver o sensor, use o botão Embaralhar sem sacudir.</p>
-  <p>Depois de parar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
+  <p>Na tela de embaralhar, mexa o celular: enquanto ele se mexe, o monte embaralha sem parar, com o som das cartas e uma vibração leve; quanto mais forte, mais cartas se misturam. Deixe o celular parado por meio segundo e o monte para; o app diz quantas vezes embaralhou. Para cortar, gire o pulso como quem vira uma chave, uns 45 graus, e volte (precisa do giroscópio; o celular vibra duas vezes). Quando estiver bom, toque em Travar o monte: nenhum movimento mexe mais nele, até tocar em Destravar. Se o celular não tiver o sensor, use Embaralhar sem mexer.</p>
+  <p>Na mesa, um puxão seco com o celular, como quem puxa uma carta do monte, tira a próxima carta. Mexer de leve ou sacudir não tira. Os gestos podem ser desligados nos Ajustes.</p>
+  <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
   <h3>Baralho com fotos</h3>
@@ -506,10 +674,20 @@
   <h3>Escolha um monte (carrossel do Instagram)</h3>
   <p>Em Nova tiragem, escolha Escolha um monte. Diga quantos montes (de 2 a 6), quantas cartas em cada um (ou o método europeu em cada monte), se os montes são marcados por cristais ou por números, o título da capa e o formato. Na mesa, tire as cartas: saem primeiro as do monte 1, depois as do 2, e assim por diante.</p>
   <p>Com tudo tirado, Mandar o carrossel abre o compartilhar com todas as imagens na ordem: primeiro a capa, com os montes virados, depois uma imagem para cada monte, com as cartas abertas. Guardar o carrossel na galeria grava uma imagem por segundo, para a ordem da galeria ficar certa: a capa fica como a mais nova. A sua assinatura dos Ajustes vai embaixo de cada imagem. Para usar o verso do seu baralho nas pilhas, crie no baralho próprio uma carta chamada Verso e fotografe as costas de uma carta. Ela não entra no sorteio.</p>
+  <h3>Perfis de oraculista</h3>
+  <p>Em Perfil, no início, cada oraculista tem o seu perfil: nome, assinatura, aparência, artes, som de abertura, ajustes, tiragens guardadas e materiais em PDF, tudo separado. Ao trocar, o app abre de novo com tudo daquele perfil. Dá para criar, mudar o nome, fazer uma cópia, pôr uma senha de 4 números, mandar o perfil como arquivo .zip para outro celular e apagar. Se marcar Perguntar quem vai atender, o app pergunta ao abrir.</p>
+  <p>O nome de quem atende, nos Ajustes, vai embaixo da imagem da tiragem ("Leitura de ...") e na capa e no rodapé do material em PDF. Cada um dos dois pode ser desligado.</p>
+  <h3>Abertura, aparência e artes</h3>
+  <p>Nos Ajustes, Abertura do app: abertura completa (logo, sino e boas-vindas faladas), só o som, ou nada. O som pode ser uma das duas tigelas eletrônicas feitas pelo próprio app, uma das duas gravações (tigela do Nepal ou tingsha), um som seu gravado no microfone ou escolhido do celular (MP3, M4A, OGG, Opus, WAV ou FLAC; toca no máximo 10 segundos), ou nenhum. Um toque na tela pula a abertura.</p>
+  <p>Em Aparência e artes: tema de cores, letra dos títulos e do texto, tamanho da letra, jeito dos botões, desenhos nos botões, fundo com estrelas, animações e o modo simples, que tira todos os enfeites. Cada arte (logo, fundo, verso de cada baralho) pode ser a do app, uma imagem do celular ou uma arte encomendada; escreva no campo Arte por o nome de quem fez, e ele aparece aqui nos créditos. O leitor de tela lê tudo igual em qualquer aparência.</p>
+  <h3>Link da mesa para o cliente</h3>
+  <p>Na mesa, Criar e mandar o link da mesa para o cliente abre o compartilhar com um link. O cliente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do cliente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
   <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts.</p>
+  <p>Sons da abertura: "Singing bowl from Nepal - Key A", de sonocrea, licença Creative Commons Atribuição 4.0 (freesound.org/people/sonocrea/sounds/848194). "Tingsha Cymbal", de steffcaffrey, domínio público (CC0) (freesound.org/people/steffcaffrey/sounds/435074). As duas tigelas eletrônicas são feitas pelo próprio app.</p>
+  <div id="como-creditos-artes"></div>
   <p id="como-versao" class="ajuda"></p>
   <button class="voltar">Voltar</button>
 </section>
@@ -533,7 +711,9 @@
 <canvas id="tela-desenho" hidden></canvas>
 
 <script src="dados.js"></script>
+<script src="sinos.js"></script>
 <script src="app.js"></script>
 <script src="material.js"></script>
+<script src="anima.js"></script>
 </body>
 </html>

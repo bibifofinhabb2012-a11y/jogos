@@ -1,0 +1,5 @@
+node_modules/
+.wrangler/
+# copiados de ../web pelo fluxo antes de publicar
+sinos.txt
+sons/

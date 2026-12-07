@@ -30,14 +30,16 @@ import java.util.List;
  * As fotos dos baralhos feitos no app ficam em files/baralhos/ e são servidas em https://tarot.local/meus/.
  */
 public class MainActivity extends ComponentActivity {
-    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, PEDIDO_CAMERA = 20;
+    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, ESCOLHER_ARTE = 4, ESCOLHER_SOM = 5, PEDIDO_CAMERA = 20, PEDIDO_OUTRA = 21;
     static final String AUTORIDADE = "br.tarotacessivel.app.arquivos";
 
     WebView web;
     Sacudir sacudir;
     Baralhos baralhos;
     Sozinha sozinha;
-    private Runnable depoisDaPermissao;
+    Perfis perfis;
+    private Runnable depoisDaPermissao, semPermissao;
+    private String permissaoPedida = "";
 
     /** Para onde vai a próxima foto (guardado também no estado, caso o Android feche o app enquanto a câmera está aberta). */
     String fotoBaralho = "", fotoCarta = "", fotosLista = "[]";
@@ -52,6 +54,11 @@ public class MainActivity extends ComponentActivity {
             fotoBaralho = estado.getString("fotoBaralho", "");
             fotoCarta = estado.getString("fotoCarta", "");
             fotosLista = estado.getString("fotosLista", "[]");
+        }
+        perfis = new Perfis(this);
+        if (estado != null) {
+            perfis.escolhaPerfil = estado.getString("escolhaPerfil", "");
+            perfis.escolhaNome = estado.getString("escolhaNome", "");
         }
         sacudir = new Sacudir(this);
         baralhos = new Baralhos(this);
@@ -76,6 +83,10 @@ public class MainActivity extends ComponentActivity {
                     InputStream in;
                     if (caminho.equals("/solo/foto.jpg")) {
                         in = new FileInputStream(sozinha.arquivo());
+                    } else if (caminho.startsWith("/perfil/")) {
+                        File f = perfis.arquivo(caminho.substring(8));
+                        if (f == null || !f.exists()) throw new Exception("sem arquivo");
+                        in = new FileInputStream(f);
                     } else if (caminho.startsWith("/meus/")) {
                         File f = baralhos.arquivo(caminho.substring(6));
                         if (f == null || !f.exists()) throw new Exception("sem arquivo");
@@ -122,6 +133,15 @@ public class MainActivity extends ComponentActivity {
         if (c.endsWith(".jpg") || c.endsWith(".jpeg")) return "image/jpeg";
         if (c.endsWith(".png")) return "image/png";
         if (c.endsWith(".json")) return "application/json";
+        if (c.endsWith(".svg")) return "image/svg+xml";
+        if (c.endsWith(".webp")) return "image/webp";
+        if (c.endsWith(".gif")) return "image/gif";
+        if (c.endsWith(".mp3")) return "audio/mpeg";
+        if (c.endsWith(".m4a") || c.endsWith(".aac")) return "audio/mp4";
+        if (c.endsWith(".ogg") || c.endsWith(".opus")) return "audio/ogg";
+        if (c.endsWith(".wav")) return "audio/wav";
+        if (c.endsWith(".flac")) return "audio/flac";
+        if (c.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
     }
 
@@ -131,6 +151,8 @@ public class MainActivity extends ComponentActivity {
         s.putString("fotoBaralho", fotoBaralho);
         s.putString("fotoCarta", fotoCarta);
         s.putString("fotosLista", fotosLista);
+        s.putString("escolhaPerfil", perfis.escolhaPerfil);
+        s.putString("escolhaNome", perfis.escolhaNome);
     }
 
     @Override
@@ -157,6 +179,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onStop() {
         super.onStop();
+        perfis.gravarParar();
         // tela apagada ou app escondido: solta a câmera; a página reabre quando voltar
         sozinha.fechar();
         js("window.telaApagou && window.telaApagou()");
@@ -183,9 +206,25 @@ public class MainActivity extends ComponentActivity {
         });
     }
 
+    /** Outra permissão (microfone): roda r se tiver ou quando der; senão, nao. */
+    void comPermissao(String permissao, Runnable r, Runnable nao) {
+        runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(permissao) == PackageManager.PERMISSION_GRANTED) { r.run(); return; }
+            depoisDaPermissao = r; semPermissao = nao; permissaoPedida = permissao;
+            requestPermissions(new String[]{permissao}, PEDIDO_OUTRA);
+        });
+    }
+
     @Override
     public void onRequestPermissionsResult(int pedido, String[] permissoes, int[] resultados) {
         super.onRequestPermissionsResult(pedido, permissoes, resultados);
+        if (pedido == PEDIDO_OUTRA) {
+            Runnable r = depoisDaPermissao, n = semPermissao;
+            depoisDaPermissao = null; semPermissao = null;
+            boolean ok = Build.VERSION.SDK_INT < 23 || checkSelfPermission(permissaoPedida) == PackageManager.PERMISSION_GRANTED;
+            if (ok && r != null) r.run(); else if (n != null) n.run();
+            return;
+        }
         if (pedido != PEDIDO_CAMERA) return;
         Runnable r = depoisDaPermissao;
         depoisDaPermissao = null;
@@ -262,6 +301,12 @@ public class MainActivity extends ComponentActivity {
                 else if (dados.getData() != null) uris.add(dados.getData());
             }
             Fotos.daGaleria(this, fotoBaralho, fotosLista, uris);
+        } else if (pedido == ESCOLHER_ARTE) {
+            if (resultado == RESULT_OK && dados != null && dados.getData() != null) perfis.imagemChegou(dados.getData());
+            else js("window.arteEscolhida && window.arteEscolhida(" + JSONObject.quote(perfis.escolhaNome) + ",'','cancelado')");
+        } else if (pedido == ESCOLHER_SOM) {
+            if (resultado == RESULT_OK && dados != null && dados.getData() != null) perfis.somChegou(dados.getData());
+            else js("window.somEscolhido && window.somEscolhido('','','cancelado')");
         } else if (pedido == ABRIR_BARALHO) {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) baralhos.importar(dados.getData());
             else js("window.baralhoImportado && window.baralhoImportado('','cancelado')");

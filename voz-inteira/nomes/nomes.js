@@ -11,6 +11,12 @@
 //   GET  /copia/<nome>  devolve a cópia trancada (só abre com a senha da pessoa, que o servidor nunca vê)
 //   GET  /turn          senha temporária (48 h) para o TURN da Cloudflare, o caminho de reserva das ligações
 //   POST /vivo          {nome, quando, assinatura}                      "ainda uso este nome"
+//   POST /caixa         {para, msg, env}   deixa uma mensagem do chat (já trancada pelo app) na caixa de alguém
+//   GET  /caixa/<canal>?desde=N            mensagens da caixa depois do número N (no máximo 200 por vez)
+// A caixa postal guarda mensagens trancadas de ponta a ponta (o servidor não lê) por 30 dias, para quem
+// ficou com o aparelho desligado mais de 12 horas (o tempo que o ntfy guarda). O endereço da caixa é o
+// canal da pessoa, que só os contatos conhecem. Não apaga ao entregar: a mesma caixa serve ao celular e ao
+// computador da pessoa, e cada aparelho lembra até onde já leu.
 // Nome sem sinal de vida por 180 dias pode ser registrado por outra pessoa (a cópia dele some junto).
 
 import { DurableObject } from 'cloudflare:workers';
@@ -20,7 +26,8 @@ const RESERVA_DIAS = 30;          // nome largado fica guardado para o dono por 
 const RELOGIO = 10 * 60 * 1000;   // diferença de relógio aceita na assinatura
 const ABANDONO_DIAS = 180;        // nome sem sinal de vida por esse tempo fica livre para outra pessoa
 const COPIA_MAX = 150000;         // tamanho máximo da cópia trancada
-const LIMITES = { turn: [30, 3600], busca: [40, 600], escrita: [10, 3600], guardar: [30, 3600], copia: [10, 3600] }; // [pedidos, janela em segundos] por endereço
+const CAIXA_DIAS = 30, CAIXA_MAX = 2000, CAIXA_ENV = 8000;
+const LIMITES = { caixa: [300, 3600], lercaixa: [300, 3600], turn: [30, 3600], busca: [40, 600], escrita: [10, 3600], guardar: [30, 3600], copia: [10, 3600] }; // [pedidos, janela em segundos] por endereço
 const PROIBIDOS = ['admin', 'administrador', 'adm', 'suporte', 'oficial', 'moderador', 'moderacao', 'sistema', 'root', 'ajuda', 'teste', 'voz', 'vozinteira', 'contato', 'seguranca', 'claude', 'anthropic'];
 
 export function normalizar(t) {
@@ -171,6 +178,25 @@ async function pegarCopia(env, nomeBruto) {
   return resposta({ nome: l.nome, copia: l.copia });
 }
 
+const CANAL = /^vi[a-z2-7]{24}$/;
+async function deixarNaCaixa(env, p) {
+  if (!CANAL.test(p.para || '') || !/^[A-Za-z0-9_-]{8,40}$/.test(p.msg || '') || typeof p.env !== 'string' || !p.env || p.env.length > CAIXA_ENV) return erro('Mensagem malformada.');
+  const agora = Date.now();
+  await env.BD.prepare('INSERT OR IGNORE INTO caixa (para, msg, env, quando) VALUES (?1, ?2, ?3, ?4)').bind(p.para, p.msg, p.env, agora).run();
+  // caixa cheia: some a mais velha
+  const corte = await env.BD.prepare('SELECT seq FROM caixa WHERE para = ?1 ORDER BY seq DESC LIMIT 1 OFFSET ?2').bind(p.para, CAIXA_MAX).first();
+  if (corte) await env.BD.prepare('DELETE FROM caixa WHERE para = ?1 AND seq <= ?2').bind(p.para, corte.seq).run();
+  if (Math.random() < 0.02) await env.BD.prepare('DELETE FROM caixa WHERE quando < ?1').bind(agora - CAIXA_DIAS * 86400000).run();
+  return resposta({ ok: true });
+}
+async function lerCaixa(env, para, desde) {
+  if (!CANAL.test(para)) return erro('Caixa desconhecida.', 404);
+  const linhas = await env.BD.prepare('SELECT seq, env FROM caixa WHERE para = ?1 AND seq > ?2 AND quando > ?3 ORDER BY seq LIMIT 201')
+    .bind(para, Math.max(0, Math.floor(+desde || 0)), Date.now() - CAIXA_DIAS * 86400000).all();
+  const itens = linhas.slice(0, 200);
+  return resposta({ itens, mais: linhas.length > 200 });
+}
+
 async function atender(req, env) {
   {
     const url = new URL(req.url), caminho = url.pathname;
@@ -188,7 +214,11 @@ async function atender(req, env) {
         if (await passouDoLimite(env, req, 'copia')) return erro('Muitos pedidos de cópia seguidos. Espere uma hora.', 429);
         return await pegarCopia(env, decodeURIComponent(caminho.slice(7)));
       }
-      const acoes = { '/registrar': [registrar, 'escrita', 4000], '/apagar': [apagar, 'escrita', 4000], '/guardar': [guardar, 'guardar', COPIA_MAX + 2000], '/vivo': [vivo, 'guardar', 4000] };
+      if (req.method === 'GET' && caminho.startsWith('/caixa/')) {
+        if (await passouDoLimite(env, req, 'lercaixa')) return erro('Muitos pedidos seguidos. Espere uns minutos.', 429);
+        return await lerCaixa(env, caminho.slice(7), url.searchParams.get('desde'));
+      }
+      const acoes = { '/caixa': [deixarNaCaixa, 'caixa', CAIXA_ENV + 500], '/registrar': [registrar, 'escrita', 4000], '/apagar': [apagar, 'escrita', 4000], '/guardar': [guardar, 'guardar', COPIA_MAX + 2000], '/vivo': [vivo, 'guardar', 4000] };
       if (req.method === 'POST' && acoes[caminho]) {
         const [fazer, limite, tamanho] = acoes[caminho];
         if (await passouDoLimite(env, req, limite)) return erro('Muitas mudanças seguidas. Espere uma hora.', 429);
@@ -218,6 +248,15 @@ const TABELAS = [
     copia TEXT                      -- cópia de segurança trancada com a senha da pessoa (opcional)
   )`,
   'CREATE INDEX IF NOT EXISTS nomes_sk ON nomes(sk)',
+  `CREATE TABLE IF NOT EXISTS caixa (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    para TEXT NOT NULL,             -- canal de quem recebe
+    msg TEXT NOT NULL,              -- número da mensagem (o mesmo do recado no ntfy: o app não repete)
+    env TEXT NOT NULL,              -- o recado inteiro, trancado de ponta a ponta
+    quando INTEGER NOT NULL,
+    UNIQUE (para, msg)
+  )`,
+  'CREATE INDEX IF NOT EXISTS caixa_para ON caixa(para, seq)',
   'CREATE TABLE IF NOT EXISTS limites (chave TEXT PRIMARY KEY, n INTEGER NOT NULL, ate INTEGER NOT NULL)'
 ];
 
@@ -227,6 +266,7 @@ function banco(ctx) {
   return {
     prepare: t => ({ bind: (...a) => ({ t, a,
       first: async () => sql.exec(q(t), ...a).toArray()[0] || null,
+      all: async () => sql.exec(q(t), ...a).toArray(),
       run: async () => { sql.exec(q(t), ...a).toArray(); } }) }),
     batch: async passos => ctx.storage.transactionSync(() => { for (const p of passos) sql.exec(q(p.t), ...p.a).toArray(); })
   };

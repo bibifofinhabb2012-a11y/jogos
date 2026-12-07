@@ -32,6 +32,10 @@ jobs:
         run: |
           rm -rf web && cp -r ../web web
           npm install --no-audit --no-fund
+          # mesma versão do app de Android (2.0 vira 2.0.<número da compilação>): o Windows e o app mostram qual está instalada
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" ../app/build.gradle)
+          npm pkg set version="$v.${GITHUB_RUN_NUMBER}"
+          echo "versão: $v.${GITHUB_RUN_NUMBER}"
           npm run pacote
           ls -la dist
       - uses: actions/upload-artifact@v4

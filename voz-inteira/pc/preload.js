@@ -47,6 +47,7 @@ function toqueDoApp() {
 
 contextBridge.exposeInMainWorld('Android', {
   plataforma: () => 'pc',
+  versao: () => ipcRenderer.sendSync('versao'),
   configurar: (id, contatos) => ipcRenderer.send('configurar', id, contatos),
   regras: json => ipcRenderer.send('regras', json),
   pendentes: () => ipcRenderer.sendSync('pendentes'),
@@ -78,5 +79,7 @@ contextBridge.exposeInMainWorld('Android', {
     ipcRenderer.send('compartilharSom');
   },
   pararPartilha: () => { ipcRenderer.send('pararPartilha'); if (porta) { porta.close(); porta = null; } },
+  notificarMensagem: (id, nome, texto) => ipcRenderer.send('mensagem', id, nome, texto),
+  limparAvisoMensagem: id => ipcRenderer.send('limparMensagem', id),
   sair: () => ipcRenderer.send('sair')
 });

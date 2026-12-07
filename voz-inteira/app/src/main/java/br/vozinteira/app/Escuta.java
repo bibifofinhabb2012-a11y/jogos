@@ -43,7 +43,7 @@ import java.util.List;
  */
 public class Escuta extends Service {
     static final String SERVIDOR = "https://ntfy.sh/";
-    static final String CANAL_ESCUTA = "escuta", CANAL_CHAMADA = "chamada3", CANAL_PERDIDA = "perdida";
+    static final String CANAL_ESCUTA = "escuta", CANAL_CHAMADA = "chamada3", CANAL_PERDIDA = "perdida", CANAL_MSG = "mensagens";
     static final int NOTIF_ESCUTA = 1, NOTIF_CHAMADA = 2, NOTIF_PERDIDA = 3, NOTIF_PEDIDO = 4;
 
     static Escuta atual;
@@ -216,11 +216,13 @@ public class Escuta extends Service {
                     JSONObject ev = new JSONObject(linhaTexto);
                     if (!"message".equals(ev.optString("event"))) continue;
                     prefs(this).edit().putString("ultimo", ev.optString("id")).apply();
-                    // recado mais velho que 2 minutos não interessa (ligação que já passou)
-                    if (System.currentTimeMillis() / 1000 - ev.optLong("time") > 120) continue;
+                    // recado mais velho que 2 minutos só interessa se for mensagem do chat (ligação que já passou não)
+                    boolean velho = System.currentTimeMillis() / 1000 - ev.optLong("time") > 120;
                     String corpo = ev.optString("message", "");
+                    if (velho && !ehDoChat(corpo)) continue;
                     JSONObject anexo = ev.optJSONObject("attachment");
-                    if (anexo != null && anexo.has("url")) corpo = baixar(anexo.getString("url"));
+                    if (anexo != null && anexo.has("url")) { try { corpo = baixar(anexo.getString("url")); } catch (Exception x) { continue; } }
+                    if (velho && !ehDoChat(corpo)) continue;
                     receber(corpo);
                 }
             } catch (Exception e) {
@@ -232,6 +234,15 @@ public class Escuta extends Service {
             dormir(espera);
             espera = Math.min(30, espera * 2);
         }
+    }
+
+    /** Mensagem do chat, cópia de mensagem minha ou aviso de entrega: vale mesmo atrasada. */
+    static boolean ehDoChat(String corpo) {
+        if (corpo == null || corpo.isEmpty() || corpo.charAt(0) != '{') return corpo != null && corpo.isEmpty(); // corpo vazio = anexo ainda por baixar
+        try {
+            String t = new JSONObject(corpo).optString("tipo");
+            return "msg".equals(t) || "msgMinha".equals(t) || "recebida".equals(t);
+        } catch (Exception e) { return false; }
     }
 
     private void dormir(int s) { try { Thread.sleep(s * 1000L); } catch (InterruptedException e) { /* parar */ } }
@@ -257,8 +268,21 @@ public class Escuta extends Service {
         // em ligação, a página continua viva mesmo com a tela apagada: entrega na hora
         boolean paginaAberta = MainActivity.atual != null && (MainActivity.visivel || emLigacao);
 
-        // bloqueados não tocam nem deixam pedido; quem não é contato só toca se a pessoa aceitar estranhos
+        // chat: com a página na frente (ou em ligação), entrega na hora; ela avisa e mostra o texto
         boolean ehContato = ehContato(this, de);
+        if ("msg".equals(tipo) || "msgMinha".equals(tipo) || "recebida".equals(tipo)) {
+            if (!"msgMinha".equals(tipo) && (!ehContato || bloqueado(this, de))) return;
+            if (paginaAberta) { MainActivity.atual.js("window.sinal && window.sinal(" + JSONObject.quote(corpo) + ")"); return; }
+            synchronized (filaParaPagina) { filaParaPagina.add(corpo); }
+            if ("msg".equals(tipo)) {
+                // o texto é trancado e só a página abre: aqui o aviso diz só de quem é
+                avisoDeMensagem(this, de, nomeDe(this, de), null);
+                // se a página ainda existe em segundo plano, ela abre a fila e troca o aviso por um com o texto
+                if (MainActivity.atual != null) MainActivity.atual.js("window.processarPendentes && window.processarPendentes()");
+            }
+            return;
+        }
+        // bloqueados não tocam nem deixam pedido; quem não é contato só toca se a pessoa aceitar estranhos
         if (("chamada".equals(tipo) || "pedido".equals(tipo)) && bloqueado(this, de)) return;
         if ("chamada".equals(tipo) && !ehContato && !aceitaEstranhos(this) && !paginaAberta) {
             enviarSimples(this, de, "recusou", cid);
@@ -379,6 +403,10 @@ public class Escuta extends Service {
         nm.createNotificationChannel(ch);
         NotificationChannel p = new NotificationChannel(CANAL_PERDIDA, "Ligações perdidas", NotificationManager.IMPORTANCE_DEFAULT);
         nm.createNotificationChannel(p);
+        NotificationChannel m = new NotificationChannel(CANAL_MSG, "Mensagens", NotificationManager.IMPORTANCE_HIGH);
+        m.setDescription("Mensagens da conversa com os seus contatos.");
+        m.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+        nm.createNotificationChannel(m);
     }
 
     @SuppressWarnings("deprecation")
@@ -443,6 +471,29 @@ public class Escuta extends Service {
                 .setContentIntent(abrirApp(c, null, null))
                 .build();
         c.getSystemService(NotificationManager.class).notify(NOTIF_PEDIDO, n);
+    }
+
+    static int notifMensagem(String contatoId) { return 1000 + ((contatoId.hashCode() & 0x7fffffff) % 100000); }
+
+    /** Aviso de mensagem nova. texto nulo = só de quem é (o serviço não abre a mensagem trancada). */
+    static void avisoDeMensagem(Context c, String contatoId, String nome, String texto) {
+        try {
+            Notification publica = construtor(c, CANAL_MSG)
+                    .setSmallIcon(android.R.drawable.sym_action_chat)
+                    .setContentTitle("Mensagem nova no Voz Inteira").build();
+            Notification.Builder b = construtor(c, CANAL_MSG)
+                    .setSmallIcon(android.R.drawable.sym_action_chat)
+                    .setContentTitle("Mensagem de " + nome)
+                    .setContentText(texto == null ? "Abra para ler." : texto)
+                    .setCategory(Notification.CATEGORY_MESSAGE)
+                    .setVisibility(Notification.VISIBILITY_PRIVATE)
+                    .setPublicVersion(publica)
+                    .setAutoCancel(true)
+                    .setOnlyAlertOnce(texto != null) // a troca do aviso sem texto pelo com texto não toca duas vezes
+                    .setContentIntent(abrirApp(c, "conversa", contatoId));
+            if (texto != null) b.setStyle(new Notification.BigTextStyle().bigText(texto));
+            c.getSystemService(NotificationManager.class).notify(notifMensagem(contatoId), b.build());
+        } catch (Exception e) { /* sem permissão de notificação */ }
     }
 
     static void cancelarNotificacao(Context c, int id) { c.getSystemService(NotificationManager.class).cancel(id); }

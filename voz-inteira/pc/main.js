@@ -140,10 +140,17 @@ async function linhaChegou(linha) {
   let ev; try { ev = JSON.parse(linha); } catch (e) { return; }
   if (ev.event !== 'message') return;
   estado.ultimo = ev.id; guardarEstado();
-  if (Date.now() / 1000 - ev.time > 120) return; // ligação que já passou
+  const velho = Date.now() / 1000 - ev.time > 120; // ligação que já passou; mensagem do chat vale atrasada
   let corpo = ev.message || '';
   if (ev.attachment && ev.attachment.url) { try { corpo = await (await fetch(ev.attachment.url)).text(); } catch (e) { return; } }
   let env; try { env = JSON.parse(corpo); } catch (e) { return; }
+  const doChat = env.tipo === 'msg' || env.tipo === 'msgMinha' || env.tipo === 'recebida';
+  if (velho && !doChat) return;
+  if (doChat) {
+    if (env.tipo !== 'msgMinha' && (!estado.contatos[env.de] || ((estado.regras || {}).bloqueados || []).includes(env.de))) return;
+    if (pronta) js('window.sinal && window.sinal(' + q(corpo) + ')'); else fila.push(corpo);
+    return;
+  }
   const regras = estado.regras || {}, ehContato = !!estado.contatos[env.de];
   // bloqueados não tocam nem deixam pedido; quem não é contato só toca se a pessoa aceitar estranhos
   if ((env.tipo === 'chamada' || env.tipo === 'pedido') && (regras.bloqueados || []).includes(env.de)) return;
@@ -194,6 +201,18 @@ ipcMain.on('emLigacao', (e, ligado, nome) => {
   if (bandeja) bandeja.setToolTip(ligado ? 'Voz Inteira: em ligação com ' + nome : 'Voz Inteira');
   if (!ligado) pararCaptura();
 });
+// mensagem do chat que a página já abriu: aviso do Windows se a janela não estiver na frente
+const avisosMsg = {};
+ipcMain.on('mensagem', (e, contatoId, nome, texto) => {
+  if (janela && janela.isVisible() && janela.isFocused()) return;
+  if (avisosMsg[contatoId]) { try { avisosMsg[contatoId].close(); } catch (x) { /* nada */ } }
+  const aviso = new Notification({ title: 'Mensagem de ' + nome, body: String(texto).slice(0, 300) });
+  aviso.on('click', () => { mostrar(); js('window.acaoDoAndroid && window.acaoDoAndroid(' + q(JSON.stringify({ acao: 'conversa', cid: contatoId })) + ')'); });
+  aviso.show(); avisosMsg[contatoId] = aviso;
+  if (janela && !janela.isFocused()) janela.flashFrame(true);
+});
+ipcMain.on('limparMensagem', (e, contatoId) => { if (avisosMsg[contatoId]) { try { avisosMsg[contatoId].close(); } catch (x) { /* nada */ } delete avisosMsg[contatoId]; } });
+ipcMain.on('versao', e => { e.returnValue = app.getVersion().split('.').slice(0, 2).join('.'); });
 ipcMain.on('colar', e => { e.returnValue = clipboard.readText(); });
 ipcMain.on('copiar', (e, t) => clipboard.writeText(t));
 ipcMain.on('sair', sair);

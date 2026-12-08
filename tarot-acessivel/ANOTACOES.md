@@ -35,7 +35,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 16, versão 1.15).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 17, versão 1.16).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`: o próprio fluxo põe lá (só com o certificado de sempre), na branch onde rodou.
 
 ## Não testado em aparelho
@@ -158,3 +158,15 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - Compilada a pedido ("compile e junta na main e copie no eliphas app").
 - **Como usar em tópicos** (`web/ajuda.js`): cada `h3` da tela vira um botão dentro do título (`aria-expanded`, `aria-controls`), e o texto até o próximo título fica escondido até abrir. Botão "Abrir todos os tópicos" / "Fechar todos". Ao entrar na tela, tudo começa fechado. O "+" e o "−" são só desenho (`content: '+' / ''`, o leitor de tela não lê). O tópico "Uma tiragem" foi dividido em: Uma tiragem; Embaralhar e cortar; Tirar as cartas com gestos; Mudar os gestos, a vibração e o volume; Chamada com o consulente. Para um tópico novo, basta um `<h3>` seguido dos parágrafos na tela `tela-como`.
 
+## Versão 1.16 — Economia de bateria e tela mais limpa
+
+- Pedido: pacote de bateria (testado num Poco X7 Pro, que esquentava um pouco) e tela com menos texto para quem enxerga (comentário de uma pessoa que enxerga). Compilada a pedido.
+- **Tela mais limpa** (`web/economia.js`): parágrafos com a classe `explica` ganham antes deles um botão "Explicação" (`aria-expanded`, `aria-controls`). Com `body.enxuto`, o texto some e só o botão aparece; ao trocar de tela, fecham de novo. `enxuto` vale quando o TalkBack está desligado (`Ponte.leitorDeTela()` = `AccessibilityManager.isTouchExplorationEnabled()`; o Java avisa mudanças em `window.leitorMudou(bool)`). Com o TalkBack ligado, nada muda para quem ouve. Aparência, "Textos de explicação na tela": automático / sempre mostrar / sempre no botão (`CFG.explicacoes`). Para uma explicação nova ficar escondível, basta pôr `class="explica"` no parágrafo. Textos de estado (`at-estado`, `m-link-estado`, `hist-vazio`...) não são `explica`: continuam sempre na tela.
+- **Economizar bateria** (Ajustes, Bateria; `CFG.economia`, ligado de fábrica): `Ponte.telaEconomica(true)` pede ao Android o modo de tela a 60 Hz (`preferredDisplayModeId` com a mesma resolução; o Poco tem 120 Hz); `body.economia` para as estrelas piscando e o brilho dos botões; o laço do monte desenha no máximo 60 vezes por segundo; vídeo da chamada 640×360 a 15 quadros (sem economia, 960×540 a 20).
+- **Motor de som dorme**: `ctxAudio()` agenda `audio.suspend()` 20 s depois do último uso; o próximo som acorda. Ligado em silêncio, o AudioContext mantém a saída de som aberta.
+- **Sensor da mesa** só fica ligado enquanto falta carta: completa a tiragem, desliga; ao desfazer, religa (`window.aoAtualizarMesa` em `economia.js`, e a condição em `PREPARAR.mesa`).
+- **Vibração com efeitos prontos** (Android 11+, `Sacudir.vibrarEfeito(nome, n, espaco)` com `VibrationEffect.Composition`): `tique` (embaralhar, n toques), `corte` (2 cliques), `carta` (tirar), `travar` (baque, Android 12+), `virou` (tique leve). Respeita a força da vibração (escala 0–1). Sem suporte, devolve false e o JS usa o ritmo antigo (`vibrarFx` em `app.js`).
+- **Aviso fixo na chamada** (`ChamadaServico.java`, serviço em primeiro plano do tipo microphone|camera, só com as permissões que o app já tem): liga quando a chamada começa e desliga ao acabar. Sem ele, o HyperOS (Xiaomi/Poco) pode fechar o app com a tela apagada e cortar a chamada. Manifesto: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_CAMERA`. Não pede permissão de notificação: sem ela o aviso não aparece na gaveta, mas o serviço funciona.
+- Tema novo **Noite profunda** (fundo preto puro: em tela AMOLED, preto gasta quase nada).
+- Ajustes: a parte "Atualização do app" estava entre a chave do Gemini e o "Modelo" do Gemini; foi para depois do Modelo.
+- Ainda a ver no celular: se o HyperOS respeita o pedido de 60 Hz (se não, o laço do monte já limita); se as batidinhas a 200 leituras por segundo podem baixar (não mexi, para não perder precisão sem testar).

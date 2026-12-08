@@ -26,6 +26,7 @@ if (!window.Android) {
 
 // ---------------------------------------------------------------- Catálogos
 const TEMAS_APP = {
+  profunda: { nome: 'Noite profunda: preto e dourado (gasta menos bateria)', fundo: '#000000', fundo2: '#000000', texto: '#f6eedc', cartao: '#15101f', borda: '#d4af37', botao: '#2b1e47', botao2: '#140d22', botaoTexto: '#ffffff', principalTexto: '#000000', campo: '#130e1c', campoTexto: '#f6eedc', estrela: '#fff6d8' },
   noite: { nome: 'Noite mística: roxo e dourado', fundo: '#1d1530', fundo2: '#35225e', texto: '#f6eedc', cartao: '#2c2147', borda: '#d4af37', botao: '#4f3283', botao2: '#2c1b4d', botaoTexto: '#ffffff', principalTexto: '#1d1530', campo: '#2a1f44', campoTexto: '#f6eedc', estrela: '#fff6d8' },
   vinho: { nome: 'Vinho e ouro', fundo: '#220a11', fundo2: '#4d1526', texto: '#fbe9e7', cartao: '#3a1019', borda: '#e8c56b', botao: '#73223a', botao2: '#3e0f1b', botaoTexto: '#ffffff', principalTexto: '#2a0b13', campo: '#331019', campoTexto: '#fbe9e7', estrela: '#ffe9c4' },
   floresta: { nome: 'Floresta: verde e dourado', fundo: '#0c2016', fundo2: '#1f4d33', texto: '#eef7ee', cartao: '#163626', borda: '#e2c36a', botao: '#245c3d', botao2: '#123222', botaoTexto: '#ffffff', principalTexto: '#0c2016', campo: '#143224', campoTexto: '#eef7ee', estrela: '#f4f1c8' },
@@ -252,7 +253,7 @@ async function abertura() {
   setTimeout(terminar, Math.max(3000, Math.min(4200, (dur || 0) * 1000)));
 }
 // sem toque nenhum ainda, alguns Android seguram o som: o primeiro toque solta
-document.addEventListener('pointerdown', () => { if (audio && audio.state === 'suspended') audio.resume(); }, { capture: true });
+document.addEventListener('pointerdown', () => { if (audio && audio.state === 'suspended') { audio.resume(); if (window.agendarSonoDoAudio) agendarSonoDoAudio(); } }, { capture: true });
 
 // ---------------------------------------------------------------- Início
 const prepararInicioOriginal = PREPARAR.inicio;
@@ -595,8 +596,12 @@ let laçoLigado = false;
 function laçoDoMonte() {
   if (laçoLigado) return;
   laçoLigado = true;
+  let ultimoQuadro = 0;
   const passo = (t) => {
     if (telaAtual !== 'embaralhar') { laçoLigado = false; return; }
+    // economia: no máximo 60 desenhos por segundo, mesmo com a tela a 120
+    if (CFG.economia !== false && t - ultimoQuadro < 15) { requestAnimationFrame(passo); return; }
+    ultimoQuadro = t;
     if (MONTE.estado === 'mexendo' && t - MONTE.inicio > (MONTE.dur || 450) + 120) MONTE.estado = 'parado';
     if (MONTE.estado === 'cortando' && t - MONTE.inicio > 900) MONTE.estado = 'parado';
     desenharMonte(t);

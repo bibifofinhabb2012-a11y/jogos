@@ -58,6 +58,10 @@ class Ponte {
     @JavascriptInterface public void vibracaoIntensidade(int pct) { tela.sacudir.intensidade(pct); }
     /** Chamada com o consulente: enquanto durar, o som e a câmera seguem com o app escondido. */
     @JavascriptInterface public void chamadaAtiva(boolean sim) { tela.chamada(sim); }
+    /** TalkBack ligado: a página mostra todas as explicações; desligado, guarda atrás de um botão "?". */
+    @JavascriptInterface public boolean leitorDeTela() { return tela.leitorLigado(); }
+    /** Economia de bateria: tela a 60 quadros por segundo. */
+    @JavascriptInterface public void telaEconomica(boolean sim) { tela.telaEconomica(sim); }
 
     // ---------- Perfis de oraculista (artes e som de abertura) ----------
 
@@ -74,6 +78,8 @@ class Ponte {
     @JavascriptInterface public void recarregar() { tela.runOnUiThread(() -> { tela.paginaPronta = false; tela.web.reload(); }); }
     @JavascriptInterface public void sacudirDesligar() { tela.runOnUiThread(() -> tela.sacudir.desligar()); }
     @JavascriptInterface public void vibrar(int ms) { tela.sacudir.vibrar(ms); }
+    /** Efeito pronto do motor de vibração; false quando o aparelho não tem (a página usa o ritmo). */
+    @JavascriptInterface public boolean vibrarEfeito(String nome, int n, int espaco) { return tela.sacudir.vibrarEfeito(nome, n, espaco); }
     /** Ritmo de vibração: "pausa,toque,pausa,toque" em milissegundos. */
     @JavascriptInterface public void vibrarRitmo(String ritmo) {
         try {

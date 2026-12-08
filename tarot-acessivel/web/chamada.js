@@ -198,7 +198,7 @@ async function ligarChamada() {
   try {
     CH.local = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: cam === 'nenhuma' ? false : { facingMode: { ideal: cam === 'traseira' ? 'environment' : 'user' }, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 20 } }
+      video: cam === 'nenhuma' ? false : { facingMode: { ideal: cam === 'traseira' ? 'environment' : 'user' }, width: { ideal: CFG.economia !== false ? 640 : 960 }, height: { ideal: CFG.economia !== false ? 360 : 540 }, frameRate: { ideal: CFG.economia !== false ? 15 : 20 } }
     });
   } catch (e) {
     falar('Não consegui usar o ' + (cam === 'nenhuma' ? 'microfone' : 'microfone ou a câmera') + ': ' + (e.message || e.name) + '.', true);

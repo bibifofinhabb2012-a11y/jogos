@@ -61,12 +61,12 @@
 
   const cache = {};
   /** Toca um AudioBuffer (ou o sino pelo nome) no contexto dado, com volume de 0 a 1. Devolve a duração. */
-  async function tocarSino(ac, nomeOuBuffer, volume) {
+  async function tocarSino(ac, nomeOuBuffer, volume, destino) {
     let buf = nomeOuBuffer;
     if (typeof nomeOuBuffer === 'string') buf = cache[nomeOuBuffer] || (cache[nomeOuBuffer] = await renderizarSino(nomeOuBuffer, ac.sampleRate));
     const f = ac.createBufferSource(), g = ac.createGain();
     f.buffer = buf; g.gain.value = volume == null ? 0.8 : volume;
-    f.connect(g); g.connect(ac.destination);
+    f.connect(g); g.connect(destino || ac.destination);
     f.start();
     return buf.duration;
   }

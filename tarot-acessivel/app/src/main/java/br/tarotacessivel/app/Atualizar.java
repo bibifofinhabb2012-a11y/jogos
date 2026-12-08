@@ -28,14 +28,38 @@ import java.util.Arrays;
  * assinatura (tem de ser a mesma do app instalado) e abre o instalador do Android, que pergunta se quer atualizar.
  * Respostas para a página: window.atualizacaoVerificada(json, erro), window.atualizacaoProgresso(pct),
  * window.atualizacaoBaixada(ok, erro). erro "permissao": falta deixar o Ânima instalar apps (abre o Ajuste).
+ *
+ * Mudar o caminho no futuro (versão 1.15), sem reinstalar: o json pode trazer
+ *   "apk": endereço https do APK (senão, tarot-acessivel.apk ao lado do json) e
+ *   "proximo": endereço https do json a usar daqui em diante (fica guardado no celular).
+ * Basta pôr "proximo" no json do caminho antigo enquanto ele existir. A assinatura continua conferida,
+ * então um caminho novo não consegue instalar um app que não seja este.
  */
 class Atualizar {
     private static final String BASE = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/";
+    private static final String JSON_PADRAO = BASE + "tarot-acessivel.json";
     private final MainActivity tela;
     private JSONObject ultima;
     private volatile boolean baixando = false;
 
     Atualizar(MainActivity tela) { this.tela = tela; }
+
+    private android.content.SharedPreferences prefs() { return tela.getSharedPreferences("atualizar", android.content.Context.MODE_PRIVATE); }
+    private String enderecoJson() { return prefs().getString("json", JSON_PADRAO); }
+    private static boolean https(String u) { return u != null && u.startsWith("https://") && u.length() < 500; }
+    private JSONObject lerJson() throws Exception {
+        String u = enderecoJson();
+        JSONObject j = new JSONObject(new String(ler(u + (u.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis(), 200_000, false), "UTF-8"));
+        String prox = j.optString("proximo", "");
+        if (https(prox) && !prox.equals(u)) prefs().edit().putString("json", prox).apply();
+        return j;
+    }
+    private String enderecoApk(JSONObject j) {
+        String a = j.optString("apk", "");
+        if (https(a)) return a;
+        String u = enderecoJson();
+        return u.substring(0, u.lastIndexOf('/') + 1) + "tarot-acessivel.apk?v=" + j.optInt("versionCode");
+    }
 
     int versaoInstalada() {
         try {
@@ -47,8 +71,7 @@ class Atualizar {
     void verificar() {
         new Thread(() -> {
             try {
-                String texto = new String(ler(BASE + "tarot-acessivel.json?t=" + System.currentTimeMillis(), 200_000, false), "UTF-8");
-                JSONObject j = new JSONObject(texto);
+                JSONObject j = lerJson();
                 j.put("instalada", versaoInstalada());
                 ultima = j;
                 tela.js("window.atualizacaoVerificada && window.atualizacaoVerificada(" + JSONObject.quote(j.toString()) + ",'')");
@@ -73,13 +96,11 @@ class Atualizar {
         baixando = true;
         new Thread(() -> {
             try {
-                if (ultima == null) {
-                    ultima = new JSONObject(new String(ler(BASE + "tarot-acessivel.json?t=" + System.currentTimeMillis(), 200_000, false), "UTF-8"));
-                }
+                if (ultima == null) ultima = lerJson();
                 File pasta = new File(tela.getCacheDir(), "atualizacao");
                 if (!pasta.exists()) pasta.mkdirs();
                 File apk = new File(pasta, "anima.apk");
-                baixarArquivo(BASE + "tarot-acessivel.apk?v=" + ultima.optInt("versionCode"), apk, ultima.optLong("tamanho", 0));
+                baixarArquivo(enderecoApk(ultima), apk, ultima.optLong("tamanho", 0));
                 String esperado = ultima.optString("sha256", "");
                 if (!esperado.isEmpty() && !esperado.equalsIgnoreCase(sha256(apk))) throw new Exception("o arquivo baixado veio diferente do esperado. Tente de novo.");
                 if (!mesmaAssinatura(apk)) throw new Exception("a atualização não tem a assinatura deste app. Não instalei.");

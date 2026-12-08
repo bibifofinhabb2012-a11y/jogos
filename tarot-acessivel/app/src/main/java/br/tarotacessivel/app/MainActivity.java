@@ -9,9 +9,15 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.graphics.Color;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -46,6 +52,8 @@ public class MainActivity extends ComponentActivity {
     Sozinha sozinha;
     Perfis perfis;
     Atualizar atualizar;
+    /** Chamada de som ou vídeo com o consulente em andamento: a página não pausa com o app escondido. */
+    volatile boolean emChamada = false;
     private Runnable depoisDaPermissao, semPermissao;
     private String permissaoPedida = "";
 
@@ -126,6 +134,24 @@ public class MainActivity extends ComponentActivity {
                 paginaPronta = true;
                 for (String p : pendentes) web.evaluateJavascript(p, null);
                 pendentes.clear();
+            }
+        });
+        // microfone e câmera para a chamada com o consulente (WebRTC na página): pede ao Android e libera para a página
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest p) {
+                runOnUiThread(() -> {
+                    if (p.getOrigin() == null || !"tarot.local".equals(p.getOrigin().getHost())) { p.deny(); return; }
+                    List<String> quer = new ArrayList<>();
+                    for (String r : p.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) || PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) quer.add(r);
+                    if (quer.isEmpty()) { p.deny(); return; }
+                    boolean video = quer.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                    Runnable liberar = () -> p.grant(quer.toArray(new String[0]));
+                    comPermissao(Manifest.permission.RECORD_AUDIO, () -> {
+                        if (video) comPermissao(Manifest.permission.CAMERA, liberar, p::deny);
+                        else liberar.run();
+                    }, p::deny);
+                });
             }
         });
         web.addJavascriptInterface(new Ponte(this), "Android");
@@ -214,7 +240,7 @@ public class MainActivity extends ComponentActivity {
         super.onPause();
         sacudir.pausar();
         // escondido, a página não precisa desenhar animações
-        if (web != null) web.onPause();
+        if (web != null && !emChamada) web.onPause();
     }
 
     @Override
@@ -353,6 +379,34 @@ public class MainActivity extends ComponentActivity {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) baralhos.importar(dados.getData());
             else js("window.baralhoImportado && window.baralhoImportado('','cancelado')");
         }
+    }
+
+    // ---------- Chamada com o cliente ----------
+
+    private final Handler maos = new Handler(Looper.getMainLooper());
+    /**
+     * Ao abrir o microfone, a WebView põe o Android em "modo de comunicação", que manda o som para o
+     * auricular (baixinho, no ouvido). Durante a chamada, o som fica como mídia: alto-falante ou fone.
+     */
+    private final Runnable guardaSom = new Runnable() {
+        @Override public void run() {
+            if (!emChamada) return;
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am.getMode() != AudioManager.MODE_NORMAL) am.setMode(AudioManager.MODE_NORMAL);
+                if (Build.VERSION.SDK_INT >= 31) {
+                    AudioDeviceInfo d = am.getCommunicationDevice();
+                    if (d != null && d.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) am.clearCommunicationDevice();
+                }
+            } catch (Exception e) { /* tenta de novo */ }
+            maos.postDelayed(this, 1500);
+        }
+    };
+
+    void chamada(boolean sim) {
+        emChamada = sim;
+        maos.removeCallbacks(guardaSom);
+        if (sim) maos.postDelayed(guardaSom, 700);
     }
 
     // ---------- Utilidades ----------

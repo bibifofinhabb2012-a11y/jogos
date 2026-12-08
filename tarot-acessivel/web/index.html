@@ -250,6 +250,7 @@
   <p id="mesa-resumo"></p>
   <div id="mesa-visual" class="mesa-visual" aria-hidden="true"></div>
   <div id="mesa-tirar">
+    <p id="mesa-gesto" class="ajuda"></p>
     <button class="principal" id="m-proxima">Tirar a próxima carta</button>
     <div class="caixa">
       <label for="m-numero" id="m-numero-rotulo">Tirar pelo número (quem consulta escolhe um número do monte)</label>
@@ -283,11 +284,30 @@
   <div id="m-link-caixa">
     <h3>Para o cliente ver pelo navegador</h3>
     <p class="ajuda" id="m-link-estado"></p>
+    <p class="ajuda" id="m-link-vendo" hidden></p>
     <label for="m-link-dias">O link vale por</label>
     <select id="m-link-dias"><option value="1">1 dia</option><option value="7">7 dias</option><option value="30">30 dias</option></select>
     <button class="principal" id="m-link-mandar" data-icone="link">Mandar o link da mesa para o cliente</button>
     <button id="m-link-copiar">Copiar o link</button>
     <button id="m-link-apagar" class="perigo">Apagar o link agora</button>
+    <div id="ch-caixa" hidden>
+      <h3>Chamada com o cliente</h3>
+      <p class="ajuda" id="ch-estado"></p>
+      <label for="ch-camera">Câmera na chamada</label>
+      <select id="ch-camera">
+        <option value="nenhuma">Nenhuma, só som</option>
+        <option value="traseira">Câmera de trás (mostra a mesa e as cartas)</option>
+        <option value="frontal">Câmera da frente (mostra você)</option>
+      </select>
+      <label for="ch-max">Quantas pessoas podem entrar na chamada</label>
+      <select id="ch-max">
+        <option value="1">1 pessoa</option><option value="2">2 pessoas</option><option value="3">3 pessoas</option>
+        <option value="4">4 pessoas</option><option value="5">5 pessoas</option><option value="6">6 pessoas</option>
+      </select>
+      <button class="principal" id="ch-ligar" data-icone="som">Ligar para o cliente</button>
+      <button id="ch-mudo" hidden>Silenciar o meu microfone</button>
+      <button id="ch-encerrar" class="perigo" hidden>Encerrar a chamada</button>
+    </div>
   </div>
   <button id="m-nova">Nova tiragem igual a esta (devolve as cartas ao monte)</button>
   <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
@@ -612,7 +632,7 @@
     <button id="cf-apagar-som" class="perigo">Apagar o meu som</button>
   </div>
   <label for="cf-volume-abertura">Volume do som de abertura</label>
-  <input type="range" id="cf-volume-abertura" min="0" max="100" step="10">
+  <input type="range" id="cf-volume-abertura" min="0" max="100" step="5">
   <label class="marca"><input type="checkbox" id="cf-falar-boas-vindas"> Falar "Bem-vindo(a) ao Ânima" ao abrir</label>
   <h3>Imagem da tiragem</h3>
   <label for="cf-fundo">Cor do fundo</label>
@@ -644,20 +664,51 @@
     <option value="420">Grandes (mais detalhe)</option>
   </select>
   <h3>Embaralhar</h3>
-  <label for="cf-sensib">Força da sacudida</label>
-  <select id="cf-sensib">
-    <option value="1">Só sacudidas fortes</option>
-    <option value="2">Normal</option>
-    <option value="3">Qualquer balanço embaralha</option>
-  </select>
   <label class="marca"><input type="checkbox" id="cf-som"> Som de cartas ao embaralhar, cortar e tirar</label>
   <label for="cf-som-cartas">Tipo do som das cartas</label>
   <select id="cf-som-cartas">
     <option value="gravado">Cartas de verdade (gravações)</option>
     <option value="feito">Feito pelo app (estalos das duas metades, um de cada lado)</option>
   </select>
+  <label for="cf-volume-cartas">Volume dos sons das cartas</label>
+  <input type="range" id="cf-volume-cartas" min="5" max="100" step="5">
   <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar ao embaralhar, cortar e tirar</label>
-  <label class="marca"><input type="checkbox" id="cf-gestos"> Gestos: duas batidinhas nas costas do celular cortam o monte; na mesa, virar o celular de tela para baixo e voltar tira a próxima carta</label>
+  <label for="cf-vibracao">Força da vibração</label>
+  <input type="range" id="cf-vibracao" min="5" max="100" step="5">
+  <h3>Gestos</h3>
+  <p class="ajuda">Escolha o gesto de cada ação e a sensibilidade, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Se disparar sem querer, abaixe; se custar a pegar, aumente.</p>
+  <label class="marca"><input type="checkbox" id="cf-gestos"> Usar gestos (desligado, só os botões)</label>
+  <label for="cf-gesto-embaralhar">Gesto para embaralhar</label>
+  <select id="cf-gesto-embaralhar">
+    <option value="lado">Balançar de um lado para o outro</option>
+    <option value="qualquer">Sacudir em qualquer direção</option>
+    <option value="girar" data-giro>Girar o pulso de um lado para o outro</option>
+    <option value="nenhum">Nenhum (só o botão)</option>
+  </select>
+  <label for="cf-sens-embaralhar">Sensibilidade do embaralhar</label>
+  <input type="range" id="cf-sens-embaralhar" min="5" max="100" step="5">
+  <label for="cf-gesto-cortar">Gesto para cortar o monte</label>
+  <select id="cf-gesto-cortar">
+    <option value="batidas2">Duas batidinhas nas costas do celular</option>
+    <option value="batidas3">Três batidinhas nas costas do celular</option>
+    <option value="girar" data-giro>Girar o pulso como quem vira uma chave, e voltar</option>
+    <option value="inclinar">Inclinar a ponta de cima para baixo e voltar</option>
+    <option value="nenhum">Nenhum (só o botão)</option>
+  </select>
+  <label for="cf-sens-cortar">Sensibilidade do corte</label>
+  <input type="range" id="cf-sens-cortar" min="5" max="100" step="5">
+  <label for="cf-gesto-tirar">Gesto para tirar a carta na mesa</label>
+  <select id="cf-gesto-tirar">
+    <option value="virar">Virar o celular de tela para baixo e voltar</option>
+    <option value="batidas2">Duas batidinhas nas costas do celular</option>
+    <option value="batidas3">Três batidinhas nas costas do celular</option>
+    <option value="puxao">Um puxão seco, como quem puxa a carta do monte</option>
+    <option value="inclinar">Inclinar a ponta de cima para baixo e voltar</option>
+    <option value="girar" data-giro>Girar o pulso como quem vira uma chave, e voltar</option>
+    <option value="nenhum">Nenhum (só o botão)</option>
+  </select>
+  <label for="cf-sens-tirar">Sensibilidade do tirar</label>
+  <input type="range" id="cf-sens-tirar" min="5" max="100" step="5">
   <h3>Ler o nome das cartas com IA (Gemini)</h3>
   <p class="ajuda">Para ler o nome das cartas ao fotografar sem ajuda, o app usa a IA Gemini, do Google. Cole aqui a chave ID da IA ou toque em Obter a chave ID da IA. É grátis. Na página que abre, entre com a sua conta Google, toque em Criar chave de API, copie a chave, volte ao app e toque em Colar a chave copiada. A chave fica guardada só neste celular.</p>
   <label for="cf-chave">Chave ID da IA</label>
@@ -734,7 +785,9 @@
   <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
   <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
   <p>Quando estiver bom, toque em Travar o monte: nenhum movimento mexe mais nele, até tocar em Destravar. Se o celular não tiver o sensor, use Embaralhar sem mexer.</p>
-  <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando. Os gestos podem ser desligados nos Ajustes, e os sons podem ser de cartas de verdade ou feitos pelo app.</p>
+  <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando.</p>
+  <p>Chamada com o cliente: na mesa, depois de mandar o link, toque em Ligar para o cliente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do cliente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
+  <p>Esses são os gestos que vêm escolhidos. Nos Ajustes, em Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Também nos Ajustes ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
   <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
@@ -804,6 +857,8 @@
 <script src="material.js"></script>
 <script src="anima.js"></script>
 <script src="praticar.js"></script>
+<script src="gestos.js"></script>
+<script src="chamada.js"></script>
 <script src="atualizar.js"></script>
 </body>
 </html>

@@ -117,6 +117,12 @@
   #abertura.tocando .ab-frase { animation: surge 1.2s 1.1s ease-out forwards; }
   @keyframes surge { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
   .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Como usar em tópicos */
+  h3.topico-titulo { margin: 0.4rem 0; }
+  button.topico { width: 100%; text-align: left; font: inherit; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  button.topico::after { content: '+' / ''; font-size: 1.4em; line-height: 1; margin-left: 0.6rem; }
+  button.topico[aria-expanded="true"]::after { content: '−' / ''; }
+  .topico-corpo { padding: 0.2rem 0.4rem 0.8rem; }
   #avisos { z-index: 5; position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
   #avisos:empty { display: none; }
   dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }
@@ -782,15 +788,19 @@
   <h2 tabindex="-1">Como usar</h2>
   <h3>Uma tiragem</h3>
   <p>Em Nova tiragem, escolha o baralho, a tiragem e, se quiser, o nome de quem recebe. Toque em Embaralhar.</p>
-  <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
-  <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
-  <p>Quando estiver bom, toque em Travar o monte: nenhum movimento mexe mais nele, até tocar em Destravar. Se o celular não tiver o sensor, use Embaralhar sem mexer.</p>
-  <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando.</p>
-  <p>Chamada com o consulente: na mesa, depois de mandar o link, toque em Ligar para o consulente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do consulente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
-  <p>Esses são os gestos que vêm escolhidos. Nos Ajustes, em Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Também nos Ajustes ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
   <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
+  <h3>Embaralhar e cortar</h3>
+  <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
+  <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
+  <p>Quando estiver bom, toque em Travar o monte: nenhum movimento mexe mais nele, até tocar em Destravar. Se o celular não tiver o sensor, use Embaralhar sem mexer.</p>
+  <h3>Tirar as cartas com gestos</h3>
+  <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando.</p>
+  <h3>Mudar os gestos, a vibração e o volume</h3>
+  <p>Esses são os gestos que vêm escolhidos. Nos Ajustes, em Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Também nos Ajustes ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
+  <h3>Chamada com o consulente</h3>
+  <p>Chamada com o consulente: na mesa, depois de mandar o link, toque em Ligar para o consulente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do consulente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
   <h3>Baralho com fotos</h3>
   <p>Em Baralhos, crie um baralho novo, dê o nome e escolha o modelo de cartas (o tarot de 78 já vem com os nomes). Com alguém que enxerga, fotografe cada carta. Dá para fotografar em sequência, uma carta depois da outra, ou tirar todas as fotos com a câmera do celular, na ordem da lista, e depois escolher todas de uma vez na galeria.</p>
   <p>Cada carta pode ser girada e cortada. O corte automático procura a carta sobre a mesa e tira o que está em volta; funciona melhor com a mesa de cor bem diferente da carta.</p>
@@ -860,5 +870,6 @@
 <script src="gestos.js"></script>
 <script src="chamada.js"></script>
 <script src="atualizar.js"></script>
+<script src="ajuda.js"></script>
 </body>
 </html>

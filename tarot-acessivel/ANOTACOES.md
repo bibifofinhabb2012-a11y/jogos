@@ -35,7 +35,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 15, versão 1.14).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 16, versão 1.15).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`: o próprio fluxo põe lá (só com o certificado de sempre), na branch onde rodou.
 
 ## Não testado em aparelho
@@ -151,4 +151,9 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - O servidor da mesa só muda quando o fluxo `anima-mesa.yml` roda (push em `mesa/`): publicar junto com a compilação.
 - **Cuidados pedidos depois** (ainda na 1.14): a conexão de quem atende (`?papel=oraculista`) fica aberta sempre que a mesa com link está na tela, não só na chamada: o app diz quantas pessoas estão com a mesa aberta (`#m-link-vendo`) e fala quando alguém abre ou fecha. Cada `atender` vira uma pergunta "Deixar entrar?" (uma de cada vez, `CH.aprovando`); recusa ou chamada cheia mandam `recusado` (`cheia: true`) e a página do consulente explica. Limite `CFG.chamadaMax` (padrão 1, até 6). A página do consulente avisa, na porta, na sala e no convite, que a leitura é particular e não deve ser gravada, transmitida nem repassada.
 - **Caminho da atualização mudável**: o json pode ter `"apk"` (endereço https do APK) e `"proximo"` (endereço https do json a usar daqui em diante, guardado no celular em `SharedPreferences` "atualizar"). Para mudar de lugar: publicar o json no lugar novo e, no json antigo, pôr `"proximo"` apontando para ele, e deixar o antigo no ar até todos os celulares terem aberto o app uma vez. A assinatura continua conferida.
+
+## Versão 1.15 — "Consulente" e Como usar em tópicos
+
+- Pedido: nada de "cliente" nos textos do app; o certo é "consulente". Trocados todos os textos visíveis e falados (e comentários e anotações). Os nomes internos (`leitura.cliente`, `e-cliente`, `m-cliente`, `pg-cliente`, `mesa/cliente.html`, `papel = 'cliente'` no servidor) ficaram, para não quebrar tiragens, materiais e links já existentes. Daqui em diante, escrever sempre "consulente".
+- **Como usar em tópicos** (`web/ajuda.js`): cada `h3` da tela vira um botão dentro do título (`aria-expanded`, `aria-controls`), e o texto até o próximo título fica escondido até abrir. Botão "Abrir todos os tópicos" / "Fechar todos". Ao entrar na tela, tudo começa fechado. O "+" e o "−" são só desenho (`content: '+' / ''`, o leitor de tela não lê). O tópico "Uma tiragem" foi dividido em: Uma tiragem; Embaralhar e cortar; Tirar as cartas com gestos; Mudar os gestos, a vibração e o volume; Chamada com o consulente. Para um tópico novo, basta um `<h3>` seguido dos parágrafos na tela `tela-como`.
 

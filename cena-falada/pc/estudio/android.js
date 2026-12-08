@@ -23,6 +23,7 @@ const msg = e => String((e && e.message) || e);
 const cel = (m, ...a) => ipcRenderer.invoke('pc:celular', m, a);
 const celJa = (m, a, padrao) => ipcRenderer.sendSync('pc:celularJa', m, a, padrao);
 const nada = () => {};
+const AVISOS_EXTRA = {}; // avisos do celular que são só do computador (não vão para a página)
 let celular = INI.celular || { conectado: false };
 const estudio = () => celular.conectado && celular.versao >= 2;
 const SEM_CELULAR = 'O celular não está conectado. No celular, abra o Linear Video e toque em "Usar o celular como webcam do computador". '
@@ -130,7 +131,7 @@ async function tocarProjeto(pedido) {
   const v = elementos().projeto;
   let p;
   try { p = JSON.parse(pedido); } catch (e) { chamar('projetoErro', 'pedido estranho'); return; }
-  const exp = previa = new Exportacao(p, { maxLado: 720, preset: 'ultrafast', crf: 30 });
+  const exp = previa = new Exportacao(p, { maxLado: 720, preset: 'ultrafast', crf: 30, recorte: recortePara(p, 'previa') });
   const arq = path.join(INI.temp, 'previa-' + Date.now() + '.mp4');
   let falado = 0;
   setTimeout(() => { if (previa === exp && !previaArq) anunciar('Preparando a prévia do projeto inteiro. Eu aviso o andamento.'); }, 2500);
@@ -330,7 +331,7 @@ const AVISOS = {
   },
   gravacaoComecou() { gravandoNoCelular = true; tempoCache = 0; acompanharTempo(true); chamar('gravacaoComecou'); }
 };
-ipcRenderer.on('pc:aviso', (ev, f, a) => { if (AVISOS[f]) AVISOS[f](...a); else chamar(f, ...a); });
+ipcRenderer.on('pc:aviso', (ev, f, a) => { if (AVISOS[f]) AVISOS[f](...a); else if (AVISOS_EXTRA[f]) AVISOS_EXTRA[f](...a); else chamar(f, ...a); });
 ipcRenderer.on('aviso', (ev, t) => anunciar(t));
 ipcRenderer.on('pc:celular', (ev, s) => {
   const antes = estudio();
@@ -367,16 +368,129 @@ function vibrar(padrao) {
   } catch (e) { /* sem som */ }
 }
 
+// ---------- recorte da pessoa e máscaras: no computador (padrão) ou no celular (computadores mais fracos) ----------
+const R = require('./recorte');
+const ONDE = 'pcProcessar';
+const ondeProcessar = () => (localStorage.getItem(ONDE) === 'celular' ? 'celular' : 'computador');
+let andarCelular = null;
+AVISOS_EXTRA.estudioAndar = pct => { if (andarCelular) andarCelular(Math.max(0, Math.min(100, +pct || 0)) / 100); };
+
+/** A função de recorte que a Exportacao chama para cada clipe com fundo ou máscara, ou null se o projeto não precisa. */
+function recortePara(p, qual) {
+  if (!(p.clipes || []).some(c => R.precisa(p, c))) return null;
+  let onde = ondeProcessar();
+  if (onde === 'celular' && !estudio()) {
+    anunciar((qual === 'previa' ? 'Prévia: ' : '') + 'o celular não está conectado, então o fundo e as máscaras vão ser feitos no computador.');
+    onde = 'computador';
+  }
+  if (qual !== 'previa') anunciar(onde === 'celular'
+    ? 'O celular vai fazer o recorte da pessoa e as máscaras, clipe por clipe, e devolver para o computador. Deixe o Linear Video aberto no celular.'
+    : 'O computador vai recortar a pessoa e pôr as máscaras quadro a quadro: demora mais que um vídeo comum.');
+  return onde === 'celular' ? (c, o) => recorteNoCelular(p, c, o) : (c, o) => R.processarClipe(p, c, o);
+}
+
+/** Manda um arquivo do computador para o celular em pedaços. Devolve o caminho lá. */
+async function mandarAoCelular(arq, nome, andar) {
+  const tam = fs.statSync(arq).size, PEDACO = 192 * 1024;
+  const fd = fs.openSync(arq, 'r');
+  try {
+    let feito = 0, caminho = '';
+    const b = Buffer.alloc(PEDACO);
+    do {
+      const n = fs.readSync(fd, b, 0, PEDACO, feito);
+      caminho = await cel('_receber', nome, b.subarray(0, n).toString('base64'), feito === 0, feito + n >= tam);
+      feito += n;
+      if (andar) andar(tam ? feito / tam : 1);
+    } while (feito < tam);
+    return caminho;
+  } finally { fs.closeSync(fd); }
+}
+
+/** O mesmo clipe, feito pelo Exportador do celular (ML Kit), com o fundo e a máscara. */
+async function recorteNoCelular(p, c, o) {
+  const pasta = o.pasta, nome = o.nome || 'clipe';
+  const ef = c.efeitos || {};
+  const parte = (de, ate) => f => { if (o.andar) o.andar(de + (ate - de) * f); };
+  const [w, h] = R.tamanhoDe(c, Math.min(1920, o.maxLado || 1920));
+  const dur = Math.max(1, (c.fim || 0) - (c.ini || 0));
+  const rodar = async args => { const r = await M.rodar(args, { guardar: o.guardar }); if (r.codigo !== 0) throw new Error(r.erro || 'o FFmpeg parou'); };
+  // 1. só o trecho usado, no tamanho de trabalho (menos coisa para passar pelo Wi-Fi)
+  const envio = path.join(pasta, nome + '-envio' + (c.imagem ? '.jpg' : '.mp4'));
+  if (c.imagem) await rodar(['-v', 'error', '-i', M.caminho(c.uri), '-frames:v', '1', '-vf', `scale=${w}:${h}`, '-q:v', '2', envio]);
+  else await rodar(['-v', 'error', '-ss', ((c.ini || 0) / 1000).toFixed(3), '-t', (dur / 1000).toFixed(3), '-i', M.caminho(c.uri), '-an', '-vf', `scale=${w}:${h}`,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-pix_fmt', 'yuv420p', envio]);
+  const tipo = R.tipoDoFundo(p, c);
+  let fundo = { tipo: 'nenhum' }, envioFundo = '';
+  if (tipo === 'cor' || tipo === 'desfocar') fundo = { tipo, cor: p.fundo.cor };
+  else if (tipo === 'imagem' && p.fundo.arquivo) {
+    envioFundo = path.join(pasta, nome + '-fundo.jpg');
+    await rodar(['-v', 'error', '-i', M.caminho(p.fundo.arquivo), '-frames:v', '1', '-vf', "scale='min(1920,iw)':-2", '-q:v', '2', envioFundo]);
+    fundo = { tipo };
+  } else if (tipo === 'video' && p.fundo.arquivo) {
+    // o pedaço do vídeo de fundo que fica atrás deste clipe (o vídeo de fundo continua de um clipe para o outro)
+    let d = 0; try { d = M.info(p.fundo.arquivo).duracao / 1000; } catch (e) { d = 0; }
+    const desde = d > 0.5 ? (o.inicioSeg || 0) % d : 0;
+    envioFundo = path.join(pasta, nome + '-fundo.mp4');
+    await rodar(['-v', 'error', '-stream_loop', '-1', '-ss', desde.toFixed(3), '-i', M.caminho(p.fundo.arquivo), '-t', (dur / 1000 + 0.5).toFixed(3), '-an',
+      '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', envioFundo]);
+    fundo = { tipo };
+  }
+  if (o.cancelado && o.cancelado()) throw new Error('Cancelado.');
+  // 2. manda ao celular
+  const noCelular = await mandarAoCelular(envio, nome + path.extname(envio), parte(0, envioFundo ? 0.2 : 0.3));
+  if (envioFundo) fundo.arquivo = await mandarAoCelular(envioFundo, nome + '-fundo' + path.extname(envioFundo), parte(0.2, 0.3));
+  if (o.cancelado && o.cancelado()) throw new Error('Cancelado.');
+  // 3. o celular faz (um projeto de um clipe só: o vídeo volta no mesmo tamanho)
+  const pedido = {
+    nome, formato: 'original', altura: Math.min(w, h), fundo,
+    clipes: [{ uri: noCelular, ini: 0, fim: c.imagem ? 600 : dur, largura: w, altura: h, imagem: !!c.imagem, movimento: 'nenhum', volume: 0,
+      efeitos: { mascara: ef.mascara || 'nenhuma', acessorio: ef.acessorio || 'nenhum' } }]
+  };
+  andarCelular = parte(0.3, 0.85);
+  let pronto;
+  try { pronto = await cel('_processar', JSON.stringify(pedido)); } finally { andarCelular = null; }
+  // 4. traz de volta e apaga lá
+  const volta = path.join(pasta, nome + '-celular.mp4');
+  const id = 'r' + Date.now();
+  const andarVolta = (ev, qual, feito, total) => { if (qual === id && total) parte(0.85, 1)(feito / total); };
+  ipcRenderer.on('pc:arquivoAndar', andarVolta);
+  try { await ipcRenderer.invoke('pc:arquivo', pronto, volta, id); }
+  finally { ipcRenderer.removeListener('pc:arquivoAndar', andarVolta); cel('_limpar').catch(nada); }
+  if (c.imagem) {
+    const png = path.join(pasta, nome + '.png');
+    await rodar(['-v', 'error', '-ss', '0.3', '-i', volta, '-frames:v', '1', png]);
+    return { video: png, mascara: '', imagem: true, transparente: false, largura: w, altura: h };
+  }
+  return { video: volta, mascara: '', imagem: false, transparente: false, largura: w, altura: h };
+}
+
+/** Na tela de exportar: onde fazer o fundo e as máscaras (só no computador; o celular faz sempre sozinho). */
+function escolhaDoRecorte() {
+  const botao = document.getElementById('b-comecar-export');
+  if (!botao || document.getElementById('ex-onde')) return;
+  const rot = document.createElement('label');
+  rot.htmlFor = 'ex-onde';
+  rot.textContent = 'Recorte da pessoa no fundo e máscaras no rosto';
+  const sel = document.createElement('select');
+  sel.id = 'ex-onde';
+  sel.innerHTML = '<option value="computador">Fazer no computador (padrão, mais rápido num computador bom)</option>'
+    + '<option value="celular">Fazer no celular conectado (para computadores mais fracos; passa cada clipe pelo Wi-Fi)</option>';
+  sel.value = ondeProcessar();
+  sel.addEventListener('change', () => { localStorage.setItem(ONDE, sel.value); anunciar(sel.value === 'celular' ? 'O celular vai fazer o fundo e as máscaras.' : 'O computador vai fazer o fundo e as máscaras.'); });
+  const ajuda = document.createElement('p');
+  ajuda.className = 'ajuda';
+  ajuda.textContent = 'Só vale para clipes com fundo trocado ou com máscara e acessório. No celular, ele precisa estar conectado, com o Linear Video aberto.';
+  botao.before(rot, sel, ajuda);
+}
+document.addEventListener('DOMContentLoaded', escolhaDoRecorte);
+
 // ---------- exportação ----------
 let exportacao = null;
 async function exportar(json) {
   if (exportacao) { chamar('exportErro', 'Já tem uma exportação em andamento.'); return; }
   let p;
   try { p = JSON.parse(json); } catch (e) { chamar('exportErro', 'Não consegui começar: pedido estranho.'); return; }
-  const exp = exportacao = new Exportacao(p, { preset: 'veryfast', crf: 20 });
-  const usaRecorte = (p.clipes || []).some(c => c.efeitos && ((c.efeitos.mascara && c.efeitos.mascara !== 'nenhuma') || (c.efeitos.acessorio && c.efeitos.acessorio !== 'nenhum')));
-  const usaFundo = p.fundo && p.fundo.tipo && p.fundo.tipo !== 'nenhum';
-  if (usaRecorte || usaFundo) anunciar('Aviso: no computador ' + [usaFundo ? 'o fundo aparece em volta do vídeo, sem recortar a pessoa' : '', usaRecorte ? 'as máscaras e os acessórios no rosto ficam de fora' : ''].filter(Boolean).join(', e ') + '. No celular, a exportação faz o recorte.');
+  const exp = exportacao = new Exportacao(p, { preset: 'veryfast', crf: 20, recorte: recortePara(p, 'exportar') });
   const saida = M.nomeLivre(INI.videos, p.nome || 'video', '.mp4');
   const tmp = path.join(INI.temp, 'exportando-' + Date.now() + '.mp4');
   let ultimo = -1;

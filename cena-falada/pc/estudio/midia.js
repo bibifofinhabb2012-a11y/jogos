@@ -111,4 +111,4 @@ function opcaoGrafo() {
   return versaoMaior >= 7 ? '-/filter_complex' : '-filter_complex_script';
 }
 
-module.exports = { configurar, caminho, info, duracao, rodar, saida, quadro, dataUrl, pastaTemp, apagarPasta, nomeLivre, opcaoGrafo, sonda };
+module.exports = { ffmpeg: () => FFMPEG, configurar, caminho, info, duracao, rodar, saida, quadro, dataUrl, pastaTemp, apagarPasta, nomeLivre, opcaoGrafo, sonda };

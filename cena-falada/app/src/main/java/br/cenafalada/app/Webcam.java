@@ -126,6 +126,9 @@ final class Webcam {
                 JSONArray a = o.optJSONArray("a");
                 if (a == null) a = new JSONArray();
                 if ("_arquivo".equals(m)) { mandarArquivo(id, a.optString(0)); return; }
+                if ("_receber".equals(m)) { receber(id, a); return; }
+                if ("_processar".equals(m)) { processar(id, a.optString(0)); return; }
+                if ("_limpar".equals(m)) { apagar(pastaEstudio()); pacote('J', new JSONObject().put("i", id).put("r", true).toString().getBytes(StandardCharsets.UTF_8)); return; }
                 if (!METODOS.contains(m)) throw new Exception("método não permitido: " + m);
                 java.lang.reflect.Method met = null;
                 for (java.lang.reflect.Method x : Ponte.class.getMethods()) if (x.getName().equals(m) && x.getParameterTypes().length == a.length()) met = x;
@@ -153,6 +156,92 @@ final class Webcam {
                 catch (Exception x) { /* caiu */ }
             }
         });
+    }
+
+    // ---------- processar pelo celular (computadores mais fracos): recorte da pessoa e máscaras no rosto ----------
+
+    /** Pasta dos arquivos que o computador manda e do que o celular devolve (apagada em "_limpar"). */
+    private File pastaEstudio() {
+        File base = tela.getExternalFilesDir(null);
+        File f = new File(base != null ? base : tela.getFilesDir(), "estudio");
+        f.mkdirs();
+        return f;
+    }
+
+    private static void apagar(File f) {
+        File[] filhos = f.listFiles();
+        if (filhos != null) for (File x : filhos) apagar(x);
+        f.delete();
+    }
+
+    /** Um pedaço de arquivo do computador: a = [nome, base64, primeiro, ultimo]. Responde com o caminho no celular. */
+    private void receber(int id, JSONArray a) throws Exception {
+        String nome = new File(a.optString(0)).getName().replaceAll("[^\\w.\\- ]", "_");
+        if (nome.isEmpty() || nome.startsWith(".")) throw new Exception("nome de arquivo estranho");
+        File f = new File(pastaEstudio(), nome);
+        byte[] b = android.util.Base64.decode(a.optString(1), android.util.Base64.DEFAULT);
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f, !a.optBoolean(2))) { o.write(b); }
+        pacote('J', new JSONObject().put("i", id).put("r", f.getAbsolutePath()).toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private androidx.media3.transformer.Transformer processando;
+
+    /**
+     * Faz um projeto pequeno (um clipe com o fundo e a máscara) com o mesmo Exportador da página e devolve o caminho
+     * do vídeo pronto. O progresso vai em avisos "estudioAndar" (0 a 100). Um por vez.
+     */
+    private void processar(int id, String json) {
+        android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.post(() -> {
+            try {
+                if (processando != null) throw new Exception("o celular já está processando outro clipe");
+                JSONObject p = new JSONObject(json);
+                androidx.media3.transformer.Composition comp = Exportador.montar(tela, p, 0);
+                File saida = new File(pastaEstudio(), "pronto-" + id + ".mp4");
+                if (saida.exists()) saida.delete();
+                final androidx.media3.transformer.Transformer[] t = new androidx.media3.transformer.Transformer[1];
+                t[0] = new androidx.media3.transformer.Transformer.Builder(tela)
+                        .setVideoMimeType(androidx.media3.common.MimeTypes.VIDEO_H264)
+                        .setAudioMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC)
+                        .addListener(new androidx.media3.transformer.Transformer.Listener() {
+                            @Override public void onCompleted(androidx.media3.transformer.Composition c, androidx.media3.transformer.ExportResult r) {
+                                processando = null;
+                                responder(id, saida.getAbsolutePath(), null);
+                            }
+                            @Override public void onError(androidx.media3.transformer.Composition c, androidx.media3.transformer.ExportResult r, androidx.media3.transformer.ExportException e) {
+                                processando = null;
+                                responder(id, null, e.getMessage() + (e.getCause() != null ? " (" + e.getCause().getMessage() + ")" : ""));
+                            }
+                        })
+                        .build();
+                processando = t[0];
+                t[0].start(comp, saida.getAbsolutePath());
+                androidx.media3.transformer.ProgressHolder ph = new androidx.media3.transformer.ProgressHolder();
+                h.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        if (processando != t[0]) return;
+                        if (t[0].getProgress(ph) == androidx.media3.transformer.Transformer.PROGRESS_STATE_AVAILABLE) {
+                            try { pacote('J', new JSONObject().put("f", "estudioAndar").put("s", String.valueOf(ph.progress)).toString().getBytes(StandardCharsets.UTF_8)); }
+                            catch (Exception e) { /* caiu */ }
+                        }
+                        h.postDelayed(this, 1000);
+                    }
+                }, 1000);
+            } catch (Exception e) {
+                processando = null;
+                responder(id, null, String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    private void responder(int id, Object r, String erro) {
+        new Thread(() -> {
+            try {
+                JSONObject o = new JSONObject().put("i", id);
+                if (erro != null) o.put("erro", erro); else o.put("r", r);
+                pacote('J', o.toString().getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) { /* caiu */ }
+        }).start();
     }
 
     /** Manda ao computador um arquivo gravado pelo próprio app (nunca de fora das pastas do app). */

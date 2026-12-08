@@ -96,7 +96,16 @@ class Exportacao {
       this.fundoImagem = await this.prepararFundo();
       for (let i = 0; i < clipes.length; i++) {
         const arq = path.join(pasta, 'p' + i + '.mp4');
-        await this.pedaco(clipes[i], i, arq, inicioSeg, s => andar(s));
+        const c = clipes[i], dc = durs[i] / 1000;
+        let pronto = null;
+        if (this.o.recorte && precisaRecorte(p, c)) {
+          // recorte da pessoa e máscaras: no computador (MediaPipe) ou no celular; leva a maior parte do tempo do clipe
+          if (this.cancelada) throw new Error('Cancelado.');
+          pronto = await this.o.recorte(c, { pasta, nome: 'r' + i, maxLado: Math.max(W, H), inicioSeg, andar: f => andar(0.7 * dc * f),
+            guardar: pr => { this.proc = pr; }, cancelado: () => this.cancelada });
+          if (this.cancelada) throw new Error('Cancelado.');
+        }
+        await this.pedaco(c, i, arq, inicioSeg, s => andar(pronto ? 0.7 * dc + 0.3 * s : s), pronto);
         pedacos.push(arq);
         feito += durs[i] / 1000; inicioSeg += durs[i] / 1000;
         andar(0);
@@ -127,7 +136,7 @@ class Exportacao {
   }
 
   /** Um clipe vira um pedaço do vídeo. */
-  async pedaco(c, i, arq, inicioSeg, andar) {
+  async pedaco(c, i, arq, inicioSeg, andar, pronto) {
     const W = this.W, H = this.H, p = this.p;
     const ef = c.efeitos || {};
     const ini = c.ini || 0, dur = Math.max(1, (c.fim || 0) - ini) / 1000;
@@ -135,12 +144,20 @@ class Exportacao {
     const args = ['-v', 'error'];
     const filtros = [];
     let n = 0;
-    // 0: o clipe
-    if (c.imagem) args.push('-loop', '1', '-framerate', String(FPS), '-t', num(dur), '-i', M.caminho(c.uri));
+    // 0: o clipe (ou o já processado, com a pessoa recortada e as máscaras)
+    let somIn = -1, mascaraIn = -1;
+    if (c.imagem) args.push('-loop', '1', '-framerate', String(FPS), '-t', num(dur), '-i', M.caminho(pronto ? pronto.video : c.uri));
+    else if (pronto && pronto.imagem) args.push('-loop', '1', '-framerate', String(FPS), '-t', num(dur), '-i', pronto.video);
+    else if (pronto) args.push('-t', num(dur), '-i', pronto.video);
     else args.push('-ss', seg(ini), '-t', num(dur), '-i', M.caminho(c.uri));
     const clipe = n++;
+    if (pronto && pronto.mascara) { args.push('-t', num(dur), '-i', pronto.mascara); mascaraIn = n++; }
     let somDoClipe = false;
     if (!c.imagem) { try { somDoClipe = M.info(c.uri).temAudio; } catch (e) { somDoClipe = false; } }
+    if (somDoClipe && pronto) { args.push('-ss', seg(ini), '-t', num(dur), '-vn', '-i', M.caminho(c.uri)); somIn = n++; }
+    else if (somDoClipe) somIn = clipe;
+    // com a pessoa recortada (vídeo de fundo), a imagem do clipe tem transparência até juntar com o fundo
+    const alfa = !!(pronto && (pronto.mascara || (pronto.transparente && pronto.imagem)));
     // fundo
     const tipoFundo = (p.fundo && p.fundo.tipo) || 'nenhum';
     const comFundo = tipoFundo !== 'nenhum' && c.fundo !== false;
@@ -152,7 +169,9 @@ class Exportacao {
     } else if (comFundo && this.fundoImagem) { args.push('-loop', '1', '-framerate', String(FPS), '-t', num(dur), '-i', this.fundoImagem); fundoIn = n++; }
 
     // ---- imagem do clipe ----
-    const v = [`[${clipe}:v]setpts=PTS-STARTPTS`, `fps=${FPS}`, 'format=yuv420p'];
+    const v = mascaraIn >= 0
+      ? [`[${clipe}:v]setpts=PTS-STARTPTS,fps=${FPS}[cor${i}];[${mascaraIn}:v]setpts=PTS-STARTPTS,fps=${FPS},format=gray[alfa${i}];[cor${i}][alfa${i}]alphamerge`, 'format=yuva420p']
+      : [`[${clipe}:v]setpts=PTS-STARTPTS`, `fps=${FPS}`, alfa ? 'format=yuva420p' : 'format=yuv420p'];
     const zoom = (ef.zoom || 100) / 100;
     if (zoom > 1.01) v.push(`crop=trunc(iw/${num(zoom)}/2)*2:trunc(ih/${num(zoom)}/2)*2`);
     // movimento da foto e pulso: um zoompan só (tempo = quadro/30)
@@ -179,7 +198,7 @@ class Exportacao {
     }
     v.push(`scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=bicubic`, 'setsar=1');
     filtros.push(v.join(',') + '[cl]');
-    // fundo atrás (no computador não há recorte da pessoa: o fundo preenche em volta do vídeo)
+    // fundo atrás: em volta do clipe (quando o formato é outro) e, com o recorte, também atrás da pessoa
     if (comFundo && tipoFundo === 'desfocar') {
       filtros.push(`[${clipe}:v]setpts=PTS-STARTPTS,fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=luma_radius=min(h\\,w)/20:luma_power=2,setsar=1[bg]`);
       filtros.push('[bg][cl]overlay=(W-w)/2:(H-h)/2:eof_action=endall[b0]');
@@ -293,7 +312,7 @@ class Exportacao {
     // ---- som do clipe ----
     const durFinal = dur / vel;
     const a = [];
-    if (somDoClipe) a.push(`[${clipe}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo`);
+    if (somDoClipe) a.push(`[${somIn}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo`);
     else { args.push('-f', 'lavfi', '-t', num(dur), '-i', 'anullsrc=r=48000:cl=stereo'); a.push(`[${n++}:a]asetpts=PTS-STARTPTS`); }
     if (entrada > 0) a.push(`afade=t=in:st=0:d=${num(entrada)}`);
     if (saidaEsc > 0) a.push(`afade=t=out:st=${num(dur - saidaEsc)}:d=${num(saidaEsc)}`);
@@ -367,4 +386,11 @@ function envelope(m) {
   return partes.length ? partes.map(x => '(' + x + ')').join('*') : '';
 }
 
-module.exports = { Exportacao, tamanho, filtrosDeCor };
+/** O clipe precisa do recorte da pessoa ou das máscaras no rosto? */
+function precisaRecorte(p, c) {
+  const ef = c.efeitos || {};
+  const t = (p.fundo && p.fundo.tipo) || 'nenhum';
+  return (t !== 'nenhum' && c.fundo !== false) || (ef.mascara && ef.mascara !== 'nenhuma') || (ef.acessorio && ef.acessorio !== 'nenhum');
+}
+
+module.exports = { Exportacao, tamanho, filtrosDeCor, precisaRecorte };

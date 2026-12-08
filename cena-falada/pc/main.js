@@ -351,7 +351,7 @@ ipcMain.on('pc:celularJa', (e, m, a, padrao) => {
   if (!cel.estudio) { e.returnValue = padrao; return; }
   cel.chamar(m, a, 4000).then(r => { e.returnValue = r === undefined || r === null ? padrao : r; }, () => { e.returnValue = padrao; });
 });
-ipcMain.handle('pc:celular', (e, m, a) => cel.chamar(m, a, m === 'pararLive' || m === 'comecarLive' ? 20000 : 10000));
+ipcMain.handle('pc:celular', (e, m, a) => cel.chamar(m, a, m === '_processar' ? 3600000 : m === 'pararLive' || m === 'comecarLive' || m === '_receber' ? 20000 : 10000));
 ipcMain.handle('pc:arquivo', (e, caminho, destino, id) => cel.arquivo(caminho, destino, (feito, total) => mandarEditor('pc:arquivoAndar', id, feito, total)));
 ipcMain.on('pc:previa', (e, sim) => { querPrevia = !!sim; });
 ipcMain.handle('pc:ultimoQuadro', () => ultimoQuadro ? { jpeg: ultimoQuadro, giro: giroQuadro } : null);

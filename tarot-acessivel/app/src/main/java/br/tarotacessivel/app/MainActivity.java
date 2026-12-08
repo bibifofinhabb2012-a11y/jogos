@@ -480,7 +480,8 @@ public class MainActivity extends ComponentActivity {
                 lp.preferredRefreshRate = sim && escolhido != 0 ? 60f : 0f;
                 // Android 14 ou mais novo: teto de 60, mesmo se o sistema quiser subir (o HyperOS sobe ao tocar na tela)
                 if (Build.VERSION.SDK_INT >= 34) {
-                    try { lp.preferredMaxDisplayRefreshRate = sim ? 60f : 0f; } catch (Throwable t) { }
+                    // por reflexão: o campo não está no SDK público de todas as versões (a compilação falhava sem isso)
+                    try { android.view.WindowManager.LayoutParams.class.getField("preferredMaxDisplayRefreshRate").setFloat(lp, sim ? 60f : 0f); } catch (Throwable t) { }
                 }
                 getWindow().setAttributes(lp);
             } catch (Exception e) { }

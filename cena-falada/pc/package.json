@@ -2,7 +2,7 @@
   "name": "cena-falada-pc",
   "productName": "Cena Falada",
   "version": "2.6.0",
-  "description": "Webcam do celular para o computador, acessível com leitor de tela",
+  "description": "Linear Video para Windows: editor de vídeo acessível com a câmera do celular",
   "main": "main.js",
   "author": "Cena Falada",
   "license": "UNLICENSED",
@@ -18,15 +18,49 @@
   "build": {
     "appId": "br.cenafalada.pc",
     "productName": "Cena Falada",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "icone.png", "web/**/*"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "celular.js",
+      "icone.png",
+      "web/**/*",
+      "estudio/**/*",
+      "linear/**/*"
+    ],
     "extraResources": [
-      { "from": "ponte.exe", "to": "ponte.exe" },
-      { "from": "softcam.dll", "to": "softcam.dll" },
-      { "from": "softcam32.dll", "to": "x86/softcam.dll" }
+      {
+        "from": "ponte.exe",
+        "to": "ponte.exe"
+      },
+      {
+        "from": "softcam.dll",
+        "to": "softcam.dll"
+      },
+      {
+        "from": "softcam32.dll",
+        "to": "x86/softcam.dll"
+      },
+      {
+        "from": "ffmpeg.exe",
+        "to": "ffmpeg.exe"
+      },
+      {
+        "from": "ffprobe.exe",
+        "to": "ffprobe.exe"
+      }
     ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "icone.png",
       "artifactName": "CenaFalada-instalar.exe"
     },
@@ -35,7 +69,7 @@
       "perMachine": true,
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "Cena Falada",
+      "shortcutName": "Linear Video",
       "include": "instalador.nsh"
     }
   }

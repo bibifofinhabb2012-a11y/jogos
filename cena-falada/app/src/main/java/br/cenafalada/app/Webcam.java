@@ -77,11 +77,15 @@ final class Webcam {
             "abrirCamera", "fecharCamera", "diagnosticoCamera", "cameraModoNormal", "configurarCamera", "opcoesCamera",
             "ajustarCamera", "luzDaTela", "gravar", "pausarGravacao", "continuarGravacao", "pararGravacao", "tempoGravado",
             "tirarFoto", "imagemCamera", "focarEm", "zoomAgora", "capturarControle", "aprenderBotao", "apagarGravacao",
-            "escurecerTela", "vibrar"));
+            "escurecerTela", "vibrar",
+            // a live sai do próprio celular (câmera e microfone dele); o computador só comanda e ouve os avisos
+            "comecarLive", "pararLive", "estadoLive", "liveAtiva", "microfoneMudo", "trocarCameraLive", "lanternaLive", "filtroLive",
+            "lerComentarios", "pararComentarios"));
     /** Avisos da câmera que vão para o computador no modo estúdio. */
     private static final java.util.Set<String> AVISOS = new java.util.HashSet<>(java.util.Arrays.asList(
             "cameraPronta", "cameraAviso", "imagemRecusada", "semGuia", "fotoTirada", "gravacaoComecou", "gravacaoTerminou",
-            "guia", "telaApagou", "telaVoltou", "botaoControle", "botaoAprendido"));
+            "guia", "telaApagou", "telaVoltou", "botaoControle", "botaoAprendido",
+            "aoVivoTaxa", "aoVivoEvento", "aoVivoTerminou", "comentario", "comentariosEstado", "aoVivoPublico"));
     private static final java.util.regex.Pattern CHAMADA = java.util.regex.Pattern.compile("^window\\.(\\w+) && window\\.\\1\\((.*)\\)$", java.util.regex.Pattern.DOTALL);
 
     Webcam(MainActivity tela) { this.tela = tela; }

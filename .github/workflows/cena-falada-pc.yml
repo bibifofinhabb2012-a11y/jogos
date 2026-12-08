@@ -1,9 +1,10 @@
-name: Cena Falada para Windows (webcam)
+name: Linear Video para Windows (editor e webcam)
 
 on:
   push:
     paths:
       - 'cena-falada/pc/**'
+      - 'cena-falada/web/**'
       - '.github/workflows/cena-falada-pc.yml'
   workflow_dispatch:
 
@@ -69,6 +70,16 @@ jobs:
           cp "$GITHUB_WORKSPACE/softcam/dist/bin/x64/softcam.dll" ../softcam.dll
           cp "$GITHUB_WORKSPACE/softcam/dist/bin/Win32/softcam.dll" ../softcam32.dll
 
+      # o editor é a mesma página do app de Android; o FFmpeg faz a exportação no computador
+      - name: Juntar o editor e o FFmpeg
+        shell: bash
+        run: |
+          rm -rf cena-falada/pc/linear && cp -r cena-falada/web cena-falada/pc/linear
+          curl -sSfL -o ff.zip https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-gpl-7.1.zip
+          mkdir ff && cd ff && unzip -q ../ff.zip
+          cp */bin/ffmpeg.exe */bin/ffprobe.exe ../cena-falada/pc/
+          ls -la ../cena-falada/pc/*.exe
+
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -95,3 +106,30 @@ jobs:
         run: |
           gh release view cena-falada-pc >/dev/null 2>&1 || gh release create cena-falada-pc --target "$GITHUB_SHA" --title "Cena Falada para Windows" --notes "Webcam do celular: instalador do Cena Falada para Windows. Baixe CenaFalada-instalar.exe e abra: ele pede permissão de administrador uma vez (para criar a câmera Cena Falada), instala e já abre."
           gh release upload cena-falada-pc cena-falada/pc/dist/CenaFalada-instalar.exe --clobber
+      # o programa se atualiza sozinho lendo downloads/cena-falada-pc.json da main
+      - name: Avisar a versão nova
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" cena-falada/app/build.gradle)
+          f=cena-falada/pc/dist/CenaFalada-instalar.exe
+          python - "$v.${GITHUB_RUN_NUMBER}" "$GITHUB_RUN_NUMBER" "$(sha256sum "$f" | cut -d' ' -f1)" "$(stat -c %s "$f")" "$RUNNER_TEMP/pc.json" <<'EOF'
+          import json, sys, pathlib
+          nome, num, sha, tam = sys.argv[1:5]
+          nov = pathlib.Path('cena-falada/novidades.txt').read_text(encoding='utf-8').strip()
+          pathlib.Path(sys.argv[5]).write_text(json.dumps({
+            'versionCode': int(num), 'versionName': nome,
+            'url': 'https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/cena-falada-pc/CenaFalada-instalar.exe',
+            'sha256': sha, 'tamanho': int(tam), 'novidades': nov}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp "$RUNNER_TEMP/pc.json" downloads/cena-falada-pc.json
+            git add downloads/cena-falada-pc.json
+            git commit -q -m "Linear Video para Windows $v.${GITHUB_RUN_NUMBER} [skip ci]"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

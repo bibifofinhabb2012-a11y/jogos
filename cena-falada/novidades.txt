@@ -1,1 +1,1 @@
-Ajuste para o Android 14 e anteriores, como o Moto G84: a margem das barras de cima e de baixo, feita para o Android 15 do Poco, só vale lá, para não sobrar espaço em dobro.
+Versão 3.0: o Linear Video chegou ao computador. O programa para Windows virou um editor completo, com as mesmas telas do app: gravar, editar, efeitos, montagem, fotos, slides, IA e live, usando a câmera do celular pela rede. No celular, abra o Linear Video e toque em "Usar o celular como webcam do computador"; no computador, Control 1 abre o editor.

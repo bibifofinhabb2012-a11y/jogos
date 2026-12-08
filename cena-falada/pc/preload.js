@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('cena', {
   religar: () => ipcRenderer.send('religar'),
   config: (nome, valor) => ipcRenderer.send('config', nome, valor),
   sair: () => ipcRenderer.send('sair'),
+  editor: () => ipcRenderer.send('editor'),
   aoMudar: f => ipcRenderer.on('tudo', (e, d) => f(d)),
   aoAvisar: f => ipcRenderer.on('aviso', (e, t) => f(t))
 });

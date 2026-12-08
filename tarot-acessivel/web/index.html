@@ -61,6 +61,14 @@
     background: var(--campo); color: var(--campo-texto); }
   input[type=range] { width: 100%; min-height: 2.6rem; }
   .ajuda { font-size: 0.95rem; opacity: 0.9; }
+  /* tela mais limpa (1.16): sem TalkBack, as explicações ficam num botão Explicação */
+  button.b-explica { display: none; width: auto; min-height: 2.4rem; margin: 0.2rem 0; padding: 0.2rem 0.9rem; font-size: 0.9rem; }
+  body.enxuto button.b-explica { display: inline-flex; }
+  body.enxuto button.b-explica:has(+ .explica:empty), body.enxuto button.b-explica:has(+ .explica[hidden]) { display: none; }
+  body.enxuto .explica:not(.aberta) { display: none; }
+  /* economia de bateria: nada se mexendo sem parar */
+  body.economia #ceu i.pisca { animation: none !important; }
+  body.economia button.principal::after { animation: none !important; display: none; }
   .caixa { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
   ol.lista, ul.lista { padding-left: 0; list-style: none; margin: 0.4rem 0; }
   ol.lista li, ul.lista li { margin: 0; }
@@ -168,7 +176,7 @@
   <select id="e-baralho"></select>
   <label for="e-tiragem">Tiragem</label>
   <select id="e-tiragem"></select>
-  <p id="e-explica" class="ajuda"></p>
+  <p id="e-explica" class="ajuda explica"></p>
   <div id="e-montes" hidden>
     <label for="e-qtd-montes">Quantos montes</label>
     <select id="e-qtd-montes"><option value="2">2 montes</option><option value="3" selected>3 montes</option><option value="4">4 montes</option><option value="5">5 montes</option><option value="6">6 montes</option></select>
@@ -234,7 +242,7 @@
 <!-- ===================== Embaralhar ===================== -->
 <section class="tela" id="tela-embaralhar" hidden>
   <h2 tabindex="-1">Embaralhar</h2>
-  <p id="emb-instrucao"></p>
+  <p class="explica" id="emb-instrucao"></p>
   <canvas id="emb-canvas" class="monte-animado" width="640" height="440" aria-hidden="true"></canvas>
   <p class="contador" id="emb-contador" aria-hidden="true">0</p>
   <div id="emb-mexendo">
@@ -256,7 +264,7 @@
   <p id="mesa-resumo"></p>
   <div id="mesa-visual" class="mesa-visual" aria-hidden="true"></div>
   <div id="mesa-tirar">
-    <p id="mesa-gesto" class="ajuda"></p>
+    <p id="mesa-gesto" class="ajuda explica"></p>
     <button class="principal" id="m-proxima">Tirar a próxima carta</button>
     <div class="caixa">
       <label for="m-numero" id="m-numero-rotulo">Tirar pelo número (quem consulta escolhe um número do monte)</label>
@@ -269,7 +277,7 @@
   </div>
   <div id="m-carrossel" hidden>
     <h3>Carrossel do Instagram</h3>
-    <p class="ajuda" id="m-car-explica"></p>
+    <p class="ajuda explica" id="m-car-explica"></p>
     <button class="principal" id="m-car-mandar">Mandar o carrossel (capa e uma imagem para cada monte)</button>
     <button id="m-car-guardar">Guardar o carrossel na galeria</button>
     <button id="m-car-capa">Mandar só a capa (os montes virados)</button>
@@ -333,7 +341,7 @@
 <section class="tela" id="tela-materiais" hidden>
   <h2 tabindex="-1">Material em PDF para o consulente</h2>
   <p id="mat-escolhendo" class="caixa" hidden></p>
-  <p class="ajuda">Um material é um PDF com quantas páginas você quiser: capa, tiragens, uma página para cada carta com a sua explicação, e páginas de texto. Você escolhe as fontes, as cores e a moldura, e manda o arquivo para o consulente.</p>
+  <p class="ajuda explica">Um material é um PDF com quantas páginas você quiser: capa, tiragens, uma página para cada carta com a sua explicação, e páginas de texto. Você escolhe as fontes, as cores e a moldura, e manda o arquivo para o consulente.</p>
   <button class="principal" id="mat-novo">Criar um material novo</button>
   <p id="mat-vazio" class="ajuda">Nenhum material ainda.</p>
   <ul class="lista" id="mat-lista"></ul>
@@ -429,7 +437,7 @@
   <div id="pg-campos-texto">
     <label for="pg-texto" id="pg-texto-rotulo">Texto</label>
     <textarea id="pg-texto" rows="12"></textarea>
-    <p class="ajuda">Sem limite de tamanho: o que não couber continua na página seguinte do PDF, sozinho. Uma linha em branco separa os parágrafos. Uma linha que começa com o sinal de cerquilha (#) vira subtítulo. Uma linha que começa com hífen (-) vira item de lista.</p>
+    <p class="ajuda explica">Sem limite de tamanho: o que não couber continua na página seguinte do PDF, sozinho. Uma linha em branco separa os parágrafos. Uma linha que começa com o sinal de cerquilha (#) vira subtítulo. Uma linha que começa com hífen (-) vira item de lista.</p>
   </div>
   <button id="pg-ouvir">Ouvir como a página ficou</button>
   <button id="pg-ver">Mostrar esta página aqui (para quem enxerga conferir)</button>
@@ -465,9 +473,9 @@
     <label class="marca"><input type="radio" name="nb-jeito" value="visivel" id="nb-jeito-visivel"> Com ajuda visual: a câmera aparece na tela, quem enxerga enquadra a carta e toca em Fotografar; depois escolha ou escreva o nome</label>
     <label class="marca"><input type="radio" name="nb-jeito" value="vazio" id="nb-jeito-vazio"> Baralho vazio: crio só com o nome e vou adicionando carta por carta, com a câmera na tela, sem ajuda visual com a IA, ou com foto da galeria</label>
   </fieldset>
-  <p class="ajuda" id="nb-explica"></p>
+  <p class="ajuda explica" id="nb-explica"></p>
   <div id="nb-sem-chave" hidden>
-    <p class="ajuda">Para a IA reconhecer as cartas, falta a chave ID da IA. É grátis: toque em Obter a chave ID da IA, crie e copie a chave, volte e toque em Colar a chave copiada. Sem a chave, você escolhe cada carta na lista ou escreve o nome.</p>
+    <p class="ajuda explica">Para a IA reconhecer as cartas, falta a chave ID da IA. É grátis: toque em Obter a chave ID da IA, crie e copie a chave, volte e toque em Colar a chave copiada. Sem a chave, você escolhe cada carta na lista ou escreve o nome.</p>
     <button id="nb-obter-chave" data-icone="link">Obter a chave ID da IA</button>
     <button id="nb-colar-chave">Colar a chave copiada</button>
   </div>
@@ -496,7 +504,7 @@
     <button id="bd-visivel">Fotografar com a câmera na tela (quem enxerga enquadra e toca em Fotografar)</button>
     <button id="bd-sequencia">Fotografar as cartas sem foto, uma depois da outra</button>
     <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
-    <p class="ajuda">As fotos escolhidas da galeria entram na ordem do nome do arquivo, que é a ordem em que a câmera tirou. Então fotografe as cartas na mesma ordem da lista abaixo.</p>
+    <p class="ajuda explica">As fotos escolhidas da galeria entram na ordem do nome do arquivo, que é a ordem em que a câmera tirou. Então fotografe as cartas na mesma ordem da lista abaixo.</p>
     <button id="bd-renomear">Mudar o nome do baralho</button>
     <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
     <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
@@ -506,7 +514,7 @@
   </div>
   <div id="bd-embutido">
     <label class="marca" id="bd-sem-texto-caixa"><input type="checkbox" id="bd-sem-texto"> Cartas sem o texto em francês (o app apagou o texto impresso e deixou só o número)</label>
-    <p class="ajuda">Este baralho vem com o app. Dá para mudar o nome de cada carta (por exemplo, O Papa em vez de O Hierofante, ou As Flores em vez de O Buquê).</p>
+    <p class="ajuda explica">Este baralho vem com o app. Dá para mudar o nome de cada carta (por exemplo, O Papa em vez de O Hierofante, ou As Flores em vez de O Buquê).</p>
     <button id="bd-restaurar">Voltar aos nomes originais</button>
   </div>
   <label for="bd-tiragem">Tiragem padrão deste baralho (já vem escolhida na Nova tiragem)</label>
@@ -682,7 +690,7 @@
   <label for="cf-vibracao">Força da vibração</label>
   <input type="range" id="cf-vibracao" min="5" max="100" step="5">
   <h3>Gestos</h3>
-  <p class="ajuda">Escolha o gesto de cada ação e a sensibilidade, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Se disparar sem querer, abaixe; se custar a pegar, aumente.</p>
+  <p class="ajuda explica">Escolha o gesto de cada ação e a sensibilidade, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Se disparar sem querer, abaixe; se custar a pegar, aumente.</p>
   <label class="marca"><input type="checkbox" id="cf-gestos"> Usar gestos (desligado, só os botões)</label>
   <label for="cf-gesto-embaralhar">Gesto para embaralhar</label>
   <select id="cf-gesto-embaralhar">
@@ -716,22 +724,25 @@
   <label for="cf-sens-tirar">Sensibilidade do tirar</label>
   <input type="range" id="cf-sens-tirar" min="5" max="100" step="5">
   <h3>Ler o nome das cartas com IA (Gemini)</h3>
-  <p class="ajuda">Para ler o nome das cartas ao fotografar sem ajuda, o app usa a IA Gemini, do Google. Cole aqui a chave ID da IA ou toque em Obter a chave ID da IA. É grátis. Na página que abre, entre com a sua conta Google, toque em Criar chave de API, copie a chave, volte ao app e toque em Colar a chave copiada. A chave fica guardada só neste celular.</p>
+  <p class="ajuda explica">Para ler o nome das cartas ao fotografar sem ajuda, o app usa a IA Gemini, do Google. Cole aqui a chave ID da IA ou toque em Obter a chave ID da IA. É grátis. Na página que abre, entre com a sua conta Google, toque em Criar chave de API, copie a chave, volte ao app e toque em Colar a chave copiada. A chave fica guardada só neste celular.</p>
   <label for="cf-chave">Chave ID da IA</label>
   <input type="text" id="cf-chave" autocomplete="off" spellcheck="false">
   <button id="cf-colar">Colar a chave copiada</button>
   <button id="cf-obter-chave" data-icone="link">Obter a chave ID da IA (abre o Google AI Studio no navegador)</button>
-  <h3>Atualização do app</h3>
-  <p id="at-estado" class="ajuda"></p>
-  <button id="at-procurar">Procurar atualização</button>
-  <button id="at-baixar" class="principal" data-icone="seta" hidden>Baixar e instalar</button>
-  <label class="marca"><input type="checkbox" id="at-avisar"> Avisar ao abrir o app quando houver versão nova (procura uma vez por dia)</label>
   <label for="cf-modelo">Modelo</label>
   <select id="cf-modelo">
     <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (padrão, grátis)</option>
     <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (grátis, mais simples)</option>
     <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
   </select>
+  <h3>Bateria</h3>
+  <label class="marca"><input type="checkbox" id="cf-economia"> Economizar bateria</label>
+  <p class="ajuda explica">Com a economia ligada, a tela fica a 60 quadros por segundo em vez de 120, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada com o consulente fica mais leve. Os sons, os gestos e as animações do baralho continuam.</p>
+  <h3>Atualização do app</h3>
+  <p id="at-estado" class="ajuda"></p>
+  <button id="at-procurar">Procurar atualização</button>
+  <button id="at-baixar" class="principal" data-icone="seta" hidden>Baixar e instalar</button>
+  <label class="marca"><input type="checkbox" id="at-avisar"> Avisar ao abrir o app quando houver versão nova (procura uma vez por dia)</label>
   <h3>Embaralhar, sons</h3>
   <label class="marca"><input type="checkbox" id="cf-falar-sacudidas"> Avisar a contagem de vezes enquanto embaralha (a cada 10)</label>
   <button class="voltar">Voltar</button>
@@ -740,7 +751,7 @@
 <!-- ===================== Perfis ===================== -->
 <section class="tela" id="tela-perfis" hidden>
   <h2 tabindex="-1">Perfis de oraculista</h2>
-  <p class="ajuda" id="pf-explica">Cada perfil guarda o nome de quem atende, a assinatura, a aparência, as artes, o som de abertura, as tiragens guardadas e os materiais em PDF. Ao trocar de perfil, o app abre de novo com tudo daquele perfil.</p>
+  <p class="ajuda explica" id="pf-explica">Cada perfil guarda o nome de quem atende, a assinatura, a aparência, as artes, o som de abertura, as tiragens guardadas e os materiais em PDF. Ao trocar de perfil, o app abre de novo com tudo daquele perfil.</p>
   <ul class="lista" id="pf-lista"></ul>
   <button class="principal" id="pf-novo" data-icone="mais">Criar um perfil novo</button>
   <h3 id="pf-titulo-uso">Perfil em uso</h3>
@@ -758,7 +769,7 @@
 <!-- ===================== Aparência e artes ===================== -->
 <section class="tela" id="tela-aparencia" hidden>
   <h2 tabindex="-1">Aparência e artes</h2>
-  <p class="ajuda" id="ap-explica"></p>
+  <p class="ajuda explica" id="ap-explica"></p>
   <label class="marca"><input type="checkbox" id="ap-simples"> Modo simples: sem enfeites, sem animações e com fundo liso. Todas as funções continuam.</label>
   <h3>Estilo</h3>
   <label for="ap-tema">Cores</label>
@@ -776,8 +787,10 @@
   <select id="ap-fundo"><option value="estrelas">Estrelas que piscam</option><option value="paradas">Estrelas paradas</option><option value="liso">Liso</option></select>
   <label for="ap-animacoes">Animações</label>
   <select id="ap-animacoes"><option value="todas">Todas</option><option value="baralho">Só as do baralho (embaralhar e tirar cartas)</option><option value="nenhuma">Nenhuma</option></select>
+  <label for="ap-explicacoes">Textos de explicação na tela</label>
+  <select id="ap-explicacoes"><option value="auto">Automático: todos com o TalkBack ligado; sem ele, guardados num botão Explicação</option><option value="mostrar">Sempre mostrar</option><option value="esconder">Sempre guardados num botão Explicação</option></select>
   <h3>Artes</h3>
-  <p class="ajuda">Para cada arte, escolha a do app, uma arte encomendada (quando houver no app), uma imagem do seu celular, ou nenhuma. Imagens do celular ficam só neste aparelho e neste perfil. Escreva quem fez a arte: o nome aparece em Como usar e créditos.</p>
+  <p class="ajuda explica">Para cada arte, escolha a do app, uma arte encomendada (quando houver no app), uma imagem do seu celular, ou nenhuma. Imagens do celular ficam só neste aparelho e neste perfil. Escreva quem fez a arte: o nome aparece em Como usar e créditos.</p>
   <div id="ap-artes"></div>
   <div id="ap-previa" class="previa-arte" hidden></div>
   <button class="voltar">Voltar</button>
@@ -831,6 +844,9 @@
   <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
   <h3>Link da mesa para o consulente</h3>
   <p>Na mesa, Criar e mandar o link da mesa para o consulente abre o compartilhar com um link. O consulente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do consulente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
+  <h3>Bateria e tela limpa</h3>
+  <p>Nos Ajustes, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
+  <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, cada explicação fica guardada num botão Explicação, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
@@ -871,5 +887,6 @@
 <script src="chamada.js"></script>
 <script src="atualizar.js"></script>
 <script src="ajuda.js"></script>
+<script src="economia.js"></script>
 </body>
 </html>

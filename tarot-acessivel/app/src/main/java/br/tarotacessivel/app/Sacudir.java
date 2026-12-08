@@ -350,4 +350,33 @@ class Sacudir implements SensorEventListener {
         if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(t, -1));
         else v.vibrate(t, -1);
     }
+
+    /**
+     * Efeitos prontos do motor de vibração (Android 11 ou mais novo, quando o aparelho tem): toques curtos e secos,
+     * que imitam melhor a carta e gastam menos que vibrações longas. Devolve false quando não dá, e a página usa o ritmo antigo.
+     * nome: "tique" (n toques com espaco ms entre eles, para embaralhar), "corte", "carta", "travar", "virou".
+     */
+    boolean vibrarEfeito(String nome, int n, int espaco) {
+        if (Build.VERSION.SDK_INT < 30) return false;
+        Vibrator v = (Vibrator) tela.getSystemService(Context.VIBRATOR_SERVICE);
+        if (v == null || !v.hasVibrator()) return false;
+        int tique = VibrationEffect.Composition.PRIMITIVE_TICK, clique = VibrationEffect.Composition.PRIMITIVE_CLICK;
+        int baque = Build.VERSION.SDK_INT >= 31 ? VibrationEffect.Composition.PRIMITIVE_THUD : clique;
+        if (!v.areAllPrimitivesSupported(tique, clique)) return false;
+        if (baque != clique && !v.areAllPrimitivesSupported(baque)) baque = clique;
+        float f = Math.max(0.05f, Math.min(1f, intensidade / 100f));
+        VibrationEffect.Composition c = VibrationEffect.startComposition();
+        switch (nome == null ? "" : nome) {
+            case "tique":
+                int vezes = Math.max(1, Math.min(8, n)), pausa = Math.max(10, Math.min(120, espaco));
+                for (int i = 0; i < vezes; i++) c.addPrimitive(tique, f, i == 0 ? 0 : pausa);
+                break;
+            case "corte": c.addPrimitive(clique, f, 0); c.addPrimitive(clique, f, 110); break;
+            case "carta": c.addPrimitive(clique, f, 0); break;
+            case "travar": c.addPrimitive(baque, f, 0); break;
+            case "virou": c.addPrimitive(tique, Math.max(0.05f, f * 0.6f), 0); break;
+            default: return false;
+        }
+        try { v.vibrate(c.compose()); return true; } catch (Exception e) { return false; }
+    }
 }

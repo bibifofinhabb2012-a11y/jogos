@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- chamada de som com o consulente (WebRTC) -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- aviso fixo durante a chamada, para o sistema não fechar o app com a tela apagada -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <!-- Android 9 e anteriores: guardar a imagem da tiragem em Imagens -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
@@ -54,6 +58,11 @@
                 <data android:mimeType="application/zip" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".ChamadaServico"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

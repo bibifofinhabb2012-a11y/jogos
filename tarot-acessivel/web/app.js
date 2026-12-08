@@ -28,6 +28,8 @@ const A = window.Android || (() => {
     sacudirLigar: () => {}, sacudirConfig: (j) => { window.__teste.sensor = JSON.parse(j); }, vibracaoIntensidade: (n) => { window.__teste.vibracao = n; }, sacudirDesligar: () => { window.__teste.sensor = ''; },
     vibrar: () => { window.__teste.vibrou++; },
     vibrarRitmo: (r) => { window.__teste.vibrou++; window.__teste.ritmo = r; },
+    vibrarEfeito: (n) => { window.__teste.vibrou++; window.__teste.efeito = n; return true; },
+    leitorDeTela: () => window.__teste.leitor !== false, telaEconomica: (b) => { window.__teste.economica = b; },
     mandarImagem: (b64, texto, nome) => window.__teste.mandadas.push({ tamanho: b64.length, texto, nome, b64 }),
     guardarImagem: (b64, nome) => { window.__teste.guardadas.push({ tamanho: b64.length, nome }); setTimeout(() => window.imagemGuardada(true, 'Guardei na galeria.'), 30); },
     soloAbrir: () => { window.__teste.solo = 'aberta'; setTimeout(() => window.soloPronta(''), 30); },
@@ -711,12 +713,15 @@ window.sacudida = (forca, intervalo) => { if (telaAtual === 'embaralhar') embara
 function vibrarEmbaralhar(forca, intervalo) {
   const ticks = Math.max(2, Math.min(6, Math.round(2 + forca / 4)));
   const espaco = Math.max(18, Math.min(60, Math.round((intervalo || 400) * 0.6 / ticks)));
+  if (A.vibrarEfeito && A.vibrarEfeito('tique', ticks, espaco)) return;
   if (!A.vibrarRitmo) { A.vibrar(Math.round(12 + Math.min(30, forca))); return; }
   const r = [0];
   for (let i = 0; i < ticks; i++) r.push(8, espaco);
   A.vibrarRitmo(r.slice(0, -1).join(','));
 }
-function vibrarCorte() { if (!CFG.vibrar) return; if (A.vibrarRitmo) A.vibrarRitmo('0,45,110,45'); else { A.vibrar(40); setTimeout(() => A.vibrar(40), 150); } }
+/** Efeito pronto do motor de vibração (toque seco, como carta); sem ele, a vibração comum de ms milissegundos. */
+function vibrarFx(nome, ms) { if (!(A.vibrarEfeito && A.vibrarEfeito(nome, 0, 0))) A.vibrar(ms); }
+function vibrarCorte() { if (!CFG.vibrar) return; if (A.vibrarEfeito && A.vibrarEfeito('corte', 0, 0)) return; if (A.vibrarRitmo) A.vibrarRitmo('0,45,110,45'); else { A.vibrar(40); setTimeout(() => A.vibrar(40), 150); } }
 window.parouDeMexer = () => {
   if (telaAtual !== 'embaralhar' || !leitura || leitura.travado) return;
   if (window.animacaoMonte) window.animacaoMonte('parar');
@@ -738,7 +743,7 @@ window.batidinhas = () => {
 /** Na mesa: virar o celular de tela para baixo e voltar tira a próxima carta, como quem vira a carta do monte. */
 window.virouParaBaixo = () => {
   if (telaAtual !== 'mesa' || CFG.gestos === false || mesaSoLeitura || dialogoAberto) return;
-  if (CFG.vibrar) A.vibrar(15);
+  if (CFG.vibrar) vibrarFx('virou', 15);
 };
 window.virouCarta = () => {
   if (telaAtual !== 'mesa' || CFG.gestos === false || mesaSoLeitura || dialogoAberto) return;
@@ -753,7 +758,7 @@ window.virouCarta = () => {
 function tirarPeloGesto() {
   if (telaAtual !== 'mesa' || dialogoAberto) return;
   const l = leituraNaMesa;
-  if (l.cartas.indexOf(null) >= 0 && !$('m-proxima').disabled) { if (CFG.vibrar) A.vibrar(55); $('m-proxima').click(); }
+  if (l.cartas.indexOf(null) >= 0 && !$('m-proxima').disabled) { if (CFG.vibrar) vibrarFx('carta', 55); $('m-proxima').click(); }
   else if (l.cartas.indexOf(null) < 0) falar('A tiragem já está completa. Para mais uma, use Tirar mais uma carta.');
 };
 $('emb-uma').onclick = () => embaralharUmaVez(6 + aleatorio(8));
@@ -763,7 +768,7 @@ $('emb-parar').onclick = () => {
   salvarMonte(baralhoDoMonte, monte);
   guardar('tarot.leitura', leitura);
   somBater();
-  if (CFG.vibrar) A.vibrar(60);
+  if (CFG.vibrar) vibrarFx('travar', 60);
   if (window.animacaoMonte) window.animacaoMonte('travar');
   mostrarEstadoEmbaralhar();
   const n = leitura.embaralhadas;
@@ -849,7 +854,7 @@ PREPARAR.mesa = () => {
     falar('O baralho desta tiragem não existe mais.', true);
   }
   atualizarMesa();
-  if (!mesaSoLeitura && baralhoDoMonte && CFG.gestos !== false && CFG.gestoTirar !== 'nenhum' && A.temAcelerometro()) ligarSensor('mesa');
+  if (!mesaSoLeitura && baralhoDoMonte && l.cartas.indexOf(null) >= 0 && CFG.gestos !== false && CFG.gestoTirar !== 'nenhum' && A.temAcelerometro()) ligarSensor('mesa');
 };
 function atualizarMesa() {
   const l = leituraNaMesa;

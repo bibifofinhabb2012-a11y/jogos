@@ -165,6 +165,7 @@ public class MainActivity extends ComponentActivity {
         raiz.addView(previa, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.TOP));
         raiz.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(raiz);
+        ouvirLeitor();
         web.loadUrl("https://tarot.local/index.html");
         receber(getIntent());
     }
@@ -404,9 +405,67 @@ public class MainActivity extends ComponentActivity {
     };
 
     void chamada(boolean sim) {
+        boolean antes = emChamada;
         emChamada = sim;
         maos.removeCallbacks(guardaSom);
         if (sim) maos.postDelayed(guardaSom, 700);
+        // aviso fixo enquanto a chamada dura: o sistema não fecha o app com a tela apagada
+        if (sim && !antes) ChamadaServico.ligar(this);
+        else if (!sim && antes) ChamadaServico.desligar(this);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (emChamada) ChamadaServico.desligar(this);
+        if (acessibilidade != null && ouvinteLeitor != null) acessibilidade.removeTouchExplorationStateChangeListener(ouvinteLeitor);
+        super.onDestroy();
+    }
+
+    // ---------- Leitor de tela e economia de bateria (versão 1.16) ----------
+
+    private android.view.accessibility.AccessibilityManager acessibilidade;
+    private android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener ouvinteLeitor;
+
+    /** TalkBack (ou outro leitor que explora pelo toque) ligado agora. */
+    boolean leitorLigado() {
+        try {
+            if (acessibilidade == null) acessibilidade = (android.view.accessibility.AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+            return acessibilidade != null && acessibilidade.isTouchExplorationEnabled();
+        } catch (Exception e) { return true; }
+    }
+
+    private void ouvirLeitor() {
+        try {
+            if (acessibilidade == null) acessibilidade = (android.view.accessibility.AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+            ouvinteLeitor = (ligado) -> js("window.leitorMudou && window.leitorMudou(" + ligado + ")");
+            acessibilidade.addTouchExplorationStateChangeListener(ouvinteLeitor);
+        } catch (Exception e) { }
+    }
+
+    /**
+     * Economia: pede ao Android a tela a 60 quadros por segundo em vez de 120 (o Poco X7 Pro e outros têm 120).
+     * O app não precisa de mais que 60, e a tela a 120 gasta mais e esquenta. Sem economia, o Android decide.
+     */
+    void telaEconomica(boolean sim) {
+        runOnUiThread(() -> {
+            try {
+                android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                android.view.Display d = getWindowManager().getDefaultDisplay();
+                int escolhido = 0;
+                if (sim) {
+                    android.view.Display.Mode atual = d.getMode();
+                    float melhor = Float.MAX_VALUE;
+                    for (android.view.Display.Mode m : d.getSupportedModes()) {
+                        if (m.getPhysicalWidth() != atual.getPhysicalWidth() || m.getPhysicalHeight() != atual.getPhysicalHeight()) continue;
+                        float dif = Math.abs(m.getRefreshRate() - 60f);
+                        if (m.getRefreshRate() >= 58f && dif < melhor) { melhor = dif; escolhido = m.getModeId(); }
+                    }
+                }
+                lp.preferredDisplayModeId = escolhido;
+                lp.preferredRefreshRate = sim && escolhido != 0 ? 60f : 0f;
+                getWindow().setAttributes(lp);
+            } catch (Exception e) { }
+        });
     }
 
     // ---------- Utilidades ----------

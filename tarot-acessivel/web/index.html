@@ -649,9 +649,14 @@
     <option value="2">Normal</option>
     <option value="3">Qualquer balanço embaralha</option>
   </select>
-  <label class="marca"><input type="checkbox" id="cf-som"> Som de cartas ao embaralhar e tirar</label>
-  <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar a cada sacudida</label>
-  <label class="marca"><input type="checkbox" id="cf-gestos"> Gestos: girar o pulso corta o monte; na mesa, um puxão tira a próxima carta</label>
+  <label class="marca"><input type="checkbox" id="cf-som"> Som de cartas ao embaralhar, cortar e tirar</label>
+  <label for="cf-som-cartas">Tipo do som das cartas</label>
+  <select id="cf-som-cartas">
+    <option value="gravado">Cartas de verdade (gravações)</option>
+    <option value="feito">Feito pelo app (estalos das duas metades, um de cada lado)</option>
+  </select>
+  <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar ao embaralhar, cortar e tirar</label>
+  <label class="marca"><input type="checkbox" id="cf-gestos"> Gestos: duas batidinhas nas costas do celular cortam o monte; na mesa, virar o celular de tela para baixo e voltar tira a próxima carta</label>
   <h3>Ler o nome das cartas com IA (Gemini)</h3>
   <p class="ajuda">Para ler o nome das cartas ao fotografar sem ajuda, o app usa a IA Gemini, do Google. Cole aqui a chave ID da IA ou toque em Obter a chave ID da IA. É grátis. Na página que abre, entre com a sua conta Google, toque em Criar chave de API, copie a chave, volte ao app e toque em Colar a chave copiada. A chave fica guardada só neste celular.</p>
   <label for="cf-chave">Chave ID da IA</label>
@@ -720,8 +725,10 @@
   <h2 tabindex="-1">Como usar</h2>
   <h3>Uma tiragem</h3>
   <p>Em Nova tiragem, escolha o baralho, a tiragem e, se quiser, o nome de quem recebe. Toque em Embaralhar.</p>
-  <p>Na tela de embaralhar, mexa o celular: enquanto ele se mexe, o monte embaralha sem parar, com o som das cartas e uma vibração leve; quanto mais forte, mais cartas se misturam. Deixe o celular parado por meio segundo e o monte para; o app diz quantas vezes embaralhou. Para cortar, gire o pulso como quem vira uma chave, uns 45 graus, e volte (precisa do giroscópio; o celular vibra duas vezes). Quando estiver bom, toque em Travar o monte: nenhum movimento mexe mais nele, até tocar em Destravar. Se o celular não tiver o sensor, use Embaralhar sem mexer.</p>
-  <p>Na mesa, um puxão seco com o celular, como quem puxa uma carta do monte, tira a próxima carta. Mexer de leve ou sacudir não tira. Os gestos podem ser desligados nos Ajustes.</p>
+  <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
+  <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
+  <p>Quando estiver bom, toque em Travar o monte: nenhum movimento mexe mais nele, até tocar em Destravar. Se o celular não tiver o sensor, use Embaralhar sem mexer.</p>
+  <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando. Os gestos podem ser desligados nos Ajustes, e os sons podem ser de cartas de verdade ou feitos pelo app.</p>
   <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
@@ -760,6 +767,7 @@
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
   <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts.</p>
   <p>Sons da abertura: "Singing bowl from Nepal - Key A", de sonocrea, licença Creative Commons Atribuição 4.0 (freesound.org/people/sonocrea/sounds/848194). "Tingsha Cymbal", de steffcaffrey, domínio público (CC0) (freesound.org/people/steffcaffrey/sounds/435074). As duas tigelas eletrônicas são feitas pelo próprio app.</p>
+  <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido nos Ajustes, é criado na hora.</p>
   <div id="como-creditos-artes"></div>
   <p id="como-versao" class="ajuda"></p>
   <button class="voltar">Voltar</button>

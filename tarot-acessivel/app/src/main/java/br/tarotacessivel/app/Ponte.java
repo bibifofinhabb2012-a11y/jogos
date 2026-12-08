@@ -43,7 +43,7 @@ class Ponte {
 
     @JavascriptInterface public boolean temAcelerometro() { return tela.sacudir.existe(); }
     @JavascriptInterface public void sacudirLigar(int sensibilidade) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade, "embaralhar")); }
-    /** modo: "embaralhar" (mexer, parar, girar o pulso) ou "mesa" (puxão). */
+    /** modo: "embaralhar" (balançar de lado, parar, duas batidinhas nas costas) ou "mesa" (virar de tela para baixo e voltar). */
     @JavascriptInterface public void sacudirModo(int sensibilidade, String modo) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade, modo)); }
     @JavascriptInterface public boolean temGiroscopio() { return tela.sacudir.existeGiro(); }
 
@@ -62,6 +62,15 @@ class Ponte {
     @JavascriptInterface public void recarregar() { tela.runOnUiThread(() -> { tela.paginaPronta = false; tela.web.reload(); }); }
     @JavascriptInterface public void sacudirDesligar() { tela.runOnUiThread(() -> tela.sacudir.desligar()); }
     @JavascriptInterface public void vibrar(int ms) { tela.sacudir.vibrar(ms); }
+    /** Ritmo de vibração: "pausa,toque,pausa,toque" em milissegundos. */
+    @JavascriptInterface public void vibrarRitmo(String ritmo) {
+        try {
+            String[] p = ritmo.split(",");
+            long[] t = new long[Math.min(p.length, 40)];
+            for (int i = 0; i < t.length; i++) t[i] = Math.max(0, Math.min(2000, Long.parseLong(p[i].trim())));
+            tela.sacudir.vibrarRitmo(t);
+        } catch (Exception e) { }
+    }
 
     // ---------- Fotografar sem ajuda ----------
 

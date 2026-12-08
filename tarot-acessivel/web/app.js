@@ -27,6 +27,7 @@ const A = window.Android || (() => {
     temAcelerometro: () => true,
     sacudirLigar: () => {}, sacudirDesligar: () => { window.__teste.sensor = ''; },
     vibrar: () => { window.__teste.vibrou++; },
+    vibrarRitmo: (r) => { window.__teste.vibrou++; window.__teste.ritmo = r; },
     mandarImagem: (b64, texto, nome) => window.__teste.mandadas.push({ tamanho: b64.length, texto, nome, b64 }),
     guardarImagem: (b64, nome) => { window.__teste.guardadas.push({ tamanho: b64.length, nome }); setTimeout(() => window.imagemGuardada(true, 'Guardei na galeria.'), 30); },
     soloAbrir: () => { window.__teste.solo = 'aberta'; setTimeout(() => window.soloPronta(''), 30); },
@@ -69,7 +70,7 @@ const guardar = (chave, v) => localStorage.setItem(chaveReal(chave), JSON.string
 
 const CFG = Object.assign({
   fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', marcaDagua: 'discreta', tamanho: '320',
-  sensib: '2', som: true, vibrar: true, falarSacudidas: false, legenda: true, invertidas: false,
+  sensib: '2', som: true, somCartas: 'gravado', vibrar: true, falarSacudidas: false, legenda: true, invertidas: false,
   semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
   baralho: 'rws', tiragem: 'tres', livreQtd: 6, livrePorLinha: 6,
   menores: '1', porPosicao: '1', qtdMontes: '3', porMonte: '3', marca: 'cristais', sortearCristais: false, nomeCristal: true, formato: '45',
@@ -282,7 +283,7 @@ function cortar(m) {
   return ponto;
 }
 
-// ---------------------------------------------------------------- Sons (feitos na hora, sem arquivos)
+// ---------------------------------------------------------------- Sons
 let audio = null;
 function ctxAudio() {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
@@ -295,39 +296,131 @@ function ruido(ac, dur) {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return b;
 }
-/** Cartas batendo umas nas outras, mais longo e mais forte quanto maior a sacudida. */
-function somEmbaralhar(forca) {
+// Sons de cartas: gravados (Freesound, padrão) ou feitos pelo app (Ajustes, CFG.somCartas = 'feito').
+const SONS_CARTAS = {
+  riffle: ['sons/cartas-riffle-1.mp3', 'sons/cartas-riffle-2.mp3', 'sons/cartas-riffle-3.mp3', 'sons/cartas-riffle-4.mp3'],
+  cortar: ['sons/cartas-cortar.mp3'], bater: ['sons/cartas-bater.mp3'], virar: ['sons/cartas-virar.mp3']
+};
+const buffersCartas = {};
+function carregarSonsCartas() {
+  const ac = ctxAudio(); if (!ac) return;
+  Object.values(SONS_CARTAS).flat().forEach((url) => {
+    if (buffersCartas[url]) return;
+    buffersCartas[url] = 'carregando';
+    fetch(url).then((r) => r.arrayBuffer()).then((d) => new Promise((ok, erro) => ac.decodeAudioData(d, ok, erro)))
+      .then((buf) => { buffersCartas[url] = buf; }).catch(() => { delete buffersCartas[url]; });
+  });
+}
+const somGravado = () => CFG.somCartas !== 'feito';
+let ultimoRiffle = -1, riffleTocando = null, ladoDoRiffle = 1;
+/** Toca um som gravado; devolve false se ainda não carregou (aí vai o feito pelo app). */
+function tocarCarta(qual, o) {
+  o = o || {};
+  const ac = ctxAudio(); if (!ac) return false;
+  const lista = SONS_CARTAS[qual];
+  let i = 0;
+  if (lista.length > 1) { do { i = Math.floor(Math.random() * lista.length); } while (i === ultimoRiffle); ultimoRiffle = i; }
+  const buf = buffersCartas[lista[i]];
+  if (!buf || buf === 'carregando') { carregarSonsCartas(); return false; }
+  const t = ac.currentTime + (o.atraso || 0);
+  const f = ac.createBufferSource(), g = ac.createGain();
+  f.buffer = buf; f.playbackRate.value = o.velocidade || 1;
+  g.gain.setValueAtTime(o.volume == null ? 0.9 : o.volume, t);
+  let saida = g;
+  if (ac.createStereoPanner && o.lado) { const p = ac.createStereoPanner(); p.pan.value = o.lado; g.connect(p); saida = p; }
+  f.connect(g); saida.connect(ac.destination);
+  const dur = buf.duration / (o.velocidade || 1);
+  const fim = o.max ? Math.min(dur, o.max) : dur;
+  if (fim < dur) { g.gain.setValueAtTime(o.volume == null ? 0.9 : o.volume, t + fim - 0.06); g.gain.linearRampToValueAtTime(0.0001, t + fim); }
+  f.start(t); f.stop(t + fim + 0.02);
+  return { f, g, fim: t + fim };
+}
+/** Um estalo de carta: ruído curtinho e agudo, num lado do som. */
+function estalo(ac, t, v, lado, freq) {
+  const f = ac.createBufferSource(); f.buffer = ruido(ac, 0.03);
+  const filtro = ac.createBiquadFilter(); filtro.type = 'bandpass'; filtro.frequency.value = freq; filtro.Q.value = 1.4;
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+  f.connect(filtro); filtro.connect(g);
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = lado; g.connect(p); p.connect(ac.destination); }
+  else g.connect(ac.destination);
+  f.start(t); f.stop(t + 0.03);
+}
+/** Baque surdo: monte batendo na mesa. */
+function baque(ac, t, v) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.16);
+  const r = ac.createBufferSource(); r.buffer = ruido(ac, 0.05);
+  const fr = ac.createBiquadFilter(); fr.type = 'lowpass'; fr.frequency.value = 900;
+  const gr = ac.createGain(); gr.gain.setValueAtTime(v * 0.5, t); gr.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  r.connect(fr); fr.connect(gr); gr.connect(ac.destination); r.start(t); r.stop(t + 0.06);
+}
+/**
+ * Embaralhar: as duas metades do monte soltando as cartas intercaladas, uma da esquerda, uma da direita.
+ * forca maior: mais alto e mais cartas; intervalo menor (balanço mais rápido): som mais rápido e mais curto.
+ */
+function somEmbaralhar(forca, intervalo) {
   if (!CFG.som) return;
   const ac = ctxAudio(); if (!ac) return;
-  const agora = ac.currentTime, dur = 0.18 + Math.min(0.35, forca / 60);
-  const fonte = ac.createBufferSource(); fonte.buffer = ruido(ac, dur);
-  const filtro = ac.createBiquadFilter(); filtro.type = 'bandpass'; filtro.frequency.value = 2600 + Math.random() * 1600; filtro.Q.value = 0.9;
-  const g = ac.createGain(); g.gain.value = 0;
-  // estalos: cada carta caindo
-  const estalos = Math.round(8 + forca);
-  for (let i = 0; i < estalos; i++) {
-    const t = agora + (i / estalos) * dur * (0.8 + Math.random() * 0.2);
-    const v = 0.25 + 0.35 * Math.random();
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.01, t + 0.012);
+  intervalo = Math.max(90, Math.min(1500, Number(intervalo) || 400));
+  const rapidez = Math.max(0, Math.min(1, (500 - intervalo) / 380));
+  const volume = Math.max(0.35, Math.min(1, 0.3 + forca / 22));
+  ladoDoRiffle = -ladoDoRiffle;
+  if (somGravado()) {
+    // o som anterior some quando o próximo balanço começa
+    if (riffleTocando) { try { const t = ac.currentTime; riffleTocando.g.gain.cancelScheduledValues(t); riffleTocando.g.gain.setValueAtTime(riffleTocando.g.gain.value, t); riffleTocando.g.gain.linearRampToValueAtTime(0.0001, t + 0.05); } catch (e) { } }
+    const r = tocarCarta('riffle', { velocidade: 0.85 + rapidez * 0.6, volume, lado: ladoDoRiffle * 0.35, max: Math.max(0.25, intervalo / 1000 * 1.3) });
+    if (r) { riffleTocando = r; return; }
   }
-  fonte.connect(filtro); filtro.connect(g); g.connect(ac.destination);
-  fonte.start(agora); fonte.stop(agora + dur + 0.05);
+  const agora = ac.currentTime + 0.01;
+  const dur = Math.max(0.14, Math.min(0.6, intervalo / 1000 * 0.8));
+  const n = Math.round(10 + Math.min(30, forca * 1.5) + rapidez * 8);
+  for (let i = 0; i < n; i++) {
+    // as cartas caem cada vez mais juntas, como no fim de um riffle de verdade
+    const p = i / n, t = agora + dur * (1 - Math.pow(1 - p, 1.6));
+    const lado = (i % 2 ? 1 : -1) * (0.55 + Math.random() * 0.25);
+    estalo(ac, t, volume * (0.35 + 0.35 * Math.random()), lado, 2600 + Math.random() * 1800);
+  }
+  // as metades se juntando no fim
+  const tf = agora + dur + 0.02, f = ac.createBufferSource(); f.buffer = ruido(ac, 0.12);
+  const fl = ac.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1800; fl.Q.value = 0.7;
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, tf); g.gain.linearRampToValueAtTime(volume * 0.3, tf + 0.02); g.gain.exponentialRampToValueAtTime(0.001, tf + 0.12);
+  f.connect(fl); fl.connect(g); g.connect(ac.destination); f.start(tf); f.stop(tf + 0.13);
+}
+/** Parou de balançar: o monte é ajeitado com uma batida leve. */
+function somAjeitar() {
+  if (!CFG.som) return;
+  if (somGravado() && tocarCarta('bater', { volume: 0.55 })) return;
+  const ac = ctxAudio(); if (ac) baque(ac, ac.currentTime, 0.35);
 }
 /** Monte batido na mesa (travar). */
 function somBater() {
   if (!CFG.som) return;
+  if (somGravado() && tocarCarta('bater', { volume: 1 })) return;
   const ac = ctxAudio(); if (!ac) return;
-  const t = ac.currentTime;
-  for (const atraso of [0, 0.09]) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(180, t + atraso); o.frequency.exponentialRampToValueAtTime(60, t + atraso + 0.12);
-    g.gain.setValueAtTime(0.7, t + atraso); g.gain.exponentialRampToValueAtTime(0.001, t + atraso + 0.15);
-    o.connect(g); g.connect(ac.destination); o.start(t + atraso); o.stop(t + atraso + 0.16);
-  }
+  baque(ac, ac.currentTime, 0.7); baque(ac, ac.currentTime + 0.09, 0.5);
 }
-/** Carta deslizando para a mesa. */
+/** Cortar: metade de cima sai deslizando para um lado e volta por baixo, duas batidas na mesa. */
+function somCortar() {
+  if (!CFG.som) return;
+  if (somGravado() && tocarCarta('cortar', { volume: 1 })) return;
+  const ac = ctxAudio(); if (!ac) return;
+  const t = ac.currentTime, dur = 0.25;
+  const f = ac.createBufferSource(); f.buffer = ruido(ac, dur);
+  const filtro = ac.createBiquadFilter(); filtro.type = 'bandpass'; filtro.Q.value = 1.1;
+  filtro.frequency.setValueAtTime(1500, t); filtro.frequency.exponentialRampToValueAtTime(3500, t + dur);
+  const g = ac.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  f.connect(filtro); filtro.connect(g);
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.setValueAtTime(-0.2, t); p.pan.linearRampToValueAtTime(0.7, t + dur); g.connect(p); p.connect(ac.destination); }
+  else g.connect(ac.destination);
+  f.start(t); f.stop(t + dur);
+  baque(ac, t + 0.28, 0.6); baque(ac, t + 0.5, 0.7);
+}
+/** Carta virada na mesa. */
 function somTirar() {
   if (!CFG.som) return;
+  if (somGravado() && tocarCarta('virar', { volume: 0.9 })) return;
   const ac = ctxAudio(); if (!ac) return;
   const t = ac.currentTime, dur = 0.22;
   const f = ac.createBufferSource(); f.buffer = ruido(ac, dur);
@@ -336,6 +429,8 @@ function somTirar() {
   const g = ac.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   f.connect(filtro); filtro.connect(g); g.connect(ac.destination); f.start(t); f.stop(t + dur);
 }
+// os gravados carregam no primeiro toque (o som só pode começar depois de um toque)
+document.addEventListener('click', () => { if (CFG.som && somGravado()) carregarSonsCartas(); }, { once: true, capture: true });
 
 // ---------------------------------------------------------------- Início
 PREPARAR.inicio = () => {
@@ -540,12 +635,13 @@ PREPARAR.embaralhar = () => {
   $('emb-contador').textContent = '0';
   mostrarEstadoEmbaralhar();
   const temSensor = A.temAcelerometro();
-  const giro = CFG.gestos !== false && A.temGiroscopio && A.temGiroscopio();
+  const gestos = CFG.gestos !== false;
   $('emb-instrucao').textContent = temSensor
-    ? 'Mexa o celular para embaralhar as ' + monte.ordem.length + ' cartas de ' + baralhoDoMonte.nome + ': enquanto ele se mexe, o monte embaralha; parado, o monte para.' +
-      (giro ? ' Para cortar, gire o pulso como quem vira uma chave e volte.' : '') + ' Quando estiver bom, toque em Travar o monte.'
+    ? 'Balance o celular de um lado para o outro para embaralhar as ' + monte.ordem.length + ' cartas de ' + baralhoDoMonte.nome + ': quanto mais rápido, mais forte e mais depressa embaralha. Parado, o monte para.' +
+      (gestos ? ' Para cortar, deixe o celular parado e dê duas batidinhas com o dedo nas costas dele.' : '') + ' Quando estiver bom, toque em Travar o monte.'
     : 'Este celular não tem o sensor de movimento. Toque em Embaralhar sem mexer quantas vezes quiser e depois em Travar o monte.';
   if (window.animacaoMonte) window.animacaoMonte('entrar');
+  if (CFG.som && somGravado()) carregarSonsCartas();
   ligarSensor('embaralhar');
 };
 function mostrarEstadoEmbaralhar() {
@@ -564,38 +660,62 @@ function pararSensor() {
   sensorLigado = false;
   A.sacudirDesligar();
 }
-function embaralharUmaVez(forca) {
+/** forca: o pico do balanço; intervalo: milissegundos desde a última ida ou volta (menor é mais rápido). */
+function embaralharUmaVez(forca, intervalo) {
   if (!monte || leitura.travado) return;
-  const vezes = forca >= 14 ? 3 : forca >= 8 ? 2 : 1;
+  intervalo = Number(intervalo) || 400;
+  // rápido e forte mistura mais cartas de uma vez
+  const vezes = Math.max(1, Math.min(4, Math.round((forca >= 14 ? 3 : forca >= 8 ? 2 : 1) + (intervalo < 220 ? 1 : 0))));
   for (let i = 0; i < vezes; i++) riffle(monte, leitura.invertidas && moeda());
   if (moeda()) overhand(monte);
   leitura.embaralhadas++;
   $('emb-contador').textContent = String(leitura.embaralhadas);
-  if (window.animacaoMonte) window.animacaoMonte('mexer', forca);
-  somEmbaralhar(forca);
-  if (CFG.vibrar) A.vibrar(Math.round(12 + Math.min(30, forca)));
+  if (window.animacaoMonte) window.animacaoMonte('mexer', forca, intervalo);
+  somEmbaralhar(forca, intervalo);
+  if (CFG.vibrar) vibrarEmbaralhar(forca, intervalo);
   if (CFG.falarSacudidas && leitura.embaralhadas % 10 === 0 && leitura.embaralhadas !== ultimaFalaContagem) {
     ultimaFalaContagem = leitura.embaralhadas;
     falar(leitura.embaralhadas + ' vezes');
   }
 }
-window.sacudida = (forca) => { if (telaAtual === 'embaralhar') embaralharUmaVez(Number(forca) || 5); };
+window.sacudida = (forca, intervalo) => { if (telaAtual === 'embaralhar') embaralharUmaVez(Number(forca) || 5, intervalo); };
+/** Ritmo de vibração: um tiquezinho por carta que cai, mais juntos quanto mais rápido. */
+function vibrarEmbaralhar(forca, intervalo) {
+  const ticks = Math.max(2, Math.min(6, Math.round(2 + forca / 4)));
+  const espaco = Math.max(18, Math.min(60, Math.round((intervalo || 400) * 0.6 / ticks)));
+  if (!A.vibrarRitmo) { A.vibrar(Math.round(12 + Math.min(30, forca))); return; }
+  const r = [0];
+  for (let i = 0; i < ticks; i++) r.push(8, espaco);
+  A.vibrarRitmo(r.slice(0, -1).join(','));
+}
+function vibrarCorte() { if (!CFG.vibrar) return; if (A.vibrarRitmo) A.vibrarRitmo('0,45,110,45'); else { A.vibrar(40); setTimeout(() => A.vibrar(40), 150); } }
 window.parouDeMexer = () => {
   if (telaAtual !== 'embaralhar' || !leitura || leitura.travado) return;
   if (window.animacaoMonte) window.animacaoMonte('parar');
+  if (leitura.embaralhadas) somAjeitar();
   if (leitura.embaralhadas) falar('Parou. ' + leitura.embaralhadas + (leitura.embaralhadas === 1 ? ' vez.' : ' vezes.'));
 };
-/** Girar o pulso corta o monte (enquanto o sensor está ligado, isto é, antes de travar). */
-window.giroDoPulso = () => {
-  if (telaAtual !== 'embaralhar' || CFG.gestos === false || !monte) return;
-  cortarMonte();
-  if (CFG.vibrar) { A.vibrar(40); setTimeout(() => A.vibrar(40), 140); }
+// Toques na tela (o toque duplo do leitor de tela) também balançam o celular: batidinhas logo depois de um toque não cortam.
+let ultimoToqueNaTela = 0;
+['pointerdown', 'click', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { ultimoToqueNaTela = performance.now(); }, true));
+/** Duas batidinhas nas costas do celular, parado, cortam o monte (enquanto o sensor está ligado, isto é, antes de travar). */
+window.batidinhas = () => {
+  const quando = performance.now();
+  setTimeout(() => {
+    if (telaAtual !== 'embaralhar' || CFG.gestos === false || !monte || dialogoAberto) return;
+    if (Math.abs(ultimoToqueNaTela - quando) < 900) return;
+    cortarMonte();
+  }, 260);
 };
-/** Na mesa, um puxão seco tira a próxima carta. */
-window.puxao = () => {
+/** Na mesa: virar o celular de tela para baixo e voltar tira a próxima carta, como quem vira a carta do monte. */
+window.virouParaBaixo = () => {
+  if (telaAtual !== 'mesa' || CFG.gestos === false || mesaSoLeitura || dialogoAberto) return;
+  if (CFG.vibrar) A.vibrar(15);
+};
+window.virouCarta = () => {
   if (telaAtual !== 'mesa' || CFG.gestos === false || mesaSoLeitura || dialogoAberto) return;
   const l = leituraNaMesa;
-  if (l.cartas.indexOf(null) >= 0 && !$('m-proxima').disabled) $('m-proxima').click();
+  if (l.cartas.indexOf(null) >= 0 && !$('m-proxima').disabled) { if (CFG.vibrar) A.vibrar(55); $('m-proxima').click(); }
   else if (l.cartas.indexOf(null) < 0) falar('A tiragem já está completa. Para mais uma, use Tirar mais uma carta.');
 };
 $('emb-uma').onclick = () => embaralharUmaVez(6 + aleatorio(8));
@@ -623,7 +743,8 @@ $('emb-de-novo').onclick = () => {
 function cortarMonte() {
   const p = cortar(monte);
   salvarMonte(baralhoDoMonte, monte);
-  somEmbaralhar(3);
+  somCortar();
+  vibrarCorte();
   if (window.animacaoMonte) window.animacaoMonte('cortar');
   falar('Monte cortado: ' + p + ' cartas de cima foram para baixo.', true);
 }
@@ -1894,6 +2015,7 @@ $('ct-apagar').onclick = async () => {
 
 // ---------------------------------------------------------------- Ajustes
 const CAMPOS_CFG = { 'cf-marca': 'marcaDagua', 'cf-chave': 'chave', 'cf-modelo': 'modelo', 'cf-fundo': 'fundo', 'cf-tamanho': 'tamanho', 'cf-sensib': 'sensib', 'cf-assinatura': 'assinatura' };
+CAMPOS_CFG['cf-som-cartas'] = 'somCartas';
 const MARCAS_CFG = { 'cf-nomes': 'nomes', 'cf-numeros': 'numeros', 'cf-titulo': 'titulo', 'cf-data': 'data', 'cf-som': 'som', 'cf-vibrar': 'vibrar', 'cf-falar-sacudidas': 'falarSacudidas' };
 PREPARAR.ajustes = () => {
   Object.entries(CAMPOS_CFG).forEach(([id, k]) => { $(id).value = CFG[k]; });

@@ -572,11 +572,15 @@ async function prepararMonteAnimado(b) {
   MONTE.estado = 'parado'; MONTE.cadeado = 0; MONTE.faiscas = [];
   desenharMonte(performance.now());
 }
-window.animacaoMonte = (evento, forca) => {
+window.animacaoMonte = (evento, forca, intervalo) => {
   const agora = performance.now();
   if (evento === 'entrar') { prepararMonteAnimado(acharBaralho(leitura && leitura.baralhoId)); return; }
   if (evento === 'mexer') {
-    if (MONTE.estado !== 'mexendo') { MONTE.estado = 'mexendo'; MONTE.inicio = agora; }
+    // cada ida ou volta do balanço é um riffle inteiro, mais curto quanto mais rápido
+    MONTE.estado = 'mexendo'; MONTE.inicio = agora;
+    MONTE.dur = Math.max(200, Math.min(700, Number(intervalo) || 450));
+    MONTE.caem = Math.round(8 + Math.min(14, (forca || 5) * 0.8));
+    MONTE.lado = -(MONTE.lado || 1);
     MONTE.ultimoMexer = agora;
     if (nivelAnimacao() !== 'nenhuma') for (let i = 0; i < Math.min(6, 2 + (forca || 5) / 4); i++) MONTE.faiscas.push({ x: 0.5 + (Math.random() - 0.5) * 0.5, y: 0.55, vx: (Math.random() - 0.5) * 0.004, vy: -0.002 - Math.random() * 0.004, vida: 1 });
   } else if (evento === 'parar') { MONTE.estado = 'parado'; }
@@ -591,8 +595,8 @@ function laçoDoMonte() {
   laçoLigado = true;
   const passo = (t) => {
     if (telaAtual !== 'embaralhar') { laçoLigado = false; return; }
-    if (MONTE.estado === 'mexendo' && t - MONTE.ultimoMexer > 650) MONTE.estado = 'parado';
-    if (MONTE.estado === 'cortando' && t - MONTE.inicio > 700) MONTE.estado = 'parado';
+    if (MONTE.estado === 'mexendo' && t - MONTE.inicio > (MONTE.dur || 450) + 120) MONTE.estado = 'parado';
+    if (MONTE.estado === 'cortando' && t - MONTE.inicio > 900) MONTE.estado = 'parado';
     desenharMonte(t);
     const seguir = MONTE.estado !== 'parado' || MONTE.faiscas.length || (MONTE.cadeado && t - MONTE.cadeado < 900);
     if (seguir && nivelAnimacao() !== 'nenhuma') requestAnimationFrame(passo);
@@ -618,19 +622,37 @@ function desenharMonte(t) {
     ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.25)'; caixaArredondada(ctx, -cw / 2, -ch / 2, cw, ch, cw * 0.05); ctx.stroke();
     ctx.restore();
   };
+  const pilha = (x, y, n, giro, curva) => { for (let k = 0; k < n; k++) carta(x - k * 0.6, y - k * 1.1, (giro || 0) * (1 + (curva || 0) * k / n), 1); };
+  const suave = (p) => p < 0 ? 0 : p > 1 ? 1 : p * p * (3 - 2 * p);
   if (MONTE.estado === 'mexendo' && anima) {
-    // riffle: o monte abre em duas metades, que se inclinam e soltam as cartas intercaladas no meio
-    const fase = ((t - MONTE.inicio) % 520) / 520;
-    const abre = Math.sin(Math.min(1, fase * 2.2) * Math.PI / 2) * (1 - Math.max(0, fase - 0.75) * 4);
-    const dx = cw * 0.75 * abre;
-    for (let k = 0; k < 6; k++) { carta(cx - dx - k * 0.8, cy - k * 1.2, -0.14 * abre, 1); carta(cx + dx + k * 0.8, cy - k * 1.2, 0.14 * abre, 1); }
-    const caindo = Math.floor(fase * 10);
-    for (let k = 0; k < caindo; k++) carta(cx + (k % 2 ? 4 : -4), cy + 6 - k * 1.3, (k % 2 ? 0.04 : -0.04), 1);
+    // riffle: o monte se abre em duas metades, os polegares soltam as cartas intercaladas no meio, e as metades se juntam empurradas
+    const p = Math.min(1, (t - MONTE.inicio) / (MONTE.dur || 450));
+    const abre = suave(p / 0.22) * (1 - suave((p - 0.82) / 0.18));
+    const balanco = (MONTE.lado || 1) * cw * 0.08 * Math.sin(p * Math.PI);
+    const dx = cw * 0.78 * abre, n = MONTE.caem || 12;
+    const soltas = Math.floor(suave((p - 0.2) / 0.62) * n);
+    const resto = Math.max(1, Math.round((n - soltas) / 2 / 1.5));
+    // no centro, as cartas que já caíram, uma de cada lado, um pouco desencontradas
+    for (let k = 0; k < soltas; k++) carta(cx + balanco + (k % 2 ? 1 : -1) * cw * 0.06 * (1 - suave((p - 0.82) / 0.18)), cy + 4 - k * 0.9, (k % 2 ? 0.03 : -0.03), 1);
+    // as metades, curvadas pelos polegares
+    pilha(cx + balanco - dx, cy - soltas * 0.9 - 6 * abre, resto, -0.2 * abre, 0.6);
+    pilha(cx + balanco + dx, cy - soltas * 0.9 - 6 * abre, resto, 0.2 * abre, 0.6);
+    // a carta caindo agora, de um lado ou do outro
+    if (p > 0.2 && p < 0.82 && soltas < n) {
+      const fr = (suave((p - 0.2) / 0.62) * n) % 1, lado = soltas % 2 ? 1 : -1;
+      carta(cx + balanco + lado * dx * (1 - fr), cy - soltas * 0.9 - 8 * (1 - fr), lado * 0.2 * (1 - fr), 1);
+    }
   } else if (MONTE.estado === 'cortando' && anima) {
-    const p = Math.min(1, (t - MONTE.inicio) / 700);
-    const sobe = Math.sin(p * Math.PI);
-    for (let k = 0; k < 6; k++) carta(cx - k * 0.6, cy - k * 1.2 + (p > 0.5 ? -8 : 0), 0, 1);
-    for (let k = 0; k < 6; k++) carta(cx + cw * 0.9 * sobe + k * 0.6, cy - 10 - k * 1.2 - ch * 0.12 * sobe, 0.18 * sobe, 1);
+    // corte: a metade de cima vai para a direita e desce na mesa; a de baixo sobe por cima dela; o monte volta ao centro
+    const p = Math.min(1, (t - MONTE.inicio) / 900);
+    const a1 = suave(p / 0.4), a2 = suave((p - 0.4) / 0.35), a3 = suave((p - 0.78) / 0.22);
+    const direita = cx + cw * 0.95 * (1 - a3), esquerda = cx - cw * 0.0;
+    // metade de cima: sobe, vai para a direita, desce
+    const xCima = cx + (direita - cx) * a1, yCima = cy - 7 - Math.sin(a1 * Math.PI) * ch * 0.18 + 7 * a1;
+    // metade de baixo: depois, sobe e pousa em cima da outra
+    const xBaixo = esquerda + (direita - esquerda) * a2, yBaixo = cy - Math.sin(a2 * Math.PI) * ch * 0.2 - 7 * a2;
+    if (a2 > 0.5) { pilha(xCima, yCima, 5, 0.05 * (1 - a1)); pilha(xBaixo, yBaixo, 5, -0.12 * Math.sin(a2 * Math.PI)); }
+    else { pilha(xBaixo, yBaixo, 5, -0.12 * Math.sin(a2 * Math.PI)); pilha(xCima, yCima, 5, 0.15 * Math.sin(a1 * Math.PI)); }
   } else {
     for (let k = 0; k < 10; k++) carta(cx - k * 0.7, cy - k * 1.1, (k % 3 - 1) * 0.006, 1);
   }

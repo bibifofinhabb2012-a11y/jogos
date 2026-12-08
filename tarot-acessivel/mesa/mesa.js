@@ -15,12 +15,14 @@
 //     O servidor guarda (até 300 mensagens de até 1000 letras, apagadas junto com a mesa) e manda a todos {chat: msg};
 //     ao conectar, cada um recebe {chatHist: [msg...]}. msg = {n, de: 'o' | 'c', quem, t, quando}.
 //     Com estado.chat === false (quem atende fechou), o consulente recebe {chatFechado: true}.
+//   GET    /api/mesa/:id/qr/:cobranca        QR Code (SVG) do Pix copia e cola dessa cobrança, feito aqui (qrcode-generator, MIT)
 //   GET    /m/:id                            a página do consulente
 //   GET    /sinos.js, /som/:nome, /carta/:pasta/:arquivo
 import PAGINA from './cliente.html';
 import SINOS from './sinos.txt';
 import TIGELA from './sons/tigela-nepal.mp3';
 import TINGSHA from './sons/tingsha.mp3';
+import qrcode from 'qrcode-generator';
 
 const CARTAS = 'https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/tarot-acessivel/web/';
 const PASTAS = new Set(['rws', 'lenormand', 'lenormand-limpo']);
@@ -154,6 +156,17 @@ export class Mesa {
       const msg = JSON.stringify(await this.pacote());
       for (const ws of this.ctx.getWebSockets()) { try { ws.send(msg); } catch (e) { /* fechou */ } }
       return json({ versao });
+    }
+    let q = p.match(/^\/qr\/([a-z0-9]{1,30})$/);
+    if (q && met === 'GET') {
+      const est = await this.st.get('estado');
+      const c = est && Array.isArray(est.cobrancas) ? est.cobrancas.find((x) => x && x.id === q[1]) : null;
+      if (!c || typeof c.pix !== 'string' || !c.pix || c.pix.length > 512) return erro('sem Pix', 404);
+      const qr = qrcode(0, 'M');
+      qr.addData(c.pix);
+      qr.make();
+      const svg = qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+      return resposta(svg, 200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'private, max-age=300' });
     }
     let m = p.match(/^\/arquivo\/([a-z0-9-]{1,60})$/);
     if (m) {

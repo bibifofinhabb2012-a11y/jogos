@@ -44,6 +44,7 @@
   #chat-lista .quem { font-weight: 700; }
   #pergunta { font-style: italic; }
   #pagar textarea { font: 0.9rem monospace; width: 100%; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); word-break: break-all; }
+  #pagar img.qr { width: 14rem; max-width: 80%; background: #fff; border-radius: 0.6rem; padding: 0.4rem; }
   #pagar .cobranca { margin: 0.8rem 0; padding-top: 0.6rem; border-top: 1px solid color-mix(in srgb, var(--borda) 40%, transparent); }
   #pagar a.botao { display: inline-block; text-decoration: none; font-weight: 600; color: var(--fundo); background: var(--borda); border-radius: 2rem; padding: 0.9rem 2rem; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
@@ -63,6 +64,10 @@
     <div class="logo" id="logo-sala" aria-hidden="true"></div>
     <h1 id="titulo" tabindex="-1"></h1>
     <p class="centro" id="sub"></p>
+    <section id="pagar" class="aviso" hidden aria-labelledby="pagar-titulo">
+      <h2 id="pagar-titulo" tabindex="-1">Pagamento</h2>
+      <div id="pagar-lista"></div>
+    </section>
     <section id="chamada" class="aviso" hidden aria-labelledby="ch-titulo">
       <h2 id="ch-titulo" tabindex="-1">Chamada</h2>
       <p id="ch-texto"></p>
@@ -80,10 +85,6 @@
     <div class="mesa" id="mesa" aria-hidden="true"></div>
     <h2>Cartas</h2>
     <p id="pergunta" class="centro" hidden></p>
-    <section id="pagar" class="aviso" hidden aria-labelledby="pagar-titulo">
-      <h2 id="pagar-titulo" tabindex="-1">Pagamento</h2>
-      <div id="pagar-lista"></div>
-    </section>
     <p id="resumo"></p>
     <ul id="lista"></ul>
     <section id="conversa" class="aviso" hidden aria-labelledby="chat-titulo">
@@ -496,6 +497,11 @@ function mostrarPagamento(e) {
       const id = 'pix-' + c.id;
       const lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = 'Código Pix'; d.appendChild(lb);
       const ta = document.createElement('textarea'); ta.id = id; ta.readOnly = true; ta.rows = 4; ta.value = c.pix; d.appendChild(ta);
+      // QR Code, para pagar com a câmera de outro celular (quem abriu o link no computador, por exemplo)
+      const fq = document.createElement('p'); fq.className = 'centro';
+      const im = document.createElement('img'); im.className = 'qr'; im.src = API + '/qr/' + c.id;
+      im.alt = 'QR Code do Pix de ' + reaisCli(c.valor) + ', para ler com a câmera do app do banco em outro celular';
+      fq.appendChild(im); d.appendChild(fq);
       const p = document.createElement('p'); p.className = 'centro';
       const b = document.createElement('button'); b.textContent = 'Copiar o código Pix';
       b.onclick = async () => {

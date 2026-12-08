@@ -232,6 +232,12 @@
   <div id="e-cliente-caixa">
   <label for="e-cliente">Nome de quem recebe a tiragem (opcional, vai no título da imagem)</label>
   <input type="text" id="e-cliente" autocomplete="off">
+  <label for="e-nome-completo">Nome completo do consulente (opcional; vai no material em PDF, não na imagem nem no link)</label>
+  <input type="text" id="e-nome-completo" autocomplete="off">
+  <label for="e-nascimento">Data de nascimento do consulente (opcional)</label>
+  <input type="date" id="e-nascimento">
+  <label for="e-pergunta">Pergunta do consulente (opcional; aparece na mesa, no link e no material)</label>
+  <textarea id="e-pergunta" rows="3"></textarea>
   </div>
   <label class="marca" id="e-invertidas-caixa"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas</label>
   <button class="principal" id="e-ir">Embaralhar</button>
@@ -294,6 +300,18 @@
   <img class="previa" id="m-previa" hidden alt="">
   <label for="m-cliente">Nome de quem recebe (título da imagem)</label>
   <input type="text" id="m-cliente" autocomplete="off">
+  <details id="m-consulta">
+    <summary>Dados da consulta: nome completo, datas e pergunta</summary>
+    <label for="m-nome-completo">Nome completo do consulente</label>
+    <input type="text" id="m-nome-completo" autocomplete="off">
+    <label for="m-nascimento">Data de nascimento</label>
+    <input type="date" id="m-nascimento">
+    <label for="m-data-consulta">Data da consulta</label>
+    <input type="date" id="m-data-consulta">
+    <label for="m-pergunta">Pergunta do consulente</label>
+    <textarea id="m-pergunta" rows="3"></textarea>
+    <label class="marca"><input type="checkbox" id="m-pergunta-imagem"> Mandar a pergunta junto com a imagem (no texto da mensagem)</label>
+  </details>
   <label for="m-notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
   <textarea id="m-notas" rows="4"></textarea>
   <button id="m-pdf">Pôr esta tiragem num material em PDF</button>
@@ -323,6 +341,16 @@
       <button class="principal" id="ch-ligar" data-icone="som">Ligar para o consulente</button>
       <button id="ch-mudo" hidden>Silenciar o meu microfone</button>
       <button id="ch-encerrar" class="perigo" hidden>Encerrar a chamada</button>
+    </div>
+    <div id="chat-caixa" hidden>
+      <h3>Conversa por escrito com o consulente</h3>
+      <p class="ajuda explica">Sem som nem vídeo: o consulente escreve no próprio link da mesa, e você responde aqui. Cada mensagem que chega é lida em voz alta. A conversa fica guardada com a tiragem e pode ir para o material em PDF.</p>
+      <label class="marca"><input type="checkbox" id="chat-aberto"> Deixar o consulente escrever</label>
+      <ol id="chat-lista" class="lista-conversa"></ol>
+      <p class="ajuda" id="chat-vazio">Nenhuma mensagem ainda.</p>
+      <label for="chat-texto">Sua mensagem</label>
+      <textarea id="chat-texto" rows="2" maxlength="1000"></textarea>
+      <button id="chat-mandar" data-icone="seta">Mandar mensagem</button>
     </div>
   </div>
   <button id="m-nova">Nova tiragem igual a esta (devolve as cartas ao monte)</button>
@@ -817,6 +845,7 @@
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
   <p>Na mesa, Anotações da leitura guarda o que você quiser lembrar daquela consulta, junto da tiragem. Dá para escrever ou ditar pelo teclado. A anotação é só sua: não vai na imagem, no link nem no material. Nas tiragens guardadas, as que têm anotação dizem "com anotação", e ao abrir uma delas dá para ler e mudar a anotação.</p>
+  <p>Dados da consulta: em Nova tiragem, ou na mesa, em Dados da consulta, dá para pôr o nome completo do consulente, a data de nascimento e a pergunta. A data da consulta vem com o dia de hoje e pode ser mudada na mesa. A pergunta aparece no resumo da mesa e no link do consulente, e pode ir no texto junto com a imagem. O nome completo e o nascimento ficam só com você e no material em PDF: ao pôr a tiragem num material, tudo isso entra no texto embaixo da tiragem, e o nome completo vai na capa.</p>
   <h3>Embaralhar e cortar</h3>
   <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
   <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
@@ -856,6 +885,8 @@
   <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; há um botão para obter). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Cada baralho pode ter uma tiragem padrão, que já vem escolhida na Nova tiragem.</p>
   <h3>Praticar</h3>
   <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
+  <h3>Conversa por escrito com o consulente</h3>
+  <p>Depois de mandar o link da mesa, aparece na mesa a Conversa por escrito: o consulente escreve no próprio link, sem som nem vídeo, e você responde no campo Sua mensagem. Cada mensagem que chega é lida em voz alta, com uma vibração curta. A conversa fica guardada com a tiragem, inclusive as mensagens que chegarem com o app fechado: aparecem ao abrir a mesa de novo. Desmarque Deixar o consulente escrever para fechar a conversa. Ao pôr a tiragem num material em PDF, o app pergunta se a conversa entra numa página, como registro das perguntas. Cada mesa guarda até 300 mensagens, e elas somem do servidor junto com o link.</p>
   <h3>Link da mesa para o consulente</h3>
   <p>Na mesa, Criar e mandar o link da mesa para o consulente abre o compartilhar com um link. O consulente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do consulente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
   <h3>Cópia de segurança</h3>
@@ -906,5 +937,6 @@
 <script src="economia.js"></script>
 <script src="copia.js"></script>
 <script src="anotacoes.js"></script>
+<script src="consulta.js"></script>
 </body>
 </html>

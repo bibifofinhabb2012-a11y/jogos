@@ -81,6 +81,7 @@ function abrirSocketDaChamada() {
       if (telaAtual === 'mesa' && !naChamada) falar('Uma pessoa fechou a mesa.' + (CH.vendo.size ? ' Ficaram ' + CH.vendo.size + '.' : ''));
     }
     else if (d.de && d.sinal) sinalDoCliente(d.de, d.sinal);
+    else if (d.chatHist || d.chat || d.chatCheio || d.chatDevagar || d.chatFechado) { if (window.chatChegou) window.chatChegou(d); }
   };
   ws.onclose = () => {
     if (CH.ws !== ws) return;

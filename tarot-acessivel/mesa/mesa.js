@@ -11,6 +11,10 @@
 //   Chamada (WebRTC, versão 1.14): pelo mesmo WebSocket passam os sinais {para, sinal} entre quem atende e cada cliente.
 //     quem atende recebe {pessoas: [ids]} ao entrar, {chegou: id} e {saiu: id}, e {de: id, sinal} dos consulentes;
 //     cada cliente recebe {sinal} de quem atende. para: id de um cliente, ou "todos".
+//   Conversa por escrito (versão 1.17): {chat: texto, nome?} pelo mesmo WebSocket, de quem atende ou do consulente.
+//     O servidor guarda (até 300 mensagens de até 1000 letras, apagadas junto com a mesa) e manda a todos {chat: msg};
+//     ao conectar, cada um recebe {chatHist: [msg...]}. msg = {n, de: 'o' | 'c', quem, t, quando}.
+//     Com estado.chat === false (quem atende fechou), o consulente recebe {chatFechado: true}.
 //   GET    /m/:id                            a página do consulente
 //   GET    /sinos.js, /som/:nome, /carta/:pasta/:arquivo
 import PAGINA from './cliente.html';
@@ -21,7 +25,7 @@ import TINGSHA from './sons/tingsha.mp3';
 const CARTAS = 'https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/tarot-acessivel/web/';
 const PASTAS = new Set(['rws', 'lenormand', 'lenormand-limpo']);
 const SONS = { 'tigela-nepal': TIGELA, tingsha: TINGSHA };
-const MAX_ARQUIVO = 1800000, MAX_ESTADO = 200000, MAX_ARQUIVOS = 120, MAX_SINAL = 30000;
+const MAX_ARQUIVO = 1800000, MAX_ESTADO = 200000, MAX_ARQUIVOS = 120, MAX_SINAL = 30000, MAX_CHAT = 300, MAX_LETRAS = 1000;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' };
 
 const resposta = (corpo, status, cab) => new Response(corpo, { status: status || 200, headers: Object.assign({}, CORS, cab || {}) });
@@ -133,6 +137,7 @@ export class Mesa {
       this.ctx.acceptWebSocket(par[1], [papel, 'id:' + id]);
       par[1].serializeAttachment({ papel, id });
       par[1].send(JSON.stringify(await this.pacote()));
+      par[1].send(JSON.stringify({ chatHist: (await this.st.get('chat')) || [] }));
       if (papel === 'oraculista') par[1].send(JSON.stringify({ pessoas: this.clientes() }));
       else this.paraOraculista({ chegou: id });
       return new Response(null, { status: 101, webSocket: par[0] });
@@ -188,11 +193,12 @@ export class Mesa {
     for (const w of this.ctx.getWebSockets('oraculista')) { try { w.send(t); } catch (e) { /* fechou */ } }
   }
 
-  webSocketMessage(ws, msg) {
+  async webSocketMessage(ws, msg) {
     if (msg === 'ping') { ws.send('pong'); return; }
     if (typeof msg !== 'string' || msg.length > MAX_SINAL) return;
     let m;
     try { m = JSON.parse(msg); } catch (e) { return; }
+    if (m && typeof m.chat === 'string') { await this.conversa(ws, m); return; }
     if (!m || typeof m.sinal !== 'object' || m.sinal === null) return;
     const eu = ws.deserializeAttachment() || {};
     if (eu.papel === 'oraculista') {
@@ -203,6 +209,30 @@ export class Mesa {
       this.paraOraculista({ de: eu.id, sinal: m.sinal });
     }
   }
+  async conversa(ws, m) {
+    const eu = ws.deserializeAttachment() || {};
+    const t = m.chat.replace(/\r/g, '').trim().slice(0, MAX_LETRAS);
+    if (!t) return;
+    const agora = Date.now();
+    // no máximo uma mensagem a cada 0,7 s por conexão
+    if (eu.ultChat && agora - eu.ultChat < 700) { try { ws.send(JSON.stringify({ chatDevagar: true })); } catch (e) { /* fechou */ } return; }
+    eu.ultChat = agora; ws.serializeAttachment(eu);
+    const oraculista = eu.papel === 'oraculista';
+    if (!oraculista) {
+      const est = await this.st.get('estado');
+      if (est && est.chat === false) { try { ws.send(JSON.stringify({ chatFechado: true })); } catch (e) { /* fechou */ } return; }
+    }
+    const lista = (await this.st.get('chat')) || [];
+    if (lista.length >= MAX_CHAT) { try { ws.send(JSON.stringify({ chatCheio: true })); } catch (e) { /* fechou */ } return; }
+    const n = ((await this.st.get('chatN')) || 0) + 1;
+    const quem = oraculista ? '' : String(m.nome || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const nova = { n, de: oraculista ? 'o' : 'c', quem, t, quando: agora };
+    lista.push(nova);
+    await this.st.put({ chat: lista, chatN: n });
+    const txt = JSON.stringify({ chat: nova });
+    for (const w of this.ctx.getWebSockets()) { try { w.send(txt); } catch (e) { /* fechou */ } }
+  }
+
   webSocketClose(ws) {
     const eu = ws.deserializeAttachment() || {};
     if (eu.papel === 'cliente' && eu.id) this.paraOraculista({ saiu: eu.id });

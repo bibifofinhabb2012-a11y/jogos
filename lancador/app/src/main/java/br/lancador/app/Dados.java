@@ -1,0 +1,221 @@
+package br.lancador.app;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * O que fica guardado: as telas, em ordem; em cada tela, os itens (app ou pasta); em cada pasta, os apps.
+ * Um app é guardado pelo componente ("pacote/atividade"). Tudo num arquivo JSON (files/telas.json).
+ * Cada mudança guarda antes uma cópia para "Desfazer" (até 30).
+ */
+class Dados {
+    static class Item {
+        String tipo;          // "app" ou "pasta"
+        String comp;          // app: pacote/atividade
+        String nome;          // pasta: nome
+        final List<Item> apps = new ArrayList<>(); // pasta: os apps
+
+        static Item app(String comp) { Item i = new Item(); i.tipo = "app"; i.comp = comp; return i; }
+        static Item pasta(String nome) { Item i = new Item(); i.tipo = "pasta"; i.nome = nome; return i; }
+        boolean ePasta() { return "pasta".equals(tipo); }
+    }
+
+    static class Tela {
+        String nome = "";
+        final List<Item> itens = new ArrayList<>();
+    }
+
+    final List<Tela> telas = new ArrayList<>();
+    /** Apps que já foram vistos: um app que não está aqui é novo (instalado agora). */
+    final Set<String> conhecidos = new HashSet<>();
+    int colunas = 4;
+    int tamanho = 1;            // 0 pequeno, 1 normal, 2 grande
+    boolean novosNaTela = true; // apps instalados vão para a última tela
+    boolean mostrarNomes = true;
+
+    private final File arquivo;
+    private final Deque<String> desfazer = new ArrayDeque<>();
+
+    private Dados(File arquivo) { this.arquivo = arquivo; }
+
+    static Dados ler(Context c) {
+        Dados d = new Dados(new File(c.getFilesDir(), "telas.json"));
+        try {
+            if (d.arquivo.exists()) d.deJson(new String(Files.readAllBytes(d.arquivo.toPath()), StandardCharsets.UTF_8));
+        } catch (Exception e) { d.telas.clear(); }
+        return d;
+    }
+
+    boolean vazio() { return telas.isEmpty(); }
+
+    // ---------------------------------------------------------------- JSON
+
+    String json() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("versao", 1);
+            o.put("colunas", colunas).put("tamanho", tamanho).put("novosNaTela", novosNaTela).put("mostrarNomes", mostrarNomes);
+            JSONArray ts = new JSONArray();
+            for (Tela t : telas) {
+                JSONObject jt = new JSONObject().put("nome", t.nome);
+                JSONArray its = new JSONArray();
+                for (Item i : t.itens) its.put(itemJson(i));
+                jt.put("itens", its);
+                ts.put(jt);
+            }
+            o.put("telas", ts);
+            JSONArray cs = new JSONArray();
+            for (String s : conhecidos) cs.put(s);
+            o.put("conhecidos", cs);
+            return o.toString();
+        } catch (Exception e) { return "{}"; }
+    }
+
+    private static JSONObject itemJson(Item i) throws Exception {
+        JSONObject o = new JSONObject().put("tipo", i.tipo);
+        if (i.ePasta()) {
+            o.put("nome", i.nome);
+            JSONArray a = new JSONArray();
+            for (Item x : i.apps) a.put(itemJson(x));
+            o.put("apps", a);
+        } else o.put("comp", i.comp);
+        return o;
+    }
+
+    private static Item itemDe(JSONObject o) {
+        if ("pasta".equals(o.optString("tipo"))) {
+            Item p = Item.pasta(o.optString("nome", "Pasta"));
+            JSONArray a = o.optJSONArray("apps");
+            if (a != null) for (int k = 0; k < a.length(); k++) {
+                JSONObject x = a.optJSONObject(k);
+                if (x != null && !x.optString("comp").isEmpty()) p.apps.add(Item.app(x.optString("comp")));
+            }
+            return p;
+        }
+        String c = o.optString("comp");
+        return c.isEmpty() ? null : Item.app(c);
+    }
+
+    void deJson(String s) throws Exception {
+        JSONObject o = new JSONObject(s);
+        telas.clear();
+        conhecidos.clear();
+        colunas = Math.max(2, Math.min(7, o.optInt("colunas", 4)));
+        tamanho = Math.max(0, Math.min(2, o.optInt("tamanho", 1)));
+        novosNaTela = o.optBoolean("novosNaTela", true);
+        mostrarNomes = o.optBoolean("mostrarNomes", true);
+        JSONArray ts = o.optJSONArray("telas");
+        if (ts != null) for (int k = 0; k < ts.length(); k++) {
+            JSONObject jt = ts.optJSONObject(k);
+            if (jt == null) continue;
+            Tela t = new Tela();
+            t.nome = jt.optString("nome", "");
+            JSONArray its = jt.optJSONArray("itens");
+            if (its != null) for (int m = 0; m < its.length(); m++) {
+                JSONObject ji = its.optJSONObject(m);
+                Item i = ji == null ? null : itemDe(ji);
+                if (i != null) t.itens.add(i);
+            }
+            telas.add(t);
+        }
+        JSONArray cs = o.optJSONArray("conhecidos");
+        if (cs != null) for (int k = 0; k < cs.length(); k++) conhecidos.add(cs.optString(k));
+    }
+
+    void salvar() {
+        try {
+            File tmp = new File(arquivo.getPath() + ".tmp");
+            try (FileOutputStream f = new FileOutputStream(tmp)) { f.write(json().getBytes(StandardCharsets.UTF_8)); f.getFD().sync(); }
+            if (!tmp.renameTo(arquivo)) { arquivo.delete(); tmp.renameTo(arquivo); }
+        } catch (Exception e) { /* tenta de novo na próxima mudança */ }
+    }
+
+    // ---------------------------------------------------------------- Desfazer
+
+    /** Chamar antes de cada mudança feita pela pessoa. */
+    void lembrar() {
+        desfazer.push(json());
+        while (desfazer.size() > 30) desfazer.removeLast();
+    }
+    boolean podeDesfazer() { return !desfazer.isEmpty(); }
+    boolean desfazer() {
+        if (desfazer.isEmpty()) return false;
+        try { deJson(desfazer.pop()); salvar(); return true; } catch (Exception e) { return false; }
+    }
+
+    // ---------------------------------------------------------------- Procurar
+
+    /** A lista onde o item está (itens de uma tela ou apps de uma pasta), ou null. */
+    List<Item> listaDe(Item alvo) {
+        for (Tela t : telas) {
+            if (t.itens.contains(alvo)) return t.itens;
+            for (Item i : t.itens) if (i.ePasta() && i.apps.contains(alvo)) return i.apps;
+        }
+        return null;
+    }
+
+    /** A pasta que tem o item, ou null. */
+    Item pastaDe(Item alvo) {
+        for (Tela t : telas) for (Item i : t.itens) if (i.ePasta() && i.apps.contains(alvo)) return i;
+        return null;
+    }
+
+    /** Índice da tela onde o item está (direto ou dentro de uma pasta), ou -1. */
+    int telaDe(Item alvo) {
+        for (int k = 0; k < telas.size(); k++) {
+            Tela t = telas.get(k);
+            if (t.itens.contains(alvo)) return k;
+            for (Item i : t.itens) if (i.ePasta() && i.apps.contains(alvo)) return k;
+        }
+        return -1;
+    }
+
+    /** O item de app com este componente, em qualquer lugar, ou null. */
+    Item achar(String comp) {
+        for (Tela t : telas) for (Item i : t.itens) {
+            if (!i.ePasta() && comp.equals(i.comp)) return i;
+            if (i.ePasta()) for (Item x : i.apps) if (comp.equals(x.comp)) return x;
+        }
+        return null;
+    }
+
+    List<Item> pastas() {
+        List<Item> r = new ArrayList<>();
+        for (Tela t : telas) for (Item i : t.itens) if (i.ePasta()) r.add(i);
+        return r;
+    }
+
+    String nomeDaTela(int k) {
+        if (k < 0 || k >= telas.size()) return "";
+        String n = telas.get(k).nome;
+        return "Tela " + (k + 1) + (n == null || n.isEmpty() ? "" : ", " + n);
+    }
+
+    /** Tira apps que não existem mais; pastas vazias somem. Devolve true se mudou algo. */
+    boolean limpar(Set<String> instalados) {
+        boolean mudou = false;
+        for (Tela t : telas) {
+            for (int k = t.itens.size() - 1; k >= 0; k--) {
+                Item i = t.itens.get(k);
+                if (i.ePasta()) {
+                    for (int m = i.apps.size() - 1; m >= 0; m--) if (!instalados.contains(i.apps.get(m).comp)) { i.apps.remove(m); mudou = true; }
+                    if (i.apps.isEmpty()) { t.itens.remove(k); mudou = true; }
+                } else if (!instalados.contains(i.comp)) { t.itens.remove(k); mudou = true; }
+            }
+        }
+        return mudou;
+    }
+}

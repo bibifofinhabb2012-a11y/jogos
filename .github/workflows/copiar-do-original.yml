@@ -2,6 +2,8 @@ name: Copiar do repositório original
 
 # Uma vez por dia, traz para o elliphas/apps tudo o que entrou na main do bibifofinhabb2012-a11y/jogos.
 # Se a mesma linha mudou nos dois, vale a do original. Só roda no elliphas/apps.
+# O token comum do Actions não pode mudar arquivos de .github/workflows; por isso o envio usa o segredo
+# COPIA_TOKEN (token da conta elliphas, só do repositório apps, com Contents e Workflows em leitura e escrita).
 on:
   schedule:
     - cron: '17 9 * * *'   # 6h17 em Brasília
@@ -19,6 +21,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          token: ${{ secrets.COPIA_TOKEN || github.token }}
       - name: Juntar a main do original
         run: |
           git config user.name "github-actions[bot]"

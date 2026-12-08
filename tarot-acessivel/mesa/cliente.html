@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mesa de leitura · Ânima</title>
+<style>
+  :root { --fundo: #1d1530; --fundo2: #35225e; --texto: #f6eedc; --borda: #d4af37; --cartao: #2c2147; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: radial-gradient(ellipse at top, var(--fundo2), var(--fundo) 70%) fixed; background-color: var(--fundo); color: var(--texto);
+    font: 1.1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+  h1, h2 { font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.06em; color: var(--borda); font-weight: 600; }
+  h1 { font-size: 1.8rem; margin: 0.4rem 0; text-align: center; }
+  h2 { font-size: 1.3rem; margin: 1.6rem 0 0.4rem; }
+  .logo { width: 6rem; height: 6rem; margin: 0 auto; display: block; }
+  .logo svg, .logo img { width: 100%; height: 100%; object-fit: contain; }
+  .centro { text-align: center; }
+  button { font: inherit; font-weight: 600; color: var(--fundo); background: linear-gradient(var(--borda), color-mix(in srgb, var(--borda) 75%, #000)); border: 0;
+    border-radius: 2rem; padding: 0.9rem 2.2rem; min-height: 3rem; cursor: pointer; box-shadow: 0 0 18px color-mix(in srgb, var(--borda) 45%, transparent); }
+  button:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
+  .aviso { background: var(--cartao); border: 1px solid var(--borda); border-radius: 0.8rem; padding: 0.8rem 1rem; }
+  .mesa { position: relative; margin: 1rem auto; }
+  .carta { position: absolute; border-radius: 6%; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.5); background: #f4ead2; color: #2a1d10;
+    display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.8rem; padding: 0.2rem; }
+  .carta img { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+  .carta.vazia { background: transparent; border: 2px dashed color-mix(in srgb, var(--texto) 55%, transparent); color: var(--texto); box-shadow: none; font-size: 1.3rem; font-weight: 700; }
+  .carta.nova { animation: virar 0.8s ease-out; }
+  .rotulo { position: absolute; text-align: center; font-size: 0.78rem; line-height: 1.2; }
+  @keyframes virar { from { transform: rotateY(90deg) scale(0.8); opacity: 0.3; } to { transform: none; opacity: 1; } }
+  @keyframes surge { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  #porta .logo { animation: surge 1.2s ease-out; }
+  ul { padding-left: 0; list-style: none; } li { margin: 0.3rem 0; } li.vazia { opacity: 0.75; }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #chamada { margin: 1rem 0; }
+  #ch-video { display: block; width: 100%; max-height: 60vh; background: #000; border-radius: 0.8rem; border: 1px solid var(--borda); }
+  #chamada button { margin: 0.3rem; }
+  #conversa label { display: block; margin: 0.6rem 0 0.2rem; }
+  #conversa input, #conversa textarea { font: inherit; width: 100%; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); }
+  #chat-lista li { background: var(--cartao); border-radius: 0.6rem; padding: 0.4rem 0.7rem; }
+  #chat-lista li.minha { border-left: 4px solid var(--borda); }
+  #chat-lista .quem { font-weight: 700; }
+  #pergunta { font-style: italic; }
+  #pagar textarea { font: 0.9rem monospace; width: 100%; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); word-break: break-all; }
+  #pagar img.qr { width: 14rem; max-width: 80%; background: #fff; border-radius: 0.6rem; padding: 0.4rem; }
+  #pagar .cobranca { margin: 0.8rem 0; padding-top: 0.6rem; border-top: 1px solid color-mix(in srgb, var(--borda) 40%, transparent); }
+  #pagar a.botao { display: inline-block; text-decoration: none; font-weight: 600; color: var(--fundo); background: var(--borda); border-radius: 2rem; padding: 0.9rem 2rem; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="porta">
+    <div class="logo" id="logo-porta" aria-hidden="true"></div>
+    <h1 id="titulo-porta">Mesa de leitura</h1>
+    <p class="centro" id="quem-porta">Carregando...</p>
+    <p class="centro"><button id="entrar" hidden>Entrar na mesa</button></p>
+    <p class="centro" id="explica-porta" hidden>Ao entrar, toca um sino. Depois, cada carta aparece aqui na hora em que é tirada.</p>
+    <p class="centro aviso" id="particular-porta">Esta leitura é particular: não grave, não transmita e não repasse este link sem a permissão de quem atende.</p>
+  </div>
+  <div id="sala" hidden>
+    <div class="logo" id="logo-sala" aria-hidden="true"></div>
+    <h1 id="titulo" tabindex="-1"></h1>
+    <p class="centro" id="sub"></p>
+    <section id="pagar" class="aviso" hidden aria-labelledby="pagar-titulo">
+      <h2 id="pagar-titulo" tabindex="-1">Pagamento</h2>
+      <div id="pagar-lista"></div>
+    </section>
+    <section id="chamada" class="aviso" hidden aria-labelledby="ch-titulo">
+      <h2 id="ch-titulo" tabindex="-1">Chamada</h2>
+      <p id="ch-texto"></p>
+      <video id="ch-video" playsinline hidden aria-label="Vídeo de quem atende"></video>
+      <audio id="ch-audio"></audio>
+      <p class="centro" id="ch-atender">
+        <button id="ch-atender-mic">Atender com o meu microfone</button>
+        <button id="ch-atender-ouvir">Atender só ouvindo</button>
+      </p>
+      <p class="centro" id="ch-durante" hidden>
+        <button id="ch-mic" hidden>Desligar o meu microfone</button>
+        <button id="ch-sair">Sair da chamada</button>
+      </p>
+    </section>
+    <div class="mesa" id="mesa" aria-hidden="true"></div>
+    <h2>Cartas</h2>
+    <p id="pergunta" class="centro" hidden></p>
+    <p id="resumo"></p>
+    <ul id="lista"></ul>
+    <section id="conversa" class="aviso" hidden aria-labelledby="chat-titulo">
+      <h2 id="chat-titulo">Conversa por escrito</h2>
+      <p id="chat-explica">Escreva aqui as suas perguntas para quem atende. A conversa fica guardada junto com a leitura.</p>
+      <ul id="chat-lista"></ul>
+      <label for="chat-nome">Seu nome (opcional)</label>
+      <input type="text" id="chat-nome" maxlength="40" autocomplete="name">
+      <label for="chat-texto">Sua mensagem</label>
+      <textarea id="chat-texto" rows="3" maxlength="1000"></textarea>
+      <p class="centro"><button id="chat-mandar">Mandar mensagem</button></p>
+    </section>
+    <p id="estado-conexao" class="aviso" hidden></p>
+    <p class="centro" style="opacity:.75;font-size:.9rem">Leitura particular: não grave, não transmita e não repasse este link sem a permissão de quem atende.</p>
+    <p class="centro" style="opacity:.75;font-size:.9rem">Ânima · mesa ao vivo<span id="validade"></span></p>
+  </div>
+  <div id="anuncio" class="so-leitor" aria-live="polite" aria-atomic="true"></div>
+</main>
+<script src="/sinos.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const ID = location.pathname.split('/')[2];
+const API = '/api/mesa/' + ID;
+let pacote = null, anterior = null, ws = null, tentativas = 0, polling = 0, dentro = false, ac = null;
+
+function logoSvg(c) {
+  const pts = [];
+  for (let k = 0; k < 16; k++) { const a = -Math.PI / 2 + k * Math.PI / 8, r = k % 2 ? 9 : (k % 4 ? 20 : 27); pts.push((126 + r * Math.cos(a)).toFixed(1) + ',' + (92 + r * Math.sin(a)).toFixed(1)); }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity=".75"/></linearGradient>' +
+    '<mask id="l"><rect width="200" height="200" fill="#fff"/><circle cx="132" cy="84" r="62" fill="#000"/></mask></defs>' +
+    '<circle cx="100" cy="100" r="92" fill="none" stroke="url(#g)" stroke-width="1.5" opacity=".55"/><circle cx="100" cy="100" r="76" fill="url(#g)" mask="url(#l)"/>' +
+    '<polygon points="' + pts.join(' ') + '" fill="url(#g)"/></svg>';
+}
+function aplicarVisual(e) {
+  const t = e.tema || {}, r = document.documentElement.style;
+  ['fundo', 'fundo2', 'texto', 'borda', 'cartao'].forEach((k) => { if (/^#[0-9a-fA-F]{3,8}$/.test(t[k] || '')) r.setProperty('--' + k, t[k]); });
+  const html = e.logo === 'nenhum' ? '' : e.logo === 'arquivo' ? '<img alt="" src="' + API + '/arquivo/logo">' : logoSvg(t.borda || '#d4af37');
+  $('logo-porta').innerHTML = html; $('logo-sala').innerHTML = html;
+}
+function falar(t) { $('anuncio').textContent = ''; setTimeout(() => { $('anuncio').textContent = t; }, 60); }
+const nomeCarta = (c) => c ? c.nome + (c.inv ? ', invertida' : '') : 'ainda vazia';
+function textoPos(e, i) {
+  const p = e.pos[i] || {};
+  return (p.extra ? 'Extra, posição ' : 'Posição ') + (i + 1) + (p.papel ? ', ' + p.papel : '') + ': ' + nomeCarta(e.cartas[i]) + (p.sobre != null ? ' (cruzando a ' + (p.sobre + 1) + ')' : '');
+}
+
+async function carregar() {
+  try {
+    const r = await fetch(API + '/estado', { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok) { fim(d.erro || 'Esta mesa não existe mais.'); return; }
+    pacote = d;
+    const e = d.estado;
+    if (e) {
+      aplicarVisual(e);
+      $('titulo-porta').textContent = e.oraculista ? 'Mesa de ' + e.oraculista : 'Mesa de leitura';
+      $('quem-porta').textContent = (e.cliente ? 'Para ' + e.cliente + '. ' : '') + e.titulo + ', com o baralho ' + e.baralho + '.';
+    } else {
+      aplicarVisual({});
+      $('quem-porta').textContent = 'A mesa está sendo preparada.';
+    }
+    $('entrar').hidden = false; $('explica-porta').hidden = false;
+  } catch (err) {
+    $('quem-porta').textContent = 'Não consegui abrir a mesa. Confira a internet e recarregue a página.';
+  }
+}
+function fim(msg) {
+  $('porta').hidden = false; $('sala').hidden = true; $('entrar').hidden = true; $('explica-porta').hidden = true;
+  $('titulo-porta').textContent = 'Mesa encerrada';
+  $('quem-porta').textContent = msg;
+  if (ws) try { ws.close(); } catch (e) { /* já fechou */ }
+  clearInterval(polling);
+  if (dentro) falar('Mesa encerrada. ' + msg);
+}
+
+async function tocarSino() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') await ac.resume();
+    const e = (pacote && pacote.estado) || {};
+    const som = e.som || 'tigela-eletronica', vol = typeof e.volume === 'number' ? Math.max(0, Math.min(1, e.volume)) : 0.8;
+    if (som === 'nenhum' || vol === 0) return;
+    if (window.SINOS_ELETRONICOS && SINOS_ELETRONICOS.includes(som)) { await window.tocarSino(ac, som, vol); return; }
+    const url = som === 'meu' ? API + '/arquivo/som' : '/som/' + som + '.mp3';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('sem som');
+    const dados = await r.arrayBuffer();
+    const buf = await new Promise((ok, no) => ac.decodeAudioData(dados, ok, no));
+    const f = ac.createBufferSource(), g = ac.createGain();
+    f.buffer = buf; g.gain.value = vol; f.connect(g); g.connect(ac.destination); f.start(); f.stop(ac.currentTime + Math.min(10, buf.duration));
+  } catch (err) {
+    try { if (window.tocarSino) await window.tocarSino(ac, 'tigela-eletronica', 0.8); } catch (e) { /* sem som */ }
+  }
+}
+
+$('entrar').onclick = () => {
+  dentro = true;
+  tocarSino();
+  $('porta').hidden = true; $('sala').hidden = false;
+  desenhar(true);
+  $('titulo').focus();
+  conectar();
+};
+
+function conectar() {
+  try {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + API + '/ao-vivo');
+  } catch (e) { usarPolling(); return; }
+  ws.onopen = () => { tentativas = 0; $('estado-conexao').hidden = true; clearInterval(polling); polling = 0; };
+  ws.onmessage = (m) => {
+    if (m.data === 'pong') return;
+    const d = JSON.parse(m.data);
+    if (d.sinal) { sinalDaChamada(d.sinal); return; }
+    if (d.chatHist || d.chat || d.chatFechado || d.chatCheio || d.chatDevagar) { chatChegou(d); return; }
+    if (d.fim) { fim('A mesa foi encerrada.'); return; }
+    if (!pacote || d.versao !== pacote.versao) { pacote = d; desenhar(false); }
+  };
+  ws.onclose = () => {
+    if (pc) encerrarChamada('A conexão caiu e a chamada parou. Se quem atende ligar de novo, o aviso aparece aqui.');
+    if (!dentro || $('sala').hidden) return;
+    tentativas++;
+    usarPolling();
+    setTimeout(conectar, Math.min(30000, 1000 * Math.pow(2, tentativas)));
+  };
+}
+function usarPolling() {
+  if (polling) return;
+  polling = setInterval(async () => {
+    try {
+      const r = await fetch(API + '/estado', { cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok) { fim(d.erro || 'A mesa foi encerrada.'); return; }
+      $('estado-conexao').hidden = true;
+      if (d.versao !== pacote.versao) { pacote = d; desenhar(false); }
+    } catch (e) {
+      $('estado-conexao').hidden = false; $('estado-conexao').textContent = 'Sem conexão. Tentando de novo...';
+    }
+  }, 4000);
+}
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 25000);
+
+function desenhar(primeira) {
+  const e = pacote && pacote.estado;
+  if (!e) { $('titulo').textContent = 'Mesa de leitura'; $('resumo').textContent = 'A tiragem ainda não começou. As cartas aparecem aqui quando forem tiradas.'; return; }
+  aplicarVisual(e);
+  $('titulo').textContent = e.titulo + (e.cliente ? ', para ' + e.cliente : '');
+  $('sub').textContent = [e.oraculista ? 'Leitura de ' + e.oraculista : '', 'Baralho ' + e.baralho, e.data ? new Date(e.data).toLocaleDateString('pt-BR') : ''].filter(Boolean).join(' · ');
+  if (pacote.expira) $('validade').textContent = ' · link válido até ' + new Date(pacote.expira).toLocaleDateString('pt-BR');
+  const feitas = e.cartas.filter(Boolean).length;
+  $('pergunta').hidden = !e.pergunta;
+  $('pergunta').textContent = e.pergunta ? 'Pergunta: ' + e.pergunta : '';
+  mostrarConversa(e);
+  mostrarPagamento(e);
+  $('resumo').textContent = feitas + ' de ' + e.cartas.length + ' cartas na mesa.' + (e.explica ? ' ' + e.explica : '');
+  if (e.bloqueada) $('resumo').textContent = 'A mesa abre aqui depois do pagamento da entrada. As cartas aparecem logo em seguida.';
+  const ol = $('lista'); ol.innerHTML = '';
+  e.cartas.forEach((c, i) => { const li = document.createElement('li'); li.textContent = textoPos(e, i); if (!c) li.className = 'vazia'; ol.appendChild(li); });
+  // o que mudou desde a última vez: cada carta nova é anunciada
+  const novas = [];
+  if (!primeira && anterior) {
+    e.cartas.forEach((c, i) => {
+      const a = anterior.cartas[i];
+      if (c && (!a || a.nome !== c.nome || a.inv !== c.inv)) novas.push(i);
+    });
+    const voltaram = anterior.cartas.map((a, i) => (a && !e.cartas[i] ? i : -1)).filter((i) => i >= 0);
+    let fala = novas.map((i) => 'Nova carta. ' + textoPos(e, i) + '.').join(' ');
+    if (voltaram.length) fala += ' ' + voltaram.map((i) => 'A carta da posição ' + (i + 1) + ' voltou ao monte.').join(' ');
+    if (novas.length && e.cartas.indexOf(null) < 0) fala += ' Tiragem completa.';
+    if (fala.trim()) falar(fala.trim());
+  } else if (primeira) {
+    falar(feitas ? feitas + ' de ' + e.cartas.length + ' cartas já estão na mesa.' : 'Ninguém tirou cartas ainda. Cada carta nova será anunciada.');
+  }
+  desenharMesa(e, new Set(novas));
+  anterior = JSON.parse(JSON.stringify(e));
+}
+
+function desenharMesa(e, novas) {
+  const mesa = $('mesa'); mesa.innerHTML = '';
+  const pos = e.pos; if (!pos.length) return;
+  const xs = pos.map((p) => p.x), ys = pos.map((p) => p.y);
+  const minX = Math.min(...xs), minY = Math.min(...ys), cols = Math.max(...xs) - minX + 1, lins = Math.max(...ys) - minY + 1;
+  const prop = e.prop || 0.6;
+  const largura = Math.min(mesa.parentElement.clientWidth, 900);
+  const cw = Math.min(150, Math.floor(largura / (cols * 1.22)));
+  const ch = Math.round(cw / prop), rot = 30;
+  const celW = cw * 1.22, celH = ch + rot + cw * 0.18;
+  mesa.style.width = Math.ceil(cols * celW) + 'px'; mesa.style.height = Math.ceil(lins * celH) + 'px';
+  const ordem = pos.map((p, i) => i).sort((a, b) => (pos[a].r ? 1 : 0) - (pos[b].r ? 1 : 0));
+  ordem.forEach((i) => {
+    const p = pos[i], c = e.cartas[i];
+    const left = (p.x - minX) * celW + (celW - cw) / 2, top = (p.y - minY) * celH;
+    const d = document.createElement('div');
+    d.className = 'carta' + (c ? '' : ' vazia') + (novas.has(i) ? ' nova' : '');
+    Object.assign(d.style, { left: left + 'px', top: top + 'px', width: cw + 'px', height: ch + 'px' });
+    const giro = (p.r || 0) + (c && c.inv ? 180 : 0);
+    if (giro) d.style.transform = 'rotate(' + giro + 'deg)';
+    if (c && c.img) { const im = document.createElement('img'); im.alt = ''; im.src = c.img; d.appendChild(im); }
+    else d.textContent = c ? c.nome : String(i + 1);
+    mesa.appendChild(d);
+    if (c && !p.r) {
+      const r = document.createElement('div'); r.className = 'rotulo';
+      Object.assign(r.style, { left: (left - cw * 0.1) + 'px', top: (top + ch + 3) + 'px', width: (cw * 1.2) + 'px' });
+      r.textContent = (i + 1) + '. ' + c.nome + (c.inv ? ' (inv.)' : '');
+      mesa.appendChild(r);
+    }
+  });
+}
+// ---------------------------------------------------------------- Chamada de som e vídeo (WebRTC)
+// Quem atende liga pelo app; o sinal vem pelo WebSocket da mesa. O caminho de reserva (TURN) vem do servidor do Voz Inteira.
+const TURN = 'https://voz-inteira-nomes.vozinteira-5b829372.workers.dev/turn';
+const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+let pc = null, meuMic = null, chamando = null, iceFila = [], turnCache = null;
+async function servidoresIce() {
+  if (turnCache && turnCache.ate > Date.now()) return STUN.concat(turnCache.lista);
+  try {
+    const c = new AbortController(); setTimeout(() => c.abort(), 3000);
+    const r = await fetch(TURN, { signal: c.signal });
+    if (r.ok) { const j = await r.json(); turnCache = { lista: j.iceServers ? [].concat(j.iceServers) : [], ate: Date.now() + 3600e3 }; return STUN.concat(turnCache.lista); }
+  } catch (e) { /* só STUN */ }
+  return STUN;
+}
+function enviarSinal(s) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ sinal: s })); }
+function quemAtende() { const e = pacote && pacote.estado; return (e && e.oraculista) || 'Quem atende'; }
+function mostrarChamada(estado) {
+  $('chamada').hidden = !estado;
+  $('ch-atender').hidden = estado !== 'chamando';
+  $('ch-durante').hidden = estado !== 'dentro';
+  $('ch-mic').hidden = !meuMic;
+}
+async function sinalDaChamada(s) {
+  if (s.tipo === 'chamando') {
+    if (pc) return;
+    chamando = s;
+    $('ch-texto').textContent = quemAtende() + ' está chamando você por ' + (s.video ? 'som e vídeo' : 'som') + '. Quer atender? Você pode falar pelo seu microfone ou só ouvir. A chamada é particular: não grave nem transmita.';
+    mostrarChamada('chamando');
+    falar($('ch-texto').textContent);
+    return;
+  }
+  if (s.tipo === 'fim') { encerrarChamada('A chamada terminou.'); return; }
+  if (s.tipo === 'recusado') {
+    encerrarChamada(s.cheia ? 'A chamada já está cheia. As cartas continuam aparecendo aqui.' : quemAtende() + ' não liberou a sua entrada na chamada agora. As cartas continuam aparecendo aqui.');
+    return;
+  }
+  if (s.tipo === 'oferta') {
+    try {
+      if (pc) { try { pc.close(); } catch (e) { /* já */ } }
+      pc = new RTCPeerConnection({ iceServers: await servidoresIce() });
+      pc.onicecandidate = (e) => { if (e.candidate) enviarSinal({ tipo: 'ice', c: e.candidate.toJSON() }); };
+      pc.ontrack = (e) => {
+        const st = e.streams[0] || new MediaStream([e.track]);
+        const temVideo = st.getVideoTracks().length > 0;
+        const el = temVideo ? $('ch-video') : $('ch-audio');
+        if (el.srcObject !== st) el.srcObject = st;
+        if (temVideo) { $('ch-video').hidden = false; $('ch-audio').srcObject = null; }
+        el.play().catch(() => { /* toca ao próximo toque */ });
+      };
+      pc.onconnectionstatechange = () => {
+        if (!pc) return;
+        if (pc.connectionState === 'connected') {
+          $('ch-texto').textContent = 'Na chamada com ' + quemAtende() + (meuMic ? '. Você pode falar.' : ', só ouvindo.') + ' As cartas continuam aparecendo aqui embaixo.';
+          falar('Conectado. Você está ouvindo ' + quemAtende() + (meuMic ? ', e pode falar.' : '.'));
+        }
+        if (pc.connectionState === 'failed') encerrarChamada('A chamada não conseguiu conectar por esta internet. Tente outra rede, como o wi-fi.');
+      };
+      await pc.setRemoteDescription({ type: 'offer', sdp: s.sdp });
+      if (meuMic) meuMic.getTracks().forEach((t) => pc.addTrack(t, meuMic));
+      const resp = await pc.createAnswer();
+      await pc.setLocalDescription(resp);
+      enviarSinal({ tipo: 'resposta', sdp: pc.localDescription.sdp });
+      for (const c of iceFila.splice(0)) { try { await pc.addIceCandidate(c); } catch (e) { /* velho */ } }
+      mostrarChamada('dentro');
+    } catch (e) {
+      encerrarChamada('Não consegui entrar na chamada: ' + (e.message || e));
+    }
+    return;
+  }
+  if (s.tipo === 'ice' && s.c) {
+    if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(s.c); } catch (e) { /* velho */ } }
+    else iceFila.push(s.c);
+  }
+}
+async function atender(comMic) {
+  if (comMic) {
+    try { meuMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch (e) { meuMic = null; falar('Não consegui usar o seu microfone. Você vai só ouvir.'); }
+  }
+  // destrava o som do navegador com este toque
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* sem */ }
+  $('ch-audio').play().catch(() => {});
+  $('ch-texto').textContent = 'Pedindo para entrar. Espere ' + quemAtende() + ' aceitar...';
+  mostrarChamada('dentro');
+  enviarSinal({ tipo: 'atender', mic: !!meuMic });
+}
+function encerrarChamada(msg) {
+  if (pc) { try { pc.close(); } catch (e) { /* já */ } }
+  pc = null; iceFila = []; chamando = null;
+  if (meuMic) { meuMic.getTracks().forEach((t) => t.stop()); meuMic = null; }
+  $('ch-video').srcObject = null; $('ch-video').hidden = true; $('ch-audio').srcObject = null;
+  $('ch-texto').textContent = msg;
+  mostrarChamada(msg ? 'fim' : '');
+  $('chamada').hidden = !msg;
+  if (msg) falar(msg);
+}
+$('ch-atender-mic').onclick = () => atender(true);
+$('ch-atender-ouvir').onclick = () => atender(false);
+$('ch-sair').onclick = () => { enviarSinal({ tipo: 'desligou' }); encerrarChamada('Você saiu da chamada. Se quem atende ligar de novo, o aviso aparece aqui.'); };
+$('ch-mic').onclick = () => {
+  if (!meuMic) return;
+  const t = meuMic.getAudioTracks()[0]; if (!t) return;
+  t.enabled = !t.enabled;
+  $('ch-mic').textContent = t.enabled ? 'Desligar o meu microfone' : 'Ligar o meu microfone';
+  falar(t.enabled ? 'Microfone ligado.' : 'Microfone desligado.');
+  enviarSinal({ tipo: 'mic', ligado: t.enabled });
+};
+
+window.addEventListener('resize', () => { if (pacote && pacote.estado && !$('sala').hidden) desenharMesa(pacote.estado, new Set()); });
+carregar();
+
+// ---------------------------------------------------------------- Conversa por escrito (versão 1.17)
+const CHAT = { lista: [], vistas: new Set(), minhas: new Set(), esperando: [] };
+try { $('chat-nome').value = localStorage.getItem('anima.chatNome') || ''; } catch (e) { /* sem guardar */ }
+function mostrarConversa(e) {
+  const aberta = e && e.chat !== false;
+  $('conversa').hidden = !e;
+  $('chat-explica').textContent = aberta
+    ? 'Escreva aqui as suas perguntas para quem atende. A conversa fica guardada junto com a leitura.'
+    : 'A conversa por escrito está fechada por quem atende.';
+  ['chat-nome', 'chat-texto', 'chat-mandar'].forEach((id) => { $(id).hidden = !aberta; if ($(id).previousElementSibling && $(id).previousElementSibling.tagName === 'LABEL') $(id).previousElementSibling.hidden = !aberta; });
+}
+const quemAtendeChat = () => (pacote && pacote.estado && pacote.estado.oraculista) || 'Quem atende';
+const horaChat = (q) => new Date(q).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function desenharConversa() {
+  const ul = $('chat-lista'); ul.innerHTML = '';
+  CHAT.lista.forEach((m) => {
+    const li = document.createElement('li');
+    const minha = m.de === 'c' && CHAT.minhas.has(m.n);
+    if (minha) li.className = 'minha';
+    const q = document.createElement('span'); q.className = 'quem';
+    q.textContent = (m.de === 'o' ? quemAtendeChat() : minha ? 'Você' : (m.quem || 'Consulente')) + ', ' + horaChat(m.quando) + ': ';
+    li.appendChild(q); li.appendChild(document.createTextNode(m.t));
+    ul.appendChild(li);
+  });
+}
+function chatChegou(d) {
+  if (d.chatFechado) { falar('A conversa por escrito está fechada. A mensagem não foi.'); return; }
+  if (d.chatCheio) { falar('A conversa chegou ao limite de mensagens desta mesa.'); return; }
+  if (d.chatDevagar) { falar('Espere um instante e mande de novo.'); return; }
+  const novas = d.chatHist || [d.chat];
+  novas.forEach((m) => {
+    if (!m || CHAT.vistas.has(m.n)) return;
+    CHAT.vistas.add(m.n);
+    // a minha mensagem volta do servidor: reconhece pelo texto que eu mandei
+    const k = CHAT.esperando.indexOf(m.t);
+    if (m.de === 'c' && k >= 0) { CHAT.esperando.splice(k, 1); CHAT.minhas.add(m.n); }
+    else if (d.chat && m.de === 'o') falar('Mensagem de ' + quemAtendeChat() + ': ' + m.t);
+    else if (d.chat && m.de === 'c') falar('Mensagem de ' + (m.quem || 'outra pessoa na mesa') + ': ' + m.t);
+    CHAT.lista.push(m);
+  });
+  CHAT.lista.sort((a, b) => a.n - b.n);
+  desenharConversa();
+}
+$('chat-mandar').onclick = () => {
+  const t = $('chat-texto').value.trim();
+  if (!t) { falar('Escreva a mensagem antes.'); $('chat-texto').focus(); return; }
+  if (!ws || ws.readyState !== 1) { falar('Sem conexão com a mesa agora. Espere um pouco e tente de novo.'); return; }
+  const nome = $('chat-nome').value.trim();
+  try { localStorage.setItem('anima.chatNome', nome); } catch (e) { /* sem guardar */ }
+  CHAT.esperando.push(t.slice(0, 1000));
+  ws.send(JSON.stringify({ chat: t, nome }));
+  $('chat-texto').value = '';
+  falar('Mensagem mandada.');
+  $('chat-texto').focus();
+};
+
+// ---------------------------------------------------------------- Pagamento (versão 1.17)
+const reaisCli = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+const NOME_COBRANCA = { entrada: 'Entrada na mesa', extra: 'Pergunta extra' };
+let pagosAntes = null, pagarAnunciado = false;
+function mostrarPagamento(e) {
+  const lista = (e && e.cobrancas) || [];
+  const pendentes = lista.filter((c) => c.status === 'aguardando');
+  // avisa o que foi pago desde a última vez
+  const pagos = new Set(lista.filter((c) => c.status === 'pago').map((c) => c.id));
+  if (pagosAntes) {
+    const novos = lista.filter((c) => c.status === 'pago' && !pagosAntes.has(c.id));
+    if (novos.length) setTimeout(() => falar('Pagamento confirmado: ' + novos.map((c) => NOME_COBRANCA[c.tipo] + ', ' + reaisCli(c.valor)).join('; ') + '. Obrigado!' + (novos.some((c) => c.tipo === 'entrada') ? ' A mesa está aberta: ' + e.cartas.filter(Boolean).length + ' de ' + e.cartas.length + ' cartas na mesa. ' + e.cartas.map((c, i) => c ? textoPos(e, i) + '.' : '').filter(Boolean).join(' ') : '')), 1500);
+  }
+  pagosAntes = pagos;
+  $('pagar').hidden = !pendentes.length;
+  const cx = $('pagar-lista');
+  const chave = JSON.stringify(pendentes.map((c) => c.id + c.status));
+  if (cx.dataset.chave === chave) return; // não redesenha à toa (o foco ficaria perdido)
+  cx.dataset.chave = chave;
+  cx.innerHTML = '';
+  pendentes.forEach((c) => {
+    const d = document.createElement('div'); d.className = 'cobranca';
+    const t = document.createElement('p');
+    t.textContent = NOME_COBRANCA[c.tipo] + (c.desc ? ' (' + c.desc + ')' : '') + ': ' + reaisCli(c.valor) + '.' +
+      (c.tipo === 'entrada' ? ' A mesa abre depois do pagamento.' : '');
+    d.appendChild(t);
+    if (c.jeito === 'mp' && c.mpLink) {
+      const p = document.createElement('p'); p.className = 'centro';
+      const a = document.createElement('a'); a.className = 'botao'; a.href = c.mpLink; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'Pagar ' + reaisCli(c.valor) + ' com o Mercado Pago (abre outra aba)';
+      p.appendChild(a); d.appendChild(p);
+      const q = document.createElement('p'); q.textContent = 'Pix ou cartão, na página do Mercado Pago. Depois de pagar, volte para esta aba: ela libera sozinha em alguns segundos.'; d.appendChild(q);
+    } else if (c.pix) {
+      const q = document.createElement('p'); q.textContent = 'Pix copia e cola' + (e.recebedor ? ', para ' + e.recebedor : '') + ': copie o código, abra o app do seu banco, escolha Pix copia e cola e cole. O valor já vem preenchido.'; d.appendChild(q);
+      const id = 'pix-' + c.id;
+      const lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = 'Código Pix'; d.appendChild(lb);
+      const ta = document.createElement('textarea'); ta.id = id; ta.readOnly = true; ta.rows = 4; ta.value = c.pix; d.appendChild(ta);
+      // QR Code, para pagar com a câmera de outro celular (quem abriu o link no computador, por exemplo)
+      const fq = document.createElement('p'); fq.className = 'centro';
+      const im = document.createElement('img'); im.className = 'qr'; im.src = API + '/qr/' + c.id;
+      im.alt = 'QR Code do Pix de ' + reaisCli(c.valor) + ', para ler com a câmera do app do banco em outro celular';
+      fq.appendChild(im); d.appendChild(fq);
+      const p = document.createElement('p'); p.className = 'centro';
+      const b = document.createElement('button'); b.textContent = 'Copiar o código Pix';
+      b.onclick = async () => {
+        try { await navigator.clipboard.writeText(c.pix); falar('Código Pix copiado. Agora cole no app do seu banco.'); }
+        catch (err) { ta.focus(); ta.select(); try { document.execCommand('copy'); falar('Código Pix copiado.'); } catch (e2) { falar('Não consegui copiar: selecione o código e copie.'); } }
+      };
+      const j = document.createElement('button'); j.textContent = 'Já paguei: avisar quem atende';
+      j.onclick = () => {
+        if (!ws || ws.readyState !== 1) { falar('Sem conexão com a mesa agora. Tente de novo em instantes.'); return; }
+        ws.send(JSON.stringify({ chat: 'Fiz o Pix de ' + reaisCli(c.valor) + ' (' + NOME_COBRANCA[c.tipo].toLowerCase() + ').', nome: $('chat-nome').value.trim(), aviso: 'pago' }));
+        CHAT.esperando.push('Fiz o Pix de ' + reaisCli(c.valor) + ' (' + NOME_COBRANCA[c.tipo].toLowerCase() + ').');
+        falar('Avisei. Quem atende confere no banco e libera.');
+      };
+      p.appendChild(b); p.appendChild(document.createTextNode(' ')); p.appendChild(j); d.appendChild(p);
+    }
+    cx.appendChild(d);
+  });
+  // depois do anúncio da mesa, para um não apagar o outro
+  if (pendentes.length && !pagarAnunciado) { pagarAnunciado = true; const t = 'Há um pagamento esperando: ' + pendentes.map((c) => NOME_COBRANCA[c.tipo] + ', ' + reaisCli(c.valor)).join('; ') + '. Os botões estão logo abaixo do título.'; setTimeout(() => falar(t), 2500); }
+  if (!pendentes.length) pagarAnunciado = false;
+}
+</script>
+</body>
+</html>

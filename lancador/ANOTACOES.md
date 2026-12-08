@@ -1,0 +1,67 @@
+# Lançador Acessível: anotações
+
+Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com apps e pastas, tudo organizável só com as ações do leitor de tela. Pedido: mover, soltar, reorganizar, criar pastas e pôr itens nelas, várias telas, pegar um item de um lugar e pôr em outro com ações do TalkBack. Testar no Poco X7 Pro (HyperOS, Android 15).
+
+## Como funciona
+
+- Java puro do Android, sem bibliotecas e sem XML de tela (tudo montado em código): `MainActivity` (telas, pastas, Todos os apps, ações), `Dados` (o que fica guardado), `Apps` (apps instalados pelo `LauncherApps`, com aviso de instalar e remover).
+- Nativo e não WebView de propósito: as ações próprias do TalkBack (`AccessibilityNodeInfo.AccessibilityAction`) só existem em views nativas. No TalkBack, aparecem ao deslizar para cima ou para baixo (ações) ou no menu de ações; tocar duas vezes e segurar (`ACTION_LONG_CLICK`) abre a lista em diálogo.
+- Guardado em `files/telas.json`: `{colunas, tamanho, novosNaTela, mostrarNomes, telas: [{nome, itens: [{tipo: app, comp} | {tipo: pasta, nome, apps: [...]}]}], conhecidos}`. `comp` = componente `pacote/atividade`. Pasta não entra em pasta. Cada mudança guarda antes uma cópia para "Desfazer a última mudança" (até 30, só na memória).
+- Primeira vez: todos os apps em ordem, 24 por tela. Depois, app instalado vai para o fim da última tela (opção) e app removido some de todo lugar (pasta vazia some). `conhecidos` é a lista de apps já vistos; só se limpa com a lista de apps carregada.
+
+## Ações de cada item (TalkBack)
+
+- Parado: Mover (pegar); Mover uma casa para trás / para a frente; uma linha para cima / para baixo (pelas colunas); para o começo / o fim; para outra tela (ou tela nova); Pôr numa pasta (pasta existente ou nova); Tirar da pasta; Renomear e Desfazer a pasta; Tirar da tela; Informações do app; Desinstalar.
+- Com um item pego (`pegado`): nos outros itens, Soltar antes deste, Soltar depois deste, Juntar com este numa pasta nova (ou Pôr dentro desta pasta), Abrir a pasta para escolher o lugar, Cancelar. Toque duplo num item com algo pego abre essas opções. O título da tela tem Próxima tela, Tela anterior, Soltar no fim e Cancelar; a barra laranja de cima também tem Soltar aqui e Cancelar. Dá para trocar de tela e abrir pastas segurando o item. Voltar cancela.
+- Pasta em cima de pasta: os apps passam para a outra. Pasta em cima de app: o app entra na pasta, que fica no lugar dele.
+- Depois de mexer, o foco do TalkBack volta para o item (posição nova na descrição: "3 de 12"); mudanças de tela ou de pasta são anunciadas.
+- Todos os apps: lista com busca (sem acento), cada app diz onde está e tem Pôr no fim da tela atual, Pegar e escolher o lugar, Pôr em outra tela, Pôr numa pasta, Ir até ele, Informações, Desinstalar.
+
+## Quem enxerga
+
+- Papel de parede do sistema ao fundo (tema Wallpaper), textos com sombra, barras escuras translúcidas.
+- Segurar e arrastar (`startDragAndDrop`, só com o TalkBack desligado): soltar no meio de um item junta (pasta), a 30% da borda fica antes ou depois; parado 0,65 s sobre Tela anterior / Próxima tela troca de tela; dentro da pasta, parado sobre Fechar a pasta leva para a tela. Soltar fora de item cancela; na área vazia, vai para o fim.
+- Deslizar para os lados troca de tela (`Raiz.onInterceptTouchEvent`; com TalkBack, o deslizar de dois dedos chega como toque).
+
+## Visual
+
+- Relógio grande e data (`TextClock`, o leitor lê a hora), título da tela com pontos (● ○ ○, escondidos do leitor), ícones num cartão de vidro (fundo translúcido arredondado), doca de baixo em pílula com desenho e nome curto (◀ Anterior, ▦ Apps, ✦ IA, ⚙ Opções, Próxima ▶; o leitor ouve o nome completo pelo `contentDescription`), botões com contorno amarelo no foco, troca de tela com deslize e esmaecer de 180 ms, pastas com ícone de vidro claro e 4 miniaturas, aviso visível num balão.
+
+## Leitores de tela
+
+- TalkBack e Jieshuo (解说): `leitorLigado()` = exploração por toque ligada ou qualquer serviço de acessibilidade com retorno falado. Com leitor, segurar abre o menu de ações (tudo o que as ações fazem também está nesse menu, para leitores que mostram menos as ações próprias); sem leitor, segurar arrasta.
+
+## IA (Gemini, chave da pessoa)
+
+- `IA.java`: `generateContent` como no Linear Video; chave e modelo nas preferências "ia" (nunca no repositório). Modelos: gemini-4-hydrogen (padrão), gemini-3.5-flash-lite, gemini-3.8-flash.
+- Botão IA da doca: descrever foto da galeria, tirar foto e descrever (câmera grava em `cache/foto.jpg` pelo provedor `Arquivos`, sem AndroidX), ler o texto de uma foto, perguntar escrevendo ou falando (`RecognizerIntent` pt-BR), abrir o assistente do celular (`ACTION_VOICE_COMMAND`/`ACTION_ASSIST`), abrir o Google Lens, papel de parede (escolher foto, pôr na tela inicial ou também na de bloqueio por `WallpaperManager.setStream`, e a IA descreve; a descrição fica guardada em "ajustes"/papelDesc), chave e modelo.
+- `Respostas.java`: janela "Pensando…", depois o texto (selecionável, o foco do leitor vai para ele), Copiar, Perguntar mais (mesma imagem, com a conversa) e Fechar.
+- `DescreverActivity` (tema transparente): Compartilhar uma imagem → "Descrever com o Lançador"; um texto → "Explicar com o Lançador".
+- Descrever a tela de qualquer app (o "circular para pesquisar" falado): bloco `BlocoDescrever` nos ajustes rápidos (Android 13+: "Pôr o bloco agora" pede ao sistema com `requestAddTileService`). Abre `DescreverActivity` (transparente), que pede a captura (`MediaProjection`; no Android 14+ com `createConfigForDefaultDisplay`, tela inteira), e `CapturaServico` (primeiro plano, tipo mediaProjection) tira uma foto a meia resolução 0,9 s depois e para. A foto vai para a IA.
+- O HyperAI da Xiaomi e o Circular para pesquisar do Google não têm API para outros apps: não há como usar a IA deles. O papel de parede atual só pode ser lido em Android antigo (nas versões novas o sistema não deixa); por isso a descrição vem do papel escolhido pelo próprio lançador.
+
+## Atualização automática
+
+- `Atualizar.java` igual ao do Linear Video 2.7 (json `downloads/lancador.json`, `apk`/`proximo` mudáveis por `lancador/atualizacao.json`, sha256, assinatura, `PackageInstaller` sem pergunta depois da primeira vez no Android 12+), com respostas para a tela nativa (`Atualizar.Ouvinte`).
+- Opções, Atualizações: sozinho (padrão: procura a cada 20 h ao voltar ao lançador, baixa no Wi-Fi e instala 15 s depois com o lançador parado na tela, sem nada pego nem pasta, lista ou janela aberta), só avisar, não procurar. Quando precisa de um toque, aparece no começo da tela "Atualizar o Lançador para a versão X". Depois de atualizar, o Android abre o lançador de novo (é a tela inicial) e ele fala as novidades (`novidades.txt`).
+
+## Poco X7 Pro / Android 15
+
+- targetSdk 35: no Android 15 o app desenha até as bordas; a raiz recebe barras + recorte da câmera + teclado como espaço interno (só `SDK_INT >= 35`).
+- Para virar a tela inicial: Opções, "Tornar este o lançador do celular" (`Settings.ACTION_HOME_SETTINGS`). No HyperOS: Configurações, Apps, Apps padrão, Tela inicial (o nome pode variar).
+- O HyperOS às vezes limita gestos de navegação em tela cheia com lançadores de terceiros (animação de voltar ao início, recentes). Conferir no aparelho.
+
+## Não testado em aparelho
+
+- Tudo. Só foi conferido que o Java compila contra o android.jar (a rede da sessão não deixou baixar o Android SDK para gerar o APK aqui).
+- IA: Descrever a tela (permissão de captura com TalkBack e Jieshuo, tempo de 0,9 s, se a janela transparente atrapalha), câmera gravando no provedor próprio, papel de parede no HyperOS, Google Lens pelo endereço googleapp://lens, assistente no Poco.
+- Conferir: ações aparecendo no TalkBack (deslizar para cima e para baixo), foco voltando ao item depois de mover, anúncios, arrastar com o TalkBack desligado, deslizar de dois dedos para trocar de tela, Desinstalar no HyperOS, lançador padrão no HyperOS.
+
+## Publicar
+
+- Fluxo `lancador-apk.yml` (item `lancador-apk`), assinatura fixa pelo segredo `VOZ_FRASE` (script com o sal próprio `lancador-assinatura-1`). Impressão digital SHA-256 do certificado, fixada no passo "Pôr o APK em downloads/" desde a 1.0: `bdf2ecfe43b1f669d40ef5b61f6dfbc5f40ce91481196383f2042a447012f3ba`.
+- APK em `downloads/lancador.apk` e `downloads/lancador.json` (versão, tamanho, sha256, novidades de `novidades.txt`).
+
+## Ideias para depois
+
+- Doca fixa embaixo, widgets, perfil de trabalho, ações padrão de arrastar do Android 14 (`ACTION_DRAG_START`/`DROP`), cópia de segurança das telas, atalhos dos apps (`LauncherApps.getShortcuts`).

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cena Falada</title>
+<title>Linear Video</title>
 <style>
 dialog#pergunta { width: min(92vw, 34rem); border: 2px solid var(--borda); border-radius: 12px; padding: 1rem; background: var(--fundo); color: var(--texto); }
 dialog#pergunta::backdrop { background: rgba(0, 0, 0, 0.7); }
@@ -81,10 +81,37 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
 #cl-linha input[type=range] { width: 100%; min-height: 40px; margin: 0 0 4px; accent-color: var(--destaque); }
 #cl-linha .rotulo { display: flex; justify-content: space-between; font-size: 0.95rem; color: var(--suave); margin-top: 2px; }
 .barra-botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0 8px; }
+
+/* ---- 2.8: visual mais agradável (Poco X7 Pro: tela alta, AMOLED) ---- */
+:root { --fundo: #0e1118; --botao: #1c2232; --botao2: #232b40; --borda: #36415f; --campo: #161b28; --sombra: 0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 6px rgba(0,0,0,0.35); }
+:root[data-tema="profunda"] { --fundo: #000000; --texto: #ededed; --suave: #a9aebd; --botao: #0d0f15; --botao2: #12151d; --borda: #2b3246; --destaque: #ffc43d; --vermelho: #6e1b24; --campo: #07080c; --sombra: none; }
+:root[data-tema="claro"] { --botao2: #f1efe9; --sombra: 0 1px 3px rgba(0,0,0,0.12); }
+:root[data-tema="contraste"] { --botao2: #000000; --sombra: none; }
+button { background: linear-gradient(180deg, var(--botao2), var(--botao)); box-shadow: var(--sombra); border-radius: 14px; transition: filter 0.12s, transform 0.12s; }
+button:active { transform: scale(0.99); }
+button.grande { min-height: 76px; border-left: 5px solid var(--destaque); padding-left: 16px; }
+button.vermelho { background: var(--vermelho); }
+select, input[type=text], input[type=password] { border-radius: 12px; }
+label.marcar { border-radius: 14px; background: var(--botao); }
+h2 { letter-spacing: 0.02em; padding-top: 10px; border-top: 1px solid var(--borda); }
+.tela > h1 + h2, header + h2 { border-top: none; }
+header.marca { margin: 6px 0 14px; padding: 18px 16px 16px; border-radius: 18px; background: linear-gradient(135deg, #2a1f4f 0%, #14324a 55%, #10131c 100%); border: 1px solid var(--borda); }
+:root[data-tema="claro"] header.marca { background: linear-gradient(135deg, #ffe7a8, #d9ecff); }
+:root[data-tema="contraste"] header.marca, :root[data-tema="profunda"] header.marca { background: #000; }
+header.marca h1 { margin: 0; font-size: 1.9rem; letter-spacing: 0.01em; }
+header.marca h1::after { content: ""; display: block; width: 56px; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--destaque); }
+header.marca .lema { margin: 8px 0 0; color: var(--suave); }
+#aviso-visivel { position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 6; max-width: 38rem; margin: 0 auto; padding: 12px 16px; border-radius: 14px;
+  background: rgba(20, 24, 36, 0.96); color: #fff; border: 1px solid var(--borda); box-shadow: 0 6px 20px rgba(0,0,0,0.45); font-size: 1rem; line-height: 1.35; pointer-events: none; }
+:root[data-tema="claro"] #aviso-visivel { background: rgba(30, 30, 30, 0.94); }
+:root[data-tema="contraste"] #aviso-visivel { background: #000; border: 2px solid #ff0; }
+main { padding-bottom: 96px; }
+body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transition: none; }
 </style>
 </head>
 <body>
-<div id="status" role="status" aria-live="polite"></div>
+<div id="status" aria-live="polite" aria-atomic="true"></div>
+<div id="aviso-visivel" aria-hidden="true" hidden></div>
 <div id="luz-tela" aria-hidden="true" hidden></div>
 <div id="palco" aria-hidden="true" hidden>
   <div id="pl-quadro" hidden><div id="pl-terco"></div><div id="pl-mira"></div><div id="pl-rosto" hidden></div></div>
@@ -97,7 +124,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
 
 <!-- ============ INÍCIO ============ -->
 <section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
-  <h1 id="t-inicio" tabindex="-1">Cena Falada</h1>
+  <header class="marca"><h1 id="t-inicio" tabindex="-1">Linear Video</h1><p class="lema">Gravar, editar e mandar vídeos</p></header>
   <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
   <button class="grande" id="b-fotos-novo">Tirar fotos</button>
   <button class="grande" id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
@@ -107,6 +134,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <button id="b-live-abrir">Fazer uma live</button>
   <button id="b-webcam-novo">Usar o celular como webcam do computador</button>
   <button id="b-ia-novo">Criar um vídeo com IA</button>
+  <button class="grande" id="b-atualizar" hidden>Atualizar</button>
   <h2>Meus projetos</h2>
   <div id="lista-projetos"></div>
   <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Cada vídeo que você grava ou traz da galeria vira um projeto, que pode ter vários clipes.</p>
@@ -555,7 +583,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
 <!-- ============ FOTOS ============ -->
 <section id="tela-fotos" class="tela" aria-labelledby="t-fotos" hidden>
   <h1 id="t-fotos" tabindex="-1">Minhas fotos</h1>
-  <p class="ajuda">As fotos tiradas aqui vão direto para a galeria, na pasta Imagens, Cena Falada. Editar nunca muda a original: guarda uma cópia editada.</p>
+  <p class="ajuda">As fotos tiradas aqui vão direto para a galeria, na pasta Imagens, Linear Video. Editar nunca muda a original: guarda uma cópia editada.</p>
   <button class="grande" id="b-fotos-tirar">Tirar fotos</button>
   <button id="b-fotos-galeria">Editar uma foto da galeria</button>
   <div id="lista-fotos"></div>
@@ -920,7 +948,8 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <label for="cf-chave">Chave do Gemini</label>
   <input type="password" id="cf-chave" autocomplete="off">
   <button id="b-colar-chave">Colar a chave</button>
-  <p class="ajuda">A chave é a mesma do Estúdio Subliminal; dá para criar grátis no Google AI Studio. Ela fica só neste celular e vai direto para o Google.</p>
+  <button id="b-obter-chave">Obter a chave do Gemini (abre o site do Google)</button>
+  <p class="ajuda">A chave é grátis: toque em Obter a chave, entre com a conta do Google e toque em criar chave. Copie, volte ao app e toque em Colar a chave. Ela fica só neste celular e vai direto para o Google.</p>
   <label for="cf-modelo">Modelo</label>
   <select id="cf-modelo">
     <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (padrão, grátis)</option>
@@ -939,10 +968,12 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <label for="cf-pixabay">Chave do Pixabay</label>
   <input type="password" id="cf-pixabay" autocomplete="off">
   <button id="b-colar-pixabay">Colar a chave do Pixabay</button>
+  <button id="b-obter-pixabay">Obter a chave do Pixabay (abre o site)</button>
   <p class="ajuda">Crie uma conta grátis em pixabay.com, e a chave aparece na página pixabay.com/api/docs, na parte "Parameters", depois de entrar na conta.</p>
   <label for="cf-pexels">Chave do Pexels</label>
   <input type="password" id="cf-pexels" autocomplete="off">
   <button id="b-colar-pexels">Colar a chave do Pexels</button>
+  <button id="b-obter-pexels">Obter a chave do Pexels (abre o site)</button>
   <p class="ajuda">Crie uma conta grátis em pexels.com e peça a chave em pexels.com/api. As chaves ficam só neste celular.</p>
   <h2>Gravação</h2>
   <label for="cf-qualidade">Qualidade da gravação</label>
@@ -965,6 +996,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
     <option value="escuro">Escuro (padrão)</option>
     <option value="claro">Claro</option>
     <option value="contraste">Alto contraste: preto, branco e amarelo</option>
+    <option value="profunda">Noite profunda: preto puro (gasta menos bateria em tela AMOLED)</option>
   </select>
   <label for="cf-letra">Tamanho da letra (soma com o tamanho escolhido no Android)</label>
   <select id="cf-letra">
@@ -980,6 +1012,20 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
     <option value="sim">Mostrar (o leitor de tela não lê)</option>
     <option value="nao">Não mostrar</option>
   </select>
+  <h2>Bateria</h2>
+  <label class="marcar"><input type="checkbox" id="cf-economia"> Economizar bateria: tela a 60 quadros por segundo</label>
+  <p class="ajuda">Celulares como o Poco X7 Pro mostram a tela a 120 quadros por segundo, o que gasta mais e esquenta. Com isto ligado, o app pede 60. Não muda os vídeos: a gravação continua com a qualidade escolhida.</p>
+  <h2>Atualizações</h2>
+  <p id="at-estado" class="ajuda" aria-live="polite"></p>
+  <label for="cf-atualizar">Versões novas</label>
+  <select id="cf-atualizar">
+    <option value="sozinho">Atualizar sozinho: baixa no Wi-Fi e instala quando o app está parado no início</option>
+    <option value="avisar">Só avisar: eu escolho quando baixar e instalar</option>
+    <option value="nao">Não procurar sozinho</option>
+  </select>
+  <button id="at-procurar">Procurar atualização agora</button>
+  <button id="at-baixar" hidden>Baixar e instalar</button>
+  <p class="ajuda">O app procura uma vez por dia. Nunca atualiza no meio de uma gravação, live, webcam ou exportação: espera você voltar ao início. Na primeira vez o Android pede duas confirmações (permitir que o Linear Video instale atualizações, e Atualizar); depois disso, no Android 12 ou mais novo, a atualização entra sem perguntar. O app fecha por um instante e avisa por notificação quando terminar. Projetos, fotos e ajustes continuam.</p>
   <button id="b-voltar-config">Voltar</button>
 </section>
 
@@ -989,7 +1035,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <h2>Para quem enxerga ou enxerga pouco</h2>
   <p>Em Configurações, Aparência: imagem da câmera e dos clipes na tela, cores (escuro, claro ou alto contraste), tamanho da letra (soma com o do Android), explicações nas telas e desenhos nos botões. Com a imagem ligada, a câmera mostra uma moldura que fica verde com o enquadramento bom, amarela com o rosto fora do centro e vermelha sem rosto, escuro ou celular torto, e a frase do guia por cima. Tocar na imagem foca ali; dois dedos dão zoom. No clipe, aparecem fotos ao longo do vídeo e três barras: posição, começo e fim (arrastar corta). Os efeitos aparecem no vídeo enquanto toca, e "Tocar o projeto inteiro" mostra tudo junto, com música e fundo. Quando o celular tem leitor de tela ligado na primeira vez que o app abre, a imagem começa desligada; quando não tem, começa ligada e o guia passa a ser só na tela.</p>
   <h2>Fotos</h2>
-  <p>"Tirar fotos", no início, abre a câmera em modo foto, com o mesmo guia de enquadramento, temporizador, lanterna (que vira flash: ligada, automática ou desligada) e controle Bluetooth. Na tela da câmera, "Mudar para vídeo" e "Mudar para fotos" trocam de modo. Cada foto vai direto para a galeria, na pasta Imagens, Cena Falada, e o app pode descrever cada uma logo depois: quem aparece, se tem gente cortada ou de olhos fechados, se ficou tremida, a luz. Em "Minhas fotos" dá para editar: formato (quadrado, retrato do Instagram, stories, horizontal) com o rosto maior no centro, aproximar, girar, espelhar, filtro, brilho, contraste, nitidez e texto. A edição nunca muda a original: "Guardar uma cópia editada" põe outra foto na galeria. Também dá para editar fotos que já estavam na galeria.</p>
+  <p>"Tirar fotos", no início, abre a câmera em modo foto, com o mesmo guia de enquadramento, temporizador, lanterna (que vira flash: ligada, automática ou desligada) e controle Bluetooth. Na tela da câmera, "Mudar para vídeo" e "Mudar para fotos" trocam de modo. Cada foto vai direto para a galeria, na pasta Imagens, Linear Video, e o app pode descrever cada uma logo depois: quem aparece, se tem gente cortada ou de olhos fechados, se ficou tremida, a luz. Em "Minhas fotos" dá para editar: formato (quadrado, retrato do Instagram, stories, horizontal) com o rosto maior no centro, aproximar, girar, espelhar, filtro, brilho, contraste, nitidez e texto. A edição nunca muda a original: "Guardar uma cópia editada" põe outra foto na galeria. Também dá para editar fotos que já estavam na galeria.</p>
   <h2>Foto no meio do vídeo</h2>
   <p>No projeto, "Pôr uma foto do app" mostra suas fotos (com a edição que você fez) e "Pôr uma foto da galeria" abre a galeria. A foto entra no fim do vídeo como um clipe de 3 segundos, aproximando devagar; com "Mover para antes" ela vai para o lugar certo. Ao abrir esse clipe, você escolhe quanto tempo a foto fica na tela (de 2 a 15 segundos) e o movimento: aproximar, afastar, passear para a direita ou para a esquerda, ou parada. Filtro, máscara, texto, transição e fundo funcionam como em qualquer clipe. A foto não tem som: a música do projeto continua por baixo.</p>
   <h2>Clipe criado por IA</h2>
@@ -999,7 +1045,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <h2>Webcam do computador</h2>
   <p>O celular vira a câmera do computador, pelo Wi-Fi. No computador (Windows 10 ou 11), instale o programa Cena Falada para Windows: o link está na tela da webcam, com um botão para mandar o link para você abrir lá. O instalador pede permissão de administrador uma vez, para criar a câmera "Cena Falada" no Windows. Depois: no celular, toque em "Usar o celular como webcam do computador"; no computador, abra o programa. Ele procura o celular na rede e conecta sozinho; se não achar, toque em "Falar o endereço deste celular" e digite o endereço no programa. O celular avisa quando o computador conecta e quando cai. Aí, no Zoom, Google Meet, Microsoft Teams, Discord, WhatsApp ou OBS, escolha a câmera "Cena Falada". Ajustes da câmera (lanterna, zoom, exposição, foco) e o guia de enquadramento valem durante a chamada. O som da chamada continua pelo microfone do computador. Dicas: celular deitado (de lado) num apoio; carregador ligado; não bloqueie o celular (a câmera para), mas pode apagar a luz da tela pelo botão da própria tela. Programas que só aceitam câmeras "modernas" do Windows, como o app Câmera do próprio Windows, podem não mostrar a Cena Falada.</p>
   <h2>Narração e som de vídeo</h2>
-  <p>Todo projeto pode ter narração, por cima do som dos clipes: no projeto, "Gravar a narração, ou usar um áudio". A música de fundo abaixa enquanto a narração toca. "Tirar o som de um vídeo", no início, guarda o som como áudio em Música, Cena Falada, para ouvir, mandar ou usar nos slides.</p>
+  <p>Todo projeto pode ter narração, por cima do som dos clipes: no projeto, "Gravar a narração, ou usar um áudio". A música de fundo abaixa enquanto a narração toca. "Tirar o som de um vídeo", no início, guarda o som como áudio em Música, Linear Video, para ouvir, mandar ou usar nos slides.</p>
   <h2>Câmera profissional</h2>
   <p>Nos ajustes da câmera, no modo de fotos: estilos de câmeras e filmes (retrato quente, filme do dia a dia, japonês, slide, cinema, cinema à noite, preto e branco, câmera instantânea com moldura, descartável com a data laranja, lomo, anos 70), com grão, cantos escuros e cor de cada um. A cópia na galeria já sai com o estilo; a original fica no app, e em Minhas fotos dá para trocar o estilo depois. Nos celulares que deixam, também ISO, velocidade do obturador e foco manual por distância.</p>
   <h2>Montagem rápida</h2>
@@ -1007,7 +1053,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <h2>Transições, frases animadas e ritmo</h2>
   <p>Em cada clipe, a partir do segundo, dá para escolher a transição do clipe anterior para ele: misturar, deslizar para um dos lados, zoom, giro ou clarão, com a duração. Nos textos, além do tamanho e do lugar, há animação (aparecer devagar, subir, saltar, digitando letra por letra, ou pulsando nas batidas), estilo (caixa escura, só contorno, etiqueta colorida ou neon), cor e tipo de letra. Com música escolhida, o app conhece as batidas dela: em cada clipe dá para ligar o "zoom no ritmo", e a música pode começar em qualquer segundo. Em clipes com fala, "Música mais baixa, para ouvir quem fala" abaixa a música só durante aquele clipe. No fim do vídeo, a música some devagar.</p>
   <h2>Projetos e clipes</h2>
-  <p>Cada vídeo é um projeto, que tem um ou mais clipes em sequência. Um clipe é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Cena Falada, que aparece na galeria.</p>
+  <p>Cada vídeo é um projeto, que tem um ou mais clipes em sequência. Um clipe é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Linear Video, que aparece na galeria.</p>
   <h2>Gravar</h2>
   <p>Antes de gravar, a câmera fica olhando e o app diz como está o enquadramento: se tem rosto, se está no centro, perto ou longe, se está escuro, se o celular está torto. Com a câmera da frente, as direções são do seu ponto de vista: "vá para a sua esquerda". Com a de trás, o app diz para onde virar o celular.</p>
   <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>
@@ -1052,11 +1098,22 @@ const A = temAndroid ? window.Android : null;
 
 // ---------- falar ----------
 let ultimoAnuncio = 0;
+// Sem role="status": com ele o TalkBack dizia a palavra "status" depois de cada aviso (2.8, como no Ânima 1.12).
+// O texto some depois de lido, para não ser achado ao passar o dedo; quem enxerga vê o aviso numa faixa embaixo.
+let relogioAnuncio = 0, relogioAviso = 0;
 function anunciar(t) {
   const s = $('status');
   // muda o texto mesmo se for igual, para o leitor de tela falar de novo
   s.textContent = '';
   setTimeout(() => { s.textContent = t; }, 50);
+  clearTimeout(relogioAnuncio);
+  relogioAnuncio = setTimeout(() => { s.textContent = ''; }, 2500 + String(t).length * 60);
+  const v = $('aviso-visivel');
+  if (v && t) {
+    v.textContent = t; v.hidden = false;
+    clearTimeout(relogioAviso);
+    relogioAviso = setTimeout(() => { v.hidden = true; }, Math.min(9000, 3500 + String(t).length * 45));
+  }
   ultimoAnuncio = Date.now();
 }
 function falarTempo(ms) {
@@ -2481,7 +2538,7 @@ window.exportou = json => {
   exportandoAgora = false; ultimaDezena = -1;
   exportado = JSON.parse(json);
   const mb = (exportado.bytes / 1048576).toFixed(1).replace('.', ',');
-  const t = 'Pronto: ' + exportado.nome + ', ' + falarTempo(exportado.duracao) + ', ' + mb + ' megabytes, na pasta Filmes, Cena Falada.';
+  const t = 'Pronto: ' + exportado.nome + ', ' + falarTempo(exportado.duracao) + ', ' + mb + ' megabytes, na pasta Filmes, Linear Video.';
   $('ex-progresso').textContent = t;
   $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false; $('b-comecar-export').textContent = 'Exportar de novo';
   $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = false;
@@ -2548,6 +2605,13 @@ $('b-colar-chave').onclick = () => {
   if (!t) { anunciar('A área de transferência está vazia.'); return; }
   CFG.chave = t; CFG.descricao = 'ia'; salvar(); desenharConfig(); anunciar('Chave colada e guardada. A descrição passa a usar IA.');
 };
+function abrirSite(url, nome) {
+  anunciar('Abrindo ' + nome + ' no navegador. Depois de copiar a chave, volte ao Linear Video e toque em Colar.');
+  setTimeout(() => { location.href = url; }, 900);
+}
+$('b-obter-chave').onclick = () => abrirSite('https://aistudio.google.com/apikey', 'o site do Google AI Studio');
+$('b-obter-pixabay').onclick = () => abrirSite('https://pixabay.com/api/docs/', 'o site do Pixabay');
+$('b-obter-pexels').onclick = () => abrirSite('https://www.pexels.com/api/', 'o site do Pexels');
 $('cf-modelo').onchange = () => { CFG.modelo = $('cf-modelo').value; salvar(); };
 $('cf-modelo-imagem').onchange = () => { CFG.modeloImagem = $('cf-modelo-imagem').value; salvar(); };
 for (const [campo, nome] of [['pixabay', 'Pixabay'], ['pexels', 'Pexels']]) {
@@ -2953,7 +3017,7 @@ window.fotoSalva = (id, uri, erro) => {
   if (erro) { anunciar('Não consegui guardar: ' + erro); return; }
   const f = fotoAberta;
   if (f) { f.salvas = (f.salvas || 0) + 1; f.ultimaEditada = uri; f.edicaoSalva = JSON.stringify(f.edicao); salvarFotos(); desenharFoto(); }
-  anunciar('Cópia editada guardada na galeria, pasta Imagens, Cena Falada.');
+  anunciar('Cópia editada guardada na galeria, pasta Imagens, Linear Video.');
 };
 $('b-ft-mandar').onclick = () => {
   const f = fotoAberta;
@@ -3552,9 +3616,11 @@ if (CFG.explicacoes === undefined) CFG.explicacoes = leitorLigado ? 'sim' : 'nao
 if (CFG.tema === undefined) CFG.tema = 'escuro';
 if (CFG.letra === undefined) CFG.letra = '1';
 if (CFG.icones === undefined) CFG.icones = 'sim';
+if (CFG.economia === undefined) CFG.economia = true;
 // sem leitor de tela, o guia padrão passa a ser o desenhado na tela (quem já escolheu outro fica com o seu)
 if (!CFG.migrouVisual) { CFG.migrouVisual = true; if (!leitorLigado && !CFG.guiaEscolhido) { CFG.guiaGravando = 'tela'; CFG.liveGuia = 'tela'; CFG.guiaAntes = 'pedido'; } }
 const ICONES = {
+  'b-slides-novo': '🎙', 'b-som-novo': '🎵', 'b-obter-chave': '🔑', 'b-obter-pixabay': '🔑', 'b-obter-pexels': '🔑', 'b-atualizar': '⬇', 'at-procurar': '🔄',
   'b-gravar-novo': '⏺', 'b-importar-novo': '🖼', 'b-live-abrir': '📡', 'b-webcam-novo': '💻', 'b-wc-endereco': '📶', 'b-config': '⚙', 'b-ajuda': '❓',
   'b-gravar': '⏺', 'b-pausar': '⏸', 'b-enquadramento': '🎯', 'b-descrever-camera': '👁', 'b-tempo-gravado': '⏱', 'b-trocar-camera': '🔄', 'b-ajustes-gravar': '⚙',
   'b-img-gravar': '⛶', 'b-img-live': '⛶', 'b-img-clipe': '⛶', 'b-live': '🔴', 'b-live-camera': '🔄', 'b-ajustes-live': '⚙', 'b-live-descrever': '👁', 'b-live-enquadramento': '🎯',
@@ -3578,6 +3644,9 @@ function aplicarAparencia() {
   document.body.classList.toggle('palco-grande', !!CFG.palcoGrande);
   for (const id of ['b-img-gravar', 'b-img-live', 'b-img-clipe']) $(id).textContent = CFG.palcoGrande ? 'Imagem menor' : 'Imagem maior';
   if (A && A.corDeFundo) A.corDeFundo(getComputedStyle(document.documentElement).getPropertyValue('--fundo').trim() || '#10131c');
+  if (A && A.barrasClaras) A.barrasClaras(CFG.tema === 'claro');
+  if (A && A.telaEconomica) A.telaEconomica(CFG.economia !== false);
+  document.body.classList.toggle('economia', CFG.economia !== false);
   atualizarPalco();
 }
 
@@ -3806,6 +3875,7 @@ setInterval(() => {
 function desenharAparencia() {
   $('cf-imagem').value = CFG.imagem; $('cf-tema').value = CFG.tema; $('cf-letra').value = CFG.letra;
   $('cf-explicacoes').value = CFG.explicacoes; $('cf-icones').value = CFG.icones;
+  $('cf-economia').checked = CFG.economia !== false;
 }
 $('cf-imagem').onchange = () => {
   CFG.imagem = $('cf-imagem').value; salvar(); imagemRecusada = false;
@@ -3813,6 +3883,7 @@ $('cf-imagem').onchange = () => {
   aplicarAparencia();
   anunciar(CFG.imagem === 'sim' ? 'Imagem ligada: aparece na câmera, nos clipes e na live.' : 'Imagem desligada.');
 };
+$('cf-economia').onchange = () => { CFG.economia = $('cf-economia').checked; salvar(); aplicarAparencia(); anunciar(CFG.economia ? 'Economia ligada: tela a 60 quadros por segundo.' : 'Economia desligada: a tela usa o máximo do celular.'); };
 $('cf-tema').onchange = () => { CFG.tema = $('cf-tema').value; salvar(); aplicarAparencia(); anunciar('Cores trocadas.'); };
 $('cf-letra').onchange = () => { CFG.letra = $('cf-letra').value; salvar(); aplicarAparencia(); anunciar('Letra ' + textoDe('cf-letra').toLowerCase() + '.'); };
 $('cf-explicacoes').onchange = () => { CFG.explicacoes = $('cf-explicacoes').value; salvar(); aplicarAparencia(); anunciar(CFG.explicacoes === 'sim' ? 'Explicações aparecendo.' : 'Explicações escondidas.'); };
@@ -3956,7 +4027,7 @@ window.vozGravada = json => {
   let aviso = '';
   if (o.pico < 12) aviso = ' A voz ficou baixa: fale mais perto do microfone.';
   else if (o.pico > 97) aviso = ' Em algum momento o som estourou: fale um pouco mais longe do microfone.';
-  anunciar('Gravei ' + falarTempo(fim) + '. Também está em Música, Cena Falada.' + aviso);
+  anunciar('Gravei ' + falarTempo(fim) + '. Também está em Música, Linear Video.' + aviso);
 };
 function slUsarAudio(n) {
   if (!S) S = slNovo(null);
@@ -4325,9 +4396,9 @@ window.audioExtraido = (id, json, erro) => {
   if (erro || !json) { anunciar('Não consegui tirar o som: ' + erro); if (para === 'inicio') desenharSom('Não deu: ' + erro); return; }
   const o = JSON.parse(json);
   const a = { uri: o.caminho, nome: o.nome, duracao: o.duracao, ini: 0, fim: o.duracao, volume: 100, galeria: o.galeria || '' };
-  if (para === 'slides' && S) { slUsarAudio(a); anunciar('Pronto: o som do vídeo, ' + falarTempo(o.duracao) + ', é a narração. Também ficou em Música, Cena Falada.'); return; }
+  if (para === 'slides' && S) { slUsarAudio(a); anunciar('Pronto: o som do vídeo, ' + falarTempo(o.duracao) + ', é a narração. Também ficou em Música, Linear Video.'); return; }
   somFeito = a;
-  desenharSom('Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Está em Música, Cena Falada.' : '.'));
+  desenharSom('Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Está em Música, Linear Video.' : '.'));
   anunciar($('som-situacao').textContent);
   if (telaAtual === 'som') $('b-som-ouvir').focus();
 };
@@ -4357,6 +4428,147 @@ if (A) {
   const r = A.videoRecebido();
   if (r) window.videoRecebido(r);
 }
+
+// ---------- Atualização automática (2.7) ----------
+// Atualizar.java lê downloads/cena-falada.json do repositório público, baixa, confere a assinatura e instala.
+(() => {
+  const temAt = !!(A && A.atualizacaoVerificar);
+  if (!CFG.atualizar) CFG.atualizar = 'sozinho';
+  let nova = null, baixada = false, baixandoAt = false, falarResultado = false, tentouInstalar = false, esperaInstalar = 0;
+  const nomeVersao = () => (A && A.versao ? A.versao() : '');
+  const mb = j => j && j.tamanho ? ' (' + Math.round(j.tamanho / 1e6) + ' megabytes)' : '';
+  const ocupado = () => telaAtual !== 'inicio' || gravando || liveNoAr || liveComecando || wcConectada || exportandoAgora || (document.querySelector('dialog[open]') !== null);
+
+  function desenhar() {
+    $('cf-atualizar').value = CFG.atualizar;
+    const v = nomeVersao();
+    if (!temAt) { $('at-estado').textContent = 'Atualização só no app instalado.'; $('at-procurar').hidden = true; }
+    else if (baixandoAt) { /* o progresso escreve */ }
+    else if (nova && baixada) $('at-estado').textContent = 'Versão instalada: ' + v + '. A versão ' + nova.versionName + ' já foi baixada e está pronta para instalar.';
+    else if (nova) $('at-estado').textContent = 'Versão instalada: ' + v + '. Há uma versão nova: ' + nova.versionName + mb(nova) + '.';
+    else if (!$('at-estado').textContent) $('at-estado').textContent = 'Versão instalada: ' + v + '.';
+    $('at-baixar').hidden = !nova || baixandoAt;
+    if (nova) $('at-baixar').textContent = (baixada ? 'Instalar a versão ' : 'Baixar e instalar a versão ') + nova.versionName + (baixada ? '' : mb(nova));
+    // no início, o botão aparece quando precisa de um toque (só avisar, sem Wi-Fi ou falta permissão)
+    const precisaToque = nova && (CFG.atualizar !== 'sozinho' || !nova.podeInstalar || (!baixada && !nova.redeLivre) || tentouInstalar);
+    $('b-atualizar').hidden = !precisaToque || baixandoAt;
+    if (nova) $('b-atualizar').textContent = 'Atualizar o Linear Video para a versão ' + nova.versionName;
+  }
+  const desenharConfigAntes = desenharConfig;
+  desenharConfig = function () { desenharConfigAntes(); desenhar(); };
+
+  function procurar(falando) {
+    if (!temAt) return;
+    falarResultado = falando;
+    if (falando) { $('at-procurar').disabled = true; $('at-estado').textContent = 'Procurando…'; anunciar('Procurando atualização.'); }
+    A.atualizacaoVerificar();
+  }
+  function baixar() { if (baixandoAt) return; baixandoAt = true; desenhar(); A.atualizacaoBaixar(); }
+  function instalar(porToque) {
+    if (!nova || !baixada) return;
+    if (!A.atualizacaoPodeInstalar()) {
+      A.atualizacaoPermitir();
+      anunciar('Antes, o Android precisa deixar o Linear Video instalar atualizações. Abri o ajuste: ative Permitir desta fonte, volte ao app e toque de novo em Atualizar.');
+      return;
+    }
+    tentouInstalar = true;
+    anunciar('Atualizando o Linear Video para a versão ' + nova.versionName + '. O app fecha sozinho por um instante e avisa por notificação quando terminar.' +
+      (nova.semPerguntar ? '' : ' O Android vai perguntar se quer atualizar: toque em Atualizar.'));
+    setTimeout(() => A.atualizacaoInstalar(), porToque ? 2500 : 6000);
+  }
+  // instala sozinho quando o app está parado no início (confere a cada 15 segundos)
+  function talvezInstalar() {
+    clearTimeout(esperaInstalar);
+    if (CFG.atualizar !== 'sozinho' || !nova || !baixada || tentouInstalar || !nova.podeInstalar) { desenhar(); return; }
+    if (ocupado() || Date.now() - ultimoAnuncio < 8000) { esperaInstalar = setTimeout(talvezInstalar, 15000); return; }
+    instalar(false);
+  }
+
+  window.atualizacaoVerificada = (json, erro) => {
+    $('at-procurar').disabled = false;
+    const falando = falarResultado; falarResultado = false;
+    if (!json) { if (falando) { $('at-estado').textContent = 'Não consegui procurar: ' + erro; anunciar('Não consegui procurar a atualização: ' + erro); } return; }
+    let j = {}; try { j = JSON.parse(json); } catch (e) { j = {}; }
+    CFG.atualizacaoVista = Date.now(); salvar();
+    if (Number(j.versionCode) > Number(j.instalada || A.versaoNumero())) {
+      nova = j; baixada = !!j.baixada;
+      const nov = j.novidades ? ' Novidades: ' + j.novidades : '';
+      if (falando) {
+        anunciar('Há uma versão nova: ' + j.versionName + '.' + nov + ' Toque em ' + (baixada ? 'Instalar.' : 'Baixar e instalar.'));
+        desenhar(); setTimeout(() => $('at-baixar').focus(), 150);
+      } else if (CFG.atualizar === 'sozinho') {
+        if (baixada) talvezInstalar();
+        else if (j.redeLivre) baixar();
+        else { desenhar(); if (!CFG.avisouSemWifi || CFG.avisouSemWifi !== j.versionCode) { CFG.avisouSemWifi = j.versionCode; salvar(); setTimeout(() => anunciar('Há uma versão nova do Linear Video, a ' + j.versionName + mb(j) + '. Para não gastar seus dados, eu baixo quando estiver no Wi-Fi. Se quiser agora, toque em Atualizar, no início.'), 2500); } }
+      } else {
+        desenhar();
+        setTimeout(() => anunciar('Há uma versão nova do Linear Video, a ' + j.versionName + '. Para atualizar, toque em Atualizar, no início.'), 2500);
+      }
+    } else {
+      nova = null; baixada = false;
+      $('at-estado').textContent = 'Versão instalada: ' + nomeVersao() + '. É a mais nova.';
+      desenhar();
+      if (falando) anunciar('O Linear Video já está na versão mais nova, a ' + nomeVersao() + '.');
+    }
+  };
+  window.atualizacaoProgresso = p => {
+    $('at-estado').textContent = 'Baixando a versão nova: ' + p + '%.';
+    if (telaAtual === 'config' && p > 0 && p < 100 && p % 30 < 10) anunciar('Baixando, ' + p + ' por cento.');
+  };
+  window.atualizacaoBaixada = (ok, erro) => {
+    baixandoAt = false;
+    if (ok) {
+      baixada = true;
+      $('at-estado').textContent = 'A versão ' + (nova ? nova.versionName : 'nova') + ' foi baixada e conferida.';
+      if (falarResultado || CFG.atualizar !== 'sozinho' || tentouInstalar) { desenhar(); instalar(true); }
+      else { if (nova && !nova.podeInstalar) setTimeout(() => anunciar('A versão ' + nova.versionName + ' do Linear Video está pronta. Para o app se atualizar sozinho daqui em diante, toque em Atualizar, no início: o Android vai pedir uma permissão, só desta vez.'), 2500); talvezInstalar(); }
+    } else {
+      $('at-estado').textContent = 'Não consegui baixar: ' + erro;
+      desenhar();
+      if (telaAtual === 'config' || CFG.atualizar !== 'sozinho') anunciar('Não consegui baixar a atualização: ' + erro);
+    }
+  };
+  window.atualizacaoResultado = (tipo, erro) => {
+    if (tipo === 'perguntar') return; // o Android mostrou a pergunta
+    tentouInstalar = true; // não insiste sozinho; fica o botão no início
+    if (tipo === 'permissao') { if (nova) nova.podeInstalar = false; anunciar('Falta permitir que o Linear Video instale atualizações. Abri o ajuste: ative Permitir desta fonte, volte e toque em Atualizar, no início.'); }
+    else if (tipo === 'cancelada') anunciar('Atualização cancelada. Quando quiser, toque em Atualizar, no início.');
+    else anunciar('Não consegui instalar a atualização' + (erro ? ': ' + erro : '.') + ' Tente pelo botão Atualizar, no início.');
+    desenhar();
+  };
+
+  $('cf-atualizar').onchange = () => {
+    CFG.atualizar = $('cf-atualizar').value; salvar(); desenhar();
+    anunciar({ sozinho: 'O app vai se atualizar sozinho.', avisar: 'O app só vai avisar das versões novas.', nao: 'O app não vai procurar sozinho.' }[CFG.atualizar]);
+  };
+  $('at-procurar').onclick = () => procurar(true);
+  $('at-baixar').onclick = () => { falarResultado = true; tentouInstalar = false; if (baixada) instalar(true); else { anunciar('Baixando a versão ' + nova.versionName + '. Pode levar um minuto.'); baixar(); } };
+  $('b-atualizar').onclick = () => {
+    if (!nova) return;
+    tentouInstalar = false; falarResultado = true;
+    if (baixada) instalar(true); else { anunciar('Baixando a versão ' + nova.versionName + '. Eu aviso quando estiver pronta.'); baixar(); }
+  };
+
+  // procura uma vez por dia: ao abrir e ao voltar ao app
+  function procurarSeFaz() {
+    if (temAt && CFG.atualizar !== 'nao' && Date.now() - (Number(CFG.atualizacaoVista) || 0) > 20 * 3600e3) setTimeout(() => procurar(false), 8000);
+    else if (nova && baixada) talvezInstalar();
+  }
+  const telaVoltouAntes = window.telaVoltou;
+  window.telaVoltou = (...a) => { if (telaVoltouAntes) telaVoltouAntes(...a); procurarSeFaz(); };
+
+  // acabou de atualizar?
+  if (temAt) {
+    let fim = '';
+    try { fim = A.atualizacaoAcabou(); } catch (e) { fim = ''; }
+    if (fim) {
+      let f = {}; try { f = JSON.parse(fim); } catch (e) { f = {}; }
+      setTimeout(() => anunciar('O Linear Video foi atualizado para a versão ' + (f.versao || nomeVersao()) + '.' + (f.novidades ? ' Novidades: ' + f.novidades : '')), 2500);
+    }
+  }
+  procurarSeFaz();
+  desenhar();
+})();
 </script>
 </body>
 </html>

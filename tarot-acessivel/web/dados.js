@@ -103,3 +103,10 @@ const CRISTAIS = [
 /** Outros nomes que os arcanos maiores costumam ter nos baralhos (para reconhecer as cartas dos baralhos próprios). */
 const MAIORES_OUTROS_NOMES = ['os amantes', 'o enamorado', 'o papa', 'a papisa', 'a alta sacerdotisa', 'o pendurado', 'o juizo', 'o julgamento final',
   'o arcano sem nome', 'a roda', 'a forca', 'a temperanca', 'o mundo', 'o bobo', 'o tolo', 'o mago', 'o mágico', 'o louco'];
+
+/**
+ * Artes encomendadas que vêm no app (logo, fundo, verso-rws, verso-lenormand).
+ * Para pôr uma: o arquivo em web/artes/ e uma linha aqui, por exemplo
+ * logo: { arquivo: 'artes/logo.png', autor: 'Nome de quem fez', licenca: 'cedida para o Ânima' }
+ */
+const ARTES_ENCOMENDADAS = {};

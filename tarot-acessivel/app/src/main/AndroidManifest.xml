@@ -5,11 +5,23 @@
     <!-- fotografar as cartas sem ajuda (câmera dentro do app) e ler o nome com o Gemini -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- atualizar o app pelo botão Procurar atualização (o Android pergunta antes de instalar) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- gravar o som de abertura do perfil (só quando a pessoa toca em Gravar) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- chamada de som com o consulente (WebRTC) -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- aviso fixo durante a chamada, para o sistema não fechar o app com a tela apagada -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <!-- Android 9 e anteriores: guardar a imagem da tiragem em Imagens -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
         <intent>
@@ -46,6 +58,11 @@
                 <data android:mimeType="application/zip" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".ChamadaServico"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

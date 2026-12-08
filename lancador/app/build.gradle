@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.lancador.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'br.lancador.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).
+    // Sem ela (aqui na máquina, ou sem o segredo), assina com a de depuração.
+    signingConfigs {
+        fixa {
+            def ks = System.getenv('LANCADOR_CHAVE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('LANCADOR_CHAVE_SENHA')
+                keyAlias 'lancador'
+                keyPassword System.getenv('LANCADOR_CHAVE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('LANCADOR_CHAVE') ? signingConfigs.fixa : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

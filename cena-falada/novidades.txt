@@ -1,0 +1,1 @@
+Ajuste para o Android 14 e anteriores, como o Moto G84: a margem das barras de cima e de baixo, feita para o Android 15 do Poco, só vale lá, para não sobrar espaço em dobro.

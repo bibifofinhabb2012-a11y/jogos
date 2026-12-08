@@ -1,0 +1,1756 @@
+package br.lancador.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.DragEvent;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Lançador Acessível: telas com apps e pastas, todas organizáveis só com o TalkBack.
+ * Cada item tem ações do TalkBack (deslizar para cima ou para baixo, ou o menu de ações): mover uma casa, uma linha,
+ * para o começo ou o fim, para outra tela, para uma pasta; "Mover" pega o item, e aí qualquer outro item ganha
+ * "Soltar antes deste", "Soltar depois deste" e "Juntar numa pasta". Tocar duas vezes e segurar abre o mesmo menu.
+ * Para quem enxerga: segurar e arrastar (soltar no meio de um item junta numa pasta; nas bordas, antes ou depois;
+ * parado sobre "Tela anterior" ou "Próxima tela", troca de tela). Deslizar para os lados troca de tela.
+ */
+public class MainActivity extends Activity {
+    // ações do TalkBack (números próprios, fora dos do Android)
+    private static final int A_MOVER = 0x7e000001, A_CASA_ANTES = 0x7e000002, A_CASA_DEPOIS = 0x7e000003,
+            A_LINHA_CIMA = 0x7e000004, A_LINHA_BAIXO = 0x7e000005, A_COMECO = 0x7e000006, A_FIM = 0x7e000007,
+            A_OUTRA_TELA = 0x7e000008, A_POR_PASTA = 0x7e000009, A_TIRAR_PASTA = 0x7e00000a, A_ABRIR_PASTA = 0x7e00000b,
+            A_RENOMEAR = 0x7e00000c, A_DESFAZER_PASTA = 0x7e00000d, A_INFO = 0x7e00000e, A_DESINSTALAR = 0x7e00000f,
+            A_TIRAR_TELA = 0x7e000010, A_SOLTAR_ANTES = 0x7e000011, A_SOLTAR_DEPOIS = 0x7e000012, A_JUNTAR = 0x7e000013,
+            A_CANCELAR = 0x7e000014, A_POR_NESTA_TELA = 0x7e000015, A_IR_ATE = 0x7e000016, A_ABRIR = 0x7e000017,
+            A_TELA_PROXIMA = 0x7e000018, A_TELA_ANTERIOR = 0x7e000019, A_SOLTAR_FIM = 0x7e00001a;
+
+    private Dados d;
+    private Apps apps;
+    private final Handler h = new Handler(Looper.getMainLooper());
+
+    private int telaAtual = 0;
+    private Dados.Item pastaAberta = null;
+    private boolean gavetaAberta = false;
+    private String filtro = "";
+
+    /** Item pego para mover. Se veio de Todos os apps e ainda não está em nenhum lugar, novo = true. */
+    private Dados.Item pegado = null;
+    private boolean pegadoNovo = false;
+    private boolean arrastando = false;
+
+    private Raiz raiz;
+    private TextView titulo, aviso;
+    private LinearLayout barraMover, conteudo, barraBaixo;
+    private ScrollView rolagem;
+    private EditText busca;
+    private final Map<Dados.Item, View> vistas = new HashMap<>();
+    private Dados.Item focarDepois = null;
+    private String compFocarDepois = null;
+    private TextView pontos;
+    private LinearLayout cartao;
+
+    // atualização automática (1.1)
+    private Atualizar atualizar;
+    private android.content.SharedPreferences aj;
+    private org.json.JSONObject nova = null;
+    private boolean baixada = false, baixandoAt = false, tentouInstalar = false, falarAt = false;
+
+    // pedidos a outros apps (galeria, câmera, voz)
+    private static final int P_FOTO_DESCREVER = 11, P_FOTO_LER = 12, P_CAMERA = 13, P_VOZ = 14, P_PAPEL = 15;
+
+    // ---------------------------------------------------------------- Início
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        d = Dados.ler(this);
+        apps = new Apps(this);
+        apps.aoMudar(() -> { sincronizar(); desenhar(); });
+        if (b != null) telaAtual = b.getInt("tela", 0);
+        aj = getSharedPreferences("ajustes", MODE_PRIVATE);
+        atualizar = new Atualizar(this);
+        Atualizar.ouvinte = ouvinteAt;
+        montar();
+        sincronizar();
+        desenhar();
+        String fim = atualizar.acabouDeAtualizar();
+        if (!fim.isEmpty()) {
+            try {
+                org.json.JSONObject f = new org.json.JSONObject(fim);
+                h.postDelayed(() -> falar("O Lançador foi atualizado para a versão " + f.optString("versao") + "." + (f.optString("novidades").isEmpty() ? "" : " Novidades: " + f.optString("novidades"))), 1500);
+            } catch (Exception e) { /* nada */ }
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        b.putInt("tela", telaAtual);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Atualizar.ouvinte = ouvinteAt;
+        apps.carregar();
+        if (sincronizar()) desenhar();
+        procurarSeFaz();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        h.removeCallbacks(talvezInstalar);
+    }
+
+    /** Apps novos entram na última tela; apps removidos saem. Na primeira vez, todos em ordem, 24 por tela. */
+    private boolean sincronizar() {
+        boolean mudou = false;
+        if (d.vazio()) {
+            Dados.Tela t = new Dados.Tela();
+            d.telas.add(t);
+            for (Apps.App a : apps.todos()) {
+                if (t.itens.size() >= 24) { t = new Dados.Tela(); d.telas.add(t); }
+                t.itens.add(Dados.Item.app(a.comp));
+                d.conhecidos.add(a.comp);
+            }
+            mudou = true;
+        } else {
+            for (Apps.App a : apps.todos()) {
+                if (d.conhecidos.contains(a.comp)) continue;
+                d.conhecidos.add(a.comp);
+                mudou = true;
+                if (d.novosNaTela && d.achar(a.comp) == null) d.telas.get(d.telas.size() - 1).itens.add(Dados.Item.app(a.comp));
+            }
+            // só limpa depois de a lista de apps estar carregada (nunca apaga tudo por uma lista vazia)
+            if (!apps.todos().isEmpty() && d.limpar(apps.comps())) mudou = true;
+            if (!apps.todos().isEmpty() && d.conhecidos.retainAll(apps.comps())) mudou = true;
+        }
+        if (d.telas.isEmpty()) { d.telas.add(new Dados.Tela()); mudou = true; }
+        if (telaAtual >= d.telas.size()) telaAtual = d.telas.size() - 1;
+        if (pastaAberta != null && d.telaDe(pastaAberta) < 0) pastaAberta = null;
+        if (pegado != null && !pegadoNovo && d.listaDe(pegado) == null) pegado = null;
+        if (mudou) d.salvar();
+        return mudou;
+    }
+
+    // ---------------------------------------------------------------- Montar a tela (feita em código)
+
+    private int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics())); }
+
+    private void montar() {
+        raiz = new Raiz(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        raiz.addView(col, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout topo = new LinearLayout(this);
+        topo.setOrientation(LinearLayout.VERTICAL);
+        topo.setBackground(degrade(0xCC0B0F1C, 0x000B0F1C, true));
+        topo.setPadding(dp(20), dp(14), dp(20), dp(10));
+        // relógio e data (o leitor de tela lê a hora e a data juntas)
+        android.widget.TextClock hora = new android.widget.TextClock(this);
+        hora.setFormat24Hour("HH:mm");
+        hora.setFormat12Hour("h:mm");
+        hora.setTextColor(Color.WHITE);
+        hora.setTextSize(TypedValue.COMPLEX_UNIT_SP, 54);
+        hora.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        hora.setShadowLayer(8, 0, 2, 0x99000000);
+        hora.setIncludeFontPadding(false);
+        android.widget.TextClock data = new android.widget.TextClock(this);
+        data.setFormat24Hour("EEEE, d 'de' MMMM");
+        data.setFormat12Hour("EEEE, d 'de' MMMM");
+        data.setTextColor(0xFFE6E9F2);
+        data.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        data.setShadowLayer(6, 0, 1, 0x99000000);
+        topo.addView(hora);
+        topo.addView(data);
+        LinearLayout linhaTitulo = new LinearLayout(this);
+        linhaTitulo.setOrientation(LinearLayout.HORIZONTAL);
+        linhaTitulo.setGravity(Gravity.CENTER_VERTICAL);
+        linhaTitulo.setPadding(0, dp(10), 0, 0);
+        titulo = new TextView(this);
+        titulo.setTextColor(Color.WHITE);
+        titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        titulo.setShadowLayer(6, 0, 1, 0x99000000);
+        titulo.setTypeface(titulo.getTypeface(), android.graphics.Typeface.BOLD);
+        if (Build.VERSION.SDK_INT >= 28) titulo.setAccessibilityHeading(true);
+        titulo.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(v, info);
+                if (!gavetaAberta && pastaAberta == null) {
+                    if (telaAtual < d.telas.size() - 1) info.addAction(new AccessibilityAction(A_TELA_PROXIMA, "Próxima tela"));
+                    if (telaAtual > 0) info.addAction(new AccessibilityAction(A_TELA_ANTERIOR, "Tela anterior"));
+                }
+                if (pegado != null && !gavetaAberta) info.addAction(new AccessibilityAction(A_SOLTAR_FIM, pastaAberta != null ? "Soltar no fim desta pasta" : "Soltar no fim desta tela"));
+                if (pegado != null) info.addAction(new AccessibilityAction(A_CANCELAR, "Cancelar o movimento"));
+            }
+            @Override public boolean performAccessibilityAction(View v, int acao, Bundle a) {
+                if (acao == A_TELA_PROXIMA) { irParaTela(telaAtual + 1); return true; }
+                if (acao == A_TELA_ANTERIOR) { irParaTela(telaAtual - 1); return true; }
+                if (acao == A_SOLTAR_FIM) { soltarNoFim(); return true; }
+                if (acao == A_CANCELAR) { cancelarMovimento(); return true; }
+                return super.performAccessibilityAction(v, acao, a);
+            }
+        });
+        linhaTitulo.addView(titulo, new LinearLayout.LayoutParams(0, -2, 1f));
+        pontos = new TextView(this);
+        pontos.setTextColor(0xFFFFC43D);
+        pontos.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pontos.setLetterSpacing(0.25f);
+        pontos.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); // o título já diz qual tela
+        linhaTitulo.addView(pontos);
+        topo.addView(linhaTitulo);
+        aviso = new TextView(this);
+        aviso.setTextColor(Color.WHITE);
+        aviso.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        aviso.setPadding(dp(12), dp(8), dp(12), dp(8));
+        aviso.setBackground(redondo(0xE01C2440, dp(14)));
+        LinearLayout.LayoutParams lpAviso = new LinearLayout.LayoutParams(-1, -2);
+        lpAviso.topMargin = dp(8);
+        aviso.setLayoutParams(lpAviso);
+        aviso.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); // o leitor ouve pelo anúncio
+        aviso.setVisibility(View.GONE);
+        topo.addView(aviso);
+        col.addView(topo, new LinearLayout.LayoutParams(-1, -2));
+
+        barraMover = new LinearLayout(this);
+        barraMover.setOrientation(LinearLayout.HORIZONTAL);
+        barraMover.setBackground(redondo(0xF07A4A00, dp(18)));
+        barraMover.setPadding(dp(8), dp(6), dp(8), dp(6));
+        LinearLayout.LayoutParams lpMover = new LinearLayout.LayoutParams(-1, -2);
+        lpMover.setMargins(dp(10), dp(4), dp(10), dp(4));
+        col.addView(barraMover, lpMover);
+
+        rolagem = new ScrollView(this);
+        rolagem.setFillViewport(true);
+        // cartão de vidro com os ícones
+        cartao = new LinearLayout(this);
+        cartao.setOrientation(LinearLayout.VERTICAL);
+        cartao.setPadding(dp(10), dp(6), dp(10), dp(6));
+        conteudo = new LinearLayout(this);
+        conteudo.setOrientation(LinearLayout.VERTICAL);
+        conteudo.setPadding(dp(6), dp(10), dp(6), dp(10));
+        conteudo.setBackground(redondo(0x38101830, dp(26)));
+        cartao.addView(conteudo, new LinearLayout.LayoutParams(-1, -2));
+        rolagem.addView(cartao, new FrameLayout.LayoutParams(-1, -2));
+        col.addView(rolagem, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // soltar arrastando na área vazia: vai para o fim
+        rolagem.setOnDragListener((v, e) -> {
+            if (e.getAction() == DragEvent.ACTION_DROP && pegado != null) { soltarNoFim(); return true; }
+            return e.getAction() == DragEvent.ACTION_DRAG_STARTED || e.getAction() == DragEvent.ACTION_DROP;
+        });
+
+        // doca de baixo: uma pílula de vidro
+        barraBaixo = new LinearLayout(this);
+        barraBaixo.setOrientation(LinearLayout.HORIZONTAL);
+        barraBaixo.setBackground(redondo(0xD0141A2C, dp(28)));
+        barraBaixo.setPadding(dp(6), dp(6), dp(6), dp(6));
+        LinearLayout.LayoutParams lpBaixo = new LinearLayout.LayoutParams(-1, -2);
+        lpBaixo.setMargins(dp(10), dp(4), dp(10), dp(10));
+        col.addView(barraBaixo, lpBaixo);
+
+        setContentView(raiz);
+        // Android 15 ou mais novo: o app vai até as bordas; a área livre fica entre as barras do sistema
+        if (Build.VERSION.SDK_INT >= 35) {
+            raiz.setOnApplyWindowInsetsListener((v, ins) -> {
+                android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return ins;
+            });
+        }
+    }
+
+    private Button botao(String texto, View.OnClickListener ao) {
+        Button b = new Button(this);
+        b.setText(texto);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        android.graphics.drawable.StateListDrawable st = new android.graphics.drawable.StateListDrawable();
+        st.addState(new int[]{android.R.attr.state_pressed}, redondo(0x66FFFFFF, dp(20)));
+        st.addState(new int[]{android.R.attr.state_focused}, contorno(0x33FFFFFF, 0xFFFFC43D, dp(20)));
+        st.addState(new int[]{}, redondo(0x26FFFFFF, dp(20)));
+        b.setBackground(st);
+        b.setStateListAnimator(null);
+        b.setMinHeight(dp(52));
+        b.setMinimumHeight(dp(52));
+        b.setPadding(dp(6), dp(4), dp(6), dp(4));
+        b.setOnClickListener(ao);
+        return b;
+    }
+
+    /** Botão da doca: desenho em cima, nome curto embaixo; o leitor de tela fala o nome completo. */
+    private Button botaoDoca(String desenho, String curto, String completo, View.OnClickListener ao) {
+        Button b = botao(desenho + "\n" + curto, ao);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setLineSpacing(0, 1.05f);
+        b.setContentDescription(completo);
+        return b;
+    }
+
+    private GradientDrawable redondo(int cor, int raio) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(cor);
+        g.setCornerRadius(raio);
+        return g;
+    }
+    private GradientDrawable contorno(int cor, int borda, int raio) {
+        GradientDrawable g = redondo(cor, raio);
+        g.setStroke(dp(2), borda);
+        return g;
+    }
+    private GradientDrawable degrade(int de, int para, boolean vertical) {
+        return new GradientDrawable(vertical ? GradientDrawable.Orientation.TOP_BOTTOM : GradientDrawable.Orientation.LEFT_RIGHT, new int[]{de, para});
+    }
+
+    private void naBarra(LinearLayout barra, Button b) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        barra.addView(b, lp);
+    }
+
+    // ---------------------------------------------------------------- Desenhar
+
+    private int tamIcone() { return dp(new int[]{40, 52, 64}[d.tamanho]); }
+    private float tamLetra() { return new float[]{12f, 14f, 16f}[d.tamanho]; }
+
+    private void desenhar() {
+        vistas.clear();
+        conteudo.removeAllViews();
+        barraBaixo.removeAllViews();
+        if (telaAtual >= d.telas.size()) telaAtual = Math.max(0, d.telas.size() - 1);
+
+        if (gavetaAberta) desenharGaveta();
+        else if (pastaAberta != null) desenharPasta();
+        else desenharTela();
+        desenharBarraMover();
+        focarPendente();
+    }
+
+    private void desenharTela() {
+        Dados.Tela t = d.telas.get(telaAtual);
+        titulo.setText(d.nomeDaTela(telaAtual));
+        titulo.setContentDescription(d.nomeDaTela(telaAtual) + " de " + d.telas.size() + ", " + quantos(t.itens.size()));
+        grade(t.itens, false);
+        if (t.itens.isEmpty()) conteudo.addView(textoVazio(pegado != null ? "Tela vazia. Use Soltar aqui, na barra de cima." : "Tela vazia. Para trazer apps, abra Todos os apps, ou mova um item de outra tela."));
+        Button ant = botaoDoca("◀", "Anterior", "Tela anterior", v -> irParaTela(telaAtual - 1));
+        ant.setEnabled(telaAtual > 0); ant.setAlpha(telaAtual > 0 ? 1f : 0.4f);
+        Button prox = botaoDoca("▶", "Próxima", "Próxima tela", v -> irParaTela(telaAtual + 1));
+        prox.setEnabled(telaAtual < d.telas.size() - 1); prox.setAlpha(telaAtual < d.telas.size() - 1 ? 1f : 0.4f);
+        trocaAoArrastar(ant, -1);
+        trocaAoArrastar(prox, +1);
+        naBarra(barraBaixo, ant);
+        naBarra(barraBaixo, botaoDoca("▦", "Apps", "Todos os apps", v -> abrirGaveta()));
+        naBarra(barraBaixo, botaoDoca("✦", "IA", "Inteligência artificial: descrever fotos e a tela, perguntar", v -> menuIA()));
+        naBarra(barraBaixo, botaoDoca("⚙", "Opções", "Opções", v -> opcoesTela()));
+        naBarra(barraBaixo, prox);
+        StringBuilder pt = new StringBuilder();
+        for (int k = 0; k < d.telas.size() && d.telas.size() > 1; k++) pt.append(k == telaAtual ? "●" : "○");
+        pontos.setText(pt.toString());
+        botaoDeAtualizar();
+    }
+
+    private void desenharPasta() {
+        Dados.Item p = pastaAberta;
+        int tl = d.telaDe(p);
+        titulo.setText("Pasta " + p.nome);
+        pontos.setText("");
+        titulo.setContentDescription("Pasta " + p.nome + ", " + quantos(p.apps.size()) + ", na " + d.nomeDaTela(tl).toLowerCase(Locale.ROOT));
+        grade(p.apps, true);
+        if (p.apps.isEmpty()) conteudo.addView(textoVazio("Pasta vazia."));
+        Button fechar = botao("Fechar a pasta", v -> fecharPasta());
+        // arrastando para fora da pasta: parar sobre Fechar leva o item para a tela
+        fechar.setOnDragListener((v, e) -> {
+            if (e.getAction() == DragEvent.ACTION_DRAG_ENTERED) { h.postDelayed(fecharArrastando, 600); v.setAlpha(0.6f); }
+            else if (e.getAction() == DragEvent.ACTION_DRAG_EXITED || e.getAction() == DragEvent.ACTION_DRAG_ENDED) { h.removeCallbacks(fecharArrastando); v.setAlpha(1f); }
+            return true;
+        });
+        naBarra(barraBaixo, fechar);
+        naBarra(barraBaixo, botao("Opções da pasta", v -> opcoesPasta()));
+    }
+    private final Runnable fecharArrastando = () -> { if (arrastando) fecharPasta(); };
+
+    private void desenharGaveta() {
+        titulo.setText("Todos os apps");
+        pontos.setText("");
+        List<Apps.App> lista = new ArrayList<>();
+        String f = semAcento(filtro);
+        for (Apps.App a : apps.todos()) if (f.isEmpty() || semAcento(a.nome).contains(f)) lista.add(a);
+        titulo.setContentDescription("Todos os apps, " + lista.size() + (f.isEmpty() ? "" : " com " + filtro));
+        if (busca == null) {
+            busca = new EditText(this);
+            busca.setHint("Procurar app");
+            busca.setSingleLine(true);
+            busca.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            busca.setTextColor(Color.WHITE);
+            busca.setHintTextColor(0xFFC8CCD8);
+            busca.setBackground(contorno(0x33FFFFFF, 0x55FFFFFF, dp(24)));
+            busca.setPadding(dp(18), 0, dp(18), 0);
+            busca.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            busca.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                public void afterTextChanged(Editable s) {
+                    filtro = s.toString().trim();
+                    h.removeCallbacks(refiltrar);
+                    h.postDelayed(refiltrar, 250);
+                }
+            });
+        }
+        if (busca.getParent() != null) ((ViewGroup) busca.getParent()).removeView(busca);
+        conteudo.addView(busca, new LinearLayout.LayoutParams(-1, dp(56)));
+        for (Apps.App a : lista) conteudo.addView(linhaDaGaveta(a));
+        if (lista.isEmpty()) conteudo.addView(textoVazio("Nenhum app com esse nome."));
+        naBarra(barraBaixo, botao("Voltar às telas", v -> fecharGaveta()));
+    }
+    private final Runnable refiltrar = () -> {
+        if (!gavetaAberta) return;
+        // tira só as linhas (a busca fica com o foco e o teclado)
+        while (conteudo.getChildCount() > 1) conteudo.removeViewAt(1);
+        List<Apps.App> lista = new ArrayList<>();
+        String f = semAcento(filtro);
+        for (Apps.App a : apps.todos()) if (f.isEmpty() || semAcento(a.nome).contains(f)) lista.add(a);
+        for (Apps.App a : lista) conteudo.addView(linhaDaGaveta(a));
+        if (lista.isEmpty()) conteudo.addView(textoVazio("Nenhum app com esse nome."));
+        titulo.setContentDescription("Todos os apps, " + lista.size());
+        if (!filtro.isEmpty()) falar(lista.size() == 1 ? "Um app: " + lista.get(0).nome : lista.size() + " apps");
+    };
+
+    private static String semAcento(String s) {
+        return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+    }
+
+    private String quantos(int n) { return n == 0 ? "vazia" : n == 1 ? "1 item" : n + " itens"; }
+
+    private TextView textoVazio(String t) {
+        TextView v = new TextView(this);
+        v.setText(t);
+        v.setTextColor(Color.WHITE);
+        v.setShadowLayer(4, 0, 1, Color.BLACK);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        v.setPadding(dp(12), dp(24), dp(12), dp(24));
+        return v;
+    }
+
+    private void desenharBarraMover() {
+        barraMover.removeAllViews();
+        if (pegado == null) { barraMover.setVisibility(View.GONE); return; }
+        barraMover.setVisibility(View.VISIBLE);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText("Movendo " + nomeDe(pegado) + ". Escolha onde soltar.");
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setPadding(dp(6), dp(4), dp(6), dp(4));
+        col.addView(t);
+        LinearLayout bs = new LinearLayout(this);
+        if (!gavetaAberta) naBarra(bs, botao(pastaAberta != null ? "Soltar aqui, no fim da pasta" : "Soltar aqui, no fim desta tela", v -> soltarNoFim()));
+        naBarra(bs, botao("Cancelar", v -> cancelarMovimento()));
+        col.addView(bs);
+        barraMover.addView(col, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    // ---------------------------------------------------------------- Grade de itens
+
+    private void grade(List<Dados.Item> lista, boolean naPasta) {
+        int cols = d.colunas;
+        LinearLayout linha = null;
+        for (int k = 0; k < lista.size(); k++) {
+            if (k % cols == 0) {
+                linha = new LinearLayout(this);
+                linha.setOrientation(LinearLayout.HORIZONTAL);
+                conteudo.addView(linha, new LinearLayout.LayoutParams(-1, -2));
+            }
+            View v = vistaDoItem(lista.get(k), lista, k, naPasta);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins(dp(2), dp(4), dp(2), dp(4));
+            linha.addView(v, lp);
+        }
+        // completa a última linha com espaços, para os itens não esticarem
+        if (linha != null) for (int k = lista.size() % cols; k != 0 && k < cols; k++) linha.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+    }
+
+    private String nomeDe(Dados.Item i) { return i.ePasta() ? "pasta " + i.nome : apps.nome(i.comp); }
+
+    private String descricao(Dados.Item it, List<Dados.Item> lista, int pos) {
+        StringBuilder s = new StringBuilder();
+        if (it == pegado) s.append("Movendo: ");
+        if (it.ePasta()) {
+            s.append("Pasta ").append(it.nome).append(", ").append(it.apps.size() == 1 ? "1 app" : it.apps.size() + " apps");
+            int n = Math.min(3, it.apps.size());
+            if (n > 0) {
+                s.append(": ");
+                for (int k = 0; k < n; k++) s.append(k > 0 ? ", " : "").append(apps.nome(it.apps.get(k).comp));
+                if (it.apps.size() > n) s.append(" e mais");
+            }
+        } else s.append(apps.nome(it.comp));
+        s.append(". ").append(pos + 1).append(" de ").append(lista.size());
+        return s.toString();
+    }
+
+    private View vistaDoItem(Dados.Item it, List<Dados.Item> lista, int pos, boolean naPasta) {
+        TextView v = new TextView(this);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
+        v.setTextColor(Color.WHITE);
+        v.setShadowLayer(5, 0, 1, Color.BLACK);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, tamLetra());
+        v.setMaxLines(2);
+        v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        v.setPadding(dp(2), dp(8), dp(2), dp(8));
+        v.setMinHeight(dp(48));
+        if (d.mostrarNomes) v.setText(it.ePasta() ? it.nome : apps.nome(it.comp));
+        Drawable ic = it.ePasta() ? iconeDaPasta(it) : apps.app(it.comp) != null ? apps.app(it.comp).icone() : null;
+        if (ic != null) {
+            ic = ic.mutate();
+            ic.setBounds(0, 0, tamIcone(), tamIcone());
+            v.setCompoundDrawables(null, ic, null, null);
+            v.setCompoundDrawablePadding(dp(4));
+        }
+        v.setFocusable(true);
+        v.setClickable(true);
+        v.setContentDescription(descricao(it, lista, pos));
+        GradientDrawable fundo = new GradientDrawable();
+        fundo.setCornerRadius(dp(14));
+        fundo.setColor(it == pegado ? 0x66FFC43D : Color.TRANSPARENT);
+        if (it == pegado) fundo.setStroke(dp(2), 0xFFFFC43D);
+        v.setBackground(fundo);
+        v.setOnClickListener(x -> tocou(it, lista, naPasta, x));
+        v.setOnLongClickListener(x -> {
+            if (leitorLigado()) { menuDoItem(it, lista, naPasta); return true; }
+            comecarArraste(it, x);
+            return true;
+        });
+        v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+                info.addAction(new AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,
+                        pegado != null && pegado != it ? "escolher onde soltar" : it == pegado ? "cancelar o movimento" : it.ePasta() ? "abrir a pasta" : "abrir"));
+                info.addAction(new AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
+                for (Object[] a : acoes(it, lista, naPasta)) info.addAction(new AccessibilityAction((Integer) a[0], (String) a[1]));
+            }
+            @Override public boolean performAccessibilityAction(View host, int acao, Bundle args) {
+                if (fazer(acao, it, lista, naPasta)) return true;
+                return super.performAccessibilityAction(host, acao, args);
+            }
+        });
+        // arrastar (quem enxerga): soltar no meio junta, nas bordas fica antes ou depois
+        v.setOnDragListener((x, e) -> {
+            switch (e.getAction()) {
+                case DragEvent.ACTION_DRAG_STARTED: return true;
+                case DragEvent.ACTION_DRAG_ENTERED: if (it != pegado) { fundo.setColor(0x55FFFFFF); x.invalidate(); } return true;
+                case DragEvent.ACTION_DRAG_EXITED: case DragEvent.ACTION_DRAG_ENDED: fundo.setColor(it == pegado ? 0x66FFC43D : Color.TRANSPARENT); x.invalidate(); return true;
+                case DragEvent.ACTION_DROP:
+                    if (pegado == null || it == pegado) { cancelarMovimento(); return true; }
+                    float f = e.getX() / Math.max(1, x.getWidth());
+                    if (f < 0.3f) soltar(lista, lista.indexOf(it));
+                    else if (f > 0.7f) soltar(lista, lista.indexOf(it) + 1);
+                    else juntar(it, lista); // dentro de uma pasta, juntar vira soltar depois
+                    return true;
+            }
+            return true;
+        });
+        vistas.put(it, v);
+        return v;
+    }
+
+    /** Ações do item, na ordem em que aparecem para o TalkBack e no menu. Cada uma: {id, texto}. */
+    private List<Object[]> acoes(Dados.Item it, List<Dados.Item> lista, boolean naPasta) {
+        List<Object[]> r = new ArrayList<>();
+        int pos = lista.indexOf(it), n = lista.size(), cols = d.colunas;
+        if (pegado != null && pegado != it) {
+            r.add(new Object[]{A_SOLTAR_ANTES, "Soltar antes deste"});
+            r.add(new Object[]{A_SOLTAR_DEPOIS, "Soltar depois deste"});
+            if (it.ePasta()) r.add(new Object[]{A_JUNTAR, "Pôr dentro desta pasta"});
+            else if (!naPasta) r.add(new Object[]{A_JUNTAR, pegado.ePasta() ? "Pôr este app dentro da pasta movida" : "Juntar com este numa pasta nova"});
+            if (it.ePasta()) r.add(new Object[]{A_ABRIR_PASTA, "Abrir a pasta para escolher o lugar"});
+            r.add(new Object[]{A_CANCELAR, "Cancelar o movimento"});
+            return r;
+        }
+        if (it == pegado) { r.add(new Object[]{A_CANCELAR, "Cancelar o movimento"}); return r; }
+        r.add(new Object[]{A_MOVER, "Mover: pegar e escolher onde soltar"});
+        if (pos > 0) r.add(new Object[]{A_CASA_ANTES, "Mover uma casa para trás"});
+        if (pos < n - 1) r.add(new Object[]{A_CASA_DEPOIS, "Mover uma casa para a frente"});
+        if (pos - cols >= 0) r.add(new Object[]{A_LINHA_CIMA, "Mover uma linha para cima"});
+        if (pos + cols < n) r.add(new Object[]{A_LINHA_BAIXO, "Mover uma linha para baixo"});
+        if (pos > 0) r.add(new Object[]{A_COMECO, naPasta ? "Mover para o começo da pasta" : "Mover para o começo da tela"});
+        if (pos < n - 1) r.add(new Object[]{A_FIM, naPasta ? "Mover para o fim da pasta" : "Mover para o fim da tela"});
+        if (!naPasta) r.add(new Object[]{A_OUTRA_TELA, "Mover para outra tela"});
+        if (it.ePasta()) {
+            r.add(new Object[]{A_RENOMEAR, "Renomear a pasta"});
+            r.add(new Object[]{A_DESFAZER_PASTA, "Desfazer a pasta"});
+        } else {
+            if (naPasta) r.add(new Object[]{A_TIRAR_PASTA, "Tirar da pasta"});
+            r.add(new Object[]{A_POR_PASTA, naPasta ? "Mover para outra pasta" : "Pôr numa pasta"});
+            r.add(new Object[]{A_TIRAR_TELA, "Tirar da tela (continua em Todos os apps)"});
+            r.add(new Object[]{A_INFO, "Informações do app"});
+            r.add(new Object[]{A_DESINSTALAR, "Desinstalar"});
+        }
+        return r;
+    }
+
+    /** Toque (duplo toque no TalkBack): abre; segurando um item, pergunta onde soltar. */
+    private void tocou(Dados.Item it, List<Dados.Item> lista, boolean naPasta, View v) {
+        if (pegado != null) {
+            if (it == pegado) { cancelarMovimento(); return; }
+            menuDoItem(it, lista, naPasta);
+            return;
+        }
+        if (it.ePasta()) { abrirPasta(it); return; }
+        Rect r = new Rect();
+        v.getGlobalVisibleRect(r);
+        if (!apps.abrir(it.comp, r)) falar("Não consegui abrir " + apps.nome(it.comp) + ".");
+    }
+
+    private void menuDoItem(Dados.Item it, List<Dados.Item> lista, boolean naPasta) {
+        List<Object[]> as = new ArrayList<>();
+        if (pegado == null) as.add(new Object[]{A_ABRIR, it.ePasta() ? "Abrir a pasta" : "Abrir"});
+        as.addAll(acoes(it, lista, naPasta));
+        String[] nomes = new String[as.size()];
+        for (int k = 0; k < nomes.length; k++) nomes[k] = (String) as.get(k)[1];
+        new AlertDialog.Builder(this)
+                .setTitle(pegado != null && pegado != it ? "Soltar " + nomeDe(pegado) + " perto de " + nomeDe(it) : nomeDe(it))
+                .setItems(nomes, (dlg, k) -> {
+                    int id = (Integer) as.get(k)[0];
+                    if (id == A_ABRIR) tocou(it, lista, naPasta, vistas.containsKey(it) ? vistas.get(it) : raiz);
+                    else fazer(id, it, lista, naPasta);
+                })
+                .setNegativeButton("Fechar", null)
+                .show();
+    }
+
+    private boolean fazer(int acao, Dados.Item it, List<Dados.Item> lista, boolean naPasta) {
+        int pos = lista.indexOf(it);
+        switch (acao) {
+            case A_MOVER: pegar(it, false); return true;
+            case A_CANCELAR: cancelarMovimento(); return true;
+            case A_CASA_ANTES: mexer(it, lista, pos - 1); return true;
+            case A_CASA_DEPOIS: mexer(it, lista, pos + 1); return true;
+            case A_LINHA_CIMA: mexer(it, lista, pos - d.colunas); return true;
+            case A_LINHA_BAIXO: mexer(it, lista, pos + d.colunas); return true;
+            case A_COMECO: mexer(it, lista, 0); return true;
+            case A_FIM: mexer(it, lista, lista.size() - 1); return true;
+            case A_OUTRA_TELA: escolherTela(it); return true;
+            case A_POR_PASTA: escolherPasta(it); return true;
+            case A_TIRAR_PASTA: tirarDaPasta(it); return true;
+            case A_ABRIR_PASTA: abrirPasta(it); return true;
+            case A_RENOMEAR: renomearPasta(it); return true;
+            case A_DESFAZER_PASTA: desfazerPasta(it); return true;
+            case A_INFO: apps.informacoes(it.comp); return true;
+            case A_DESINSTALAR: apps.desinstalar(it.comp); return true;
+            case A_TIRAR_TELA: tirarDaTela(it, lista); return true;
+            case A_SOLTAR_ANTES: soltar(lista, lista.indexOf(it)); return true;
+            case A_SOLTAR_DEPOIS: soltar(lista, lista.indexOf(it) + 1); return true;
+            case A_JUNTAR: juntar(it, lista); return true;
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------- Mudanças
+
+    /** Muda de lugar dentro da mesma lista. */
+    private void mexer(Dados.Item it, List<Dados.Item> lista, int novo) {
+        int pos = lista.indexOf(it);
+        novo = Math.max(0, Math.min(lista.size() - 1, novo));
+        if (pos < 0 || novo == pos) return;
+        d.lembrar();
+        lista.remove(pos);
+        lista.add(novo, it);
+        d.salvar();
+        vibrar();
+        focarDepois = it;
+        desenhar();
+    }
+
+    private void pegar(Dados.Item it, boolean novo) {
+        pegado = it;
+        pegadoNovo = novo;
+        vibrar();
+        falar("Pegou " + nomeDe(it) + ". Vá até um item e escolha Soltar antes ou depois, ou Juntar numa pasta. Pode trocar de tela e abrir pastas. Para soltar no fim, use a barra de cima.");
+        focarDepois = gavetaAberta ? null : it;
+        if (gavetaAberta) { gavetaAberta = false; esconderTeclado(); }
+        desenhar();
+    }
+
+    private void cancelarMovimento() {
+        if (pegado == null) return;
+        Dados.Item era = pegado;
+        pegado = null;
+        falar("Movimento cancelado.");
+        focarDepois = pegadoNovo ? null : era;
+        pegadoNovo = false;
+        desenhar();
+    }
+
+    /** Põe o item pego na lista, na posição (antes de tirar do lugar antigo). */
+    private void soltar(List<Dados.Item> destino, int pos) {
+        if (pegado == null) return;
+        Dados.Item it = pegado;
+        if (it.ePasta() && pastaDaLista(destino) != null) { falar("Uma pasta não pode ficar dentro de outra. Para juntar, solte a pasta em cima de um app."); return; }
+        d.lembrar();
+        List<Dados.Item> origem = pegadoNovo ? null : d.listaDe(it);
+        if (origem != null) {
+            int antes = origem.indexOf(it);
+            origem.remove(it);
+            if (origem == destino && antes < pos) pos--;
+            apagarPastaSeVazia(origem);
+        }
+        pos = Math.max(0, Math.min(destino.size(), pos));
+        destino.add(pos, it);
+        pegado = null;
+        pegadoNovo = false;
+        d.salvar();
+        vibrar();
+        Dados.Item pasta = pastaDaLista(destino);
+        falar("Soltou " + nomeDe(it) + (pasta != null ? " na pasta " + pasta.nome : " na " + d.nomeDaTela(d.telaDe(it)).toLowerCase(Locale.ROOT)) + ", " + (pos + 1) + " de " + destino.size() + ".");
+        focarDepois = it;
+        desenhar();
+    }
+
+    private void soltarNoFim() {
+        if (pegado == null) return;
+        if (pastaAberta != null) soltar(pastaAberta.apps, pastaAberta.apps.size());
+        else soltar(d.telas.get(telaAtual).itens, d.telas.get(telaAtual).itens.size());
+    }
+
+    private Dados.Item pastaDaLista(List<Dados.Item> l) {
+        for (Dados.Item p : d.pastas()) if (p.apps == l) return p;
+        return null;
+    }
+
+    /** Uma pasta que ficou sem apps some. */
+    private void apagarPastaSeVazia(List<Dados.Item> lista) {
+        Dados.Item p = pastaDaLista(lista);
+        if (p == null || !p.apps.isEmpty()) return;
+        List<Dados.Item> onde = d.listaDe(p);
+        if (onde != null) onde.remove(p);
+        if (pastaAberta == p) pastaAberta = null;
+    }
+
+    /** Solta o item pego em cima de outro: dentro da pasta, ou os dois numa pasta nova. */
+    private void juntar(Dados.Item alvo, List<Dados.Item> lista) {
+        if (pegado == null || alvo == pegado) return;
+        Dados.Item it = pegado;
+        if (alvo.ePasta()) {
+            if (it.ePasta()) {
+                // pasta em cima de pasta: os apps da pasta movida passam para a outra
+                d.lembrar();
+                List<Dados.Item> origem = d.listaDe(it);
+                if (origem != null) origem.remove(it);
+                alvo.apps.addAll(it.apps);
+                pegado = null; pegadoNovo = false;
+                d.salvar(); vibrar();
+                falar("Os apps da pasta " + it.nome + " foram para a pasta " + alvo.nome + ".");
+                focarDepois = alvo; desenhar();
+                return;
+            }
+            soltar(alvo.apps, alvo.apps.size());
+            return;
+        }
+        if (pastaDaLista(lista) != null) { soltar(lista, lista.indexOf(alvo) + 1); return; }
+        d.lembrar();
+        List<Dados.Item> origem = pegadoNovo ? null : d.listaDe(it);
+        if (it.ePasta()) {
+            // pasta movida em cima de um app: o app entra na pasta, e a pasta fica no lugar do app
+            if (origem != null) origem.remove(it);
+            int pos = lista.indexOf(alvo);
+            lista.set(pos, it);
+            it.apps.add(alvo);
+            pegado = null; pegadoNovo = false;
+            d.salvar(); vibrar();
+            falar(apps.nome(alvo.comp) + " entrou na pasta " + it.nome + ".");
+            focarDepois = it; desenhar();
+            return;
+        }
+        if (origem != null) { origem.remove(it); apagarPastaSeVazia(origem); }
+        Dados.Item p = Dados.Item.pasta(nomeNovoDePasta());
+        int pos = lista.indexOf(alvo);
+        lista.set(pos, p);
+        p.apps.add(alvo);
+        p.apps.add(it);
+        pegado = null; pegadoNovo = false;
+        d.salvar(); vibrar();
+        falar("Pasta nova com " + apps.nome(alvo.comp) + " e " + apps.nome(it.comp) + ". Para dar um nome, use a ação Renomear a pasta.");
+        focarDepois = p;
+        desenhar();
+    }
+
+    private String nomeNovoDePasta() {
+        int n = 1;
+        while (true) {
+            String nome = "Pasta " + n;
+            boolean existe = false;
+            for (Dados.Item p : d.pastas()) if (nome.equals(p.nome)) existe = true;
+            if (!existe) return nome;
+            n++;
+        }
+    }
+
+    private void escolherTela(Dados.Item it) {
+        List<String> nomes = new ArrayList<>();
+        for (int k = 0; k < d.telas.size(); k++) nomes.add(d.nomeDaTela(k) + (k == d.telaDe(it) ? " (está nela)" : ""));
+        nomes.add("Uma tela nova, no fim");
+        new AlertDialog.Builder(this).setTitle("Mover " + nomeDe(it) + " para")
+                .setItems(nomes.toArray(new String[0]), (dlg, k) -> {
+                    d.lembrar();
+                    if (k == d.telas.size()) d.telas.add(new Dados.Tela());
+                    List<Dados.Item> origem = d.listaDe(it);
+                    if (origem != null) { origem.remove(it); apagarPastaSeVazia(origem); }
+                    d.telas.get(k).itens.add(it);
+                    d.salvar(); vibrar();
+                    falar(nomeDe(it) + " foi para o fim da " + d.nomeDaTela(k).toLowerCase(Locale.ROOT) + ".");
+                    desenhar();
+                })
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void escolherPasta(Dados.Item it) {
+        List<Dados.Item> ps = new ArrayList<>();
+        Dados.Item atual = d.pastaDe(it);
+        for (Dados.Item p : d.pastas()) if (p != atual) ps.add(p);
+        List<String> nomes = new ArrayList<>();
+        for (Dados.Item p : ps) nomes.add(p.nome + ", na " + d.nomeDaTela(d.telaDe(p)).toLowerCase(Locale.ROOT));
+        nomes.add("Uma pasta nova, nesta tela");
+        new AlertDialog.Builder(this).setTitle("Pôr " + nomeDe(it) + " na pasta")
+                .setItems(nomes.toArray(new String[0]), (dlg, k) -> {
+                    if (k < ps.size()) {
+                        d.lembrar();
+                        List<Dados.Item> origem = gavetaAberta && d.listaDe(it) == null ? null : d.listaDe(it);
+                        if (origem != null) { origem.remove(it); apagarPastaSeVazia(origem); }
+                        ps.get(k).apps.add(it);
+                        d.salvar(); vibrar();
+                        falar(nomeDe(it) + " foi para a pasta " + ps.get(k).nome + ".");
+                        desenhar();
+                    } else {
+                        pedirTexto("Nome da pasta nova", nomeNovoDePasta(), nome -> {
+                            d.lembrar();
+                            List<Dados.Item> origem = d.listaDe(it);
+                            int pos = origem == null ? -1 : origem.indexOf(it);
+                            Dados.Item p = Dados.Item.pasta(nome);
+                            List<Dados.Item> tela = d.telas.get(telaAtual).itens;
+                            if (origem == tela && pos >= 0) tela.set(pos, p);
+                            else {
+                                if (origem != null) { origem.remove(it); apagarPastaSeVazia(origem); }
+                                tela.add(p);
+                            }
+                            p.apps.add(it);
+                            d.salvar(); vibrar();
+                            falar("Pasta " + nome + " criada com " + nomeDe(it) + ".");
+                            focarDepois = p;
+                            desenhar();
+                        });
+                    }
+                })
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void tirarDaPasta(Dados.Item it) {
+        Dados.Item p = d.pastaDe(it);
+        if (p == null) return;
+        int tl = d.telaDe(p);
+        d.lembrar();
+        p.apps.remove(it);
+        List<Dados.Item> tela = d.telas.get(tl).itens;
+        tela.add(tela.indexOf(p) + 1, it);
+        if (p.apps.isEmpty()) { tela.remove(p); if (pastaAberta == p) pastaAberta = null; }
+        d.salvar(); vibrar();
+        falar(apps.nome(it.comp) + " saiu da pasta e ficou logo depois dela, na " + d.nomeDaTela(tl).toLowerCase(Locale.ROOT) + ".");
+        desenhar();
+    }
+
+    private void renomearPasta(Dados.Item p) {
+        pedirTexto("Nome da pasta", p.nome, nome -> {
+            d.lembrar();
+            p.nome = nome;
+            d.salvar();
+            falar("A pasta agora se chama " + nome + ".");
+            focarDepois = p;
+            desenhar();
+        });
+    }
+
+    private void desfazerPasta(Dados.Item p) {
+        new AlertDialog.Builder(this).setTitle("Desfazer a pasta " + p.nome + "?")
+                .setMessage("Os " + p.apps.size() + " apps dela ficam soltos na tela, no lugar da pasta.")
+                .setPositiveButton("Desfazer a pasta", (dlg, k) -> {
+                    d.lembrar();
+                    List<Dados.Item> tela = d.listaDe(p);
+                    if (tela == null) return;
+                    int pos = tela.indexOf(p);
+                    tela.remove(pos);
+                    tela.addAll(pos, p.apps);
+                    if (pastaAberta == p) pastaAberta = null;
+                    d.salvar(); vibrar();
+                    falar("Pasta desfeita. Os apps ficaram no lugar dela.");
+                    desenhar();
+                })
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void tirarDaTela(Dados.Item it, List<Dados.Item> lista) {
+        d.lembrar();
+        lista.remove(it);
+        apagarPastaSeVazia(lista);
+        d.salvar(); vibrar();
+        falar(apps.nome(it.comp) + " saiu da tela. Continua em Todos os apps.");
+        desenhar();
+    }
+
+    // ---------------------------------------------------------------- Telas, pastas e gaveta
+
+    private void irParaTela(int k) {
+        if (k < 0 || k >= d.telas.size()) { falar(k < 0 ? "Esta é a primeira tela." : "Esta é a última tela."); return; }
+        int lado = k > telaAtual ? 1 : -1;
+        telaAtual = k;
+        pastaAberta = null;
+        desenhar();
+        rolagem.scrollTo(0, 0);
+        if (!arrastando) {
+            conteudo.setAlpha(0.3f);
+            conteudo.setTranslationX(lado * dp(36));
+            conteudo.animate().alpha(1f).translationX(0).setDuration(180).start();
+        }
+        Dados.Tela t = d.telas.get(k);
+        falar(d.nomeDaTela(k) + " de " + d.telas.size() + ", " + quantos(t.itens.size()) + (pegado != null ? ". Ainda movendo " + nomeDe(pegado) + "." : ""));
+    }
+
+    private void abrirPasta(Dados.Item p) {
+        pastaAberta = p;
+        int tl = d.telaDe(p);
+        if (tl >= 0) telaAtual = tl;
+        desenhar();
+        rolagem.scrollTo(0, 0);
+        focarTitulo();
+    }
+
+    private void fecharPasta() {
+        Dados.Item era = pastaAberta;
+        pastaAberta = null;
+        focarDepois = era;
+        desenhar();
+    }
+
+    private void abrirGaveta() {
+        gavetaAberta = true;
+        filtro = "";
+        if (busca != null) busca.setText("");
+        desenhar();
+        rolagem.scrollTo(0, 0);
+        focarTitulo();
+    }
+
+    private void fecharGaveta() {
+        gavetaAberta = false;
+        esconderTeclado();
+        desenhar();
+        focarTitulo();
+    }
+
+    private View linhaDaGaveta(Apps.App a) {
+        TextView v = new TextView(this);
+        v.setText(a.nome);
+        v.setTextColor(Color.WHITE);
+        v.setShadowLayer(4, 0, 1, Color.BLACK);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setMinHeight(dp(56));
+        v.setPadding(dp(8), dp(6), dp(8), dp(6));
+        Drawable ic = a.icone();
+        if (ic != null) { ic = ic.mutate(); ic.setBounds(0, 0, dp(40), dp(40)); v.setCompoundDrawables(ic, null, null, null); v.setCompoundDrawablePadding(dp(14)); }
+        Dados.Item onde = d.achar(a.comp);
+        String lugar;
+        if (onde == null) lugar = "não está em nenhuma tela";
+        else {
+            Dados.Item p = d.pastaDe(onde);
+            lugar = (p != null ? "na pasta " + p.nome + ", " : "") + "na " + d.nomeDaTela(d.telaDe(onde)).toLowerCase(Locale.ROOT);
+        }
+        v.setContentDescription(a.nome + ", " + lugar);
+        v.setFocusable(true);
+        v.setClickable(true);
+        v.setOnClickListener(x -> {
+            Rect r = new Rect(); x.getGlobalVisibleRect(r);
+            if (!apps.abrir(a.comp, r)) falar("Não consegui abrir " + a.nome + ".");
+        });
+        List<Object[]> as = new ArrayList<>();
+        as.add(new Object[]{A_POR_NESTA_TELA, onde == null ? "Pôr no fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) : "Mover para o fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT)});
+        as.add(new Object[]{A_MOVER, "Pegar e escolher o lugar nas telas"});
+        as.add(new Object[]{A_OUTRA_TELA, "Pôr em outra tela"});
+        as.add(new Object[]{A_POR_PASTA, "Pôr numa pasta"});
+        if (onde != null) as.add(new Object[]{A_IR_ATE, "Ir até ele nas telas"});
+        as.add(new Object[]{A_INFO, "Informações do app"});
+        as.add(new Object[]{A_DESINSTALAR, "Desinstalar"});
+        java.util.function.IntConsumer fazerGaveta = id -> {
+            Dados.Item item = onde != null ? onde : Dados.Item.app(a.comp);
+            switch (id) {
+                case A_POR_NESTA_TELA: {
+                    d.lembrar();
+                    List<Dados.Item> origem = d.listaDe(item);
+                    if (origem != null) { origem.remove(item); apagarPastaSeVazia(origem); }
+                    d.telas.get(telaAtual).itens.add(item);
+                    d.salvar(); vibrar();
+                    falar(a.nome + " foi para o fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) + ".");
+                    compFocarDepois = a.comp; desenharGavetaDeNovo();
+                    break;
+                }
+                case A_MOVER: pegar(item, onde == null); break;
+                case A_OUTRA_TELA: escolherTela(item); break;
+                case A_POR_PASTA: escolherPasta(item); break;
+                case A_IR_ATE: {
+                    gavetaAberta = false; esconderTeclado();
+                    Dados.Item p = d.pastaDe(item);
+                    telaAtual = Math.max(0, d.telaDe(item));
+                    pastaAberta = p;
+                    focarDepois = item;
+                    desenhar();
+                    break;
+                }
+                case A_INFO: apps.informacoes(a.comp); break;
+                case A_DESINSTALAR: apps.desinstalar(a.comp); break;
+            }
+        };
+        v.setOnLongClickListener(x -> {
+            String[] nomes = new String[as.size()];
+            for (int k = 0; k < nomes.length; k++) nomes[k] = (String) as.get(k)[1];
+            new AlertDialog.Builder(this).setTitle(a.nome).setItems(nomes, (dlg, k) -> fazerGaveta.accept((Integer) as.get(k)[0]))
+                    .setNegativeButton("Fechar", null).show();
+            return true;
+        });
+        v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+                info.addAction(new AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, "abrir"));
+                info.addAction(new AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
+                for (Object[] x : as) info.addAction(new AccessibilityAction((Integer) x[0], (String) x[1]));
+            }
+            @Override public boolean performAccessibilityAction(View host, int acao, Bundle args) {
+                for (Object[] x : as) if ((Integer) x[0] == acao) { fazerGaveta.accept(acao); return true; }
+                return super.performAccessibilityAction(host, acao, args);
+            }
+        });
+        v.setTag(a.comp);
+        return v;
+    }
+
+    private void desenharGavetaDeNovo() {
+        if (!gavetaAberta) { desenhar(); return; }
+        refiltrar.run();
+        focarPendente();
+    }
+
+    // ---------------------------------------------------------------- IA
+
+    private void menuIA() {
+        boolean temChave = !IA.chave(this).isEmpty();
+        List<Object[]> op = new ArrayList<>();
+        if (!temChave) op.add(new Object[]{"Pôr a chave do Gemini (precisa para a IA; é grátis)", (Runnable) this::menuChave});
+        op.add(new Object[]{"Descrever a tela de qualquer app: como fazer", (Runnable) this::ajudaTela});
+        op.add(new Object[]{"Descrever uma foto da galeria", (Runnable) () -> escolherImagem(P_FOTO_DESCREVER)});
+        op.add(new Object[]{"Tirar uma foto e descrever", (Runnable) this::tirarFoto});
+        op.add(new Object[]{"Ler o texto de uma foto", (Runnable) () -> escolherImagem(P_FOTO_LER)});
+        op.add(new Object[]{"Perguntar à IA, escrevendo", (Runnable) this::perguntarEscrevendo});
+        op.add(new Object[]{"Perguntar à IA, falando", (Runnable) this::perguntarFalando});
+        op.add(new Object[]{"Abrir o assistente do celular", (Runnable) this::abrirAssistente});
+        op.add(new Object[]{"Abrir o Google Lens (pesquisar pela câmera)", (Runnable) this::abrirLens});
+        op.add(new Object[]{"Papel de parede: escolher uma foto, com descrição", (Runnable) () -> escolherImagem(P_PAPEL)});
+        op.add(new Object[]{"Papel de parede: ouvir a descrição", (Runnable) this::ouvirPapel});
+        if (temChave) op.add(new Object[]{"Chave e modelo do Gemini", (Runnable) this::menuChave});
+        String[] nomes = new String[op.size()];
+        for (int k = 0; k < nomes.length; k++) nomes[k] = (String) op.get(k)[0];
+        new AlertDialog.Builder(this).setTitle("Inteligência artificial").setItems(nomes, (x, k) -> ((Runnable) op.get(k)[1]).run())
+                .setNegativeButton("Fechar", null).show();
+    }
+
+    private boolean precisaChave() {
+        if (!IA.chave(this).isEmpty()) return false;
+        new AlertDialog.Builder(this).setTitle("Falta a chave do Gemini")
+                .setMessage("A IA usa o Gemini, da Google, com uma chave sua. É grátis: toque em Obter a chave, entre com a conta do Google, crie a chave, copie e volte para colar.")
+                .setPositiveButton("Pôr a chave", (x, k) -> menuChave()).setNegativeButton("Cancelar", null).show();
+        return true;
+    }
+
+    private void menuChave() {
+        String[] nomes = {"Obter a chave do Gemini (abre o site do Google)", "Colar a chave copiada", "Modelo: " + nomeModelo(), "Apagar a chave"};
+        new AlertDialog.Builder(this).setTitle(IA.chave(this).isEmpty() ? "Chave do Gemini: nenhuma" : "Chave do Gemini: guardada").setItems(nomes, (x, k) -> {
+            if (k == 0) {
+                falar("Abrindo o site do Google AI Studio. Depois de copiar a chave, volte e toque em Colar a chave.");
+                h.postDelayed(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://aistudio.google.com/apikey"))); } catch (Exception e) { falar("Não achei um navegador."); } }, 800);
+            } else if (k == 1) {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                CharSequence t = cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0 ? cm.getPrimaryClip().getItemAt(0).coerceToText(this) : null;
+                String c = t == null ? "" : t.toString().trim();
+                if (c.length() < 20 || c.contains(" ")) { falar("A área de transferência não tem uma chave. Copie a chave no site e tente de novo."); return; }
+                IA.prefs(this).edit().putString("chave", c).apply();
+                falar("Chave guardada. A IA está pronta.");
+            } else if (k == 2) {
+                new AlertDialog.Builder(this).setTitle("Modelo do Gemini").setItems(IA.NOMES_MODELOS, (y, j) -> {
+                    IA.prefs(this).edit().putString("modelo", IA.MODELOS[j]).apply();
+                    falar("Modelo: " + IA.NOMES_MODELOS[j] + ".");
+                }).show();
+            } else {
+                IA.prefs(this).edit().remove("chave").apply();
+                falar("Chave apagada.");
+            }
+        }).setNegativeButton("Fechar", null).show();
+    }
+
+    private String nomeModelo() {
+        String m = IA.modelo(this);
+        for (int k = 0; k < IA.MODELOS.length; k++) if (IA.MODELOS[k].equals(m)) return IA.NOMES_MODELOS[k];
+        return m;
+    }
+
+    private void ajudaTela() {
+        String t = "Para a IA descrever o que está na tela de qualquer app (como o Circular para pesquisar, mas falado):\n\n"
+                + "1. Abra os ajustes rápidos (no TalkBack: deslize dois dedos de cima para baixo, duas vezes).\n"
+                + "2. Toque em Editar e ponha o bloco Descrever a tela, do Lançador Acessível. Só precisa fazer uma vez.\n"
+                + "3. Em qualquer app, abra os ajustes rápidos e toque em Descrever a tela. O Android pergunta se pode capturar a tela: toque em Iniciar agora, ou Começar.\n"
+                + "4. Em alguns segundos, a descrição aparece numa janela, com Perguntar mais e Copiar.\n\n"
+                + "Para uma foto ou imagem de outro app (WhatsApp, galeria, navegador): Compartilhar, Descrever com o Lançador. Um texto compartilhado assim é explicado em palavras simples.\n\n"
+                + "O HyperAI da Xiaomi e o Circular para pesquisar do Google não deixam outros apps usarem a IA deles. Por isso o Lançador usa o Gemini, com a sua chave.";
+        new AlertDialog.Builder(this).setTitle("Descrever a tela").setMessage(t)
+                .setPositiveButton("Fechar", null)
+                .setNeutralButton("Pôr o bloco agora", (x, k) -> porBloco()).show();
+    }
+
+    /** Android 13 ou mais novo: o próprio Android pergunta se quer pôr o bloco nos ajustes rápidos. */
+    private void porBloco() {
+        if (Build.VERSION.SDK_INT < 33) { falar("Neste Android, ponha o bloco pelo Editar dos ajustes rápidos."); return; }
+        try {
+            android.app.StatusBarManager sb = getSystemService(android.app.StatusBarManager.class);
+            sb.requestAddTileService(new android.content.ComponentName(this, BlocoDescrever.class), "Descrever a tela",
+                    android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher), getMainExecutor(),
+                    r -> falar(r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                            ? "O bloco Descrever a tela está nos ajustes rápidos." : "O bloco não foi adicionado."));
+        } catch (Exception e) { falar("Não consegui pedir. Ponha o bloco pelo Editar dos ajustes rápidos."); }
+    }
+
+    private void escolherImagem(int pedido) {
+        if (pedido != P_PAPEL && precisaChave()) return;
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+        try { startActivityForResult(Intent.createChooser(i, "Escolha a imagem"), pedido); }
+        catch (Exception e) { falar("Não achei a galeria."); }
+    }
+
+    private void tirarFoto() {
+        if (precisaChave()) return;
+        Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, Arquivos.uriDaFoto());
+        i.setClipData(ClipData.newRawUri("foto", Arquivos.uriDaFoto()));
+        i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        new java.io.File(getCacheDir(), "foto.jpg").delete();
+        try { startActivityForResult(i, P_CAMERA); }
+        catch (Exception e) { falar("Não achei o app da câmera."); }
+    }
+
+    private void perguntarEscrevendo() {
+        if (precisaChave()) return;
+        pedirTexto("Sua pergunta", "", q -> Respostas.perguntar(this, "Resposta da IA", null, IA.PERGUNTAR, q, null));
+    }
+
+    private void perguntarFalando() {
+        if (precisaChave()) return;
+        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Fale a sua pergunta");
+        try { startActivityForResult(i, P_VOZ); }
+        catch (Exception e) { falar("Este celular não tem reconhecimento de voz. Use Perguntar escrevendo."); }
+    }
+
+    private void abrirAssistente() {
+        for (String a : new String[]{Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST}) {
+            try { startActivity(new Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception e) { /* próximo */ }
+        }
+        falar("Não achei um assistente. Escolha um nos Ajustes do Android, Apps padrão, Assistente digital.");
+    }
+
+    private void abrirLens() {
+        Intent i = getPackageManager().getLaunchIntentForPackage("com.google.ar.lens");
+        if (i != null) { try { startActivity(i); return; } catch (Exception e) { /* tenta o app Google */ } }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("googleapp://lens")).setPackage("com.google.android.googlequicksearchbox").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) { falar("Não achei o Google Lens. Ele vem no app Google."); }
+    }
+
+    private void ouvirPapel() {
+        String desc = aj.getString("papelDesc", "");
+        if (!desc.isEmpty()) {
+            new AlertDialog.Builder(this).setTitle("Papel de parede").setMessage(desc).setPositiveButton("Fechar", null).show();
+            return;
+        }
+        // o Android só deixa ler o papel de parede atual em versões antigas; nas novas, só o escolhido aqui
+        Bitmap b = null;
+        try {
+            Drawable dr = android.app.WallpaperManager.getInstance(this).getDrawable();
+            if (dr instanceof BitmapDrawable) b = ((BitmapDrawable) dr).getBitmap();
+        } catch (Throwable e) { b = null; }
+        if (b == null) {
+            new AlertDialog.Builder(this).setTitle("Papel de parede")
+                    .setMessage("O Android não deixa outros apps verem o papel de parede atual. Escolha o papel de parede por aqui, em Papel de parede: escolher uma foto, e eu guardo a descrição.")
+                    .setPositiveButton("Escolher agora", (x, k) -> escolherImagem(P_PAPEL)).setNegativeButton("Fechar", null).show();
+            return;
+        }
+        if (precisaChave()) return;
+        Respostas.perguntar(this, "Papel de parede", b, IA.PAPEL, "Descreva este papel de parede.", null);
+    }
+
+    private void usarPapel(android.net.Uri u) {
+        String[] onde = {"Só na tela inicial", "Na tela inicial e na tela de bloqueio"};
+        new AlertDialog.Builder(this).setTitle("Pôr o papel de parede").setItems(onde, (x, k) -> {
+            falar("Pondo o papel de parede.");
+            new Thread(() -> {
+                String erro = null;
+                Bitmap img = null;
+                try {
+                    android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(this);
+                    int flags = android.app.WallpaperManager.FLAG_SYSTEM | (k == 1 ? android.app.WallpaperManager.FLAG_LOCK : 0);
+                    try (java.io.InputStream in = getContentResolver().openInputStream(u)) { wm.setStream(in, null, true, flags); }
+                    img = IA.imagem(this, u, 1280);
+                } catch (Exception e) { erro = e.getMessage(); }
+                final String er = erro;
+                final Bitmap im = img;
+                h.post(() -> {
+                    if (er != null) { falar("Não consegui pôr o papel de parede: " + er); return; }
+                    aj.edit().remove("papelDesc").apply();
+                    if (IA.chave(this).isEmpty()) { falar("Papel de parede trocado. Com a chave do Gemini, eu também descrevo."); return; }
+                    descreverPapel(im);
+                });
+            }).start();
+        }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void descreverPapel(Bitmap img) {
+        falar("Papel de parede trocado. Descrevendo.");
+        new Thread(() -> {
+            try {
+                List<Object> partes = new ArrayList<>();
+                partes.add(img);
+                partes.add("Descreva este papel de parede.");
+                String t = IA.gemini(this, partes, IA.PAPEL);
+                aj.edit().putString("papelDesc", t).apply();
+                h.post(() -> new AlertDialog.Builder(this).setTitle("Seu papel de parede").setMessage(t).setPositiveButton("Fechar", null).show());
+            } catch (Exception e) {
+                h.post(() -> falar("O papel de parede foi trocado, mas a descrição falhou: " + e.getMessage()));
+            }
+        }).start();
+    }
+
+    @Override
+    protected void onActivityResult(int pedido, int resultado, Intent dados) {
+        super.onActivityResult(pedido, resultado, dados);
+        if (resultado != RESULT_OK) return;
+        if (pedido == P_VOZ) {
+            java.util.ArrayList<String> r = dados == null ? null : dados.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (r == null || r.isEmpty()) { falar("Não entendi. Tente de novo."); return; }
+            String q = r.get(0);
+            Respostas.perguntar(this, "Resposta: " + q, null, IA.PERGUNTAR, q, null);
+            return;
+        }
+        android.net.Uri u = pedido == P_CAMERA ? Arquivos.uriDaFoto() : dados == null ? null : dados.getData();
+        if (u == null) return;
+        if (pedido == P_PAPEL) { usarPapel(u); return; }
+        new Thread(() -> {
+            try {
+                Bitmap img = IA.imagem(this, u, 1600);
+                h.post(() -> {
+                    if (pedido == P_FOTO_LER) Respostas.perguntar(this, "Texto da foto", img, IA.LER_TEXTO, "Transcreva o texto desta imagem.", null);
+                    else Respostas.perguntar(this, "Descrição da foto", img, IA.DESCREVER, "Descreva esta imagem.", null);
+                });
+            } catch (Exception e) { h.post(() -> falar("Não consegui abrir a imagem: " + e.getMessage())); }
+        }).start();
+    }
+
+    // ---------------------------------------------------------------- Atualização automática
+
+    private String modoAt() { return aj.getString("atualizar", "sozinho"); }
+
+    private final Atualizar.Ouvinte ouvinteAt = new Atualizar.Ouvinte() {
+        @Override public void verificada(org.json.JSONObject j, String erro) {
+            boolean falando = falarAt;
+            falarAt = false;
+            if (j == null) { if (falando) falar("Não consegui procurar a atualização: " + erro); return; }
+            aj.edit().putLong("vista", System.currentTimeMillis()).apply();
+            if (j.optInt("versionCode") > j.optInt("instalada")) {
+                nova = j;
+                baixada = j.optBoolean("baixada");
+                String nov = j.optString("novidades").isEmpty() ? "" : " Novidades: " + j.optString("novidades");
+                if (falando) {
+                    falar("Há uma versão nova: " + j.optString("versionName") + "." + nov);
+                    menuAtualizacoes();
+                } else if ("sozinho".equals(modoAt())) {
+                    if (baixada) agendarInstalar();
+                    else if (j.optBoolean("redeLivre")) { baixandoAt = true; atualizar.baixar(); }
+                    else if (aj.getInt("avisouSemWifi", 0) != j.optInt("versionCode")) {
+                        aj.edit().putInt("avisouSemWifi", j.optInt("versionCode")).apply();
+                        falar("Há uma versão nova do Lançador, a " + j.optString("versionName") + ". Eu baixo quando estiver no Wi-Fi, ou toque em Atualizar, no começo da tela.");
+                    }
+                } else falar("Há uma versão nova do Lançador, a " + j.optString("versionName") + ". Para atualizar, toque em Atualizar, no começo da tela.");
+            } else {
+                nova = null; baixada = false;
+                if (falando) falar("O Lançador já está na versão mais nova.");
+            }
+            if (!gavetaAberta && pastaAberta == null) desenhar();
+        }
+        @Override public void progresso(int pct) { if (falarAt && pct > 0 && pct < 100 && pct % 30 < 10) falar("Baixando, " + pct + " por cento."); }
+        @Override public void baixada(boolean ok, String erro) {
+            baixandoAt = false;
+            if (ok) {
+                baixada = true;
+                if (falarAt || !"sozinho".equals(modoAt()) || tentouInstalar) { falarAt = false; instalarAt(true); }
+                else agendarInstalar();
+            } else if (falarAt || !"sozinho".equals(modoAt())) { falarAt = false; falar("Não consegui baixar a atualização: " + erro); }
+            if (!gavetaAberta && pastaAberta == null) desenhar();
+        }
+        @Override public void resultado(String tipo, String erro) {
+            if ("perguntar".equals(tipo)) return;
+            tentouInstalar = true;
+            if ("permissao".equals(tipo)) falar("Falta permitir que o Lançador instale atualizações. Abri o ajuste: ative Permitir desta fonte, volte e toque em Atualizar.");
+            else if ("cancelada".equals(tipo)) falar("Atualização cancelada. Quando quiser, toque em Atualizar, no começo da tela.");
+            else falar("Não consegui instalar a atualização" + (erro.isEmpty() ? "." : ": " + erro));
+            if (!gavetaAberta && pastaAberta == null) desenhar();
+        }
+    };
+
+    /** Procura uma vez a cada 20 horas, ao voltar para o lançador. */
+    private void procurarSeFaz() {
+        if ("nao".equals(modoAt())) return;
+        if (System.currentTimeMillis() - aj.getLong("vista", 0) > 20 * 3600e3) h.postDelayed(() -> atualizar.verificar(), 5000);
+        else if (nova != null && baixada) agendarInstalar();
+    }
+
+    /** Sozinho: instala quando o lançador está parado na tela (nada pego, nenhuma pasta, lista ou janela aberta). */
+    private void agendarInstalar() { h.removeCallbacks(talvezInstalar); h.postDelayed(talvezInstalar, 15000); }
+    private final Runnable talvezInstalar = () -> {
+        if (nova == null || !baixada || tentouInstalar || !"sozinho".equals(modoAt())) return;
+        if (!atualizar.podeInstalar()) { desenhar(); return; }
+        if (pegado != null || gavetaAberta || pastaAberta != null || !hasWindowFocus()) { agendarInstalar(); return; }
+        instalarAt(false);
+    };
+
+    private void instalarAt(boolean porToque) {
+        if (nova == null) return;
+        if (!atualizar.podeInstalar()) {
+            atualizar.pedirPermissao();
+            falar("Antes, o Android precisa deixar o Lançador instalar atualizações. Abri o ajuste: ative Permitir desta fonte, volte e toque em Atualizar.");
+            return;
+        }
+        tentouInstalar = true;
+        falar("Atualizando o Lançador para a versão " + nova.optString("versionName") + ". Ele fecha e abre sozinho." + (atualizar.semPerguntar() ? "" : " O Android vai perguntar: toque em Atualizar."));
+        h.postDelayed(() -> atualizar.instalar(), porToque ? 2500 : 5000);
+    }
+
+    /** No começo da tela, quando a atualização precisa de um toque. */
+    private void botaoDeAtualizar() {
+        if (nova == null) return;
+        boolean precisaToque = !"sozinho".equals(modoAt()) || !atualizar.podeInstalar() || (!baixada && !nova.optBoolean("redeLivre")) || tentouInstalar;
+        if (!precisaToque || baixandoAt) return;
+        Button b = botao("⬇  Atualizar o Lançador para a versão " + nova.optString("versionName"), v -> atualizarAgora());
+        b.setBackground(contorno(0x55FFC43D, 0xFFFFC43D, dp(20)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(dp(4), 0, dp(4), dp(8));
+        conteudo.addView(b, 0, lp);
+    }
+
+    private void atualizarAgora() {
+        if (nova == null) return;
+        tentouInstalar = false;
+        falarAt = true;
+        if (baixada) instalarAt(true);
+        else { falar("Baixando a versão " + nova.optString("versionName") + ". Eu aviso quando estiver pronta."); baixandoAt = true; atualizar.baixar(); }
+    }
+
+    private void menuAtualizacoes() {
+        String modo = modoAt();
+        List<Object[]> op = new ArrayList<>();
+        if (nova != null) op.add(new Object[]{(baixada ? "Instalar a versão " : "Baixar e instalar a versão ") + nova.optString("versionName"), (Runnable) this::atualizarAgora});
+        op.add(new Object[]{"Procurar atualização agora", (Runnable) () -> { falarAt = true; falar("Procurando."); atualizar.verificar(); }});
+        op.add(new Object[]{("sozinho".equals(modo) ? "✓ " : "") + "Atualizar sozinho: baixa no Wi-Fi e instala com o lançador parado", (Runnable) () -> { aj.edit().putString("atualizar", "sozinho").apply(); falar("O Lançador vai se atualizar sozinho."); }});
+        op.add(new Object[]{("avisar".equals(modo) ? "✓ " : "") + "Só avisar das versões novas", (Runnable) () -> { aj.edit().putString("atualizar", "avisar").apply(); falar("O Lançador só vai avisar."); }});
+        op.add(new Object[]{("nao".equals(modo) ? "✓ " : "") + "Não procurar sozinho", (Runnable) () -> { aj.edit().putString("atualizar", "nao").apply(); falar("O Lançador não vai procurar sozinho."); }});
+        String[] nomes = new String[op.size()];
+        for (int k = 0; k < nomes.length; k++) nomes[k] = (String) op.get(k)[0];
+        String versao = "";
+        try { versao = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { /* nada */ }
+        new AlertDialog.Builder(this).setTitle("Atualizações (versão instalada: " + versao + ")").setItems(nomes, (x, k) -> ((Runnable) op.get(k)[1]).run())
+                .setNegativeButton("Fechar", null).show();
+    }
+
+    // ---------------------------------------------------------------- Opções
+
+    private void opcoesTela() {
+        List<Object[]> op = new ArrayList<>();
+        op.add(new Object[]{"Nova tela depois desta", (Runnable) () -> {
+            d.lembrar(); d.telas.add(telaAtual + 1, new Dados.Tela()); d.salvar(); irParaTela(telaAtual + 1); }});
+        op.add(new Object[]{"Dar nome a esta tela", (Runnable) () -> pedirTexto("Nome da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) + " (pode ficar vazio)", d.telas.get(telaAtual).nome, nome -> {
+            d.lembrar(); d.telas.get(telaAtual).nome = nome; d.salvar(); desenhar(); falar("Agora é " + d.nomeDaTela(telaAtual) + "."); }, true)});
+        op.add(new Object[]{"Ir para outra tela", (Runnable) this::escolherIrParaTela});
+        if (telaAtual > 0) op.add(new Object[]{"Mudar esta tela de lugar: uma para a esquerda", (Runnable) () -> trocarTela(-1)});
+        if (telaAtual < d.telas.size() - 1) op.add(new Object[]{"Mudar esta tela de lugar: uma para a direita", (Runnable) () -> trocarTela(1)});
+        if (d.telas.size() > 1) op.add(new Object[]{"Apagar esta tela (os itens vão para outra tela)", (Runnable) this::apagarTela});
+        op.add(new Object[]{"Ordenar esta tela pelo nome", (Runnable) () -> ordenar(d.telas.get(telaAtual).itens)});
+        op.add(new Object[]{"Ouvir tudo o que tem nesta tela", (Runnable) this::lerTela});
+        if (d.podeDesfazer()) op.add(new Object[]{"Desfazer a última mudança", (Runnable) () -> {
+            if (d.desfazer()) { sincronizar(); falar("Desfeito."); desenhar(); } }});
+        op.add(new Object[]{"Colunas: " + d.colunas, (Runnable) () -> escolherNumero()});
+        op.add(new Object[]{"Tamanho dos ícones: " + new String[]{"pequeno", "normal", "grande"}[d.tamanho], (Runnable) () ->
+                new AlertDialog.Builder(this).setTitle("Tamanho dos ícones").setItems(new String[]{"Pequeno", "Normal", "Grande"}, (x, k) -> { d.tamanho = k; d.salvar(); desenhar(); }).show()});
+        op.add(new Object[]{d.mostrarNomes ? "Esconder os nomes embaixo dos ícones" : "Mostrar os nomes embaixo dos ícones", (Runnable) () -> {
+            d.mostrarNomes = !d.mostrarNomes; d.salvar(); desenhar(); falar(d.mostrarNomes ? "Nomes aparecendo." : "Só os ícones. O leitor de tela continua falando os nomes."); }});
+        op.add(new Object[]{d.novosNaTela ? "Apps instalados: hoje vão para a última tela. Trocar para não pôr" : "Apps instalados: hoje ficam só em Todos os apps. Trocar para pôr na última tela", (Runnable) () -> {
+            d.novosNaTela = !d.novosNaTela; d.salvar(); falar(d.novosNaTela ? "Apps novos vão para a última tela." : "Apps novos ficam só em Todos os apps."); }});
+        op.add(new Object[]{"Trocar o papel de parede", (Runnable) () -> {
+            try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Papel de parede")); } catch (Exception e) { falar("Não achei onde trocar o papel de parede."); } }});
+        op.add(new Object[]{"Atualizações" + (nova != null ? ": há a versão " + nova.optString("versionName") : ""), (Runnable) this::menuAtualizacoes});
+        op.add(new Object[]{"Tornar este o lançador do celular", (Runnable) this::virarPadrao});
+        op.add(new Object[]{"Como usar", (Runnable) this::ajuda});
+        String[] nomes = new String[op.size()];
+        for (int k = 0; k < nomes.length; k++) nomes[k] = (String) op.get(k)[0];
+        new AlertDialog.Builder(this).setTitle("Opções da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT))
+                .setItems(nomes, (x, k) -> ((Runnable) op.get(k)[1]).run())
+                .setNegativeButton("Fechar", null).show();
+    }
+
+    private void opcoesPasta() {
+        Dados.Item p = pastaAberta;
+        if (p == null) return;
+        String[] nomes = {"Renomear a pasta", "Ordenar a pasta pelo nome", "Ouvir tudo o que tem na pasta", "Desfazer a pasta", "Fechar a pasta"};
+        new AlertDialog.Builder(this).setTitle("Pasta " + p.nome).setItems(nomes, (x, k) -> {
+            if (k == 0) renomearPasta(p);
+            else if (k == 1) ordenar(p.apps);
+            else if (k == 2) lerTela();
+            else if (k == 3) desfazerPasta(p);
+            else fecharPasta();
+        }).setNegativeButton("Fechar", null).show();
+    }
+
+    private void escolherNumero() {
+        String[] ns = {"3", "4", "5", "6"};
+        new AlertDialog.Builder(this).setTitle("Colunas").setItems(ns, (x, k) -> {
+            d.colunas = k + 3; d.salvar(); desenhar(); falar(d.colunas + " colunas."); }).show();
+    }
+
+    private void escolherIrParaTela() {
+        String[] nomes = new String[d.telas.size()];
+        for (int k = 0; k < nomes.length; k++) nomes[k] = d.nomeDaTela(k) + ", " + quantos(d.telas.get(k).itens.size());
+        new AlertDialog.Builder(this).setTitle("Ir para").setItems(nomes, (x, k) -> irParaTela(k)).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void trocarTela(int lado) {
+        int k = telaAtual + lado;
+        if (k < 0 || k >= d.telas.size()) return;
+        d.lembrar();
+        Dados.Tela t = d.telas.remove(telaAtual);
+        d.telas.add(k, t);
+        telaAtual = k;
+        d.salvar();
+        desenhar();
+        falar("Agora esta é a " + d.nomeDaTela(k).toLowerCase(Locale.ROOT) + ".");
+    }
+
+    private void apagarTela() {
+        Dados.Tela t = d.telas.get(telaAtual);
+        int destino = telaAtual > 0 ? telaAtual - 1 : 1;
+        String msg = t.itens.isEmpty() ? "A tela está vazia." : "Os " + quantos(t.itens.size()) + " vão para o fim da " + d.nomeDaTela(destino).toLowerCase(Locale.ROOT) + ".";
+        new AlertDialog.Builder(this).setTitle("Apagar a " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) + "?").setMessage(msg)
+                .setPositiveButton("Apagar a tela", (x, k) -> {
+                    d.lembrar();
+                    d.telas.get(destino).itens.addAll(t.itens);
+                    d.telas.remove(t);
+                    telaAtual = Math.max(0, Math.min(destino, d.telas.size() - 1));
+                    d.salvar();
+                    desenhar();
+                    falar("Tela apagada. Agora na " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) + ".");
+                }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void ordenar(List<Dados.Item> lista) {
+        d.lembrar();
+        Collator c = Collator.getInstance(new Locale("pt", "BR"));
+        c.setStrength(Collator.PRIMARY);
+        lista.sort((a, b) -> c.compare(a.ePasta() ? a.nome : apps.nome(a.comp), b.ePasta() ? b.nome : apps.nome(b.comp)));
+        d.salvar();
+        desenhar();
+        falar("Em ordem pelo nome.");
+    }
+
+    private void lerTela() {
+        List<Dados.Item> l = pastaAberta != null ? pastaAberta.apps : d.telas.get(telaAtual).itens;
+        if (l.isEmpty()) { falar("Vazia."); return; }
+        StringBuilder s = new StringBuilder();
+        for (int k = 0; k < l.size(); k++) s.append(k > 0 ? "; " : "").append(nomeDe(l.get(k)));
+        new AlertDialog.Builder(this).setTitle(pastaAberta != null ? "Pasta " + pastaAberta.nome : d.nomeDaTela(telaAtual)).setMessage(s.toString() + ".")
+                .setPositiveButton("Fechar", null).show();
+    }
+
+    private void virarPadrao() {
+        try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
+        catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)); } catch (Exception x) { falar("Abra os Ajustes do Android, Apps, Apps padrão, Tela inicial."); return; }
+        }
+        falar("Escolha Lançador Acessível como tela inicial.");
+    }
+
+    private void ajuda() {
+        String t = "Cada tela tem apps e pastas. Toque duas vezes para abrir.\n\n"
+                + "Para organizar com o TalkBack, use as ações do item (deslize para cima ou para baixo, ou abra o menu de ações; tocar duas vezes e segurar também mostra todas):\n"
+                + "• Mover uma casa para trás ou para a frente, uma linha para cima ou para baixo, para o começo ou o fim.\n"
+                + "• Mover para outra tela, ou Pôr numa pasta.\n"
+                + "• Mover: pega o item. Depois, em qualquer outro item: Soltar antes deste, Soltar depois deste, ou Juntar numa pasta. Dá para trocar de tela e abrir pastas segurando o item. Soltar no fim fica na barra de cima, e no título da tela.\n\n"
+                + "Trocar de tela: botões Tela anterior e Próxima tela, as ações do título da tela, ou deslizar com dois dedos para os lados.\n\n"
+                + "Pastas: juntar dois apps cria uma pasta. Dentro da pasta, os mesmos movimentos, e Tirar da pasta.\n\n"
+                + "Todos os apps: lista em ordem, com busca. Cada app diz onde está e tem ações para pôr na tela, numa pasta, ou ir até ele.\n\n"
+                + "Opções: nova tela, nome da tela, mudar a tela de lugar, apagar, ordenar, colunas, tamanho, desfazer a última mudança.\n\n"
+                + "Quem enxerga: segure um ícone e arraste. Soltar no meio de outro junta numa pasta; nas bordas, fica antes ou depois. Parar sobre Tela anterior ou Próxima tela troca de tela. Deslizar para os lados troca de tela.";
+        new AlertDialog.Builder(this).setTitle("Como usar").setMessage(t).setPositiveButton("Fechar", null).show();
+    }
+
+    // ---------------------------------------------------------------- Arrastar (quem enxerga)
+
+    private void comecarArraste(Dados.Item it, View v) {
+        pegado = it;
+        pegadoNovo = false;
+        arrastando = true;
+        vibrar();
+        v.startDragAndDrop(ClipData.newPlainText("item", nomeDe(it)), new View.DragShadowBuilder(v), it, View.DRAG_FLAG_OPAQUE);
+        desenharBarraMover();
+        raiz.setOnDragListener((x, e) -> {
+            if (e.getAction() == DragEvent.ACTION_DROP) return false; // solto fora de um item: nada muda
+            if (e.getAction() == DragEvent.ACTION_DRAG_ENDED) {
+                arrastando = false;
+                h.removeCallbacks(fecharArrastando);
+                // quem soltou num lugar válido já limpou o pegado; senão, cancela
+                h.post(() -> { if (pegado != null) { pegado = null; pegadoNovo = false; desenhar(); } });
+            }
+            return true;
+        });
+    }
+
+    /** Parar arrastando sobre Tela anterior / Próxima tela troca de tela. */
+    private void trocaAoArrastar(View b, int lado) {
+        Runnable troca = () -> { if (arrastando) irParaTela(telaAtual + lado); };
+        b.setOnDragListener((v, e) -> {
+            switch (e.getAction()) {
+                case DragEvent.ACTION_DRAG_STARTED: return true;
+                case DragEvent.ACTION_DRAG_ENTERED: h.postDelayed(troca, 650); v.setAlpha(0.6f); return true;
+                case DragEvent.ACTION_DRAG_EXITED: case DragEvent.ACTION_DRAG_ENDED: case DragEvent.ACTION_DROP:
+                    h.removeCallbacks(troca); v.setAlpha(1f); return true;
+            }
+            return true;
+        });
+    }
+
+    // ---------------------------------------------------------------- Ajudantes
+
+    private Drawable iconeDaPasta(Dados.Item p) {
+        int t = tamIcone();
+        Bitmap b = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fundo.setColor(0x99E8ECF8);
+        c.drawRoundRect(new RectF(0, 0, t, t), t * 0.28f, t * 0.28f, fundo);
+        Paint borda = new Paint(Paint.ANTI_ALIAS_FLAG);
+        borda.setStyle(Paint.Style.STROKE);
+        borda.setStrokeWidth(Math.max(1f, t * 0.03f));
+        borda.setColor(0xCCFFFFFF);
+        c.drawRoundRect(new RectF(1, 1, t - 1, t - 1), t * 0.28f, t * 0.28f, borda);
+        int m = Math.round(t * 0.1f), q = (t - 3 * m) / 2;
+        for (int k = 0; k < Math.min(4, p.apps.size()); k++) {
+            Apps.App a = apps.app(p.apps.get(k).comp);
+            Drawable ic = a == null ? null : a.icone();
+            if (ic == null) continue;
+            Drawable dd = ic.getConstantState() != null ? ic.getConstantState().newDrawable().mutate() : ic;
+            int x = m + (k % 2) * (q + m), y = m + (k / 2) * (q + m);
+            dd.setBounds(x, y, x + q, y + q);
+            dd.draw(c);
+        }
+        return new BitmapDrawable(getResources(), b);
+    }
+
+    private boolean leitorLigado() {
+        // TalkBack, Jieshuo ou outro leitor que fala: segurar abre o menu de ações em vez de arrastar
+        AccessibilityManager am = (AccessibilityManager) getSystemService(Context.ACCESSIBILITY_SERVICE);
+        if (am == null || !am.isEnabled()) return false;
+        if (am.isTouchExplorationEnabled()) return true;
+        return !am.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_SPOKEN).isEmpty();
+    }
+
+    private void falar(String t) {
+        raiz.announceForAccessibility(t);
+        aviso.setText(t);
+        aviso.setVisibility(View.VISIBLE);
+        h.removeCallbacks(esconderAviso);
+        h.postDelayed(esconderAviso, Math.min(9000, 3000 + t.length() * 45));
+    }
+    private final Runnable esconderAviso = () -> aviso.setVisibility(View.GONE);
+
+    private void vibrar() { raiz.performHapticFeedback(HapticFeedbackConstants.CONFIRM); }
+
+    private void focarPendente() {
+        final Dados.Item alvo = focarDepois;
+        final String comp = compFocarDepois;
+        focarDepois = null;
+        compFocarDepois = null;
+        if (alvo == null && comp == null) return;
+        h.postDelayed(() -> {
+            View v = null;
+            if (alvo != null) v = vistas.get(alvo);
+            if (v == null && comp != null) for (int k = 0; k < conteudo.getChildCount(); k++) if (comp.equals(conteudo.getChildAt(k).getTag())) v = conteudo.getChildAt(k);
+            if (v == null) return;
+            final View alvoV = v;
+            alvoV.requestRectangleOnScreen(new Rect(0, 0, alvoV.getWidth(), alvoV.getHeight()), false);
+            alvoV.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        }, 120);
+    }
+
+    private void focarTitulo() {
+        h.postDelayed(() -> titulo.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null), 150);
+    }
+
+    private void esconderTeclado() {
+        if (busca == null) return;
+        android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(busca.getWindowToken(), 0);
+    }
+
+    interface AoTexto { void ok(String t); }
+    private void pedirTexto(String rotulo, String valor, AoTexto ao) { pedirTexto(rotulo, valor, ao, false); }
+    private void pedirTexto(String rotulo, String valor, AoTexto ao, boolean podeVazio) {
+        EditText e = new EditText(this);
+        e.setText(valor == null ? "" : valor);
+        e.setSelectAllOnFocus(true);
+        e.setSingleLine(true);
+        e.setContentDescription(rotulo);
+        FrameLayout f = new FrameLayout(this);
+        f.setPadding(dp(20), dp(8), dp(20), 0);
+        f.addView(e);
+        AlertDialog dlg = new AlertDialog.Builder(this).setTitle(rotulo).setView(f)
+                .setPositiveButton("Confirmar", (x, k) -> {
+                    String t = e.getText().toString().trim();
+                    if (t.isEmpty() && !podeVazio) { falar("O nome não pode ficar vazio."); return; }
+                    ao.ok(t);
+                })
+                .setNegativeButton("Cancelar", null).create();
+        dlg.setOnShowListener(x -> { e.requestFocus(); });
+        dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dlg.show();
+    }
+
+    // ---------------------------------------------------------------- Teclas e voltar
+
+    @Override
+    public void onBackPressed() {
+        if (pegado != null) { cancelarMovimento(); return; }
+        if (gavetaAberta) { fecharGaveta(); return; }
+        if (pastaAberta != null) { fecharPasta(); return; }
+        // na tela inicial, voltar não faz nada (é o lançador)
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) { onBackPressed(); return true; }
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) return true;
+        return super.dispatchKeyEvent(e);
+    }
+
+    /** Botão de início apertado com o lançador já aberto: fecha o que estiver aberto e volta à primeira tela. */
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (!Intent.ACTION_MAIN.equals(i.getAction())) return;
+        boolean jaNaFrente = hasWindowFocus();
+        if (pegado != null) { pegado = null; pegadoNovo = false; }
+        if (gavetaAberta) { gavetaAberta = false; esconderTeclado(); }
+        pastaAberta = null;
+        if (jaNaFrente) telaAtual = 0;
+        desenhar();
+        if (jaNaFrente) falar(d.nomeDaTela(0) + ".");
+    }
+
+    // ---------------------------------------------------------------- Deslizar para os lados troca de tela
+
+    /** Raiz que percebe o deslizar para os lados (um ou dois dedos) sem atrapalhar o toque nos itens. */
+    private class Raiz extends FrameLayout {
+        private float x0, y0;
+        private long t0;
+        private boolean decidido, lateral;
+        private final int toque = ViewConfiguration.get(MainActivity.this).getScaledTouchSlop();
+
+        Raiz(Context c) { super(c); }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent e) {
+            if (gavetaAberta || pastaAberta != null || arrastando) return false;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    x0 = e.getX(); y0 = e.getY(); t0 = e.getEventTime(); decidido = false; lateral = false;
+                    return false;
+                case MotionEvent.ACTION_MOVE:
+                    if (decidido) return lateral;
+                    float dx = e.getX() - x0, dy = e.getY() - y0;
+                    if (Math.abs(dx) > toque * 2 || Math.abs(dy) > toque * 2) {
+                        decidido = true;
+                        lateral = Math.abs(dx) > Math.abs(dy) * 1.6f;
+                    }
+                    return lateral;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP && lateral) {
+                float dx = e.getX() - x0;
+                if (Math.abs(dx) > dp(60) && e.getEventTime() - t0 < 900) irParaTela(telaAtual + (dx < 0 ? 1 : -1));
+                lateral = false;
+                return true;
+            }
+            return lateral || super.onTouchEvent(e);
+        }
+    }
+}

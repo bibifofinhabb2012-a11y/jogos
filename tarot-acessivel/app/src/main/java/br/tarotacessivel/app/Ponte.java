@@ -27,6 +27,12 @@ class Ponte {
         try { return tela.getPackageManager().getPackageInfo(tela.getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
     }
 
+    // ---------- Atualizar o app ----------
+
+    @JavascriptInterface public int versaoNumero() { return tela.atualizar.versaoInstalada(); }
+    @JavascriptInterface public void atualizacaoVerificar() { tela.atualizar.verificar(); }
+    @JavascriptInterface public void atualizacaoBaixar() { tela.atualizar.baixar(); }
+
     // ---------- Baralhos ----------
 
     @JavascriptInterface public String listarBaralhos() { return tela.baralhos.listar(); }
@@ -42,13 +48,67 @@ class Ponte {
     // ---------- Embaralhar ----------
 
     @JavascriptInterface public boolean temAcelerometro() { return tela.sacudir.existe(); }
-    @JavascriptInterface public void sacudirLigar(int sensibilidade) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade)); }
+    @JavascriptInterface public void sacudirLigar(int sensibilidade) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade, "embaralhar")); }
+    /** modo: "embaralhar" (balançar de lado, parar, duas batidinhas nas costas) ou "mesa" (virar de tela para baixo e voltar). */
+    @JavascriptInterface public void sacudirModo(int sensibilidade, String modo) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade, modo)); }
+    @JavascriptInterface public boolean temGiroscopio() { return tela.sacudir.existeGiro(); }
+    /** Versão 1.14: {modo, embaralhar, cortar, tirar, sEmbaralhar, sCortar, sTirar} (gestos à escolha, sensibilidade 5 a 100). */
+    @JavascriptInterface public void sacudirConfig(String json) { tela.runOnUiThread(() -> tela.sacudir.configurar(json)); }
+    /** Força da vibração, 5 a 100. */
+    @JavascriptInterface public void vibracaoIntensidade(int pct) { tela.sacudir.intensidade(pct); }
+    /** Chamada com o consulente: enquanto durar, o som e a câmera seguem com o app escondido. */
+    @JavascriptInterface public void chamadaAtiva(boolean sim) { tela.chamada(sim); }
+    /** TalkBack ligado: a página mostra todas as explicações; desligado, guarda atrás de um botão "?". */
+    @JavascriptInterface public boolean leitorDeTela() { return tela.leitorLigado(); }
+    /** Economia de bateria: tela a 60 quadros por segundo. */
+    @JavascriptInterface public void telaEconomica(boolean sim) { tela.telaEconomica(sim); }
+    @JavascriptInterface public void barras(String cor) { tela.barras(cor); }
+    /** Cópia de segurança: modo "guardar" (pasta Download) ou "mandar". */
+    @JavascriptInterface public void copiaFazer(String ajustes, String modo) { tela.copia.fazer(ajustes, modo); }
+    @JavascriptInterface public void copiaEscolher() { tela.escolherCopia(); }
+    @JavascriptInterface public String copiaAjustes() { return tela.copia.ajustes(); }
+    /** Mercado Pago (cobrança automática): resposta em window.mpResposta(pedido, status, texto). */
+    @JavascriptInterface public void mercadoPago(String pedido, String metodo, String caminho, String corpo, String token) { MercadoPago.pedir(tela, pedido, metodo, caminho, corpo, token); }
+    /** Abre um endereço https no navegador (link de pagamento, painel do Mercado Pago). */
+    @JavascriptInterface public void abrirNavegador(String url) {
+        if (url == null || !url.startsWith("https://")) return;
+        tela.runOnUiThread(() -> { try { tela.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception e) { } });
+    }
+
+    // ---------- Perfis de oraculista (artes e som de abertura) ----------
+
+    @JavascriptInterface public void escolherArte(String perfil, String nome) { tela.perfis.escolherImagem(perfil, nome); }
+    @JavascriptInterface public void escolherSom(String perfil) { tela.perfis.escolherSom(perfil); }
+    @JavascriptInterface public void gravarSom(String perfil) { tela.perfis.gravarComecar(perfil); }
+    @JavascriptInterface public void pararGravacao() { tela.runOnUiThread(() -> tela.perfis.gravarParar()); }
+    @JavascriptInterface public void apagarArquivoPerfil(String perfil, String nome) { tela.perfis.apagarArquivo(perfil, nome); }
+    @JavascriptInterface public void apagarPerfil(String id) { tela.perfis.apagarPerfil(id); }
+    @JavascriptInterface public void copiarPerfil(String de, String para) { tela.perfis.copiarPerfil(de, para); }
+    @JavascriptInterface public void exportarPerfil(String id, String json, String nome, String modo) { tela.perfis.exportar(id, json, nome, modo); }
+    @JavascriptInterface public void importarPerfil() { tela.abrirBaralho(); }
+    /** Recarrega a página (trocar de perfil). */
+    @JavascriptInterface public void recarregar() { tela.runOnUiThread(() -> { tela.paginaPronta = false; tela.web.reload(); }); }
     @JavascriptInterface public void sacudirDesligar() { tela.runOnUiThread(() -> tela.sacudir.desligar()); }
     @JavascriptInterface public void vibrar(int ms) { tela.sacudir.vibrar(ms); }
+    /** Efeito pronto do motor de vibração; false quando o aparelho não tem (a página usa o ritmo). */
+    @JavascriptInterface public boolean vibrarEfeito(String nome, int n, int espaco) { return tela.sacudir.vibrarEfeito(nome, n, espaco); }
+    /** Ritmo de vibração: "pausa,toque,pausa,toque" em milissegundos. */
+    @JavascriptInterface public void vibrarRitmo(String ritmo) {
+        try {
+            String[] p = ritmo.split(",");
+            long[] t = new long[Math.min(p.length, 40)];
+            for (int i = 0; i < t.length; i++) t[i] = Math.max(0, Math.min(2000, Long.parseLong(p[i].trim())));
+            tela.sacudir.vibrarRitmo(t);
+        } catch (Exception e) { }
+    }
 
     // ---------- Fotografar sem ajuda ----------
 
-    @JavascriptInterface public void soloAbrir() { tela.comCamera(() -> tela.sozinha.abrir()); }
+    @JavascriptInterface public void soloAbrir() { tela.comCamera(() -> tela.sozinha.abrir(false)); }
+    /** modo "visivel": a câmera aparece na tela e a foto é tirada no botão. */
+    @JavascriptInterface public void soloAbrirModo(String modo) { tela.comCamera(() -> tela.sozinha.abrir("visivel".equals(modo))); }
+    @JavascriptInterface public void soloFoco(float x, float y) { tela.sozinha.foco(x, y); }
+    @JavascriptInterface public void soloVisor(float topo, float altura) { tela.posicionarPrevia(topo, altura); }
     @JavascriptInterface public void soloFechar() { tela.sozinha.fechar(); }
     @JavascriptInterface public void soloContinuar() { tela.sozinha.continuar(); }
     @JavascriptInterface public void soloTirar() { tela.sozinha.tirarAgora(); }
@@ -72,6 +132,32 @@ class Ponte {
         });
         try { pronto.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { /* nada */ }
         return r[0];
+    }
+
+    /** Copia um texto (o link da mesa). */
+    @JavascriptInterface public boolean copiarTexto(String texto) {
+        final boolean[] ok = {false};
+        final java.util.concurrent.CountDownLatch pronto = new java.util.concurrent.CountDownLatch(1);
+        tela.runOnUiThread(() -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) tela.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                if (cm != null) { cm.setPrimaryClip(android.content.ClipData.newPlainText("Link da mesa", texto)); ok[0] = true; }
+            } catch (Exception e) { /* nada */ }
+            pronto.countDown();
+        });
+        try { pronto.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { /* nada */ }
+        return ok[0];
+    }
+
+    /** Abre o compartilhar do Android com um texto (o link da mesa para o consulente). */
+    @JavascriptInterface public void mandarTexto(String texto) {
+        tela.runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, texto);
+            try { tela.startActivity(Intent.createChooser(i, "Mandar o link da mesa")); }
+            catch (Exception e) { tela.js("window.falar && window.falar('Nenhum app para mandar o link.', true)"); }
+        });
     }
 
     // ---------- Imagem da tiragem ----------
@@ -113,13 +199,13 @@ class Ponte {
         }
     }
 
-    /** Guarda em Imagens/Tarot Acessível. Resposta: window.imagemGuardada(ok, mensagem). */
+    /** Guarda em Imagens/Ânima. Resposta: window.imagemGuardada(ok, mensagem). */
     @JavascriptInterface public void guardarImagem(String base64, String nome) {
         Baralhos.fila.execute(() -> {
             try {
                 File f = gravarImagem(base64, nomeDeArquivo(nome));
                 naGaleria(f, f.getName().replace(".jpg", "") + " " + System.currentTimeMillis() % 100000 + ".jpg", System.currentTimeMillis());
-                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei na galeria, na pasta Tarot Acessível.") + ")");
+                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei na galeria, na pasta Ânima.") + ")");
             } catch (Exception e) {
                 tela.js("window.imagemGuardada && window.imagemGuardada(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }
@@ -133,10 +219,10 @@ class Ponte {
         v.put(MediaStore.Images.Media.DATE_TAKEN, quando);
         Uri colecao;
         if (Build.VERSION.SDK_INT >= 29) {
-            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Tarot Acessível");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Ânima");
             colecao = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         } else {
-            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Tarot Acessível");
+            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Ânima");
             if (!pasta.exists()) pasta.mkdirs();
             v.put(MediaStore.Images.Media.DATA, new File(pasta, arq).getAbsolutePath());
             colecao = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
@@ -151,7 +237,7 @@ class Ponte {
         }
     }
 
-    // ---- PDF do material para o cliente: a página monta o arquivo e manda em pedaços (base64), depois pede mandar ou guardar.
+    // ---- PDF do material para o consulente: a página monta o arquivo e manda em pedaços (base64), depois pede mandar ou guardar.
     private File pdf;
     private OutputStream pdfSaida;
 
@@ -176,7 +262,7 @@ class Ponte {
         } catch (Exception e) { return false; }
     }
 
-    /** acao: "mandar" (compartilhar) ou "guardar" (pasta Download/Tarot Acessível). Resposta: window.pdfPronto(ok, mensagem). */
+    /** acao: "mandar" (compartilhar) ou "guardar" (pasta Download/Ânima). Resposta: window.pdfPronto(ok, mensagem). */
     @JavascriptInterface public void pdfFim(String acao) {
         try {
             if (pdfSaida == null || pdf == null) throw new Exception("o arquivo não foi começado");
@@ -209,12 +295,12 @@ class Ponte {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.MediaColumns.DISPLAY_NAME, arq);
                     v.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
-                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Tarot Acessível");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Ânima");
                     Uri u = tela.getContentResolver().insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
                     if (u == null) throw new Exception("o Android não criou o arquivo");
                     out = tela.getContentResolver().openOutputStream(u);
                 } else {
-                    File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Tarot Acessível");
+                    File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Ânima");
                     if (!pasta.exists()) pasta.mkdirs();
                     out = new FileOutputStream(new File(pasta, arq));
                 }
@@ -224,7 +310,7 @@ class Ponte {
                     int k;
                     while ((k = in.read(buf)) > 0) o.write(buf, 0, k);
                 }
-                tela.js("window.pdfPronto && window.pdfPronto(true," + JSONObject.quote("Guardei o PDF na pasta Download, dentro de Tarot Acessível, com o nome " + arq + ".") + ")");
+                tela.js("window.pdfPronto && window.pdfPronto(true," + JSONObject.quote("Guardei o PDF na pasta Download, dentro de Ânima, com o nome " + arq + ".") + ")");
             } catch (Exception e) {
                 tela.js("window.pdfPronto && window.pdfPronto(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }
@@ -302,7 +388,7 @@ class Ponte {
                     naGaleria(f, f.getName().replace(".jpg", "") + marca + ".jpg", base + (lista.size() - k) * 1000L);
                     if (k > 0) Thread.sleep(1100);
                 }
-                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei as " + lista.size() + " imagens na galeria, na pasta Tarot Acessível. A capa é a mais nova.") + ")");
+                tela.js("window.imagemGuardada && window.imagemGuardada(true," + JSONObject.quote("Guardei as " + lista.size() + " imagens na galeria, na pasta Ânima. A capa é a mais nova.") + ")");
             } catch (Exception e) {
                 tela.js("window.imagemGuardada && window.imagemGuardada(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }

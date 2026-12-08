@@ -1,4 +1,6 @@
-# Cena Falada: anotações
+# Linear Video (antes Cena Falada): anotações
+
+O nome do app mudou na 2.7: pasta, pacote (`br.cenafalada.app`), fluxo e arquivos em `downloads/` continuam com o nome antigo, e o programa de Windows e a câmera virtual ainda se chamam "Cena Falada".
 
 Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um gravador e editor de vídeo totalmente acessível", para gravar vídeos em geral e mandar para amigos.
 
@@ -75,7 +77,25 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
   - `main.js`: busca por broadcast a cada 2 s (255.255.255.255 e o broadcast de cada placa), conecta sozinho ao último celular ou ao único achado (até a pessoa desconectar), fica na bandeja ao fechar, opção de abrir com o Windows (`--oculto`). Tamanho da câmera 640x360, 1280x720 ou 1920x1080 (trocar reinicia a ponte).
   - Limite: filtro DirectShow não aparece para programas só de Media Foundation (app Câmera do Windows). Chrome, Edge, Zoom, Teams, Discord, OBS e WhatsApp (WebView2) enxergam. A câmera virtual "moderna" (`MFCreateVirtualCamera`, Windows 11) ficaria para depois, se ela precisar.
 
-## Não testado em aparelho (conferir quando ela usar)
+- Versão 2.7: nome Linear Video (nome do app, título, pastas Filmes/Imagens/Música "Linear Video"; os arquivos antigos ficam em "Cena Falada") e atualização automática.
+  - `Atualizar.java`: lê `downloads/cena-falada.json` (raw do repositório público; o json pode trazer `apk` e `proximo`, como no Ânima), baixa para `cache/atualizacao/linear-video.apk` (antes `.parte`), confere sha256 e assinatura, e guarda em SharedPreferences `atualizar` qual versão está baixada. Instala pelo `PackageInstaller` (sessão) com `USER_ACTION_NOT_REQUIRED` no Android 12+: na primeira vez o Android pergunta (o app ainda não é quem instalou) e precisa de "Permitir desta fonte" (`REQUEST_INSTALL_PACKAGES`); depois, sem pergunta. `Atualizar$Resultado` recebe o status (pedir confirmação, cancelada, erro); `Atualizar$Instalado` (MY_PACKAGE_REPLACED) põe a notificação "Linear Video atualizado". Ao abrir, `atualizacaoAcabou()` diz a versão e as novidades uma vez.
+  - Página: `CFG.atualizar` sozinho (padrão), avisar ou nao. Procura 8 s depois de abrir e ao voltar ao app, uma vez a cada 20 h. Sozinho: baixa só em rede sem cobrança (Wi-Fi) e instala só parado no início (`ocupado()`: fora do início, gravando, live, webcam conectada, exportando, janela aberta, ou fala há menos de 8 s), conferindo a cada 15 s. Sem Wi-Fi, sem permissão ou depois de uma falha, aparece o botão "Atualizar" no início e o app não insiste sozinho.
+  - **Caminho da atualização mudável** (como no Ânima): o json pode ter `"apk"` (endereço https do APK) e `"proximo"` (endereço https do json daqui em diante, guardado no celular). Para mudar: crie `cena-falada/atualizacao.json` com `{"proximo": "https://.../cena-falada.json"}` (e, se o APK não ficar ao lado, `"apk"`); o fluxo junta esses campos ao json publicado. Publique o json no lugar novo e deixe o antigo no ar até todos os celulares abrirem o app uma vez. Se o caminho novo falhar, o app tenta o de fábrica (e volta a ele, se lá não houver `proximo`). Só endereços https; a assinatura do APK continua conferida.
+  - O fluxo do APK escreve `downloads/cena-falada.json` com `novidades` = `cena-falada/novidades.txt`: troque esse texto a cada versão (é o que o app fala).
+  - A 2.6 não tem atualização: a 2.7 é instalada à mão uma vez.
+
+- Versão 2.8, o que veio do Ânima e ajustes para o Poco X7 Pro (HyperOS, Android 15, 120 Hz, AMOLED, furo da câmera no topo).
+  - `#status` sem `role="status"` (o TalkBack dizia "status" depois de cada aviso): só `aria-live="polite"` e `aria-atomic`, e o texto some 2,5 s + 60 ms por letra depois. Quem enxerga vê o aviso em `#aviso-visivel` (faixa embaixo, `aria-hidden`, sem toque).
+  - Configurações: "Obter a chave do Gemini" (aistudio.google.com/apikey), do Pixabay (pixabay.com/api/docs/) e do Pexels (pexels.com/api/), por `abrirSite` (a WebView manda endereço de fora para o navegador).
+  - (2.9: só com `SDK_INT >= 35`; no Android 14 e anteriores, como o Moto G84, o Android já tira as barras e a margem viria em dobro.) Android 15 (targetSdk 35) desenha de ponta a ponta: `palco.raiz` recebe como espaço interno as barras do sistema, o recorte da câmera e o teclado (`setOnApplyWindowInsetsListener`); o quadro de imagem e a página ficam na área livre. Ícones das barras escuros no tema claro (`Ponte.barrasClaras`).
+  - Bateria (`CFG.economia`, ligado de fábrica): `Ponte.telaEconomica` pede o modo de 60 Hz com a mesma resolução e, no Android 14+, o teto `preferredMaxDisplayRefreshRate` por reflexão (igual ao Ânima 1.17). `body.economia` tira as transições.
+  - Visual: cabeçalho do início com o nome e o lema, botões com degradê suave e cantos maiores, os grandes com faixa na cor de destaque, seções separadas por linha; tema "profunda" (preto puro).
+
+## Não testado em aparelho (conferir no uso)
+
+- 2.8: margens das barras no Poco (topo e barra de gestos), quadro de imagem alinhado com a página depois das margens, teclado não cobrindo campos, se o HyperOS respeita os 60 Hz.
+
+- 2.7: atualização de ponta a ponta (só dá para testar quando sair a 2.8): pergunta na primeira vez, depois sem pergunta, notificação, fala das novidades ao abrir.
 
 - 2.6: tudo da webcam. A ponte não rodou em Windows aqui (o Wine não abre nesta máquina): conferir instalação (UAC com NVDA, regsvr32), câmera aparecendo no Zoom e no Meet, busca na rede (firewall, roteador que isola aparelhos), quadros por segundo no G84 a 720p e 1080p, giro com o celular deitado e em pé, cores (NV21), queda e volta do Wi-Fi.
 
@@ -108,7 +128,7 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 
 - Fluxo `cena-falada-apk.yml` (item `cena-falada-apk`), assinatura fixa pelo segredo `VOZ_FRASE` (mesma frase, script com outro sal: `ferramentas/chave_assinatura.py`). Conferir `chave.txt` no artefato.
 - Certificado da chave fixa (SHA-256): `b65a439106b19132a7a82d1212e03dc91a01edd19ee88b26e9ee102efb2d890d`. Se vier outro, a frase mudou: não publicar.
-- APK em `downloads/cena-falada.apk`, link direto pela branch. O próprio fluxo põe lá (passo "Pôr o APK em downloads/", com `contents: write`), só se o certificado for o da chave fixa; a sessão do Claude não consegue baixar artefatos do Actions (endereço de download bloqueado).
+- APK em `downloads/cena-falada.apk`, link direto pela branch, e `downloads/cena-falada.json` (versão, tamanho, sha256, novidades) para a atualização automática. O próprio fluxo põe lá (passo "Pôr o APK em downloads/", com `contents: write`), só se o certificado for o da chave fixa; a sessão do Claude não consegue baixar artefatos do Actions (endereço de download bloqueado).
 - Cópia diária no repositório privado `elliphas/apps` (fluxo "Copiar do repositório original"; o trabalho é feito no original), com o segredo `VOZ_FRASE` cadastrado lá também. Os fluxos de APK só rodam por push nas pastas do app (o disparo manual só vale para fluxos que estão na `main`). Conferir o certificado no `chave.txt` dos dois lados. O Actions de lá precisou ser ligado à mão na primeira vez (aba Actions do repositório).
 
 ## Ideias para depois

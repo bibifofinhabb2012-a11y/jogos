@@ -39,6 +39,7 @@ public class MainActivity extends ComponentActivity {
     Tocador tocador;
     Exportador exportador;
     Palco palco;
+    Atualizar atualizar;
     private String videoRecebido = "";
 
     @Override
@@ -53,6 +54,7 @@ public class MainActivity extends ComponentActivity {
         voz = new Voz(this);
         tocador = new Tocador(this);
         exportador = new Exportador(this);
+        atualizar = new Atualizar(this);
         receber(getIntent());
 
         palco = new Palco(this);
@@ -95,6 +97,16 @@ public class MainActivity extends ComponentActivity {
         web.addJavascriptInterface(new Ponte(this), "Android");
         palco.raiz.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
         setContentView(palco.raiz);
+        // Android 15 desenha atrás da barra de status e da barra de gestos (o Poco X7 Pro tem o furo da câmera no topo):
+        // a página e o quadro de imagem ficam dentro da área livre; a faixa de cima e a de baixo ficam com a cor do tema
+        // Só no Android 15 ou mais novo: antes dele o próprio Android já deixa o app fora das barras (Moto G84, Android 14).
+        if (Build.VERSION.SDK_INT >= 35) {
+            palco.raiz.setOnApplyWindowInsetsListener((v, ins) -> {
+                android.graphics.Insets i = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return ins;
+            });
+        }
         web.loadUrl("https://cena.local/index.html");
     }
 
@@ -105,7 +117,7 @@ public class MainActivity extends ComponentActivity {
         if (!videoRecebido.isEmpty()) js("window.videoRecebido && window.videoRecebido(" + JSONObject.quote(pegarVideoRecebido()) + ")");
     }
 
-    /** Vídeo mandado por outro app ("Compartilhar com Cena Falada"). */
+    /** Vídeo mandado por outro app ("Compartilhar com Linear Video"). */
     private void receber(Intent i) {
         if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
         Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
@@ -255,6 +267,55 @@ public class MainActivity extends ComponentActivity {
         super.onConfigurationChanged(c);
         if (web != null) web.getSettings().setTextZoom(Math.round(c.fontScale * 100));
         js("window.telaGirou && window.telaGirou()");
+    }
+
+    /** Ícones da barra de status e de gestos escuros (tema claro) ou claros (temas escuros). */
+    void barrasClaras(boolean fundoClaro) {
+        runOnUiThread(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.view.WindowInsetsController c = getWindow().getInsetsController();
+                    if (c == null) return;
+                    int m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    c.setSystemBarsAppearance(fundoClaro ? m : 0, m);
+                } else {
+                    android.view.View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    f = fundoClaro ? (f | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                    d.setSystemUiVisibility(f);
+                }
+            } catch (Exception e) { /* nada */ }
+        });
+    }
+
+    /**
+     * Economia de bateria (2.8): a tela do Poco X7 Pro vai a 120 Hz; pede 60 Hz com a mesma resolução.
+     * A gravação não muda: a taxa da tela não é a do vídeo. No Android 14+ também o teto (o HyperOS sobe ao tocar).
+     */
+    void telaEconomica(boolean sim) {
+        runOnUiThread(() -> {
+            try {
+                android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                android.view.Display d = getWindowManager().getDefaultDisplay();
+                int escolhido = 0;
+                if (sim) {
+                    android.view.Display.Mode atual = d.getMode();
+                    float melhor = Float.MAX_VALUE;
+                    for (android.view.Display.Mode m : d.getSupportedModes()) {
+                        if (m.getPhysicalWidth() != atual.getPhysicalWidth() || m.getPhysicalHeight() != atual.getPhysicalHeight()) continue;
+                        float dif = Math.abs(m.getRefreshRate() - 60f);
+                        if (m.getRefreshRate() >= 58f && dif < melhor) { melhor = dif; escolhido = m.getModeId(); }
+                    }
+                }
+                lp.preferredDisplayModeId = escolhido;
+                lp.preferredRefreshRate = sim && escolhido != 0 ? 60f : 0f;
+                if (Build.VERSION.SDK_INT >= 34) {
+                    // por reflexão: o campo não está no SDK público (a 1.17 do Ânima não compilou sem isso)
+                    try { android.view.WindowManager.LayoutParams.class.getField("preferredMaxDisplayRefreshRate").setFloat(lp, sim ? 60f : 0f); } catch (Throwable t) { }
+                }
+                getWindow().setAttributes(lp);
+            } catch (Exception e) { /* nada */ }
+        });
     }
 
     /** TalkBack (ou outro leitor de tela que explora pelo toque) ligado agora. */

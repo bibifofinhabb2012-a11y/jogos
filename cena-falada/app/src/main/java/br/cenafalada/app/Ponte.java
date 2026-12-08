@@ -19,6 +19,18 @@ public class Ponte {
 
     Ponte(MainActivity tela) { this.tela = tela; }
 
+    // ---------- Atualização automática (2.7) ----------
+
+    @JavascriptInterface public String versao() { try { return tela.getPackageManager().getPackageInfo(tela.getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
+    @JavascriptInterface public int versaoNumero() { return Atualizar.versaoInstalada(tela); }
+    @JavascriptInterface public void atualizacaoVerificar() { tela.atualizar.verificar(); }
+    @JavascriptInterface public void atualizacaoBaixar() { tela.atualizar.baixar(); }
+    @JavascriptInterface public void atualizacaoInstalar() { tela.atualizar.instalar(); }
+    @JavascriptInterface public void atualizacaoPermitir() { tela.atualizar.pedirPermissao(); }
+    @JavascriptInterface public boolean atualizacaoPodeInstalar() { return tela.atualizar.podeInstalar(); }
+    @JavascriptInterface public boolean atualizacaoRedeLivre() { return tela.atualizar.redeLivre(); }
+    @JavascriptInterface public String atualizacaoAcabou() { return tela.atualizar.acabouDeAtualizar(); }
+
     // ---------- Permissões e entrada ----------
 
     @JavascriptInterface public boolean temPermissoes() { return tela.temPermissoes(); }
@@ -353,6 +365,8 @@ public class Ponte {
     }
 
     @JavascriptInterface public boolean leitorDeTela() { return tela.leitorDeTela(); }
+    @JavascriptInterface public void barrasClaras(boolean fundoClaro) { tela.barrasClaras(fundoClaro); }
+    @JavascriptInterface public void telaEconomica(boolean sim) { tela.telaEconomica(sim); }
 
     /** Imagem da câmera na tela ligada ou não (religa a câmera se estiver aberta e sem gravar). */
     @JavascriptInterface public void imagemCamera(boolean sim) { tela.runOnUiThread(() -> tela.gravador.imagem(sim)); }

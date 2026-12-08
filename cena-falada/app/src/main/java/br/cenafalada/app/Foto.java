@@ -353,18 +353,18 @@ final class Foto {
         return edicao == null || edicao.isEmpty() ? b : aplicar(ctx, b, new JSONObject(edicao));
     }
 
-    /** Copia um JPEG para Imagens/Cena Falada (aparece na galeria). */
+    /** Copia um JPEG para Imagens/Linear Video (aparece na galeria). */
     static Uri guardarNaGaleria(Context ctx, File f, String nome) throws Exception {
         ContentValues v = new ContentValues();
         v.put(MediaStore.Images.Media.DISPLAY_NAME, nome);
         v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
         Uri colecao;
         if (Build.VERSION.SDK_INT >= 29) {
-            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Cena Falada");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Linear Video");
             v.put(MediaStore.Images.Media.IS_PENDING, 1);
             colecao = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         } else {
-            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Cena Falada");
+            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Linear Video");
             if (!pasta.exists()) pasta.mkdirs();
             v.put(MediaStore.Images.Media.DATA, new File(pasta, nome).getAbsolutePath());
             colecao = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;

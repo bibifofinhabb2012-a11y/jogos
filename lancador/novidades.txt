@@ -1,0 +1,1 @@
+Primeira versão do Lançador Acessível: telas, pastas e Todos os apps, com ações do TalkBack e do Jieshuo para mover, pegar e soltar; IA do Gemini para descrever fotos, a tela de qualquer app e o papel de parede; e atualização automática.

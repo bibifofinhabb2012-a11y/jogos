@@ -232,6 +232,12 @@
   <div id="e-cliente-caixa">
   <label for="e-cliente">Nome de quem recebe a tiragem (opcional, vai no título da imagem)</label>
   <input type="text" id="e-cliente" autocomplete="off">
+  <label for="e-nome-completo">Nome completo do consulente (opcional; vai no material em PDF, não na imagem nem no link)</label>
+  <input type="text" id="e-nome-completo" autocomplete="off">
+  <label for="e-nascimento">Data de nascimento do consulente (opcional)</label>
+  <input type="date" id="e-nascimento">
+  <label for="e-pergunta">Pergunta do consulente (opcional; aparece na mesa, no link e no material)</label>
+  <textarea id="e-pergunta" rows="3"></textarea>
   </div>
   <label class="marca" id="e-invertidas-caixa"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas</label>
   <button class="principal" id="e-ir">Embaralhar</button>
@@ -294,6 +300,20 @@
   <img class="previa" id="m-previa" hidden alt="">
   <label for="m-cliente">Nome de quem recebe (título da imagem)</label>
   <input type="text" id="m-cliente" autocomplete="off">
+  <details id="m-consulta">
+    <summary>Dados da consulta: nome completo, datas e pergunta</summary>
+    <label for="m-nome-completo">Nome completo do consulente</label>
+    <input type="text" id="m-nome-completo" autocomplete="off">
+    <label for="m-nascimento">Data de nascimento</label>
+    <input type="date" id="m-nascimento">
+    <label for="m-data-consulta">Data da consulta</label>
+    <input type="date" id="m-data-consulta">
+    <label for="m-pergunta">Pergunta do consulente</label>
+    <textarea id="m-pergunta" rows="3"></textarea>
+    <label class="marca"><input type="checkbox" id="m-pergunta-imagem"> Mandar a pergunta junto com a imagem (no texto da mensagem)</label>
+  </details>
+  <label for="m-notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
+  <textarea id="m-notas" rows="4"></textarea>
   <button id="m-pdf">Pôr esta tiragem num material em PDF</button>
   <div id="m-link-caixa">
     <h3>Para o consulente ver pelo navegador</h3>
@@ -321,6 +341,32 @@
       <button class="principal" id="ch-ligar" data-icone="som">Ligar para o consulente</button>
       <button id="ch-mudo" hidden>Silenciar o meu microfone</button>
       <button id="ch-encerrar" class="perigo" hidden>Encerrar a chamada</button>
+    </div>
+    <div id="pg-caixa">
+      <h3>Cobrança</h3>
+      <p class="ajuda explica">Cobre a entrada na mesa ou uma pergunta extra. Pix manual: o consulente recebe no link o Pix copia e cola com o valor, e você toca em Pagamento recebido depois de conferir no banco. Mercado Pago: o consulente paga pelo link do Mercado Pago (Pix ou cartão) e o app libera sozinho. Com a entrada esperando pagamento, o link não mostra as cartas e a chamada não convida. O valor e o jeito ficam lembrados para cada tiragem.</p>
+      <div id="pg-lista"></div>
+      <label for="pg-tipo">Cobrar</label>
+      <select id="pg-tipo"><option value="entrada">A entrada na mesa (as cartas só aparecem no link depois do pagamento)</option><option value="extra">Uma pergunta extra</option></select>
+      <div id="pg-desc-caixa" hidden>
+        <label for="pg-desc">Qual pergunta (opcional, aparece para o consulente)</label>
+        <input type="text" id="pg-desc" maxlength="80" autocomplete="off">
+      </div>
+      <label for="pg-valor">Valor em reais</label>
+      <input type="text" id="pg-valor" inputmode="decimal" autocomplete="off">
+      <label for="pg-jeito">Jeito de cobrar</label>
+      <select id="pg-jeito"><option value="pix">Pix manual: eu confiro no banco</option><option value="mp">Mercado Pago: libera sozinho</option></select>
+      <button id="pg-gerar" data-icone="seta">Gerar a cobrança</button>
+    </div>
+    <div id="chat-caixa" hidden>
+      <h3>Conversa por escrito com o consulente</h3>
+      <p class="ajuda explica">Sem som nem vídeo: o consulente escreve no próprio link da mesa, e você responde aqui. Cada mensagem que chega é lida em voz alta. A conversa fica guardada com a tiragem e pode ir para o material em PDF.</p>
+      <label class="marca"><input type="checkbox" id="chat-aberto"> Deixar o consulente escrever</label>
+      <ol id="chat-lista" class="lista-conversa"></ol>
+      <p class="ajuda" id="chat-vazio">Nenhuma mensagem ainda.</p>
+      <label for="chat-texto">Sua mensagem</label>
+      <textarea id="chat-texto" rows="2" maxlength="1000"></textarea>
+      <button id="chat-mandar" data-icone="seta">Mandar mensagem</button>
     </div>
   </div>
   <button id="m-nova">Nova tiragem igual a esta (devolve as cartas ao monte)</button>
@@ -690,7 +736,7 @@
   <label for="cf-vibracao">Força da vibração</label>
   <input type="range" id="cf-vibracao" min="5" max="100" step="5">
   <h3>Gestos</h3>
-  <p class="ajuda explica">Escolha o gesto de cada ação e a sensibilidade, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Se disparar sem querer, abaixe; se custar a pegar, aumente.</p>
+  <p class="ajuda explica">Escolha o gesto de cada ação e a sensibilidade, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Se disparar sem querer, abaixe; se custar a pegar, aumente. Experimentar o gesto liga o sensor por 30 segundos só para testar: o app avisa cada vez que reconhece, sem mexer em tiragem nenhuma. Dá para mudar a sensibilidade durante o teste.</p>
   <label class="marca"><input type="checkbox" id="cf-gestos"> Usar gestos (desligado, só os botões)</label>
   <label for="cf-gesto-embaralhar">Gesto para embaralhar</label>
   <select id="cf-gesto-embaralhar">
@@ -701,6 +747,7 @@
   </select>
   <label for="cf-sens-embaralhar">Sensibilidade do embaralhar</label>
   <input type="range" id="cf-sens-embaralhar" min="5" max="100" step="5">
+  <button id="cf-testar-embaralhar">Experimentar o gesto</button>
   <label for="cf-gesto-cortar">Gesto para cortar o monte</label>
   <select id="cf-gesto-cortar">
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
@@ -711,6 +758,7 @@
   </select>
   <label for="cf-sens-cortar">Sensibilidade do corte</label>
   <input type="range" id="cf-sens-cortar" min="5" max="100" step="5">
+  <button id="cf-testar-cortar">Experimentar o gesto</button>
   <label for="cf-gesto-tirar">Gesto para tirar a carta na mesa</label>
   <select id="cf-gesto-tirar">
     <option value="virar">Virar o celular de tela para baixo e voltar</option>
@@ -723,6 +771,7 @@
   </select>
   <label for="cf-sens-tirar">Sensibilidade do tirar</label>
   <input type="range" id="cf-sens-tirar" min="5" max="100" step="5">
+  <button id="cf-testar-tirar">Experimentar o gesto</button>
   <h3>Ler o nome das cartas com IA (Gemini)</h3>
   <p class="ajuda explica">Para ler o nome das cartas ao fotografar sem ajuda, o app usa a IA Gemini, do Google. Cole aqui a chave ID da IA ou toque em Obter a chave ID da IA. É grátis. Na página que abre, entre com a sua conta Google, toque em Criar chave de API, copie a chave, volte ao app e toque em Colar a chave copiada. A chave fica guardada só neste celular.</p>
   <label for="cf-chave">Chave ID da IA</label>
@@ -735,6 +784,30 @@
     <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (grátis, mais simples)</option>
     <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
   </select>
+  <h3>Cópia de segurança</h3>
+  <p class="ajuda explica">Um arquivo só com tudo o que é seu: os baralhos com as fotos, os perfis com as artes e os sons, as tiragens guardadas, os materiais em PDF e os ajustes. Guarde no Google Drive ou mande para você mesmo, para trocar de celular ou não perder nada. A chave do Gemini não vai junto, por segurança. Restaurar troca tudo o que está neste celular pelo que está na cópia.</p>
+  <p id="cs-estado" class="ajuda"></p>
+  <button id="cs-guardar">Guardar cópia de segurança na pasta Download</button>
+  <button id="cs-mandar">Mandar cópia de segurança (Google Drive, WhatsApp, e-mail)</button>
+  <button id="cs-restaurar">Restaurar uma cópia de segurança</button>
+  <label class="marca"><input type="checkbox" id="cs-lembrar"> Lembrar de fazer a cópia (ao abrir o app, no máximo uma vez por mês)</label>
+  <h3>Pagamentos</h3>
+  <p class="ajuda explica">Para cobrar pelo link da mesa. Pix manual: a sua chave Pix, o nome e a cidade como estão no banco; o app monta o Pix copia e cola com o valor de cada cobrança. Mercado Pago: cole o token de acesso de produção (Access Token) da sua conta; ele fica só neste celular e não vai na cópia de segurança. Para pegar o token: no painel de desenvolvedor do Mercado Pago, crie uma aplicação e copie as credenciais de produção.</p>
+  <label for="cf-pix-tipo">Tipo da chave Pix</label>
+  <select id="cf-pix-tipo" data-padrao="aleatoria"><option value="aleatoria">Chave aleatória</option><option value="cpf">CPF ou CNPJ</option><option value="telefone">Telefone</option><option value="email">E-mail</option></select>
+  <label for="cf-pix-chave">Chave Pix</label>
+  <input type="text" id="cf-pix-chave" autocomplete="off" spellcheck="false">
+  <label for="cf-pix-nome">Nome de quem recebe (como está no banco)</label>
+  <input type="text" id="cf-pix-nome" autocomplete="off" maxlength="25">
+  <label for="cf-pix-cidade">Cidade</label>
+  <input type="text" id="cf-pix-cidade" autocomplete="off" maxlength="15">
+  <button id="cf-pix-testar">Copiar um Pix de teste de 1 real, para conferir no banco</button>
+  <label for="cf-mp-token">Token de acesso do Mercado Pago</label>
+  <input type="text" id="cf-mp-token" autocomplete="off" spellcheck="false">
+  <button id="cf-mp-testar">Testar o token</button>
+  <button id="cf-mp-obter" data-icone="link">Abrir o painel do Mercado Pago no navegador</button>
+  <label for="cf-cobranca-jeito">Jeito de cobrar que vem escolhido (cada tiragem lembra o último que você usou nela)</label>
+  <select id="cf-cobranca-jeito" data-padrao="pix"><option value="pix">Pix manual</option><option value="mp">Mercado Pago</option></select>
   <h3>Bateria</h3>
   <label class="marca"><input type="checkbox" id="cf-economia"> Economizar bateria</label>
   <p class="ajuda explica">Com a economia ligada, a tela fica a 60 quadros por segundo em vez de 120, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada com o consulente fica mais leve. Os sons, os gestos e as animações do baralho continuam.</p>
@@ -804,6 +877,8 @@
   <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
+  <p>Na mesa, Anotações da leitura guarda o que você quiser lembrar daquela consulta, junto da tiragem. Dá para escrever ou ditar pelo teclado. A anotação é só sua: não vai na imagem, no link nem no material. Nas tiragens guardadas, as que têm anotação dizem "com anotação", e ao abrir uma delas dá para ler e mudar a anotação.</p>
+  <p>Dados da consulta: em Nova tiragem, ou na mesa, em Dados da consulta, dá para pôr o nome completo do consulente, a data de nascimento e a pergunta. A data da consulta vem com o dia de hoje e pode ser mudada na mesa. A pergunta aparece no resumo da mesa e no link do consulente, e pode ir no texto junto com a imagem. O nome completo e o nascimento ficam só com você e no material em PDF: ao pôr a tiragem num material, tudo isso entra no texto embaixo da tiragem, e o nome completo vai na capa.</p>
   <h3>Embaralhar e cortar</h3>
   <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
   <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
@@ -812,6 +887,7 @@
   <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando.</p>
   <h3>Mudar os gestos, a vibração e o volume</h3>
   <p>Esses são os gestos que vêm escolhidos. Nos Ajustes, em Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Também nos Ajustes ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
+  <p>Embaixo de cada sensibilidade há o botão Experimentar o gesto. Ele liga o sensor por 30 segundos só para testar, sem mexer em tiragem nenhuma: a cada vez que o app reconhece o gesto, ele avisa, toca o som e vibra. Mude a sensibilidade durante o teste até ficar bom. Para parar antes, toque de novo no botão.</p>
   <h3>Chamada com o consulente</h3>
   <p>Chamada com o consulente: na mesa, depois de mandar o link, toque em Ligar para o consulente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do consulente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
   <h3>Baralho com fotos</h3>
@@ -842,8 +918,15 @@
   <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; há um botão para obter). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Cada baralho pode ter uma tiragem padrão, que já vem escolhida na Nova tiragem.</p>
   <h3>Praticar</h3>
   <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
+  <h3>Conversa por escrito com o consulente</h3>
+  <p>Depois de mandar o link da mesa, aparece na mesa a Conversa por escrito: o consulente escreve no próprio link, sem som nem vídeo, e você responde no campo Sua mensagem. Cada mensagem que chega é lida em voz alta, com uma vibração curta. A conversa fica guardada com a tiragem, inclusive as mensagens que chegarem com o app fechado: aparecem ao abrir a mesa de novo. Desmarque Deixar o consulente escrever para fechar a conversa. Ao pôr a tiragem num material em PDF, o app pergunta se a conversa entra numa página, como registro das perguntas. Cada mesa guarda até 300 mensagens, e elas somem do servidor junto com o link.</p>
+  <h3>Cobrar pelo link: entrada e perguntas extras</h3>
+  <p>Antes, nos Ajustes, em Pagamentos: para o Pix manual, a sua chave Pix, o nome e a cidade como estão no banco (o botão Copiar um Pix de teste ajuda a conferir no app do banco, sem pagar); para o Mercado Pago, o token de acesso da sua conta, e Testar o token.</p>
+  <p>Na mesa, em Cobrança, escolha o que cobrar (a entrada na mesa ou uma pergunta extra), o valor e o jeito, e toque em Gerar a cobrança. Dá para gerar antes de mandar o link. Pix manual: o consulente recebe no link o Pix copia e cola com o valor, o QR Code (para pagar com outro celular) e um botão Já paguei, que avisa você na conversa; confira no banco e toque em Pagamento recebido. Mercado Pago: o consulente paga pela página do Mercado Pago, com Pix ou cartão, e o app confere sozinho a cada 8 segundos e avisa quando pagou. Enquanto a entrada não é paga, o link mostra a mesa vazia e a chamada não convida ninguém; as cartas que você já tirou aparecem assim que o pagamento entra. Cada tiragem lembra o último valor e o último jeito usados nela: a Cruz Celta pode ficar no Mercado Pago e o baralho completo no Pix manual, por exemplo. As cobranças ficam guardadas com a tiragem.</p>
   <h3>Link da mesa para o consulente</h3>
   <p>Na mesa, Criar e mandar o link da mesa para o consulente abre o compartilhar com um link. O consulente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do consulente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
+  <h3>Cópia de segurança</h3>
+  <p>Nos Ajustes, Cópia de segurança: Guardar na pasta Download ou Mandar (para o Google Drive, o WhatsApp ou o e-mail) faz um arquivo .zip com tudo o que é seu: baralhos com as fotos, perfis com artes e sons, tiragens guardadas, materiais em PDF e ajustes. A chave do Gemini não vai junto. No celular novo, instale o Ânima, vá em Ajustes, Restaurar uma cópia de segurança, e escolha o arquivo. Restaurar troca tudo o que está no celular pelo que está na cópia, e o app abre de novo. Se a última cópia tiver mais de um mês, o app lembra ao abrir, no máximo uma vez por mês; dá para desligar o lembrete ali mesmo.</p>
   <h3>Bateria e tela limpa</h3>
   <p>Nos Ajustes, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, cada explicação fica guardada num botão Explicação, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
@@ -888,5 +971,9 @@
 <script src="atualizar.js"></script>
 <script src="ajuda.js"></script>
 <script src="economia.js"></script>
+<script src="copia.js"></script>
+<script src="anotacoes.js"></script>
+<script src="consulta.js"></script>
+<script src="pagamento.js"></script>
 </body>
 </html>

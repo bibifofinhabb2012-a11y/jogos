@@ -1571,7 +1571,7 @@ PREPARAR.historico = () => {
     const li = document.createElement('li'), bt = document.createElement('button');
     const d = new Date(h.data);
     const n = h.cartas.filter(Boolean).length;
-    bt.textContent = (h.cliente ? h.cliente + ', ' : '') + h.tiragem.nome + ', ' + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ', ' + n + (n === 1 ? ' carta' : ' cartas');
+    bt.textContent = (h.cliente || h.nomeCompleto ? (h.cliente || h.nomeCompleto) + ', ' : '') + h.tiragem.nome + ', ' + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ', ' + n + (n === 1 ? ' carta' : ' cartas');
     bt.onclick = () => { if (leitura && leitura.id === h.id) abrirMesa(leitura, false); else abrirMesa(JSON.parse(JSON.stringify(h)), true); };
     li.appendChild(bt); ul.appendChild(li);
   });

@@ -62,6 +62,17 @@ class Ponte {
     @JavascriptInterface public boolean leitorDeTela() { return tela.leitorLigado(); }
     /** Economia de bateria: tela a 60 quadros por segundo. */
     @JavascriptInterface public void telaEconomica(boolean sim) { tela.telaEconomica(sim); }
+    /** Cópia de segurança: modo "guardar" (pasta Download) ou "mandar". */
+    @JavascriptInterface public void copiaFazer(String ajustes, String modo) { tela.copia.fazer(ajustes, modo); }
+    @JavascriptInterface public void copiaEscolher() { tela.escolherCopia(); }
+    @JavascriptInterface public String copiaAjustes() { return tela.copia.ajustes(); }
+    /** Mercado Pago (cobrança automática): resposta em window.mpResposta(pedido, status, texto). */
+    @JavascriptInterface public void mercadoPago(String pedido, String metodo, String caminho, String corpo, String token) { MercadoPago.pedir(tela, pedido, metodo, caminho, corpo, token); }
+    /** Abre um endereço https no navegador (link de pagamento, painel do Mercado Pago). */
+    @JavascriptInterface public void abrirNavegador(String url) {
+        if (url == null || !url.startsWith("https://")) return;
+        tela.runOnUiThread(() -> { try { tela.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception e) { } });
+    }
 
     // ---------- Perfis de oraculista (artes e som de abertura) ----------
 

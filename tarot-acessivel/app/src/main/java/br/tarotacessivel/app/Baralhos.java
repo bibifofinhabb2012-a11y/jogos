@@ -204,10 +204,12 @@ class Baralhos {
             File tmp = new File(raiz, "importando-" + System.currentTimeMillis());
             try {
                 tmp.mkdirs();
+                boolean copiaDeSeguranca = false;
                 long total = 0;
                 try (InputStream in = tela.getContentResolver().openInputStream(u); ZipInputStream z = new ZipInputStream(in)) {
                     ZipEntry e;
                     while ((e = z.getNextEntry()) != null) {
+                        if ("copia-anima.json".equals(e.getName())) copiaDeSeguranca = true;
                         String n = new File(e.getName()).getName();
                         if (e.isDirectory() || !(n.equals("baralho.json") || n.equals("perfil.json") || n.matches("[a-z0-9-]{1,60}\\.jpg") || n.matches(Perfis.NOME_ARQ))) continue;
                         try (OutputStream out = new FileOutputStream(new File(tmp, n))) {
@@ -228,7 +230,7 @@ class Baralhos {
                     return;
                 }
                 File j = new File(tmp, "baralho.json");
-                if (!j.exists()) throw new Exception("este arquivo não é um baralho do app Ânima");
+                if (!j.exists()) throw new Exception(copiaDeSeguranca ? "este arquivo é uma cópia de segurança. Para usar, vá em Ajustes, Restaurar uma cópia de segurança" : "este arquivo não é um baralho do app Ânima");
                 JSONObject b = new JSONObject(ler(j));
                 if (b.optJSONArray("cartas") == null) throw new Exception("o baralho veio sem a lista de cartas");
                 String id = "b" + Long.toString(System.currentTimeMillis(), 36);

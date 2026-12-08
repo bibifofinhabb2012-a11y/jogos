@@ -1,8 +1,8 @@
 {
- "versionCode": 2,
- "versionName": "1.23.2",
+ "versionCode": 4,
+ "versionName": "1.24.4",
  "url": "https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/anima-pc/Anima-instalar.exe",
- "sha256": "e8ec167ba45096ec04963272b017c7d0c6d0b5fb83fb32e75ee7f2d37f0dd77a",
- "tamanho": 112086126,
- "novidades": "Ânima para Windows: atenda pelo computador, com o NVDA. O celular vira o baralho: embaralhe sacudindo, corte com batidinhas e tire as cartas, pelo Wi-Fi ou pela internet. Os baralhos ficam iguais no celular e no computador."
+ "sha256": "ebe88cee6db36390d5083a81079f8dfdeb387d38d2c15fa0842e3f6b5e43e5d8",
+ "tamanho": 117214915,
+ "novidades": "Ânima 1.24: as falas vão direto para o NVDA (corte, monte travado, cartas). Segundo baralho na mesa, para tirar uma carta de conselho, que aparece junto na imagem, no link e no PDF. Sincronizar os baralhos (em Baralhos) e os perfis (nos Ajustes) com o celular. O celular acompanha cada passo: depois de travar, o foco vai para Ir para a mesa."
 }

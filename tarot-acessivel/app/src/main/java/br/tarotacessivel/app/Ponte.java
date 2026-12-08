@@ -44,6 +44,8 @@ class Ponte {
     @JavascriptInterface public void ajustarFoto(String id, String carta, String ajuste) { Fotos.ajustar(tela, id, carta, ajuste); }
     @JavascriptInterface public void exportarBaralho(String id, String modo) { tela.baralhos.exportar(id, modo); }
     @JavascriptInterface public void importarBaralho() { tela.abrirBaralho(); }
+    @JavascriptInterface public void pdfBaralhoEscolher() { tela.escolherPdf(); }
+    @JavascriptInterface public void pdfBaralhoImportar(String baralho, String pedido) { tela.pdfBaralho.importar(baralho, pedido); }
 
     // ---------- Embaralhar ----------
 

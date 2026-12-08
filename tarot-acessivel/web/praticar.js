@@ -296,6 +296,7 @@ function atualizarNovoBaralho() {
   $('nb-modelo-caixa').hidden = j === 'vazio';
   $('nb-vazio').hidden = j === 'vazio' || $('nb-modelo').value !== 'vazio';
   $('nb-sem-chave').hidden = !(j === 'ia' && !CFG.chave);
+  if (j === 'pdf') { $('nb-explica').textContent = 'Escolha o modelo das cartas na mesma ordem do PDF, para elas já virem com os nomes. Depois de criar, escolha o arquivo PDF: o app acha as cartas de cada página e põe as imagens no baralho. Sem modelo certo, use Outro e diga quantas cartas são; os nomes você muda depois.'; return; }
   $('nb-explica').textContent = {
     ia: 'Depois de criar, a câmera abre sozinha: ponha uma carta sobre um pano escuro e liso, segure o celular por cima e siga os bipes. A foto sai sozinha e a IA diz o nome; você confirma.',
     visivel: 'Depois de criar, a câmera aparece na tela, com uma moldura no formato da carta. Quem enxerga enquadra a carta e toca em Fotografar; tocar na imagem foca naquele ponto. Depois escolha o nome na lista ou escreva, ou deixe a IA ler.',
@@ -331,6 +332,11 @@ $('nb-criar').onclick = () => {
   baralhoAberto = b.id;
   ir('baralho', true); // sem passar de novo pelo formulário ao voltar
   const qtos = nomes.length ? ' com ' + nomes.length + ' cartas, ainda sem fotos' : ', ainda sem cartas';
+  if (j === 'pdf') {
+    falar('Baralho ' + nome + ' criado' + qtos + '. Agora escolha o arquivo PDF.', true);
+    setTimeout(() => abrirPdfBaralho(true), 600);
+    return;
+  }
   if (j === 'vazio') {
     falar('Baralho ' + nome + ' criado' + qtos + '. Para adicionar cartas, use os botões de fotografar ou adicionar carta, aqui na tela do baralho.', true);
     return;

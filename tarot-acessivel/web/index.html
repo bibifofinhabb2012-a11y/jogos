@@ -517,6 +517,7 @@
     <legend>Como montar o baralho</legend>
     <label class="marca"><input type="radio" name="nb-jeito" value="ia" id="nb-jeito-ia"> Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta</label>
     <label class="marca"><input type="radio" name="nb-jeito" value="visivel" id="nb-jeito-visivel"> Com ajuda visual: a câmera aparece na tela, quem enxerga enquadra a carta e toca em Fotografar; depois escolha ou escreva o nome</label>
+    <label class="marca"><input type="radio" name="nb-jeito" value="pdf" id="nb-jeito-pdf"> De um arquivo PDF: as cartas saem das páginas do PDF (baralho para imprimir, ou cartas escaneadas)</label>
     <label class="marca"><input type="radio" name="nb-jeito" value="vazio" id="nb-jeito-vazio"> Baralho vazio: crio só com o nome e vou adicionando carta por carta, com a câmera na tela, sem ajuda visual com a IA, ou com foto da galeria</label>
   </fieldset>
   <p class="ajuda explica" id="nb-explica"></p>
@@ -541,6 +542,48 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<section class="tela" id="tela-pdf" hidden>
+  <h2 tabindex="-1" id="pdf-titulo">Cartas de um PDF</h2>
+  <p class="ajuda explica">Escolha o PDF do baralho: pode ser o arquivo de imprimir, com várias cartas em cada folha, ou um PDF com uma carta por página. O app acha as cartas de cada página e põe as imagens no baralho, na ordem do PDF: de cima para baixo e da esquerda para a direita.</p>
+  <p id="pdf-estado"></p>
+  <button class="principal" id="pdf-escolher">Escolher o arquivo PDF</button>
+  <div id="pdf-opcoes" hidden>
+    <label for="pdf-jeito">Como achar as cartas em cada página</label>
+    <select id="pdf-jeito">
+      <option value="auto">Sozinho: o app procura as cartas em cada página</option>
+      <option value="pagina">Uma carta por página: cada página inteira é uma carta</option>
+      <option value="grade">Grade: eu digo quantas linhas e colunas de cartas tem cada página</option>
+    </select>
+    <div id="pdf-grade" hidden>
+      <label for="pdf-linhas">Linhas de cartas em cada página</label>
+      <input type="number" id="pdf-linhas" min="1" max="10" value="3" inputmode="numeric">
+      <label for="pdf-colunas">Colunas de cartas em cada página</label>
+      <input type="number" id="pdf-colunas" min="1" max="10" value="3" inputmode="numeric">
+    </div>
+    <label for="pdf-de">Da página</label>
+    <input type="number" id="pdf-de" min="1" value="1" inputmode="numeric">
+    <label for="pdf-ate">Até a página</label>
+    <input type="number" id="pdf-ate" min="1" value="1" inputmode="numeric">
+    <label for="pdf-versos">Páginas com o verso das cartas</label>
+    <select id="pdf-versos">
+      <option value="">Nenhuma: todas as páginas são de frente</option>
+      <option value="pares">Pular as páginas pares (frente numa página, verso na seguinte)</option>
+      <option value="impares">Pular as páginas ímpares</option>
+    </select>
+    <label for="pdf-destino">Para onde vão as imagens</label>
+    <select id="pdf-destino">
+      <option value="sem">Para as cartas sem foto, na ordem do baralho</option>
+      <option value="todas">Para todas as cartas, desde a primeira (troca as fotos que já existem)</option>
+    </select>
+    <label class="marca"><input type="checkbox" id="pdf-criar" checked> Se o PDF tiver mais cartas que o baralho, criar cartas novas para elas</label>
+    <p id="pdf-conta"></p>
+    <button class="principal" id="pdf-trazer">Trazer as cartas</button>
+    <h3>O que o app achou em cada página</h3>
+    <ol class="lista" id="pdf-paginas"></ol>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
 <section class="tela" id="tela-baralho" hidden>
   <h2 tabindex="-1" id="bd-titulo">Baralho</h2>
   <p id="bd-resumo"></p>
@@ -550,6 +593,7 @@
     <button id="bd-visivel">Fotografar com a câmera na tela (quem enxerga enquadra e toca em Fotografar)</button>
     <button id="bd-sequencia">Fotografar as cartas sem foto, uma depois da outra</button>
     <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
+    <button id="bd-pdf">Trazer as cartas de um arquivo PDF</button>
     <p class="ajuda explica">As fotos escolhidas da galeria entram na ordem do nome do arquivo, que é a ordem em que a câmera tirou. Então fotografe as cartas na mesma ordem da lista abaixo.</p>
     <button id="bd-renomear">Mudar o nome do baralho</button>
     <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
@@ -872,6 +916,10 @@
 <!-- ===================== Como usar ===================== -->
 <section class="tela" id="tela-como" hidden>
   <h2 tabindex="-1">Como usar</h2>
+  <h3>Baralho em PDF</h3>
+  <p>Dá para trazer um baralho de um arquivo PDF: o PDF de imprimir, com várias cartas por folha, ou um PDF com uma carta por página. Para um baralho novo: Adicionar um baralho, De um arquivo PDF, escolha o modelo das cartas (assim elas já vêm com os nomes) e toque em Criar. Para um baralho que já existe: na tela dele, Trazer as cartas de um arquivo PDF.</p>
+  <p>O app lê o PDF e diz quantas cartas achou em cada página. As cartas entram na ordem em que aparecem: página por página, de cima para baixo e da esquerda para a direita. Por isso, o modelo de nomes precisa estar na mesma ordem do PDF; confira algumas cartas depois, ou mude o nome de cada uma na tela da carta.</p>
+  <p>Se o app achar cartas demais ou de menos numa página (cartas encostadas umas nas outras, ou texto parecido com carta), troque o jeito: Uma carta por página, ou Grade, dizendo quantas linhas e colunas de cartas cada página tem. Escolha também de qual página até qual vão as cartas, para pular capa e instruções, e se o PDF tem páginas de verso para pular. PDF com senha não abre: salve uma cópia sem senha antes.</p>
   <h3>Uma tiragem</h3>
   <p>Em Nova tiragem, escolha o baralho, a tiragem e, se quiser, o nome de quem recebe. Toque em Embaralhar.</p>
   <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
@@ -975,5 +1023,6 @@
 <script src="anotacoes.js"></script>
 <script src="consulta.js"></script>
 <script src="pagamento.js"></script>
+<script src="pdfbaralho.js"></script>
 </body>
 </html>

@@ -7,6 +7,10 @@
 //   GET    /api/mesa/:id/arquivo/:nome
 //   DELETE /api/mesa/:id                     apaga tudo, com o segredo
 //   GET    /api/mesa/:id/ao-vivo             WebSocket: manda o estado a cada mudança
+//                                            ?papel=oraculista&s=segredo: a conexão de quem atende (chamada de som e vídeo)
+//   Chamada (WebRTC, versão 1.14): pelo mesmo WebSocket passam os sinais {para, sinal} entre quem atende e cada cliente.
+//     quem atende recebe {pessoas: [ids]} ao entrar, {chegou: id} e {saiu: id}, e {de: id, sinal} dos clientes;
+//     cada cliente recebe {sinal} de quem atende. para: id de um cliente, ou "todos".
 //   GET    /m/:id                            a página do cliente
 //   GET    /sinos.js, /som/:nome, /carta/:pasta/:arquivo
 import PAGINA from './cliente.html';
@@ -17,7 +21,7 @@ import TINGSHA from './sons/tingsha.mp3';
 const CARTAS = 'https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/tarot-acessivel/web/';
 const PASTAS = new Set(['rws', 'lenormand', 'lenormand-limpo']);
 const SONS = { 'tigela-nepal': TIGELA, tingsha: TINGSHA };
-const MAX_ARQUIVO = 1800000, MAX_ESTADO = 200000, MAX_ARQUIVOS = 120;
+const MAX_ARQUIVO = 1800000, MAX_ESTADO = 200000, MAX_ARQUIVOS = 120, MAX_SINAL = 30000;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' };
 
 const resposta = (corpo, status, cab) => new Response(corpo, { status: status || 200, headers: Object.assign({}, CORS, cab || {}) });
@@ -63,7 +67,7 @@ export default {
     if (m) {
       if (m[2] === '/criar') return erro('não existe', 404);
       const obj = env.MESA.get(env.MESA.idFromName(m[1]));
-      return obj.fetch(new Request('https://mesa' + (m[2] || '/'), req));
+      return obj.fetch(new Request('https://mesa' + (m[2] || '/') + url.search, req));
     }
     return erro('não existe', 404);
   }
@@ -117,9 +121,20 @@ export class Mesa {
     if (p === '/ao-vivo') {
       if (req.headers.get('Upgrade') !== 'websocket') return erro('use WebSocket', 426);
       if (this.ctx.getWebSockets().length >= 50) return erro('gente demais nesta mesa', 429);
+      let papel = 'cliente', id = aleatorio(8, 'abcdefghijkmnopqrstuvwxyz23456789');
+      if (url.searchParams.get('papel') === 'oraculista') {
+        const s = url.searchParams.get('s') || '', h = await this.st.get('segredo');
+        if (!s || !h || (await hash(s)) !== h) return erro('sem permissão', 403);
+        papel = 'oraculista'; id = 'o';
+        // uma conexão de quem atende por vez: a nova fica no lugar da antiga
+        for (const velha of this.ctx.getWebSockets('oraculista')) { try { velha.close(4000, 'outra conexão'); } catch (e) { /* já fechou */ } }
+      }
       const par = new WebSocketPair();
-      this.ctx.acceptWebSocket(par[1]);
+      this.ctx.acceptWebSocket(par[1], [papel, 'id:' + id]);
+      par[1].serializeAttachment({ papel, id });
       par[1].send(JSON.stringify(await this.pacote()));
+      if (papel === 'oraculista') par[1].send(JSON.stringify({ pessoas: this.clientes() }));
+      else this.paraOraculista({ chegou: id });
       return new Response(null, { status: 101, webSocket: par[0] });
     }
     if (p === '/estado' && met === 'GET') return json(await this.pacote());
@@ -165,6 +180,33 @@ export class Mesa {
     return erro('não existe', 404);
   }
 
-  webSocketMessage(ws, msg) { if (msg === 'ping') ws.send('pong'); }
-  webSocketClose(ws) { try { ws.close(); } catch (e) { /* já fechou */ } }
+  clientes() {
+    return this.ctx.getWebSockets('cliente').map((w) => { const a = w.deserializeAttachment() || {}; return a.id; }).filter(Boolean);
+  }
+  paraOraculista(o) {
+    const t = JSON.stringify(o);
+    for (const w of this.ctx.getWebSockets('oraculista')) { try { w.send(t); } catch (e) { /* fechou */ } }
+  }
+
+  webSocketMessage(ws, msg) {
+    if (msg === 'ping') { ws.send('pong'); return; }
+    if (typeof msg !== 'string' || msg.length > MAX_SINAL) return;
+    let m;
+    try { m = JSON.parse(msg); } catch (e) { return; }
+    if (!m || typeof m.sinal !== 'object' || m.sinal === null) return;
+    const eu = ws.deserializeAttachment() || {};
+    if (eu.papel === 'oraculista') {
+      const t = JSON.stringify({ sinal: m.sinal });
+      const alvo = m.para === 'todos' ? this.ctx.getWebSockets('cliente') : this.ctx.getWebSockets('id:' + String(m.para || '').slice(0, 20));
+      for (const w of alvo) { if (w !== ws) { try { w.send(t); } catch (e) { /* fechou */ } } }
+    } else if (eu.id) {
+      this.paraOraculista({ de: eu.id, sinal: m.sinal });
+    }
+  }
+  webSocketClose(ws) {
+    const eu = ws.deserializeAttachment() || {};
+    if (eu.papel === 'cliente' && eu.id) this.paraOraculista({ saiu: eu.id });
+    try { ws.close(); } catch (e) { /* já fechou */ }
+  }
+  webSocketError(ws) { this.webSocketClose(ws); }
 }

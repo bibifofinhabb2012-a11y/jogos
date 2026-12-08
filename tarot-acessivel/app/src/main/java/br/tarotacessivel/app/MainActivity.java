@@ -9,6 +9,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.graphics.Color;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -375,6 +379,34 @@ public class MainActivity extends ComponentActivity {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) baralhos.importar(dados.getData());
             else js("window.baralhoImportado && window.baralhoImportado('','cancelado')");
         }
+    }
+
+    // ---------- Chamada com o cliente ----------
+
+    private final Handler maos = new Handler(Looper.getMainLooper());
+    /**
+     * Ao abrir o microfone, a WebView põe o Android em "modo de comunicação", que manda o som para o
+     * auricular (baixinho, no ouvido). Durante a chamada, o som fica como mídia: alto-falante ou fone.
+     */
+    private final Runnable guardaSom = new Runnable() {
+        @Override public void run() {
+            if (!emChamada) return;
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am.getMode() != AudioManager.MODE_NORMAL) am.setMode(AudioManager.MODE_NORMAL);
+                if (Build.VERSION.SDK_INT >= 31) {
+                    AudioDeviceInfo d = am.getCommunicationDevice();
+                    if (d != null && d.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) am.clearCommunicationDevice();
+                }
+            } catch (Exception e) { /* tenta de novo */ }
+            maos.postDelayed(this, 1500);
+        }
+    };
+
+    void chamada(boolean sim) {
+        emChamada = sim;
+        maos.removeCallbacks(guardaSom);
+        if (sim) maos.postDelayed(guardaSom, 700);
     }
 
     // ---------- Utilidades ----------

@@ -57,7 +57,7 @@ class Ponte {
     /** Força da vibração, 5 a 100. */
     @JavascriptInterface public void vibracaoIntensidade(int pct) { tela.sacudir.intensidade(pct); }
     /** Chamada com o consulente: enquanto durar, o som e a câmera seguem com o app escondido. */
-    @JavascriptInterface public void chamadaAtiva(boolean sim) { tela.emChamada = sim; }
+    @JavascriptInterface public void chamadaAtiva(boolean sim) { tela.chamada(sim); }
 
     // ---------- Perfis de oraculista (artes e som de abertura) ----------
 

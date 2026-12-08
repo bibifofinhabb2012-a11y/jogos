@@ -34,6 +34,9 @@
   #porta .logo { animation: surge 1.2s ease-out; }
   ul { padding-left: 0; list-style: none; } li { margin: 0.3rem 0; } li.vazia { opacity: 0.75; }
   .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #chamada { margin: 1rem 0; }
+  #ch-video { display: block; width: 100%; max-height: 60vh; background: #000; border-radius: 0.8rem; border: 1px solid var(--borda); }
+  #chamada button { margin: 0.3rem; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
@@ -50,6 +53,20 @@
     <div class="logo" id="logo-sala" aria-hidden="true"></div>
     <h1 id="titulo" tabindex="-1"></h1>
     <p class="centro" id="sub"></p>
+    <section id="chamada" class="aviso" hidden aria-labelledby="ch-titulo">
+      <h2 id="ch-titulo" tabindex="-1">Chamada</h2>
+      <p id="ch-texto"></p>
+      <video id="ch-video" playsinline hidden aria-label="Vídeo de quem atende"></video>
+      <audio id="ch-audio"></audio>
+      <p class="centro" id="ch-atender">
+        <button id="ch-atender-mic">Atender com o meu microfone</button>
+        <button id="ch-atender-ouvir">Atender só ouvindo</button>
+      </p>
+      <p class="centro" id="ch-durante" hidden>
+        <button id="ch-mic" hidden>Desligar o meu microfone</button>
+        <button id="ch-sair">Sair da chamada</button>
+      </p>
+    </section>
     <div class="mesa" id="mesa" aria-hidden="true"></div>
     <h2>Cartas</h2>
     <p id="resumo"></p>
@@ -154,10 +171,12 @@ function conectar() {
   ws.onmessage = (m) => {
     if (m.data === 'pong') return;
     const d = JSON.parse(m.data);
+    if (d.sinal) { sinalDaChamada(d.sinal); return; }
     if (d.fim) { fim('A mesa foi encerrada.'); return; }
     if (!pacote || d.versao !== pacote.versao) { pacote = d; desenhar(false); }
   };
   ws.onclose = () => {
+    if (pc) encerrarChamada('A conexão caiu e a chamada parou. Se quem atende ligar de novo, o aviso aparece aqui.');
     if (!dentro || $('sala').hidden) return;
     tentativas++;
     usarPolling();
@@ -241,6 +260,110 @@ function desenharMesa(e, novas) {
     }
   });
 }
+// ---------------------------------------------------------------- Chamada de som e vídeo (WebRTC)
+// Quem atende liga pelo app; o sinal vem pelo WebSocket da mesa. O caminho de reserva (TURN) vem do servidor do Voz Inteira.
+const TURN = 'https://voz-inteira-nomes.vozinteira-5b829372.workers.dev/turn';
+const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+let pc = null, meuMic = null, chamando = null, iceFila = [], turnCache = null;
+async function servidoresIce() {
+  if (turnCache && turnCache.ate > Date.now()) return STUN.concat(turnCache.lista);
+  try {
+    const c = new AbortController(); setTimeout(() => c.abort(), 3000);
+    const r = await fetch(TURN, { signal: c.signal });
+    if (r.ok) { const j = await r.json(); turnCache = { lista: j.iceServers ? [].concat(j.iceServers) : [], ate: Date.now() + 3600e3 }; return STUN.concat(turnCache.lista); }
+  } catch (e) { /* só STUN */ }
+  return STUN;
+}
+function enviarSinal(s) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ sinal: s })); }
+function quemAtende() { const e = pacote && pacote.estado; return (e && e.oraculista) || 'Quem atende'; }
+function mostrarChamada(estado) {
+  $('chamada').hidden = !estado;
+  $('ch-atender').hidden = estado !== 'chamando';
+  $('ch-durante').hidden = estado !== 'dentro';
+  $('ch-mic').hidden = !meuMic;
+}
+async function sinalDaChamada(s) {
+  if (s.tipo === 'chamando') {
+    if (pc) return;
+    chamando = s;
+    $('ch-texto').textContent = quemAtende() + ' está chamando você por ' + (s.video ? 'som e vídeo' : 'som') + '. Quer atender? Você pode falar pelo seu microfone ou só ouvir.';
+    mostrarChamada('chamando');
+    falar($('ch-texto').textContent);
+    return;
+  }
+  if (s.tipo === 'fim') { encerrarChamada('A chamada terminou.'); return; }
+  if (s.tipo === 'oferta') {
+    try {
+      if (pc) { try { pc.close(); } catch (e) { /* já */ } }
+      pc = new RTCPeerConnection({ iceServers: await servidoresIce() });
+      pc.onicecandidate = (e) => { if (e.candidate) enviarSinal({ tipo: 'ice', c: e.candidate.toJSON() }); };
+      pc.ontrack = (e) => {
+        const st = e.streams[0] || new MediaStream([e.track]);
+        const temVideo = st.getVideoTracks().length > 0;
+        const el = temVideo ? $('ch-video') : $('ch-audio');
+        if (el.srcObject !== st) el.srcObject = st;
+        if (temVideo) { $('ch-video').hidden = false; $('ch-audio').srcObject = null; }
+        el.play().catch(() => { /* toca ao próximo toque */ });
+      };
+      pc.onconnectionstatechange = () => {
+        if (!pc) return;
+        if (pc.connectionState === 'connected') {
+          $('ch-texto').textContent = 'Na chamada com ' + quemAtende() + (meuMic ? '. Você pode falar.' : ', só ouvindo.') + ' As cartas continuam aparecendo aqui embaixo.';
+          falar('Conectado. Você está ouvindo ' + quemAtende() + (meuMic ? ', e pode falar.' : '.'));
+        }
+        if (pc.connectionState === 'failed') encerrarChamada('A chamada não conseguiu conectar por esta internet. Tente outra rede, como o wi-fi.');
+      };
+      await pc.setRemoteDescription({ type: 'offer', sdp: s.sdp });
+      if (meuMic) meuMic.getTracks().forEach((t) => pc.addTrack(t, meuMic));
+      const resp = await pc.createAnswer();
+      await pc.setLocalDescription(resp);
+      enviarSinal({ tipo: 'resposta', sdp: pc.localDescription.sdp });
+      for (const c of iceFila.splice(0)) { try { await pc.addIceCandidate(c); } catch (e) { /* velho */ } }
+      mostrarChamada('dentro');
+    } catch (e) {
+      encerrarChamada('Não consegui entrar na chamada: ' + (e.message || e));
+    }
+    return;
+  }
+  if (s.tipo === 'ice' && s.c) {
+    if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(s.c); } catch (e) { /* velho */ } }
+    else iceFila.push(s.c);
+  }
+}
+async function atender(comMic) {
+  if (comMic) {
+    try { meuMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch (e) { meuMic = null; falar('Não consegui usar o seu microfone. Você vai só ouvir.'); }
+  }
+  // destrava o som do navegador com este toque
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* sem */ }
+  $('ch-audio').play().catch(() => {});
+  $('ch-texto').textContent = 'Entrando na chamada...';
+  mostrarChamada('dentro');
+  enviarSinal({ tipo: 'atender', mic: !!meuMic });
+}
+function encerrarChamada(msg) {
+  if (pc) { try { pc.close(); } catch (e) { /* já */ } }
+  pc = null; iceFila = []; chamando = null;
+  if (meuMic) { meuMic.getTracks().forEach((t) => t.stop()); meuMic = null; }
+  $('ch-video').srcObject = null; $('ch-video').hidden = true; $('ch-audio').srcObject = null;
+  $('ch-texto').textContent = msg;
+  mostrarChamada(msg ? 'fim' : '');
+  $('chamada').hidden = !msg;
+  if (msg) falar(msg);
+}
+$('ch-atender-mic').onclick = () => atender(true);
+$('ch-atender-ouvir').onclick = () => atender(false);
+$('ch-sair').onclick = () => { enviarSinal({ tipo: 'desligou' }); encerrarChamada('Você saiu da chamada. Se quem atende ligar de novo, o aviso aparece aqui.'); };
+$('ch-mic').onclick = () => {
+  if (!meuMic) return;
+  const t = meuMic.getAudioTracks()[0]; if (!t) return;
+  t.enabled = !t.enabled;
+  $('ch-mic').textContent = t.enabled ? 'Desligar o meu microfone' : 'Ligar o meu microfone';
+  falar(t.enabled ? 'Microfone ligado.' : 'Microfone desligado.');
+  enviarSinal({ tipo: 'mic', ligado: t.enabled });
+};
+
 window.addEventListener('resize', () => { if (pacote && pacote.estado && !$('sala').hidden) desenharMesa(pacote.estado, new Set()); });
 carregar();
 </script>

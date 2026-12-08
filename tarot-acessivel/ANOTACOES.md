@@ -192,7 +192,7 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
   - **Entrada esperando pagamento**: `estadoParaCliente` manda `bloqueada: true` e as cartas vazias (as cartas não saem do celular); `convidar` da chamada não convida. Pago ou cancelado, `liberarDepoisDaEntrada` convida quem está no link (se a chamada estiver ligada), e o link anuncia "Pagamento confirmado" com as cartas que já estavam na mesa.
   - QR Code do Pix no link: o servidor da mesa gera o SVG (`GET /api/mesa/:id/qr/:cobranca`, pacote `qrcode-generator` 1.4.4, MIT, correção M) a partir do copia e cola que está no estado; a imagem tem texto alternativo. Conferido lendo o QR com jsQR: dá o mesmo código. O link do Mercado Pago mostra o QR dele. Pergunta extra não tira carta sozinha: depois de pago, quem atende usa "Tirar mais uma carta".
 
-## Versão 1.18 — Barras do Android 15 (ainda não compilada)
+## Versão 1.18 — Barras do Android 15
 
 - Android 15 (targetSdk 35) desenha o app atrás da barra de status e da barra de gestos (Poco X7 Pro, com o furo da câmera no topo). A `raiz` (FrameLayout com a prévia da câmera e a WebView) recebe essas áreas como espaço interno (`setOnApplyWindowInsetsListener`, barras do sistema + recorte da câmera + teclado), só com `SDK_INT >= 35`: antes do 15 (Moto G84, Android 14) o próprio Android já faz isso. A prévia continua alinhada (a margem dela soma com o espaço interno, igual à WebView).
 - `Ponte.barras(cor)`: o fundo da raiz (as faixas de cima e de baixo) fica com a cor `fundo` do tema, e os ícones das barras ficam escuros quando o fundo é claro (Pergaminho). Chamado em `aplicarAparencia` (`anima.js`).

@@ -212,7 +212,7 @@ function carregarBaralhos() {
 }
 const acharBaralho = (id) => BARALHOS.find((b) => b.id === id);
 const acharCarta = (b, id) => b && b.cartas.find((c) => c.id === id);
-/** O baralho de uma carta da mesa: a carta do segundo baralho (conselho, versão 1.24) guarda o id dele em c.b. */
+/** O baralho de uma carta da mesa: a carta de clarificação (outro baralho, desde a 1.24) guarda o id dele em c.b. */
 const baralhoDaCarta = (l, c) => acharBaralho(c && c.b ? c.b : l.baralhoId);
 
 function urlCarta(b, c) {
@@ -504,6 +504,7 @@ PREPARAR.escolha = () => {
   todasTiragens().forEach((t) => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.nome; st.appendChild(o); });
   st.value = todasTiragens().some((t) => t.id === CFG.tiragem) ? CFG.tiragem : 'tres';
   $('e-qtd').value = CFG.livreQtd; $('e-porlinha').value = CFG.livrePorLinha;
+  $('e-todas').checked = CFG.livreTodas !== false;
   $('e-invertidas').checked = !!CFG.invertidas;
   $('e-cliente').value = '';
   $('e-por-posicao').value = CFG.porPosicao;
@@ -515,6 +516,8 @@ PREPARAR.escolha = () => {
 function atualizarEscolha() {
   const t = todasTiragens().find((x) => x.id === $('e-tiragem').value) || TIRAGENS[1];
   $('e-livre').hidden = !t.livre;
+  $('e-qtd-caixa').hidden = $('e-todas').checked;
+  $('e-guardar-livre').hidden = $('e-todas').checked;
   $('e-apagar-minha').hidden = !t.minha;
   $('e-montes').hidden = !t.montes;
   $('e-afrodite').hidden = !t.afrodite;
@@ -547,6 +550,7 @@ function problemaDaTiragem(b, t) {
 $('e-tiragem').onchange = () => { CFG.tiragem = $('e-tiragem').value; salvarCfg(); atualizarEscolha(); };
 $('e-baralho').onchange = () => { CFG.baralho = $('e-baralho').value; salvarCfg(); atualizarEscolha(); };
 $('e-qtd').onchange = atualizarEscolha;
+$('e-todas').onchange = () => { CFG.livreTodas = $('e-todas').checked; salvarCfg(); atualizarEscolha(); };
 $('e-por-posicao').onchange = () => { CFG.porPosicao = $('e-por-posicao').value; salvarCfg(); atualizarEscolha(); };
 $('e-pessoa1').onchange = atualizarEscolha; $('e-pessoa2').onchange = atualizarEscolha;
 $('e-menores').onchange = () => { CFG.menores = $('e-menores').value; salvarCfg(); atualizarEscolha(); };
@@ -581,6 +585,13 @@ $('e-apagar-minha').onclick = async () => {
 function montarTiragem() {
   const t = todasTiragens().find((x) => x.id === $('e-tiragem').value) || TIRAGENS[1];
   if (t.livre) {
+    const porLinhaTodas = Math.max(1, Math.min(12, Math.round(Number($('e-porlinha').value) || 6)));
+    if ($('e-todas').checked) {
+      CFG.livreTodas = true; CFG.livrePorLinha = porLinhaTodas; salvarCfg();
+      return { id: 'livre', nome: $('e-nome-livre').value.trim() || 'Tiragem livre', pos: [], ilimitada: true, porLinha: porLinhaTodas,
+        explica: 'Sem número fixo: tire quantas cartas quiser, até acabar o baralho.' };
+    }
+    CFG.livreTodas = false;
     const qtd = Math.max(1, Math.min(200, Math.round(Number($('e-qtd').value) || 1)));
     const porLinha = Math.max(1, Math.min(12, Math.round(Number($('e-porlinha').value) || qtd)));
     CFG.livreQtd = qtd; CFG.livrePorLinha = porLinha; salvarCfg();
@@ -650,7 +661,7 @@ $('e-ir').onclick = () => {
 function novaLeitura(b, tiragem, cliente, invertidas) {
   leitura = {
     id: 't' + Date.now().toString(36), data: Date.now(), cliente, baralhoId: b.id, baralhoNome: b.nome,
-    tiragem: { id: tiragem.id, nome: tiragem.nome, pos: tiragem.pos, explica: tiragem.explica || '', montes: tiragem.montes },
+    tiragem: { id: tiragem.id, nome: tiragem.nome, pos: tiragem.pos, explica: tiragem.explica || '', montes: tiragem.montes, ilimitada: !!tiragem.ilimitada, porLinha: tiragem.porLinha },
     cartas: tiragem.pos.map(() => null), extras: 0, invertidas: !!invertidas, embaralhadas: 0, travado: false
   };
   guardar('tarot.leitura', leitura);
@@ -669,13 +680,13 @@ function salvarLeitura() {
 // ---------------------------------------------------------------- Embaralhar
 let monte = null, baralhoDoMonte = null, sensorLigado = false, ultimaFalaContagem = 0;
 
-let segundoAtivo = false; // embaralhando o segundo baralho, com a tiragem na mesa
+let embaralhandoClar = null; // id do baralho de clarificação que está sendo embaralhado, com a tiragem na mesa
 PREPARAR.embaralhar = () => {
-  if (segundoAtivo && !(leitura.segundo && acharBaralho(leitura.segundo.baralhoId))) segundoAtivo = false;
-  baralhoDoMonte = acharBaralho(segundoAtivo ? leitura.segundo.baralhoId : leitura.baralhoId);
-  monte = segundoAtivo ? monteSemAsDaMesa(baralhoDoMonte, leitura) : monteDe(baralhoDoMonte);
-  document.querySelector('#tela-embaralhar h2').textContent = segundoAtivo ? 'Embaralhar o segundo baralho' : 'Embaralhar';
-  $('emb-mesa').textContent = segundoAtivo ? 'Voltar para a mesa e tirar a carta do segundo baralho' : 'Ir para a mesa e tirar as cartas';
+  if (embaralhandoClar && !acharBaralho(embaralhandoClar)) embaralhandoClar = null;
+  baralhoDoMonte = acharBaralho(embaralhandoClar || leitura.baralhoId);
+  monte = embaralhandoClar ? monteSemAsDaMesa(baralhoDoMonte, leitura) : monteDe(baralhoDoMonte);
+  document.querySelector('#tela-embaralhar h2').textContent = embaralhandoClar ? 'Embaralhar ' + baralhoDoMonte.nome + ' (clarificação)' : 'Embaralhar';
+  $('emb-mesa').textContent = embaralhandoClar ? 'Voltar para a mesa e tirar a clarificação' : 'Ir para a mesa e tirar as cartas';
   leitura.embaralhadas = 0; leitura.travado = false;
   $('emb-contador').textContent = '0';
   mostrarEstadoEmbaralhar();
@@ -722,7 +733,25 @@ function embaralharUmaVez(forca, intervalo) {
     falar(leitura.embaralhadas + ' vezes');
   }
 }
-window.sacudida = (forca, intervalo) => { if (telaAtual === 'embaralhar') embaralharUmaVez(Number(forca) || 5, intervalo); };
+let sacudindoDesde = 0, ultimaSacudida = 0;
+window.sacudida = (forca, intervalo) => {
+  if (telaAtual === 'embaralhar') { embaralharUmaVez(Number(forca) || 5, intervalo); return; }
+  // na mesa: balançar sem parar por 4 segundos pergunta se recomeça a tiragem
+  if (telaAtual !== 'mesa' || mesaSoLeitura || dialogoAberto || CFG.gestos === false) { sacudindoDesde = 0; return; }
+  const agora = performance.now();
+  if (!sacudindoDesde || agora - ultimaSacudida > 900) sacudindoDesde = agora;
+  ultimaSacudida = agora;
+  if (agora - sacudindoDesde >= 4000) { sacudindoDesde = 0; perguntarRecomecar(); }
+};
+let perguntandoRecomecar = false;
+async function perguntarRecomecar() {
+  if (telaAtual !== 'mesa' || mesaSoLeitura || dialogoAberto || perguntandoRecomecar) return;
+  perguntandoRecomecar = true;
+  if (CFG.vibrar) vibrarFx('travar', 60);
+  const ok = await perguntar('Recomeçar a tiragem? As cartas da mesa voltam para os montes e você embaralha de novo.', { sim: 'Recomeçar', nao: 'Continuar' });
+  perguntandoRecomecar = false;
+  if (ok && telaAtual === 'mesa') $('m-nova').click();
+}
 /** Ritmo de vibração: um tiquezinho por carta que cai, mais juntos quanto mais rápido. */
 function vibrarEmbaralhar(forca, intervalo) {
   const ticks = Math.max(2, Math.min(6, Math.round(2 + forca / 4)));
@@ -770,10 +799,10 @@ window.virouCarta = () => {
   tirarPeloGesto();
 };
 function tirarPeloGesto() {
-  if (telaAtual !== 'mesa' || dialogoAberto) return;
-  const l = leituraNaMesa;
-  if (l.cartas.indexOf(null) >= 0 && !$('m-proxima').disabled) { if (CFG.vibrar) vibrarFx('carta', 55); $('m-proxima').click(); }
-  else if (l.cartas.indexOf(null) < 0) falar('A tiragem já está completa. Para mais uma, use Tirar mais uma carta.');
+  if (telaAtual !== 'mesa' || dialogoAberto || mesaSoLeitura || CFG.gestoTirar === 'nenhum') return;
+  if (deckDoGesto()) { if (CFG.vibrar) vibrarFx('carta', 55); tirarDoGesto(); }
+  else if (leituraNaMesa.tiragem.ilimitada) falar('Acabaram as cartas do baralho.');
+  else falar('A tiragem já está completa. Para tirar mais pelo gesto, adicione e embaralhe um baralho de clarificação. Ou use Tirar mais uma carta.');
 };
 $('emb-uma').onclick = () => embaralharUmaVez(6 + aleatorio(8));
 $('emb-parar').onclick = () => {
@@ -808,10 +837,21 @@ function cortarMonte() {
 $('emb-cortar').onclick = cortarMonte;
 $('emb-cortar-mexendo').onclick = cortarMonte;
 $('emb-mesa').onclick = () => {
-  const segundo = segundoAtivo;
-  segundoAtivo = false;
+  const bid = embaralhandoClar;
+  embaralhandoClar = null;
+  if (bid && leitura.clar) {
+    // o baralho embaralhado por último é o que o gesto de tirar usa
+    if (leitura.clar.embaralhados.indexOf(bid) < 0) leitura.clar.embaralhados.push(bid);
+    leitura.clar.gesto = bid;
+    salvarLeitura();
+  }
   abrirMesa(leitura, false);
-  if (segundo) setTimeout(() => { $('m-seg-tirar').focus(); falar('De volta à mesa. O segundo baralho, ' + (acharBaralho(leitura.segundo.baralhoId) || {}).nome + ', está pronto: Tirar uma carta do segundo baralho.'); }, 200);
+  if (bid) setTimeout(() => {
+    const bot = document.querySelector('#m-seg-lista [data-tirar="' + bid + '"]');
+    if (bot) bot.focus();
+    const nome = (acharBaralho(bid) || {}).nome;
+    falar('De volta à mesa. ' + nome + ' está pronto para a clarificação' + (CFG.gestos !== false && A.temAcelerometro() && CFG.gestoTirar !== 'nenhum' && leitura.cartas.indexOf(null) < 0 ? ', também pelo gesto de tirar.' : '.'));
+  }, 200);
 };
 
 // ---------------------------------------------------------------- Mesa
@@ -850,9 +890,9 @@ function papelDaPosicao(l, i) {
 }
 function textoPosicao(l, i) {
   const p = l.tiragem.pos[i];
-  const extra = i >= l.tiragem.pos.length - (l.extras || 0);
+  const extra = !!(p && p.extra);
   const papel = papelDaPosicao(l, i);
-  let t = (p && p.segundo ? 'Segundo baralho, posição ' : extra ? 'Extra, posição ' : 'Posição ') + (i + 1) + (papel ? ', ' + papel : '') + ': ' + nomeCartaNaMesa(l.cartas[i]);
+  let t = (extra && !p.segundo ? 'Extra, posição ' : 'Posição ') + (i + 1) + (papel ? ', ' + papel : '') + ': ' + nomeCartaNaMesa(l.cartas[i]);
   if (p && p.sobre != null) t += ' (deitada, cruzando a ' + (p.sobre + 1) + ')';
   return t;
 }
@@ -872,15 +912,17 @@ PREPARAR.mesa = () => {
     $('mesa-tirar').hidden = true;
     falar('O baralho desta tiragem não existe mais.', true);
   }
-  prepararSegundo();
+  sacudindoDesde = 0;
+  prepararClar();
   atualizarMesa();
-  if (!mesaSoLeitura && baralhoDoMonte && l.cartas.indexOf(null) >= 0 && CFG.gestos !== false && CFG.gestoTirar !== 'nenhum' && A.temAcelerometro()) ligarSensor('mesa');
+  // na mesa o sensor fica ligado: o gesto tira cartas (do principal ou da clarificação) e balançar 4 segundos pergunta se recomeça
+  if (!mesaSoLeitura && baralhoDoMonte && CFG.gestos !== false && A.temAcelerometro()) ligarSensor('mesa');
 };
 function atualizarMesa() {
   const l = leituraNaMesa;
   const feitas = l.cartas.filter(Boolean).length, total = l.cartas.length;
   const quando = new Date(l.data);
-  let r = 'Baralho ' + l.baralhoNome + '. ' + feitas + ' de ' + total + ' cartas na mesa. ' + quando.toLocaleDateString('pt-BR') + ', ' + quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.';
+  let r = 'Baralho ' + l.baralhoNome + '. ' + (l.tiragem.ilimitada ? feitas + (feitas === 1 ? ' carta' : ' cartas') : feitas + ' de ' + total + ' cartas') + ' na mesa. ' + quando.toLocaleDateString('pt-BR') + ', ' + quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.';
   if (!mesaSoLeitura && monte) r += ' No monte: ' + monte.ordem.length + '.';
   if (l.tiragem.explica) r += ' ' + l.tiragem.explica;
   $('mesa-resumo').textContent = r;
@@ -893,11 +935,14 @@ function atualizarMesa() {
     ol.appendChild(li);
   });
   if (!mesaSoLeitura) {
-    const falta = l.cartas.indexOf(null) >= 0;
+    const falta = faltaNaTiragem(l);
     $('m-proxima').disabled = !falta || !monte || !monte.ordem.length;
     $('m-pelo-numero').disabled = $('m-proxima').disabled;
     $('m-todas').disabled = $('m-proxima').disabled;
     $('m-extra').disabled = falta || !monte || !monte.ordem.length;
+    $('m-todas').hidden = !!l.tiragem.ilimitada;
+    $('m-extra').hidden = !!l.tiragem.ilimitada;
+    atualizarClar();
     $('m-desfazer').disabled = !l.cartas.some(Boolean);
     const el = monte ? elegiveis().length : 0, g = grupoDaVez();
     $('m-numero').max = Math.max(1, el);
@@ -915,6 +960,22 @@ function atualizarMesa() {
   if (window.aoAtualizarMesa) window.aoAtualizarMesa(l);
 }
 
+/** Ainda cabe carta do baralho principal: posição vazia ou, na tiragem livre sem número fixo, sempre (até o monte acabar). */
+const faltaNaTiragem = (l) => l.tiragem.ilimitada || l.cartas.indexOf(null) >= 0;
+/** Na tiragem sem número fixo, abre a próxima posição na grade (as linhas de clarificação descem se for preciso). */
+function garantirVaga(l) {
+  if (!l.tiragem.ilimitada || l.cartas.indexOf(null) >= 0) return;
+  const ps = l.tiragem.pos, porLinha = l.tiragem.porLinha || 6;
+  const n = ps.filter((p) => !p.extra).length;
+  const x = n % porLinha, y = Math.floor(n / porLinha);
+  const clar = ps.filter((p) => p.segundo);
+  if (clar.length) {
+    const menor = Math.min(...clar.map((p) => p.y));
+    if (menor <= y) clar.forEach((p) => { p.y += y - menor + 1; });
+  }
+  ps.push({ x, y });
+  l.cartas.push(null);
+}
 /** O tipo de carta que a próxima posição pede ('maior', 'menor' ou ''). */
 function grupoDaVez() {
   const l = leituraNaMesa, pos = l.cartas.indexOf(null);
@@ -931,10 +992,12 @@ function elegiveis() {
 /** Tira a k-ésima carta (de cima) entre as que podem sair agora. */
 function tirar(k) {
   const l = leituraNaMesa, b = baralhoDoMonte;
-  const pos = l.cartas.indexOf(null);
-  if (pos < 0 || !monte || !monte.ordem.length) return null;
+  if (!monte || !monte.ordem.length) return null;
   const el = elegiveis();
   if (k < 0 || k >= el.length) return null;
+  garantirVaga(l);
+  const pos = l.cartas.indexOf(null);
+  if (pos < 0) return null;
   const id = monte.ordem.splice(el[k], 1)[0];
   const carta = acharCarta(b, id);
   const inv = l.invertidas && monte.inv.has(id);
@@ -984,8 +1047,9 @@ $('m-extra').onclick = () => {
   // a extra vai numa linha nova embaixo de tudo
   const maxY = Math.max(...l.tiragem.pos.map((p) => p.y));
   const extrasAntes = l.extras || 0;
-  const linhaExtra = extrasAntes ? l.tiragem.pos[l.tiragem.pos.length - 1].y : Math.ceil(maxY + 1);
-  const x = extrasAntes ? l.tiragem.pos[l.tiragem.pos.length - 1].x + 1 : 0;
+  const ultima = l.tiragem.pos.filter((p) => p.extra && !p.segundo).pop();
+  const linhaExtra = ultima ? ultima.y : Math.ceil(maxY + 1);
+  const x = ultima ? ultima.x + 1 : 0;
   l.tiragem.pos.push({ x, y: linhaExtra, extra: true });
   l.cartas.push(null);
   l.extras = extrasAntes + 1;
@@ -1001,71 +1065,178 @@ $('m-desfazer').onclick = () => {
   if (pos == null || !l.cartas[pos]) return;
   const c = l.cartas[pos];
   if (c.b) {
-    // carta do segundo baralho: volta para cima do monte dele
+    // carta de clarificação: volta para cima do monte do baralho dela
     const b2 = acharBaralho(c.b);
     if (b2) { const m2 = monteDe(b2); m2.ordem = [c.id].concat(m2.ordem.filter((x) => x !== c.id)); salvarMonte(b2, m2); }
   } else monte.ordem.unshift(c.id);
   l.cartas[pos] = null;
   l.ordemTirada = ordem.slice(0, -1);
-  // a extra devolvida some da mesa
-  if (l.tiragem.pos[pos] && l.tiragem.pos[pos].extra && pos === l.cartas.length - 1) { l.cartas.pop(); l.tiragem.pos.pop(); l.extras--; }
+  // a extra, a de clarificação e a da tiragem sem número fixo somem da mesa junto com a posição
+  const p = l.tiragem.pos[pos];
+  if (p && (p.extra || l.tiragem.ilimitada)) {
+    l.cartas.splice(pos, 1); l.tiragem.pos.splice(pos, 1);
+    if (p.extra) l.extras = Math.max(0, (l.extras || 0) - 1);
+    l.ordemTirada = l.ordemTirada.map((i) => (i > pos ? i - 1 : i));
+  }
   salvarMonteSemMesa();
   salvarLeitura();
-  if (!l.cartas.some(Boolean)) { historico = historico.filter((h) => h.id !== l.id); guardar('tarot.historico', historico); }
+  const vazia = !l.cartas.some(Boolean);
+  if (vazia) { historico = historico.filter((h) => h.id !== l.id); guardar('tarot.historico', historico); }
   atualizarMesa();
-  falar(c.nome + ' voltou para cima do monte.');
+  falar(c.nome + ' voltou para cima do monte.' + (vazia ? ' Não há mais cartas na mesa.' : ''));
+  // sem nenhuma carta na mesa, de nenhum baralho: pergunta se recomeça a tiragem
+  if (vazia) setTimeout(perguntarRecomecar, 900);
 };
-// ---------------------------------------------------------------- Segundo baralho na mesa (conselho, versão 1.24)
-function prepararSegundo() {
-  const l = leituraNaMesa, sel = $('m-seg-baralho');
-  const outros = BARALHOS.filter((b) => b.id !== l.baralhoId && b.cartas && cartasDoMonte(b).length);
+// ---------------------------------------------------------------- Clarificação: outros baralhos na mesa (1.24; vários e sem limite desde a 1.25)
+/** l.clar = { papel, baralhos: [ids], embaralhados: [ids], gesto: 'principal' ou id }. A 1.24 guardava um só em l.segundo. */
+function clarDe(l) {
+  if (!l.clar) {
+    const ids = [];
+    if (l.segundo && l.segundo.baralhoId) ids.push(l.segundo.baralhoId);
+    l.cartas.forEach((c) => { if (c && c.b && ids.indexOf(c.b) < 0) ids.push(c.b); });
+    const papel = l.segundo && l.segundo.papel && l.segundo.papel !== 'Conselho' ? l.segundo.papel : 'Clarificação';
+    l.clar = { papel, baralhos: ids, embaralhados: [], gesto: 'principal' };
+    delete l.segundo;
+  }
+  if (!Array.isArray(l.clar.embaralhados)) l.clar.embaralhados = [];
+  return l.clar;
+}
+function prepararClar() {
+  const l = leituraNaMesa, cl = clarDe(l);
+  $('m-seg-papel').value = cl.papel || 'Clarificação';
+  atualizarClar();
+}
+/** A lista de baralhos de clarificação, com Embaralhar e Tirar de cada um, e o que dá para adicionar. */
+function atualizarClar() {
+  const l = leituraNaMesa;
+  if (!l || mesaSoLeitura) return;
+  const cl = clarDe(l);
+  cl.baralhos = cl.baralhos.filter((id) => acharBaralho(id));
+  const ul = $('m-seg-lista');
+  const foco = document.activeElement && ul.contains(document.activeElement) ? document.activeElement.id : '';
+  ul.innerHTML = '';
+  cl.baralhos.forEach((id) => {
+    const b = acharBaralho(id), resta = monteSemAsDaMesa(b, l).ordem.length;
+    const naMesa = l.cartas.filter((c) => c && c.b === id).length;
+    const li = document.createElement('li');
+    const t = document.createElement('p');
+    t.textContent = b.nome + ': ' + naMesa + (naMesa === 1 ? ' carta' : ' cartas') + ' na mesa, ' + resta + ' no monte' + (cl.embaralhados.indexOf(id) >= 0 ? ', embaralhado.' : '.');
+    const be = document.createElement('button'); be.id = 'm-seg-emb-' + id; be.textContent = 'Embaralhar ' + b.nome;
+    be.onclick = () => embaralharClar(id);
+    const bt = document.createElement('button'); bt.id = 'm-seg-tirar-' + id; bt.dataset.tirar = id; bt.textContent = 'Tirar uma carta de ' + b.nome;
+    bt.disabled = !resta;
+    bt.onclick = () => tirarClar(id);
+    const br = document.createElement('button'); br.id = 'm-seg-tirar-' + id + '-x'; br.textContent = 'Tirar ' + b.nome + ' da clarificação';
+    br.hidden = naMesa > 0;
+    br.onclick = () => { cl.baralhos = cl.baralhos.filter((x) => x !== id); if (cl.gesto === id) cl.gesto = 'principal'; salvarLeitura(); atualizarClar(); falar(b.nome + ' saiu da clarificação.'); $('m-seg-baralho').focus(); };
+    li.append(t, be, bt, br);
+    ul.appendChild(li);
+  });
+  ul.hidden = !cl.baralhos.length;
+  // o gesto de tirar: do principal ou de um baralho de clarificação
+  const sg = $('m-seg-gesto');
+  sg.innerHTML = '';
+  const op = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sg.appendChild(o); };
+  op('principal', 'Baralho principal, ' + l.baralhoNome);
+  cl.baralhos.forEach((id) => op(id, 'Clarificação, ' + acharBaralho(id).nome));
+  if (cl.gesto !== 'principal' && cl.baralhos.indexOf(cl.gesto) < 0) cl.gesto = 'principal';
+  sg.value = cl.gesto;
+  sg.hidden = $('m-seg-gesto-rotulo').hidden = !cl.baralhos.length;
+  // os que dá para adicionar
+  const sel = $('m-seg-baralho'), antes = sel.value;
+  const outros = BARALHOS.filter((b) => b.id !== l.baralhoId && cl.baralhos.indexOf(b.id) < 0 && b.cartas && cartasDoMonte(b).length);
   sel.innerHTML = '';
   for (const b of outros) { const o = document.createElement('option'); o.value = b.id; o.textContent = b.nome; sel.appendChild(o); }
-  const quer = (l.segundo && l.segundo.baralhoId) || CFG.segundoBaralho;
-  if (outros.some((b) => b.id === quer)) sel.value = quer;
-  $('m-segundo').hidden = !outros.length;
-  if (l.segundo && l.segundo.papel) $('m-seg-papel').value = l.segundo.papel;
+  if (outros.some((b) => b.id === antes)) sel.value = antes;
+  else if (outros.some((b) => b.id === CFG.segundoBaralho)) sel.value = CFG.segundoBaralho;
+  sel.hidden = $('m-seg-baralho-rotulo').hidden = $('m-seg-adicionar').hidden = !outros.length;
+  $('m-segundo').hidden = !outros.length && !cl.baralhos.length;
+  if (foco && $(foco)) $(foco).focus();
 }
-function escolherSegundo() {
-  const l = leituraNaMesa, b2 = acharBaralho($('m-seg-baralho').value);
-  if (!b2) return null;
-  const papel = $('m-seg-papel').value.trim() || 'Conselho';
-  l.segundo = { baralhoId: b2.id, papel };
-  CFG.segundoBaralho = b2.id; salvarCfg();
-  return b2;
-}
-$('m-seg-embaralhar').onclick = () => {
-  const b2 = escolherSegundo();
-  if (!b2) return;
+$('m-seg-papel').onchange = () => { clarDe(leituraNaMesa).papel = $('m-seg-papel').value.trim() || 'Clarificação'; salvarLeitura(); };
+$('m-seg-gesto').onchange = () => {
+  const cl = clarDe(leituraNaMesa);
+  cl.gesto = $('m-seg-gesto').value; salvarLeitura();
+  falar(cl.gesto === 'principal' ? 'O gesto tira do baralho principal.' : 'Com a tiragem completa, o gesto tira de ' + acharBaralho(cl.gesto).nome + '.');
+};
+$('m-seg-adicionar').onclick = () => {
+  const l = leituraNaMesa, b = acharBaralho($('m-seg-baralho').value);
+  if (!b) return;
+  const cl = clarDe(l);
+  if (cl.baralhos.indexOf(b.id) < 0) cl.baralhos.push(b.id);
+  CFG.segundoBaralho = b.id; salvarCfg();
   salvarLeitura();
-  segundoAtivo = true;
+  atualizarClar();
+  falar(b.nome + ' entrou na clarificação. Embaralhe antes de tirar, ou tire do jeito que está.');
+  const be = $('m-seg-emb-' + b.id); if (be) be.focus();
+};
+function embaralharClar(id) {
+  const b = acharBaralho(id);
+  if (!b) return;
+  salvarLeitura();
+  embaralhandoClar = id;
   leitura = leituraNaMesa;
   ir('embaralhar');
-  falar('Segundo baralho: ' + b2.nome + '. Embaralhe, trave o monte e volte para a mesa.', true);
-};
-$('m-seg-tirar').onclick = () => {
-  const l = leituraNaMesa, b2 = escolherSegundo();
-  if (!b2) return;
+  falar('Clarificação: ' + b.nome + '. Embaralhe, trave o monte e volte para a mesa.', true);
+}
+/** Tira a carta de cima do baralho de clarificação id, numa linha só dele, embaixo da tiragem. */
+function tirarClar(id) {
+  const l = leituraNaMesa, b2 = acharBaralho(id), cl = clarDe(l);
+  if (!b2) return null;
   const m2 = monteSemAsDaMesa(b2, l);
-  if (!m2.ordem.length) { falar('Não sobrou carta no ' + b2.nome + '.', true); return; }
-  const id = m2.ordem.shift(), carta = acharCarta(b2, id);
-  const inv = l.invertidas && m2.inv.has(id);
+  if (!m2.ordem.length) { falar('Não sobrou carta em ' + b2.nome + '.', true); return null; }
+  const cid = m2.ordem.shift(), carta = acharCarta(b2, cid);
+  const inv = l.invertidas && m2.inv.has(cid);
   salvarMonte(b2, m2);
-  // a carta do segundo baralho vai numa linha própria, embaixo de tudo
-  const ps = l.tiragem.pos, segs = ps.filter((p) => p.segundo);
-  const y = segs.length ? segs[segs.length - 1].y : Math.ceil(Math.max(...ps.map((p) => p.y)) + 1);
-  const x = segs.length ? segs[segs.length - 1].x + 1 : Math.min(...ps.map((p) => p.x));
-  const papel = l.segundo.papel;
+  const ps = l.tiragem.pos;
+  const doMesmo = [];
+  l.cartas.forEach((c, i) => { if (c && c.b === id && ps[i]) doMesmo.push(ps[i]); });
+  let x, y;
+  if (doMesmo.length) { const u = doMesmo[doMesmo.length - 1]; x = u.x + 1; y = u.y; }
+  else {
+    const xs = ps.filter((p) => !p.segundo).map((p) => p.x);
+    x = xs.length ? Math.min(...xs) : 0;
+    y = ps.length ? Math.ceil(Math.max(...ps.map((p) => p.y)) + 1) : 0;
+  }
+  const papel = $('m-seg-papel').value.trim() || cl.papel || 'Clarificação';
+  cl.papel = papel;
   ps.push({ x, y, extra: true, segundo: true, papel: papel + ' (' + b2.nome + ')', curto: papel });
-  l.cartas.push({ id, nome: carta ? carta.nome : '?', inv, b: b2.id });
+  l.cartas.push({ id: cid, nome: carta ? carta.nome : '?', inv, b: id });
   l.extras = (l.extras || 0) + 1;
   l.ordemTirada = (l.ordemTirada || []).concat([l.cartas.length - 1]);
   salvarLeitura();
   somTirar();
   atualizarMesa();
   falar(textoPosicao(l, l.cartas.length - 1) + '.');
-};
+  return l.cartas.length - 1;
+}
+/** De onde o gesto de tirar (e o botão do celular remoto) tira agora: 'principal', o id de um baralho de clarificação, ou ''. */
+function deckDoGesto() {
+  const l = leituraNaMesa;
+  if (!l || mesaSoLeitura) return '';
+  const cl = clarDe(l);
+  const clarOk = (id) => cl.baralhos.indexOf(id) >= 0 && acharBaralho(id) && monteSemAsDaMesa(acharBaralho(id), l).ordem.length > 0;
+  // tiragem com número fixo ainda incompleta: sempre o principal
+  if (!l.tiragem.ilimitada && l.cartas.indexOf(null) >= 0) return monte && monte.ordem.length ? 'principal' : '';
+  if (cl.gesto !== 'principal' && clarOk(cl.gesto)) return cl.gesto;
+  if (l.tiragem.ilimitada && monte && monte.ordem.length) return 'principal';
+  // completa, com um baralho de clarificação já embaralhado: ele
+  const emb = cl.embaralhados.filter(clarOk);
+  return emb.length ? emb[emb.length - 1] : '';
+}
+function textoDoGesto() {
+  const d = deckDoGesto();
+  return !d ? '' : d === 'principal' ? 'Tirar a próxima carta' : 'Tirar uma carta de ' + acharBaralho(d).nome;
+}
+/** O gesto de tirar (ou o botão Tirar do celular remoto). Devolve verdadeiro se saiu carta. */
+function tirarDoGesto() {
+  const d = deckDoGesto();
+  if (d === 'principal') { if ($('m-proxima').disabled) return false; $('m-proxima').click(); return true; }
+  if (d) return tirarClar(d) != null;
+  return false;
+}
 function fimDaTiragem() {
+  if (leituraNaMesa.tiragem.ilimitada) return monte && !monte.ordem.length ? ' Acabaram as cartas do baralho.' : '';
   return leituraNaMesa.cartas.indexOf(null) < 0 ? ' Tiragem completa.' : '';
 }
 $('m-cliente').onchange = () => {
@@ -1080,8 +1251,12 @@ $('m-legenda').onchange = () => { CFG.legenda = $('m-legenda').checked; salvarCf
 $('m-nova').onclick = () => {
   const l = leituraNaMesa, b = acharBaralho(l.baralhoId);
   if (!b) return;
-  const t = { id: l.tiragem.id, nome: l.tiragem.nome, pos: l.tiragem.pos.filter((p) => !p.extra), explica: l.tiragem.explica, montes: l.tiragem.montes };
-  novaLeitura(b, t, '', l.invertidas);
+  const t = { id: l.tiragem.id, nome: l.tiragem.nome, pos: l.tiragem.ilimitada ? [] : l.tiragem.pos.filter((p) => !p.extra), explica: l.tiragem.explica, montes: l.tiragem.montes, ilimitada: l.tiragem.ilimitada, porLinha: l.tiragem.porLinha };
+  const cl = clarDe(l);
+  novaLeitura(b, t, l.cliente || '', l.invertidas);
+  // os baralhos de clarificação continuam escolhidos (as cartas deles voltam para os montes)
+  leitura.clar = { papel: cl.papel, baralhos: cl.baralhos.slice(), embaralhados: [], gesto: 'principal' };
+  guardar('tarot.leitura', leitura);
   pilha.length = 0; pilha.push('inicio');
   ir('embaralhar', true);
 };

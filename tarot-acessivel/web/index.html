@@ -226,8 +226,11 @@
     <input type="text" id="e-pessoa2" autocomplete="off">
   </div>
   <div id="e-livre" hidden>
-    <label for="e-qtd">Quantas cartas</label>
-    <input type="number" id="e-qtd" min="1" max="78" value="6" inputmode="numeric">
+    <label class="marca"><input type="checkbox" id="e-todas"> Sem número fixo: tirar quantas cartas quiser, até acabar o baralho</label>
+    <div id="e-qtd-caixa">
+      <label for="e-qtd">Quantas cartas</label>
+      <input type="number" id="e-qtd" min="1" max="78" value="6" inputmode="numeric">
+    </div>
     <label for="e-porlinha">Quantas cartas por linha na imagem</label>
     <input type="number" id="e-porlinha" min="1" max="12" value="6" inputmode="numeric">
     <label for="e-nome-livre">Nome desta tiragem (aparece no título da imagem; pode deixar vazio)</label>
@@ -286,14 +289,16 @@
     <button id="m-extra">Tirar mais uma carta (extra)</button>
     <button id="m-desfazer">Devolver a última carta ao monte</button>
     <div class="caixa" id="m-segundo">
-      <h3>Segundo baralho</h3>
-      <p class="ajuda explica">Pegue outro baralho para tirar uma carta de conselho ou de esclarecimento. Ela fica na mesa junto com as outras: na imagem, no link do consulente e no material em PDF.</p>
-      <label for="m-seg-baralho">Baralho</label>
+      <h3>Clarificação</h3>
+      <p class="ajuda explica">Pegue outros baralhos para tirar cartas de clarificação, quantas quiser. Elas ficam na mesa junto com as outras: na imagem, no link do consulente e no material em PDF.</p>
+      <label for="m-seg-papel">O que as cartas respondem</label>
+      <input type="text" id="m-seg-papel" value="Clarificação" autocomplete="off">
+      <ul class="lista" id="m-seg-lista"></ul>
+      <label for="m-seg-gesto" id="m-seg-gesto-rotulo">O gesto de tirar tira do</label>
+      <select id="m-seg-gesto"></select>
+      <label for="m-seg-baralho" id="m-seg-baralho-rotulo">Baralho para adicionar</label>
       <select id="m-seg-baralho"></select>
-      <label for="m-seg-papel">O que a carta responde</label>
-      <input type="text" id="m-seg-papel" value="Conselho" autocomplete="off">
-      <button id="m-seg-embaralhar">Pegar este baralho e embaralhar</button>
-      <button id="m-seg-tirar">Tirar uma carta do segundo baralho</button>
+      <button id="m-seg-adicionar" data-icone="mais">Adicionar baralho</button>
     </div>
   </div>
   <div id="m-carrossel" hidden>
@@ -384,7 +389,7 @@
       <button id="chat-mandar" data-icone="seta">Mandar mensagem</button>
     </div>
   </div>
-  <button id="m-nova">Nova tiragem igual a esta (devolve as cartas ao monte)</button>
+  <button id="m-nova">Recomeçar a tiragem (as cartas voltam aos montes; ou balance o celular por 4 segundos na mesa)</button>
   <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
   <button class="voltar">Voltar</button>
 </section>

@@ -764,7 +764,7 @@ async function enviarArquivosDaMesa(l) {
     try { const blob = await blobDaImagem(u, 700); if (blob) { await chamar('PUT', '/api/mesa/' + L.id + '/arquivo/' + nomeArqCarta(c), blob, L.segredo, 'image/jpeg'); L.enviados[nomeArqCarta(c)] = 1; } } catch (e) { /* a carta aparece só com o nome */ }
   }
 }
-/** Nome do arquivo da carta no servidor da mesa (a do segundo baralho leva o baralho junto, para não trocar com outra do mesmo id). */
+/** Nome do arquivo da carta no servidor da mesa (a de clarificação leva o baralho junto, para não trocar com outra do mesmo id). */
 const nomeArqCarta = (c) => ('c-' + (c.b ? c.b.slice(-10) + '-' : '') + c.id).slice(0, 60);
 function estadoParaCliente(l) {
   const b = acharBaralho(l.baralhoId), t = temaAtual(), L = l.link;

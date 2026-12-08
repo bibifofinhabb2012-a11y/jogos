@@ -59,7 +59,8 @@ function instrucaoEmbaralhar(oQue) {
 }
 function instrucaoTirar() {
   const g = CFG.gestos !== false && GESTOS.tirar[CFG.gestoTirar || 'virar'];
-  return g ? 'Para tirar a próxima carta sem tocar na tela, ' + g + '.' : '';
+  const recomecar = CFG.gestos !== false ? ' Para recomeçar a tiragem, balance o celular sem parar por 4 segundos: o app pergunta antes.' : '';
+  return (g ? 'Para tirar a próxima carta sem tocar na tela, ' + g + '. Com a tiragem completa, o mesmo gesto tira do baralho de clarificação embaralhado.' : '') + recomecar;
 }
 
 // ---------------------------------------------------------------- Ajustes

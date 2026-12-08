@@ -15,7 +15,8 @@ import org.json.JSONObject;
  * Movimento do celular, só enquanto a página pede e o app está na frente (versão 1.14: gestos à escolha).
  * A página manda a configuração (sacudirConfig) com o modo e, para cada ação, o gesto e a sensibilidade (5 a 100):
  *   modo "embaralhar": embaralhar (lado | qualquer | girar | nenhum) e cortar (batidas2 | batidas3 | girar | inclinar | nenhum)
- *   modo "mesa": tirar (virar | batidas2 | batidas3 | puxao | inclinar | girar | nenhum)
+ *   modo "mesa": tirar (virar | batidas2 | batidas3 | puxao | inclinar | girar | nenhum); desde a 1.25, balançar na
+ *                mesa também manda window.sacudida (a página pergunta se recomeça a tiragem depois de 4 segundos)
  * Chamadas para a página:
  *   window.sacudida(forca, intervalo)  cada ida ou volta do gesto de embaralhar
  *   window.parouDeMexer()              meio segundo sem embaralhar
@@ -129,7 +130,7 @@ class Sacudir implements SensorEventListener {
         // 200 leituras por segundo para as batidinhas; o resto não precisa de tanto (ler no máximo do sensor esquentava o celular)
         boolean batidas = usa("batidas2") || usa("batidas3");
         registrado = sm.registerListener(this, bruto, batidas ? 5000 : SensorManager.SENSOR_DELAY_GAME);
-        if (linearSensor != null && (usa("lado") || usa("qualquer") || usa("puxao"))) sm.registerListener(this, linearSensor, SensorManager.SENSOR_DELAY_GAME);
+        if (linearSensor != null && (usa("lado") || usa("qualquer") || usa("puxao") || "mesa".equals(modo))) sm.registerListener(this, linearSensor, SensorManager.SENSOR_DELAY_GAME);
         if (giro != null && usa("girar")) sm.registerListener(this, giro, SensorManager.SENSOR_DELAY_GAME);
     }
 
@@ -159,7 +160,13 @@ class Sacudir implements SensorEventListener {
 
     private void linear(float x, float y, float z, long agora, boolean mesa) {
         lx = x; ly = y; lz = z;
-        if (mesa) { if ("puxao".equals(gTirar)) puxao(x, y, z, agora); return; }
+        if (mesa) {
+            if ("puxao".equals(gTirar)) puxao(x, y, z, agora);
+            // balançar na mesa (qualquer direção): a página conta o tempo e pergunta se recomeça a tiragem
+            float m = x; if (Math.abs(y) > Math.abs(m)) m = y; if (Math.abs(z) > Math.abs(m)) m = z;
+            idaEVolta(m, agora);
+            return;
+        }
         if ("lado".equals(gEmbaralhar)) idaEVolta(Math.abs(x) >= Math.abs(y) ? x : y, agora);
         else if ("qualquer".equals(gEmbaralhar)) {
             // qualquer direção: o eixo que mais mexeu agora

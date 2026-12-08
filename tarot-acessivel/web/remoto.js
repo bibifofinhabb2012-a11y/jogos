@@ -247,7 +247,7 @@
     function acaoDoCelular(nome) {
       const ok = nome === 'travar' ? clicar('emb-parar')
         : nome === 'cortar' ? clicar('emb-cortar-mexendo', 'emb-cortar')
-        : nome === 'tirar' ? clicar('m-proxima', 'emb-mesa') || (leituraNaMesa && leituraNaMesa.segundo && telaAtual === 'mesa' && clicar('m-seg-tirar'))
+        : nome === 'tirar' ? (telaAtual === 'mesa' && !mesaSoLeitura ? tirarDoGesto() : clicar('emb-mesa'))
         : nome === 'embaralhar' ? clicar('emb-uma') : false;
       if (!ok) mandar({ t: 'tela', tela: R.telaPc, texto: 'Agora não dá: o computador está em outra tela.' });
     }
@@ -259,13 +259,12 @@
       let tela = t, texto = '', botao = '';
       if (t === 'embaralhar') {
         const nome = baralhoDoMonte ? baralhoDoMonte.nome : 'o baralho';
-        if (!$('emb-parado').hidden) { tela = 'travado'; texto = 'Monte travado no computador.'; botao = segundoAtivo ? 'Voltar para a mesa' : 'Ir para a mesa'; }
+        if (!$('emb-parado').hidden) { tela = 'travado'; texto = 'Monte travado no computador.'; botao = embaralhandoClar ? 'Voltar para a mesa' : 'Ir para a mesa'; }
         else texto = 'O computador está embaralhando ' + nome + ': sacuda o celular para embaralhar.';
       } else if (t === 'mesa' && leituraNaMesa && !mesaSoLeitura) {
-        const falta = !$('m-proxima').disabled;
-        if (falta) { texto = 'O computador está na mesa: tire as cartas com o gesto do celular ou com o botão.'; botao = 'Tirar a próxima carta'; }
-        else if (leituraNaMesa.segundo) { texto = 'Tiragem completa no computador.'; botao = 'Tirar uma carta do segundo baralho'; }
-        else texto = 'Tiragem completa no computador.';
+        botao = textoDoGesto();
+        if (botao) texto = 'O computador está na mesa: tire as cartas com o gesto do celular ou com o botão. Balançar o celular por 4 segundos pergunta se recomeça a tiragem.';
+        else texto = (leituraNaMesa.tiragem.ilimitada ? 'Acabaram as cartas no computador.' : 'Tiragem completa no computador.') + ' Balançar o celular por 4 segundos pergunta se recomeça a tiragem.';
       }
       const chave = JSON.stringify([tela, texto, botao]);
       if (!R.ligado || chave === R.ultimaTela) return;

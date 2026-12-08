@@ -1,4 +1,4 @@
-// Ânima: link da mesa para o cliente. A oraculista cria uma mesa, manda o link, e o cliente vê as cartas aparecerem ao vivo no navegador.
+// Ânima: link da mesa para o consulente. A oraculista cria uma mesa, manda o link, e o consulente vê as cartas aparecerem ao vivo no navegador.
 // Rotas:
 //   POST   /api/mesa                         cria ({dias}) -> {id, segredo, expira}
 //   PUT    /api/mesa/:id/estado              a tiragem (JSON), com Authorization: Bearer segredo
@@ -9,9 +9,9 @@
 //   GET    /api/mesa/:id/ao-vivo             WebSocket: manda o estado a cada mudança
 //                                            ?papel=oraculista&s=segredo: a conexão de quem atende (chamada de som e vídeo)
 //   Chamada (WebRTC, versão 1.14): pelo mesmo WebSocket passam os sinais {para, sinal} entre quem atende e cada cliente.
-//     quem atende recebe {pessoas: [ids]} ao entrar, {chegou: id} e {saiu: id}, e {de: id, sinal} dos clientes;
+//     quem atende recebe {pessoas: [ids]} ao entrar, {chegou: id} e {saiu: id}, e {de: id, sinal} dos consulentes;
 //     cada cliente recebe {sinal} de quem atende. para: id de um cliente, ou "todos".
-//   GET    /m/:id                            a página do cliente
+//   GET    /m/:id                            a página do consulente
 //   GET    /sinos.js, /som/:nome, /carta/:pasta/:arquivo
 import PAGINA from './cliente.html';
 import SINOS from './sinos.txt';

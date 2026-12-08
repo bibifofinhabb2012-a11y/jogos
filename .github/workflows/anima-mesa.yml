@@ -1,6 +1,6 @@
 name: Ânima - servidor do link da mesa
 
-# Publica o servidor do link da mesa para o cliente (Worker + Durable Object com SQLite, plano grátis da Cloudflare).
+# Publica o servidor do link da mesa para o consulente (Worker + Durable Object com SQLite, plano grátis da Cloudflare).
 # Usa o mesmo segredo do Voz Inteira: CLOUDFLARE_API_TOKEN. Endereço: https://anima-mesa.<subdomínio>.workers.dev
 # O app usa o endereço escrito em tarot-acessivel/web/anima.js (SERVIDOR_MESA): se o subdomínio mudar, mude lá também.
 on:
@@ -66,7 +66,7 @@ jobs:
           echo "::add-mask::$seg"
           curl -fsS -X PUT "$url/api/mesa/$id/estado" -H "Authorization: Bearer $seg" -d '{"titulo":"teste"}' > /dev/null
           curl -fsS "$url/api/mesa/$id/estado" | jq -c '{versao, titulo: .estado.titulo}'
-          curl -fsS -o /dev/null -w 'página do cliente: %{http_code}\n' "$url/m/$id"
+          curl -fsS -o /dev/null -w 'página do consulente: %{http_code}\n' "$url/m/$id"
           curl -fsS -o /dev/null -w 'carta: %{http_code}\n' "$url/carta/rws/m00.jpg"
           curl -fsS -X DELETE "$url/api/mesa/$id" -H "Authorization: Bearer $seg" > /dev/null
           echo "Servidor do link da mesa: $url" | tee -a "$GITHUB_STEP_SUMMARY"

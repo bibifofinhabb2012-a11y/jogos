@@ -148,7 +148,7 @@
   <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
   <button id="b-historico" data-icone="livro">Tiragens guardadas</button>
-  <button id="b-materiais" data-icone="pergaminho">Material em PDF para o cliente</button>
+  <button id="b-materiais" data-icone="pergaminho">Material em PDF para o consulente</button>
   <button id="b-baralhos" data-icone="baralho">Baralhos</button>
   <button id="b-perfil" data-icone="perfil">Perfil</button>
   <button id="b-ajustes" data-icone="engrenagem">Ajustes, aparência e abertura</button>
@@ -180,7 +180,7 @@
   <div id="e-praticar" hidden>
     <label for="e-pratica-modo">Como praticar</label>
     <select id="e-pratica-modo">
-      <option value="estudo">Tiragem de estudo: tira as cartas para treinar a leitura, sem guardar e sem cliente</option>
+      <option value="estudo">Tiragem de estudo: tira as cartas para treinar a leitura, sem guardar e sem consulente</option>
       <option value="quiz">Quiz das cartas: o app pergunta e você responde, com placar</option>
     </select>
     <div id="e-estudo-caixa">
@@ -282,16 +282,16 @@
   <input type="text" id="m-cliente" autocomplete="off">
   <button id="m-pdf">Pôr esta tiragem num material em PDF</button>
   <div id="m-link-caixa">
-    <h3>Para o cliente ver pelo navegador</h3>
+    <h3>Para o consulente ver pelo navegador</h3>
     <p class="ajuda" id="m-link-estado"></p>
     <p class="ajuda" id="m-link-vendo" hidden></p>
     <label for="m-link-dias">O link vale por</label>
     <select id="m-link-dias"><option value="1">1 dia</option><option value="7">7 dias</option><option value="30">30 dias</option></select>
-    <button class="principal" id="m-link-mandar" data-icone="link">Mandar o link da mesa para o cliente</button>
+    <button class="principal" id="m-link-mandar" data-icone="link">Mandar o link da mesa para o consulente</button>
     <button id="m-link-copiar">Copiar o link</button>
     <button id="m-link-apagar" class="perigo">Apagar o link agora</button>
     <div id="ch-caixa" hidden>
-      <h3>Chamada com o cliente</h3>
+      <h3>Chamada com o consulente</h3>
       <p class="ajuda" id="ch-estado"></p>
       <label for="ch-camera">Câmera na chamada</label>
       <select id="ch-camera">
@@ -304,7 +304,7 @@
         <option value="1">1 pessoa</option><option value="2">2 pessoas</option><option value="3">3 pessoas</option>
         <option value="4">4 pessoas</option><option value="5">5 pessoas</option><option value="6">6 pessoas</option>
       </select>
-      <button class="principal" id="ch-ligar" data-icone="som">Ligar para o cliente</button>
+      <button class="principal" id="ch-ligar" data-icone="som">Ligar para o consulente</button>
       <button id="ch-mudo" hidden>Silenciar o meu microfone</button>
       <button id="ch-encerrar" class="perigo" hidden>Encerrar a chamada</button>
     </div>
@@ -325,9 +325,9 @@
 
 <!-- ===================== Materiais em PDF ===================== -->
 <section class="tela" id="tela-materiais" hidden>
-  <h2 tabindex="-1">Material em PDF para o cliente</h2>
+  <h2 tabindex="-1">Material em PDF para o consulente</h2>
   <p id="mat-escolhendo" class="caixa" hidden></p>
-  <p class="ajuda">Um material é um PDF com quantas páginas você quiser: capa, tiragens, uma página para cada carta com a sua explicação, e páginas de texto. Você escolhe as fontes, as cores e a moldura, e manda o arquivo para o cliente.</p>
+  <p class="ajuda">Um material é um PDF com quantas páginas você quiser: capa, tiragens, uma página para cada carta com a sua explicação, e páginas de texto. Você escolhe as fontes, as cores e a moldura, e manda o arquivo para o consulente.</p>
   <button class="principal" id="mat-novo">Criar um material novo</button>
   <p id="mat-vazio" class="ajuda">Nenhum material ainda.</p>
   <ul class="lista" id="mat-lista"></ul>
@@ -413,7 +413,7 @@
   <div id="pg-campos-capa" hidden>
     <label for="pg-subtitulo">Frase embaixo do título (pode deixar vazio)</label>
     <input type="text" id="pg-subtitulo" autocomplete="off">
-    <label for="pg-cliente">Nome do cliente (pode deixar vazio)</label>
+    <label for="pg-cliente">Nome do consulente (pode deixar vazio)</label>
     <input type="text" id="pg-cliente" autocomplete="off">
     <label class="marca"><input type="checkbox" id="pg-data"> Pôr a data de hoje</label>
   </div>
@@ -786,7 +786,7 @@
   <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
   <p>Quando estiver bom, toque em Travar o monte: nenhum movimento mexe mais nele, até tocar em Destravar. Se o celular não tiver o sensor, use Embaralhar sem mexer.</p>
   <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando.</p>
-  <p>Chamada com o cliente: na mesa, depois de mandar o link, toque em Ligar para o cliente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do cliente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
+  <p>Chamada com o consulente: na mesa, depois de mandar o link, toque em Ligar para o consulente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do consulente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
   <p>Esses são os gestos que vêm escolhidos. Nos Ajustes, em Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Também nos Ajustes ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
   <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
@@ -800,10 +800,10 @@
   <p>Um baralho pronto pode ser mandado para outra pessoa como arquivo .zip; quem recebe abre em Baralhos, Abrir um baralho recebido.</p>
   <h3>Templo de Afrodite</h3>
   <p>Tiragem de relacionamento em forma de H, com qualquer baralho. Escolha 1 carta por posição (7 cartas) ou 2 (14 cartas, lado a lado). Pode dar nome às duas pessoas; sem nome, ficam Pessoa 1 e Pessoa 2. Coluna da esquerda, pessoa 1: pensamento em cima, coração no meio, atração sexual embaixo. Coluna da direita, pessoa 2: pensamento, coração e desejo. No meio, entre as duas, a síntese, que mostra também o futuro da relação. Ordem de tirar: a coluna da pessoa 1 de cima para baixo, depois a da pessoa 2, e a síntese por último. Na mesa, o app fala a posição de cada carta; na imagem, o nome da posição vai em cima do nome da carta.</p>
-  <h3>Material em PDF para o cliente</h3>
-  <p>No início, Material em PDF para o cliente; ou, na mesa, Pôr esta tiragem num material em PDF. Um material é uma lista de páginas, sem limite: capa (título, frase, nome do cliente e data), tiragem (a imagem da tiragem e um texto embaixo), carta com explicação (a carta grande, o nome, a posição e o seu texto) e página de texto. Ao pôr uma tiragem, o app pergunta se cria uma página para cada carta.</p>
+  <h3>Material em PDF para o consulente</h3>
+  <p>No início, Material em PDF para o consulente; ou, na mesa, Pôr esta tiragem num material em PDF. Um material é uma lista de páginas, sem limite: capa (título, frase, nome do consulente e data), tiragem (a imagem da tiragem e um texto embaixo), carta com explicação (a carta grande, o nome, a posição e o seu texto) e página de texto. Ao pôr uma tiragem, o app pergunta se cria uma página para cada carta.</p>
   <p>Toque numa página da lista para escrever nela. Tudo fica guardado enquanto você digita. No texto, uma linha que começa com # vira subtítulo, e uma linha que começa com hífen e espaço vira item com bolinha. Linha em branco separa parágrafos. Texto que não cabe continua na folha seguinte. Ouvir como a página ficou diz quantas folhas ela ocupa no PDF.</p>
-  <p>Na aparência: tamanho da folha (A4, tela de celular ou quadrada), cores prontas ou cor por cor (fundo, texto, títulos e enfeites), fundo liso, degradê, estrelas ou estrelas com lua, moldura, letra dos títulos e do texto, tamanho da letra, alinhamento, números das páginas e sua assinatura dos Ajustes. A marca d'água dos Ajustes da imagem também entra em cada folha, mas fica só no desenho: o texto que o leitor de tela lê não repete a assinatura. Mandar o PDF abre o compartilhar; Guardar põe na pasta Download, em Ânima. O PDF leva o texto escrito por baixo das imagens, para o cliente com leitor de tela também conseguir ler, e as imagens das cartas são descritas.</p>
+  <p>Na aparência: tamanho da folha (A4, tela de celular ou quadrada), cores prontas ou cor por cor (fundo, texto, títulos e enfeites), fundo liso, degradê, estrelas ou estrelas com lua, moldura, letra dos títulos e do texto, tamanho da letra, alinhamento, números das páginas e sua assinatura dos Ajustes. A marca d'água dos Ajustes da imagem também entra em cada folha, mas fica só no desenho: o texto que o leitor de tela lê não repete a assinatura. Mandar o PDF abre o compartilhar; Guardar põe na pasta Download, em Ânima. O PDF leva o texto escrito por baixo das imagens, para o consulente com leitor de tela também conseguir ler, e as imagens das cartas são descritas.</p>
   <h3>Método europeu</h3>
   <p>Em Nova tiragem, escolha Método europeu e diga se quer 1 ou 2 arcanos menores. Só funciona com tarot. O monte é um só, embaralhado junto. Na mesa, a primeira posição pega o primeiro arcano maior de cima, e as outras pegam os primeiros menores. No "tirar pelo número", o número conta só as cartas do tipo da vez: de 1 a 22 para o maior, de 1 a 56 para o menor. Nos baralhos próprios, o app reconhece o maior pelo nome (O Louco, A Morte...) e o menor pelo naipe (Paus, Copas, Espadas, Ouros).</p>
   <h3>Escolha um monte (carrossel do Instagram)</h3>
@@ -818,9 +818,9 @@
   <h3>Adicionar um baralho</h3>
   <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; há um botão para obter). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Cada baralho pode ter uma tiragem padrão, que já vem escolhida na Nova tiragem.</p>
   <h3>Praticar</h3>
-  <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem cliente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
-  <h3>Link da mesa para o cliente</h3>
-  <p>Na mesa, Criar e mandar o link da mesa para o cliente abre o compartilhar com um link. O cliente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do cliente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
+  <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
+  <h3>Link da mesa para o consulente</h3>
+  <p>Na mesa, Criar e mandar o link da mesa para o consulente abre o compartilhar com um link. O consulente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do consulente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>

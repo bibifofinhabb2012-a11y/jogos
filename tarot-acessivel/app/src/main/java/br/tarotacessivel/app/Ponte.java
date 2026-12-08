@@ -131,7 +131,7 @@ class Ponte {
         return ok[0];
     }
 
-    /** Abre o compartilhar do Android com um texto (o link da mesa para o cliente). */
+    /** Abre o compartilhar do Android com um texto (o link da mesa para o consulente). */
     @JavascriptInterface public void mandarTexto(String texto) {
         tela.runOnUiThread(() -> {
             Intent i = new Intent(Intent.ACTION_SEND);
@@ -219,7 +219,7 @@ class Ponte {
         }
     }
 
-    // ---- PDF do material para o cliente: a página monta o arquivo e manda em pedaços (base64), depois pede mandar ou guardar.
+    // ---- PDF do material para o consulente: a página monta o arquivo e manda em pedaços (base64), depois pede mandar ou guardar.
     private File pdf;
     private OutputStream pdfSaida;
 

@@ -381,7 +381,7 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
-    // ---------- Chamada com o cliente ----------
+    // ---------- Chamada com o consulente ----------
 
     private final Handler maos = new Handler(Looper.getMainLooper());
     /**

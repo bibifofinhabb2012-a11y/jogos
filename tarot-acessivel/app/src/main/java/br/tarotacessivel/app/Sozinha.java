@@ -21,6 +21,8 @@ import androidx.camera.core.CameraSelector;
 import androidx.camera.core.FocusMeteringAction;
 import androidx.camera.core.MeteringPoint;
 import androidx.camera.core.ImageAnalysis;
+import androidx.camera.core.ImageCapture;
+import androidx.camera.core.ImageCaptureException;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.Preview;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
@@ -52,6 +54,9 @@ class Sozinha {
     private final Handler mao = new Handler(Looper.getMainLooper());
     private ProcessCameraProvider provedor;
     private Camera cam;
+    /** foto de verdade, na resolução máxima da câmera (a análise é só para achar a carta); null se o celular não aceitar as três juntas */
+    private ImageCapture captura;
+    private final ExecutorService filaFoto = Executors.newSingleThreadExecutor();
     private ImageReader leitorPrevia;
     private volatile boolean ligada = false, pausada = false, capturar = false, automatico = true;
     private long ultimoEnvio = 0, okDesde = 0, quadros = 0;
@@ -94,7 +99,20 @@ class Sozinha {
                             previa = previaInvisivel();
                             tela.mostrarPrevia(false);
                         }
-                        cam = provedor.bindToLifecycle(tela, CameraSelector.DEFAULT_BACK_CAMERA, previa, analise);
+                        ImageCapture cap = new ImageCapture.Builder()
+                                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                                .setResolutionSelector(new ResolutionSelector.Builder()
+                                        .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY).build())
+                                .build();
+                        try {
+                            cam = provedor.bindToLifecycle(tela, CameraSelector.DEFAULT_BACK_CAMERA, previa, analise, cap);
+                            captura = cap;
+                        } catch (Exception semTres) {
+                            // celular que não aceita prévia, análise e foto ao mesmo tempo: a foto sai do quadro da análise
+                            provedor.unbindAll();
+                            cam = provedor.bindToLifecycle(tela, CameraSelector.DEFAULT_BACK_CAMERA, previa, analise);
+                            captura = null;
+                        }
                         ligada = true; pausada = false; capturar = false; okDesde = 0; ultimo = null; quadros = 0;
                         tela.js("window.soloPronta && window.soloPronta('')");
                         mao.postDelayed(() -> {
@@ -134,7 +152,7 @@ class Sozinha {
         tela.runOnUiThread(() -> {
             try { if (cam != null) cam.getCameraControl().enableTorch(false); } catch (Exception e) { /* nada */ }
             if (provedor != null) provedor.unbindAll();
-            cam = null;
+            cam = null; captura = null;
             tela.mostrarPrevia(false);
             soltarPrevia();
         });
@@ -311,39 +329,65 @@ class Sozinha {
 
     // ---------- Foto ----------
 
+    /** Folga em volta da carta, em fração do tamanho dela, de cada lado (para não cortar nada da carta). */
+    static final float FOLGA = 0.035f;
+
     private void fotografar(ImageProxy img, int rot, Achado a, int gw, int gh) {
+        Bitmap reserva;
+        float[] cantosAnalise = null;
         try {
-            Bitmap b = paraBitmap(img);
-            if (rot != 0) {
-                Matrix m = new Matrix();
-                m.postRotate(rot);
-                b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
-            }
-            Bitmap carta = b;
-            boolean endireitada = false;
+            // o quadro da análise fica de reserva (se a foto de verdade falhar) e os cantos achados nele também
+            reserva = Fotos.girar(paraBitmap(img), rot);
             if (a.achou && a.cantos != null) {
-                float sx = b.getWidth() / (float) gw, sy = b.getHeight() / (float) gh;
-                float[] src = new float[8];
-                for (int k = 0; k < 4; k++) { src[2 * k] = (a.cantos[2 * k] + 0.5f) * sx; src[2 * k + 1] = (a.cantos[2 * k + 1] + 0.5f) * sy; }
-                // um pouco para fora, para não comer a borda da carta
-                float mx = (src[0] + src[2] + src[4] + src[6]) / 4, my = (src[1] + src[3] + src[5] + src[7]) / 4;
-                for (int k = 0; k < 4; k++) { src[2 * k] = mx + (src[2 * k] - mx) * 1.012f; src[2 * k + 1] = my + (src[2 * k + 1] - my) * 1.012f; }
-                float larg = (dist(src, 0, 1) + dist(src, 3, 2)) / 2, alt = (dist(src, 0, 3) + dist(src, 1, 2)) / 2;
-                if (larg > 40 && alt > 40) {
-                    float esc = Math.min(1f, 1400f / Math.max(larg, alt));
-                    int ow = Math.round(larg * esc), oh = Math.round(alt * esc);
-                    float[] dst = {0, 0, ow, 0, ow, oh, 0, oh};
-                    Matrix m = new Matrix();
-                    if (m.setPolyToPoly(src, 0, dst, 0, 4)) {
-                        carta = Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888);
-                        new Canvas(carta).drawBitmap(b, m, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
-                        endireitada = true;
-                    }
-                }
+                cantosAnalise = new float[8];
+                for (int k = 0; k < 4; k++) { cantosAnalise[2 * k] = (a.cantos[2 * k] + 0.5f) / gw; cantosAnalise[2 * k + 1] = (a.cantos[2 * k + 1] + 0.5f) / gh; }
             }
-            File f = arquivo();
-            try (OutputStream out = new FileOutputStream(f)) { carta.compress(Bitmap.CompressFormat.JPEG, 92, out); }
-            JSONObject o = new JSONObject().put("w", carta.getWidth()).put("h", carta.getHeight()).put("endireitada", endireitada);
+        } catch (Exception e) {
+            pausada = false;
+            tela.js("window.soloErro && window.soloErro(" + JSONObject.quote("Não consegui tirar a foto: " + e.getMessage()) + ")");
+            return;
+        }
+        final float[] cantosReserva = cantosAnalise;
+        ImageCapture cap = captura;
+        if (cap == null) { montar(reserva, cantosReserva, false); return; }
+        try {
+            cap.takePicture(filaFoto, new ImageCapture.OnImageCapturedCallback() {
+                @Override public void onCaptureSuccess(ImageProxy foto) {
+                    Bitmap b = null;
+                    try {
+                        ByteBuffer buf = foto.getPlanes()[0].getBuffer();
+                        byte[] jpg = new byte[buf.remaining()];
+                        buf.get(jpg);
+                        int giro = foto.getImageInfo().getRotationDegrees();
+                        b = Fotos.girar(Fotos.abrir(new java.io.ByteArrayInputStream(jpg), Fotos.ORIGINAL), giro);
+                    } catch (Exception e) { b = null; }
+                    finally { foto.close(); }
+                    if (b == null) { montar(reserva, cantosReserva, false); return; }
+                    // acha a carta de novo na foto grande (a mão pode ter mexido um pouco desde a análise)
+                    float[] c = Fotos.acharCantos(b);
+                    montar(b, c != null ? c : cantosReserva, true);
+                }
+                @Override public void onError(ImageCaptureException e) { montar(reserva, cantosReserva, false); }
+            });
+        } catch (Exception e) { montar(reserva, cantosReserva, false); }
+    }
+
+    /**
+     * Guarda a foto inteira (cache/solo/inteira.jpg, para editar depois sem perder nada) e a carta endireitada pelos
+     * cantos, com folga em volta (cache/solo/foto.jpg). Avisa a página por window.soloFoto.
+     */
+    private void montar(Bitmap b, float[] cantos, boolean grande) {
+        try {
+            File d = arquivo().getParentFile();
+            try (OutputStream out = new FileOutputStream(new File(d, "inteira.jpg"))) { b.compress(Bitmap.CompressFormat.JPEG, 93, out); }
+            Bitmap carta = cantos != null ? Fotos.endireitar(b, cantos, FOLGA, Fotos.ORIGINAL) : null;
+            boolean endireitada = carta != null;
+            if (carta == null) carta = b;
+            try (OutputStream out = new FileOutputStream(arquivo())) { carta.compress(Bitmap.CompressFormat.JPEG, 93, out); }
+            JSONObject o = new JSONObject().put("w", carta.getWidth()).put("h", carta.getHeight()).put("endireitada", endireitada)
+                    .put("inteiraW", b.getWidth()).put("inteiraH", b.getHeight()).put("grande", grande);
+            if (cantos != null) { JSONArray c = new JSONArray(); for (float x : cantos) c.put(Math.round(x * 10000) / 10000.0); o.put("cantos", c); }
+            try (OutputStream out = new FileOutputStream(new File(d, "info.json"))) { out.write(o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
             tela.js("window.soloFoto && window.soloFoto(" + JSONObject.quote(o.toString()) + ")");
         } catch (Exception e) {
             pausada = false;

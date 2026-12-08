@@ -116,6 +116,7 @@ class Ponte {
     @JavascriptInterface public void soloTirar() { tela.sozinha.tirarAgora(); }
     @JavascriptInterface public boolean soloLanterna(boolean ligar) { return tela.sozinha.lanterna(ligar); }
     @JavascriptInterface public void lerCarta(String chave, String modelo, String nomes) { Gemini.lerCarta(tela, chave, modelo, nomes); }
+    @JavascriptInterface public void conferirFoto(String baralho, String carta, String chave, String modelo) { Gemini.conferirFoto(tela, baralho, carta, chave, modelo); }
     @JavascriptInterface public void guardarSolo(String baralho, String carta, int giro) { Fotos.guardarSolo(tela, baralho, carta, giro); }
 
     /** Texto copiado (para colar a chave do Gemini sem digitar). */

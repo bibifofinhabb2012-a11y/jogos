@@ -21,6 +21,7 @@ const A = window.Android || (() => {
       const o = ler(); const feitas = JSON.parse(lista).map((c) => { o[id].fotos[c] = { v: Date.now(), w: 600, h: 1000 }; return { carta: c, arquivo: c + '.jpg' }; });
       gravar(o); window.fotosImportadas(JSON.stringify(feitas), '');
     }, 50),
+    conferirFoto: () => setTimeout(() => window.fotoConferida('{"inteira":true,"cortado":"","problema":"","descricao":"Carta inteira."}', ''), 30),
     ajustarFoto: (id, c, aj) => setTimeout(() => window.fotoPronta(id, c, JSON.stringify({ w: 600, h: 1000, v: Date.now(), auto: JSON.parse(aj).auto ? true : undefined }), ''), 30),
     exportarBaralho: (id, modo) => setTimeout(() => window.baralhoExportado(true, modo === 'guardar' ? 'Guardei na pasta Download.' : ''), 30),
     pdfBaralhoEscolher: () => setTimeout(() => window.pdfBaralhoLido(window.__teste.pdfLido || '', window.__teste.pdfLido ? '' : 'cancelado'), 50),
@@ -48,7 +49,7 @@ const A = window.Android || (() => {
     soloTirar: () => setTimeout(() => { window.guiaCarta('{"estado":"foto"}'); window.soloFoto('{"w":600,"h":1000,"endireitada":true}'); }, 30),
     soloLanterna: () => true,
     lerCarta: (chave, modelo, nomes) => { window.__teste.lida = { chave, modelo, nomes: JSON.parse(nomes) }; setTimeout(() => window.cartaLida(window.__teste.respostaGemini || '{"nome":"O Louco","lista":"","giro":90,"legivel":true,"problema":""}', ''), 30); },
-    guardarSolo: (id, c, giro) => setTimeout(() => { const o = ler(); o[id].fotos[c] = { v: Date.now(), w: 600, h: 1000 }; gravar(o); window.__teste.giro = giro; window.fotoPronta(id, c, JSON.stringify({ w: 600, h: 1000, v: Date.now(), solo: true }), ''); }, 30),
+    guardarSolo: (id, c, giro) => setTimeout(() => { const o = ler(); o[id].fotos[c] = { v: Date.now(), w: 600, h: 1000 }; gravar(o); window.__teste.giro = giro; window.fotoPronta(id, c, JSON.stringify({ w: 600, h: 1000, v: Date.now(), solo: true, cantos: [0.1,0.1,0.9,0.1,0.9,0.9,0.1,0.9], folga: 3.5 }), ''); }, 30),
     colar: () => 'AIzaTESTE123',
     pdfComecar: (nome) => { window.__teste.pdf = { nome, partes: [] }; return true; },
     pdfParte: (b64) => { window.__teste.pdf.partes.push(b64); return true; },
@@ -1926,11 +1927,23 @@ $('so-guardar').onclick = () => {
   $('so-guardar').disabled = true;
   A.guardarSolo(b.id, id, SOLO.giro);
 };
+$('so-guardar-editar').onclick = () => { SOLO.editarDepois = true; $('so-guardar').onclick(); };
 function soloGuardada(baralhoId, cartaId, infoJson, erro) {
   $('so-guardar').disabled = false;
-  if (!infoJson) { falar('Não consegui guardar: ' + erro, true); return; }
+  if (!infoJson) { SOLO.editarDepois = false; falar('Não consegui guardar: ' + erro, true); return; }
+  let info = {}; try { info = JSON.parse(infoJson); } catch (e) { info = {}; }
   carregarBaralhos();
   const b = acharBaralho(baralhoId), c = acharCarta(b, cartaId);
+  guardarInfoDaFoto(b, c, info);
+  if (SOLO.editarDepois) {
+    SOLO.editarDepois = false;
+    SOLO.esperando = false;
+    $('so-confirmar').hidden = true; $('so-camera').hidden = false;
+    cartaAberta = b.cartas.findIndex((x) => x.id === cartaId);
+    ir('carta');
+    falar('Guardei ' + (c ? c.nome : 'a carta') + '. Editar a foto: as opções estão nesta tela. Para voltar à câmera, use Voltar.', true);
+    return;
+  }
   const sem = b.cartas.filter((x) => !temFoto(b, x)).length;
   falar('Guardei ' + (c ? c.nome : 'a carta') + '. ' + (b.cartas.length ? (sem ? 'Faltam ' + sem + ' sem foto. ' : 'Todas as cartas têm foto. ') : '') + 'Pode pôr a próxima carta.', true);
   voltarACamera();
@@ -1967,6 +1980,13 @@ PREPARAR.carta = () => {
   const aj = c.ajuste || {};
   const corte = aj.corte || {};
   ['e', 'd', 'c', 'b'].forEach((k) => { $('ct-c-' + k).value = corte[k] || 0; $('ct-v-' + k).textContent = corte[k] || 0; });
+  $('ct-folga').value = String(aj.folga === undefined ? 3.5 : aj.folga);
+  if (!$('ct-folga').value) $('ct-folga').value = '3.5';
+  $('ct-brilho').value = String(aj.brilho || 0); if (!$('ct-brilho').value) $('ct-brilho').value = '0';
+  $('ct-contraste').value = String(aj.contraste || 0); if (!$('ct-contraste').value) $('ct-contraste').value = '0';
+  $('ct-conferir').hidden = !CFG.chave;
+  $('ct-foto-info').textContent = !tem ? '' : (aj.inteira ? 'Agora: a foto inteira, sem corte.' : aj.cantos ? 'Agora: a carta endireitada, com folga em volta.' : 'Agora: a foto como foi tirada.')
+    + (c.tamanhoFoto ? ' A foto pronta tem ' + c.tamanhoFoto + ' pontos.' : '');
   $('ct-tirar').textContent = tem ? 'Tirar outra foto desta carta' : 'Tirar foto desta carta';
 };
 function cartaAtual() { const b = acharBaralho(baralhoAberto); return b && b.cartas[cartaAberta]; }
@@ -1991,9 +2011,12 @@ window.fotoPronta = (baralhoId, cartaId, infoJson, erro) => {
   carregarBaralhos();
   const b = acharBaralho(baralhoId);
   const c = acharCarta(b, cartaId);
+  guardarInfoDaFoto(b, c, info);
+  if (editando) { info.editada = true; editando = false; }
   let msg = 'Foto de ' + (c ? c.nome : 'carta') + ' guardada.';
-  if (info.auto === true) msg = 'Cortei a mesa em volta de ' + (c ? c.nome : 'carta') + '. Peça para alguém conferir.';
-  if (info.auto === false) msg = 'Não achei a borda da carta na foto. A foto ficou como estava, só com o giro.';
+  if (info.editada) msg = 'Pronto: foto de ' + (c ? c.nome : 'carta') + ' editada.';
+  if (info.auto === true) msg = 'Achei a carta e endireitei, com folga em volta. Se quiser, confira com a IA.';
+  if (info.auto === false) msg = 'Não achei a borda da carta na foto. A foto ficou inteira, só com o giro.';
   if (info.w && info.h && info.w > info.h * 1.15) msg += ' A foto está deitada: talvez precise girar.';
   if (emSequencia && b && telaAtual === 'carta' && info.auto === undefined) {
     const prox = b.cartas.findIndex((x) => !temFoto(b, x));
@@ -2009,24 +2032,70 @@ window.fotoPronta = (baralhoId, cartaId, infoJson, erro) => {
   if (telaAtual === 'carta') PREPARAR.carta();
   falar(msg, true);
 };
+/** Guarda no baralho o que a foto nova trouxe: os cantos achados (para editar depois sem perder nada) e o tamanho. */
+function guardarInfoDaFoto(b, c, info) {
+  if (!b || !c || b.embutido) return;
+  let mudou = false;
+  if (info.solo) { c.ajuste = { giro: SOLO.giro || 0, corte: { e: 0, d: 0, c: 0, b: 0 }, folga: info.folga === undefined ? 3.5 : info.folga }; if (info.cantos) c.ajuste.cantos = info.cantos; c.ajusteTirada = JSON.parse(JSON.stringify(c.ajuste)); mudou = true; }
+  else if (info.cantos && c.ajuste) { c.ajuste.cantos = info.cantos; c.ajuste.auto = false; mudou = true; }
+  else if (info.auto === false && c.ajuste) { c.ajuste.auto = false; c.ajuste.inteira = true; mudou = true; }
+  if (info.w && info.h) { c.tamanhoFoto = info.w + ' por ' + info.h; mudou = true; }
+  if (mudou) salvarBaralho(b);
+}
 function ajustar(mudar) {
   const b = acharBaralho(baralhoAberto), c = cartaAtual();
   const aj = Object.assign({ giro: 0, corte: { e: 0, d: 0, c: 0, b: 0 } }, c.ajuste || {});
   mudar(aj);
   c.ajuste = aj;
   salvarBaralho(b);
+  editando = true;
   A.ajustarFoto(b.id, c.id, JSON.stringify(aj));
 }
+let editando = false;
+$('ct-inteira').onclick = () => { emSequencia = false; ajustar((a) => { a.inteira = true; a.auto = false; a.corte = { e: 0, d: 0, c: 0, b: 0 }; }); falar('Usando a foto inteira.'); };
+$('ct-folga').onchange = () => {
+  const c = cartaAtual();
+  if (!c.ajuste || !c.ajuste.cantos) { falar('Esta foto ainda não tem a carta achada. Use antes o botão Achar a carta na foto e endireitar.', true); return; }
+  emSequencia = false; ajustar((a) => { a.folga = +$('ct-folga').value; a.inteira = false; }); falar('Mudando a folga.');
+};
+$('ct-brilho').onchange = () => { emSequencia = false; ajustar((a) => { a.brilho = +$('ct-brilho').value; }); falar('Mudando o brilho.'); };
+$('ct-contraste').onchange = () => { emSequencia = false; ajustar((a) => { a.contraste = +$('ct-contraste').value; }); falar('Mudando o contraste.'); };
+$('ct-conferir').onclick = () => {
+  const b = acharBaralho(baralhoAberto), c = cartaAtual();
+  if (!CFG.chave) { falar('Para conferir, ponha a chave da IA nos Ajustes.', true); return; }
+  $('ct-conferir').disabled = true;
+  falar('Mandando a foto para a IA conferir.');
+  A.conferirFoto(b.id, c.id, CFG.chave, CFG.modelo || 'gemini-4-hydrogen');
+};
+window.fotoConferida = (json, erro) => {
+  $('ct-conferir').disabled = false;
+  if (!json) { falar('Não consegui conferir: ' + erro, true); return; }
+  let r = {}; try { r = JSON.parse(json); } catch (e) { r = {}; }
+  let msg = r.inteira ? 'A carta está inteira na foto.' : 'A IA acha que falta um pedaço da carta' + (r.cortado ? ': ' + r.cortado : '') + '.';
+  if (r.problema) msg += ' ' + r.problema + '.';
+  if (r.descricao) msg += ' ' + r.descricao;
+  if (!r.inteira) msg += ' Experimente mais folga em volta, ou usar a foto inteira.';
+  $('ct-foto-info').textContent = msg;
+  falar(msg, true);
+};
 $('ct-girar-e').onclick = () => { emSequencia = false; ajustar((a) => { a.giro = (a.giro + 270) % 360; }); falar('Girando.'); };
 $('ct-girar-d').onclick = () => { emSequencia = false; ajustar((a) => { a.giro = (a.giro + 90) % 360; }); falar('Girando.'); };
-$('ct-auto').onclick = () => { emSequencia = false; ajustar((a) => { a.auto = true; a.corte = { e: 0, d: 0, c: 0, b: 0 }; }); falar('Procurando a carta na foto.'); };
+$('ct-auto').onclick = () => { emSequencia = false; ajustar((a) => { a.auto = true; a.inteira = false; a.corte = { e: 0, d: 0, c: 0, b: 0 }; }); falar('Procurando a carta na foto.'); };
 ['e', 'd', 'c', 'b'].forEach((k) => { $('ct-c-' + k).oninput = () => { $('ct-v-' + k).textContent = $('ct-c-' + k).value; }; });
 $('ct-aplicar').onclick = () => {
   emSequencia = false;
   ajustar((a) => { a.auto = false; a.corte = { e: +$('ct-c-e').value, d: +$('ct-c-d').value, c: +$('ct-c-c').value, b: +$('ct-c-b').value }; });
   falar('Cortando.');
 };
-$('ct-original').onclick = () => { emSequencia = false; ajustar((a) => { a.giro = 0; a.auto = false; a.corte = { e: 0, d: 0, c: 0, b: 0 }; }); falar('Voltando ao original.'); };
+$('ct-original').onclick = () => {
+  emSequencia = false;
+  const t = (cartaAtual() || {}).ajusteTirada;
+  ajustar((a) => {
+    for (const k of Object.keys(a)) delete a[k];
+    Object.assign(a, t ? JSON.parse(JSON.stringify(t)) : { giro: 0, auto: false, corte: { e: 0, d: 0, c: 0, b: 0 } });
+  });
+  falar('Voltando ao jeito que foi tirada.');
+};
 $('ct-sem-foto').onclick = async () => {
   const b = acharBaralho(baralhoAberto), c = cartaAtual();
   if (!(await perguntar('Apagar a foto de ' + c.nome + '?', { sim: 'Apagar' }))) return;

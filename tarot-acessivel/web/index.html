@@ -624,12 +624,35 @@
     <button class="principal" id="ct-tirar">Tirar foto desta carta</button>
     <button id="ct-galeria">Escolher a foto na galeria</button>
     <div id="ct-ajustes">
-      <h3>Ajustar a foto (para quem enxerga)</h3>
+      <h3>Editar a foto</h3>
+      <p class="ajuda" id="ct-foto-info"></p>
+      <button id="ct-conferir">Conferir com a IA se a carta está inteira na foto</button>
       <div class="lado">
         <button id="ct-girar-e">Girar para a esquerda</button>
         <button id="ct-girar-d">Girar para a direita</button>
       </div>
-      <button id="ct-auto">Cortar a mesa em volta da carta (automático)</button>
+      <button id="ct-auto">Achar a carta na foto e endireitar (automático)</button>
+      <button id="ct-inteira">Usar a foto inteira, sem cortar nada</button>
+      <label for="ct-folga">Folga em volta da carta</label>
+      <select id="ct-folga">
+        <option value="0">Nenhuma: só a carta</option>
+        <option value="2">Pouca</option>
+        <option value="3.5">Normal</option>
+        <option value="6">Mais folga</option>
+        <option value="10">Bastante folga</option>
+        <option value="15">Muita folga: aparece mais da mesa</option>
+      </select>
+      <p class="ajuda">A folga vale quando a carta foi achada e endireitada. Mais folga garante que nenhuma borda da carta fica de fora.</p>
+      <label for="ct-brilho">Brilho</label>
+      <select id="ct-brilho">
+        <option value="-30">Bem mais escura</option><option value="-15">Mais escura</option><option value="0">Como foi tirada</option>
+        <option value="15">Mais clara</option><option value="30">Bem mais clara</option>
+      </select>
+      <label for="ct-contraste">Contraste</label>
+      <select id="ct-contraste">
+        <option value="-20">Menos contraste</option><option value="0">Como foi tirada</option>
+        <option value="15">Mais contraste</option><option value="30">Bem mais contraste</option>
+      </select>
       <details>
         <summary>Cortar à mão</summary>
         <label for="ct-c-e">Cortar da esquerda: <span id="ct-v-e">0</span>%</label>
@@ -642,7 +665,7 @@
         <input type="range" id="ct-c-b" min="0" max="40" value="0">
         <button id="ct-aplicar">Aplicar o corte</button>
       </details>
-      <button id="ct-original">Voltar a foto ao jeito que foi tirada</button>
+      <button id="ct-original">Desfazer as edições (volta ao jeito que foi tirada)</button>
       <button id="ct-sem-foto" class="perigo">Apagar a foto</button>
     </div>
   </div>
@@ -682,6 +705,7 @@
       <input type="text" id="so-nome" autocomplete="off">
     </div>
     <button class="principal" id="so-guardar">Guardar</button>
+    <button id="so-guardar-editar">Guardar e editar a foto</button>
     <button id="so-de-novo">Tirar a foto de novo</button>
     <img class="foto-carta" id="so-foto" alt="Foto que o app acabou de tirar">
   </div>

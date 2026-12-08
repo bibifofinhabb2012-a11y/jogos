@@ -47,6 +47,7 @@ public class MainActivity extends ComponentActivity {
     WebView web;
     /** Imagem da câmera por baixo da página, só no fotografar com a câmera na tela. */
     PreviewView previa;
+    FrameLayout raiz;
     Sacudir sacudir;
     Baralhos baralhos;
     Sozinha sozinha;
@@ -167,9 +168,42 @@ public class MainActivity extends ComponentActivity {
         raiz.addView(previa, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.TOP));
         raiz.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(raiz);
+        this.raiz = raiz;
+        // Android 15 ou mais novo desenha atrás da barra de status e da de gestos (o Poco X7 Pro tem o furo da câmera
+        // no topo): a página e a câmera ficam na área livre, e as faixas ficam com a cor do tema (barras()).
+        // Antes do 15 (Moto G84, Android 14) o próprio Android já faz isso.
+        if (Build.VERSION.SDK_INT >= 35) {
+            raiz.setOnApplyWindowInsetsListener((v, ins) -> {
+                android.graphics.Insets i = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return ins;
+            });
+        }
         ouvirLeitor();
         web.loadUrl("https://tarot.local/index.html");
         receber(getIntent());
+    }
+
+    /** Cor das faixas de cima e de baixo (a do fundo do tema) e ícones das barras escuros quando o fundo é claro. */
+    void barras(String cor) {
+        runOnUiThread(() -> {
+            try {
+                int c = Color.parseColor(cor);
+                if (raiz != null) raiz.setBackgroundColor(c);
+                double luz = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0;
+                boolean claro = luz > 0.6;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.view.WindowInsetsController w = getWindow().getInsetsController();
+                    int m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    if (w != null) w.setSystemBarsAppearance(claro ? m : 0, m);
+                } else {
+                    getWindow().setStatusBarColor(c);
+                    View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    d.setSystemUiVisibility(claro ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
+                }
+            } catch (Exception e) { /* cor ruim */ }
+        });
     }
 
     /** Mostra a câmera por baixo da página (a página fica transparente onde quiser mostrar a imagem). */

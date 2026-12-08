@@ -166,6 +166,7 @@ function aplicarAparencia() {
   if (uf) r.setProperty('--arte-fundo', 'url("' + uf.replace(/"/g, '%22') + '")');
   document.querySelector('meta[name=theme-color]') || document.head.insertAdjacentHTML('beforeend', '<meta name="theme-color">');
   document.querySelector('meta[name=theme-color]').content = t.fundo;
+  if (A.barras) A.barras(t.fundo); // faixas de cima e de baixo com a cor do tema (Android 15)
   $('logo-topo').innerHTML = simples ? '' : htmlDoLogo();
 }
 

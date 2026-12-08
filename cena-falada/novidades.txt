@@ -1,1 +1,1 @@
-O leitor de tela não diz mais "status" depois dos avisos. Em Configurações, botões para obter a chave do Gemini, do Pixabay e do Pexels. Visual novo, tema Noite profunda, economia de bateria com a tela a 60 quadros por segundo e a tela inteira certa no Android 15, sem ficar embaixo da barra de cima.
+Ajuste para o Android 14 e anteriores, como o Moto G84: a margem das barras de cima e de baixo, feita para o Android 15 do Poco, só vale lá, para não sobrar espaço em dobro.

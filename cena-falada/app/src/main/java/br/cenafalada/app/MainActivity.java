@@ -99,17 +99,14 @@ public class MainActivity extends ComponentActivity {
         setContentView(palco.raiz);
         // Android 15 desenha atrás da barra de status e da barra de gestos (o Poco X7 Pro tem o furo da câmera no topo):
         // a página e o quadro de imagem ficam dentro da área livre; a faixa de cima e a de baixo ficam com a cor do tema
-        palco.raiz.setOnApplyWindowInsetsListener((v, ins) -> {
-            int l, t, r, b;
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
+        // Só no Android 15 ou mais novo: antes dele o próprio Android já deixa o app fora das barras (Moto G84, Android 14).
+        if (Build.VERSION.SDK_INT >= 35) {
+            palco.raiz.setOnApplyWindowInsetsListener((v, ins) -> {
                 android.graphics.Insets i = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
-                l = i.left; t = i.top; r = i.right; b = i.bottom;
-            } else {
-                l = ins.getSystemWindowInsetLeft(); t = ins.getSystemWindowInsetTop(); r = ins.getSystemWindowInsetRight(); b = ins.getSystemWindowInsetBottom();
-            }
-            v.setPadding(l, t, r, b);
-            return ins;
-        });
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return ins;
+            });
+        }
         web.loadUrl("https://cena.local/index.html");
     }
 

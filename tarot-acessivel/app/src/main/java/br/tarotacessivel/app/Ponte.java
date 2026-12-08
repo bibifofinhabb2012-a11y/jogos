@@ -62,6 +62,7 @@ class Ponte {
     @JavascriptInterface public boolean leitorDeTela() { return tela.leitorLigado(); }
     /** Economia de bateria: tela a 60 quadros por segundo. */
     @JavascriptInterface public void telaEconomica(boolean sim) { tela.telaEconomica(sim); }
+    @JavascriptInterface public void barras(String cor) { tela.barras(cor); }
     /** Cópia de segurança: modo "guardar" (pasta Download) ou "mandar". */
     @JavascriptInterface public void copiaFazer(String ajustes, String modo) { tela.copia.fazer(ajustes, modo); }
     @JavascriptInterface public void copiaEscolher() { tela.escolherCopia(); }

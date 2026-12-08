@@ -59,7 +59,7 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 ## Publicar
 
-- Fluxo `lancador-apk.yml` (item `lancador-apk`), assinatura fixa pelo segredo `VOZ_FRASE` (script com o sal próprio `lancador-assinatura-1`). App novo: o fluxo aceita qualquer chave fixa na primeira vez; depois, fixar a impressão digital de `chave.txt` no passo "Pôr o APK em downloads/", como nos outros apps.
+- Fluxo `lancador-apk.yml` (item `lancador-apk`), assinatura fixa pelo segredo `VOZ_FRASE` (script com o sal próprio `lancador-assinatura-1`). Impressão digital SHA-256 do certificado, fixada no passo "Pôr o APK em downloads/" desde a 1.0: `bdf2ecfe43b1f669d40ef5b61f6dfbc5f40ce91481196383f2042a447012f3ba`.
 - APK em `downloads/lancador.apk` e `downloads/lancador.json` (versão, tamanho, sha256, novidades de `novidades.txt`).
 
 ## Ideias para depois

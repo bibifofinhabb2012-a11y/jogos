@@ -53,10 +53,9 @@ jobs:
       - name: Pôr o APK em downloads/
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
-          # app novo: na primeira compilação ainda não há certificado conhecido; vale qualquer chave fixa (não a de depuração).
-          # Depois da primeira, ponha aqui a impressão digital de chave.txt, como nos outros apps.
-          if ! grep -q "Impressão digital SHA-256 do certificado" chave.txt; then
-            echo "::warning::Chave de depuração: o APK não vai para downloads/."
+          # só a chave fixa de sempre (a da 1.0) vai para downloads/: outra não instalaria por cima
+          if ! grep -q "Impressão digital SHA-256 do certificado: bdf2ecfe43b1f669d40ef5b61f6dfbc5f40ce91481196383f2042a447012f3ba" chave.txt; then
+            echo "::warning::A chave não é a de sempre: o APK não vai para downloads/."
             exit 0
           fi
           grep -o "certificado: [0-9a-f]*" chave.txt

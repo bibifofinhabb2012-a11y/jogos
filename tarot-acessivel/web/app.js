@@ -94,12 +94,21 @@ let leitura = guardado('tarot.leitura', null); // a tiragem em andamento
 
 // ---------------------------------------------------------------- Falar
 let avisoRelogio = 0;
+// O leitor de tela ouve #fala e #alerta (escondidos, sem papel de "status", para o TalkBack não dizer "status");
+// eles se esvaziam logo depois, para não aparecerem ao passar o dedo pela tela. #avisos é só a faixa visível.
+let falaRelogio = null;
 function falar(texto, urgente) {
-  const r = urgente ? $('alerta') : $('avisos');
+  const r = urgente ? $('alerta') : $('fala'), outro = urgente ? $('fala') : $('alerta');
+  outro.textContent = '';
   r.textContent = '';
   // pequena espera para o leitor de tela perceber a mudança mesmo com o mesmo texto
   setTimeout(() => { r.textContent = texto; }, 60);
-  if (!urgente) { clearTimeout(avisoRelogio); avisoRelogio = setTimeout(() => { if (r.textContent === texto) r.textContent = ''; }, 9000); }
+  clearTimeout(falaRelogio);
+  falaRelogio = setTimeout(() => { r.textContent = ''; }, 2500 + texto.length * 60);
+  if (!urgente) {
+    $('avisos').textContent = texto;
+    clearTimeout(avisoRelogio); avisoRelogio = setTimeout(() => { if ($('avisos').textContent === texto) $('avisos').textContent = ''; }, 9000);
+  }
 }
 window.aviso = (t) => falar(t);
 

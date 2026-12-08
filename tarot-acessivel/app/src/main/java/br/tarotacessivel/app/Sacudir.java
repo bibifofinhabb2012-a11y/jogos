@@ -78,8 +78,11 @@ class Sacudir implements SensorEventListener {
     private void registrar() {
         if (bruto == null || registrado) return;
         // o bruto, rápido, vê as batidas e a gravidade; o linear (sem gravidade), o balanço
-        registrado = sm.registerListener(this, bruto, SensorManager.SENSOR_DELAY_FASTEST);
-        if (linearSensor != null && "embaralhar".equals(modo)) sm.registerListener(this, linearSensor, SensorManager.SENSOR_DELAY_GAME);
+        // 200 leituras por segundo bastam para as batidinhas; na mesa, virar é lento (≈16 por segundo).
+        // Ler no máximo do sensor esquentava o celular.
+        boolean mesa = "mesa".equals(modo);
+        registrado = sm.registerListener(this, bruto, mesa ? SensorManager.SENSOR_DELAY_UI : 5000);
+        if (linearSensor != null && !mesa) sm.registerListener(this, linearSensor, SensorManager.SENSOR_DELAY_GAME);
     }
 
     @Override

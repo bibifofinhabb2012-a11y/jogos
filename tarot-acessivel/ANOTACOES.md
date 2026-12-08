@@ -35,7 +35,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 12, versão 1.11).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 13, versão 1.12).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`: o próprio fluxo põe lá (só com o certificado de sempre), na branch onde rodou.
 
 ## Não testado em aparelho
@@ -125,4 +125,10 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - **Vibração em ritmo**: `Ponte.vibrarRitmo("pausa,toque,...")` (waveform). Embaralhar: tiquinhos de 8 ms, mais juntos quanto mais rápido; cortar: dois baques; virar: um.
 - **Sons**: `CFG.somCartas` = `gravado` (padrão) ou `feito` (Ajustes, Tipo do som das cartas). Gravados em `web/sons/cartas-*.mp3` (Freesound: riffles de SilverDubloons CC0 817570/71/73/74; cortar e ajeitar, trechos de HogantheLogan CC0 466789; virar, egomassive CC BY 3.0 536782, de F4ngy). Riffle alterna esquerda e direita a cada ida e volta; o anterior some quando o próximo começa. Feito pelo app: estalos das duas metades, um de cada lado, cada vez mais juntos, e as metades se juntando; corte com deslizar e dois baques. Se o gravado ainda não carregou, toca o feito.
 - **Animação** (`desenharMonte` em `anima.js`): cada balanço é um riffle inteiro (abre em duas metades curvadas, cartas caem intercaladas no meio, as metades se juntam), com a duração do intervalo. Corte: metade de cima vai para a direita e desce, a de baixo passa por cima, o monte volta ao centro.
+
+## Versão 1.12 — Menos fala de "status" e menos calor
+
+- Testado num POCO X7 Pro: gestos e câmera funcionaram; TalkBack dizia o aviso e a palavra "status" no fim de cada tela, e o celular esquentava um pouco.
+- **Avisos**: `#avisos` virou só a faixa visível (`aria-hidden`). O leitor de tela ouve `#fala` (aria-live polite) e `#alerta` (assertive), escondidos e sem `role` (era `status` e `alert`, que o TalkBack anuncia). Os dois se esvaziam 2,5 s + 60 ms por letra depois, para não serem achados ao passar o dedo.
+- **Calor**: das 70 estrelas do fundo só 1 em 6 pisca (`i.pisca`); o brilho do botão principal anda com `transform` (antes `left`, que redesenhava a tela a cada quadro) e passa a cada 9 s; a WebView pausa (`web.onPause`) com o app escondido; o acelerômetro lê a 200 por segundo no embaralhar (era o máximo do sensor) e em `SENSOR_DELAY_UI` na mesa.
 

@@ -88,6 +88,10 @@
   .quiz-opcoes button.certa { outline: 4px solid #6fe08a; }
   .quiz-opcoes button.errada { outline: 4px solid #ff6b6b; }
   img.quiz-imagem { display: block; max-width: 60%; max-height: 45vh; margin: 0.6rem auto; border-radius: 0.4rem; }
+  .mt-quadro { position: relative; margin: 0.6rem 0; touch-action: none; }
+  #mt-canvas { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #111; border-radius: 0.4rem; touch-action: none; }
+  #tela-montagem fieldset { border: 1px solid var(--borda); border-radius: 0.6rem; margin: 0.8rem 0; padding: 0.4rem 0.8rem 0.8rem; }
+  #tela-montagem input[type=range] { width: 100%; min-height: 2.6rem; }
   img.foto-carta { display: block; max-width: 70%; max-height: 55vh; margin: 0.6rem auto; border-radius: 0.4rem; background: #000; }
   .contador { font-size: 2.6rem; text-align: center; margin: 0.6rem 0; font-variant-numeric: tabular-nums; }
   .monte-animado { display: block; width: 100%; max-width: 520px; height: auto; margin: 0.2rem auto; }
@@ -516,7 +520,7 @@
   <fieldset>
     <legend>Como montar o baralho</legend>
     <label class="marca"><input type="radio" name="nb-jeito" value="ia" id="nb-jeito-ia"> Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta</label>
-    <label class="marca"><input type="radio" name="nb-jeito" value="visivel" id="nb-jeito-visivel"> Com ajuda visual: a câmera aparece na tela, quem enxerga enquadra a carta e toca em Fotografar; depois escolha ou escreva o nome</label>
+    <label class="marca"><input type="radio" name="nb-jeito" value="visivel" id="nb-jeito-visivel"> Com ajuda visual: montagem do baralho. Quem enxerga tira a foto de cada carta com a câmera do celular, edita (recorta, gira, embeleza), põe o nome e passa para a próxima</label>
     <label class="marca"><input type="radio" name="nb-jeito" value="pdf" id="nb-jeito-pdf"> De um arquivo PDF: as cartas saem das páginas do PDF (baralho para imprimir, ou cartas escaneadas)</label>
     <label class="marca"><input type="radio" name="nb-jeito" value="vazio" id="nb-jeito-vazio"> Baralho vazio: crio só com o nome e vou adicionando carta por carta, com a câmera na tela, sem ajuda visual com a IA, ou com foto da galeria</label>
   </fieldset>
@@ -590,7 +594,7 @@
   <button class="principal" id="bd-usar">Usar este baralho nas tiragens</button>
   <div id="bd-meu">
     <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
-    <button id="bd-visivel">Fotografar com a câmera na tela (quem enxerga enquadra e toca em Fotografar)</button>
+    <button id="bd-visivel">Tirar fotos com ajuda visual: montagem do baralho (câmera do celular, editar cada foto, próxima carta)</button>
     <button id="bd-sequencia">Fotografar com o app de câmera do celular (as cartas sem foto, uma depois da outra; a foto fica como sai)</button>
     <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
     <button id="bd-pdf">Trazer as cartas de um arquivo PDF</button>
@@ -622,6 +626,7 @@
   <img class="foto-carta" id="ct-foto" hidden alt="">
   <div id="ct-fotos">
     <button class="principal" id="ct-tirar">Tirar foto desta carta</button>
+    <button id="ct-editor">Editar a foto com o editor visual (recortar arrastando, girar, embelezar)</button>
     <button id="ct-galeria">Escolher a foto na galeria</button>
     <div id="ct-ajustes">
       <h3>Editar a foto</h3>
@@ -712,6 +717,71 @@
     <img class="foto-carta" id="so-foto" alt="Foto que o app acabou de tirar">
   </div>
   <button class="voltar">Parar e voltar ao baralho</button>
+</section>
+
+<!-- ===================== Montagem do baralho (com ajuda visual) ===================== -->
+<section class="tela" id="tela-montagem" hidden>
+  <h2 tabindex="-1" id="mt-titulo">Montagem do baralho</h2>
+  <p id="mt-progresso"></p>
+  <div id="mt-captura">
+    <p id="mt-qual"></p>
+    <button class="principal" id="mt-tirar">Tirar foto</button>
+    <p class="ajuda">Abre o app de câmera do celular. Tire a foto da carta e confirme; ela volta para cá para editar.</p>
+  </div>
+  <div id="mt-editor" hidden>
+    <p id="mt-sobre-foto" class="ajuda"></p>
+    <div class="mt-quadro"><canvas id="mt-canvas" role="img" aria-label="Foto da carta com o quadro de recorte"></canvas></div>
+    <p class="ajuda">Arraste os cantos ou as bordas do quadro para recortar; arraste o meio para mover o quadro.</p>
+    <label for="mt-nome">Nome da carta</label>
+    <input type="text" id="mt-nome" autocomplete="off">
+    <button class="principal" id="mt-proxima">Próxima carta</button>
+    <button id="mt-de-novo">Tirar a foto de novo</button>
+    <fieldset>
+      <legend>Recortar e redimensionar</legend>
+      <button id="mt-achar">Achar a carta sozinho (recorte automático)</button>
+      <button id="mt-inteira">Usar a foto inteira</button>
+      <label for="mt-proporcao">Formato do recorte</label>
+      <select id="mt-proporcao">
+        <option value="0">Livre</option>
+        <option value="0.5833">Carta de tarot (7 por 12)</option>
+        <option value="0.6667">Carta mais larga (2 por 3)</option>
+        <option value="0.7143">Carta cigana (5 por 7)</option>
+        <option value="1">Quadrado</option>
+      </select>
+      <label for="mt-tamanho">Tamanho da foto guardada</label>
+      <select id="mt-tamanho">
+        <option value="1000">Menor (1000 pontos no lado maior)</option>
+        <option value="1600" selected>Normal (1600 pontos)</option>
+        <option value="2400">Grande (2400 pontos)</option>
+        <option value="0">Original (o tamanho do recorte, sem reduzir)</option>
+      </select>
+    </fieldset>
+    <fieldset>
+      <legend>Girar</legend>
+      <button id="mt-girar-esq">Girar para a esquerda</button>
+      <button id="mt-girar-dir">Girar para a direita</button>
+      <label for="mt-fino">Endireitar aos pouquinhos: <span id="mt-fino-valor">0</span> graus</label>
+      <input type="range" id="mt-fino" min="-15" max="15" step="0.5" value="0">
+    </fieldset>
+    <fieldset>
+      <legend>Embelezar</legend>
+      <button id="mt-embelezar">Embelezar automaticamente</button>
+      <label for="mt-brilho">Brilho: <span id="mt-brilho-valor">0</span></label>
+      <input type="range" id="mt-brilho" min="-50" max="50" step="1" value="0">
+      <label for="mt-contraste">Contraste: <span id="mt-contraste-valor">0</span></label>
+      <input type="range" id="mt-contraste" min="-50" max="50" step="1" value="0">
+      <label for="mt-saturacao">Cores (saturação): <span id="mt-saturacao-valor">0</span></label>
+      <input type="range" id="mt-saturacao" min="-50" max="50" step="1" value="0">
+      <label for="mt-calor">Tom (frio ou quente): <span id="mt-calor-valor">0</span></label>
+      <input type="range" id="mt-calor" min="-30" max="30" step="1" value="0">
+      <label for="mt-nitidez">Nitidez: <span id="mt-nitidez-valor">0</span></label>
+      <input type="range" id="mt-nitidez" min="0" max="100" step="5" value="0">
+    </fieldset>
+    <button id="mt-desfazer">Desfazer as edições (voltar à foto como foi tirada)</button>
+    <button id="mt-guardar">Guardar sem passar para a próxima</button>
+  </div>
+  <button class="principal" id="mt-concluido" hidden>Baralho concluído</button>
+  <button class="voltar">Voltar ao baralho</button>
 </section>
 
 <!-- ===================== Quiz ===================== -->
@@ -1040,6 +1110,7 @@
 <script src="material.js"></script>
 <script src="anima.js"></script>
 <script src="praticar.js"></script>
+<script src="montagem.js"></script>
 <script src="gestos.js"></script>
 <script src="chamada.js"></script>
 <script src="atualizar.js"></script>

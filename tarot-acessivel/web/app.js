@@ -21,6 +21,7 @@ const A = window.Android || (() => {
       const o = ler(); const feitas = JSON.parse(lista).map((c) => { o[id].fotos[c] = { v: Date.now(), w: 600, h: 1000 }; return { carta: c, arquivo: c + '.jpg' }; });
       gravar(o); window.fotosImportadas(JSON.stringify(feitas), '');
     }, 50),
+    guardarEditada: (id, c, b64) => setTimeout(() => { const o = ler(); o[id].fotos[c] = { v: Date.now(), w: 600, h: 1000 }; gravar(o); window.__teste.editada = { id, c, tamanho: b64.length }; window.editadaGuardada(id, c, JSON.stringify({ w: 600, h: 1000, v: Date.now() }), ''); }, 30),
     conferirFoto: () => setTimeout(() => window.fotoConferida('{"inteira":true,"cortado":"","problema":"","descricao":"Carta inteira."}', ''), 30),
     ajustarFoto: (id, c, aj) => setTimeout(() => window.fotoPronta(id, c, JSON.stringify({ w: 600, h: 1000, v: Date.now(), auto: JSON.parse(aj).auto ? true : undefined }), ''), 30),
     exportarBaralho: (id, modo) => setTimeout(() => window.baralhoExportado(true, modo === 'guardar' ? 'Guardei na pasta Download.' : ''), 30),
@@ -222,7 +223,7 @@ const temFoto = (b, c) => b.embutido || !!(b.fotos && b.fotos[c.id]);
 
 function salvarBaralho(b) {
   if (b.embutido) return true;
-  const dados = { nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, ajuste: c.ajuste })) };
+  const dados = { nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, ajuste: c.ajuste, ajusteTirada: c.ajusteTirada, edicao: c.edicao, tamanhoFoto: c.tamanhoFoto })) };
   const ok = A.salvarBaralho(b.id, JSON.stringify(dados));
   if (!ok) falar('Não consegui guardar o baralho.', true);
   return ok;

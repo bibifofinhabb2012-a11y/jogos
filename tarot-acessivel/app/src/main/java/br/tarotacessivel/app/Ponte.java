@@ -117,6 +117,8 @@ class Ponte {
     @JavascriptInterface public boolean soloLanterna(boolean ligar) { return tela.sozinha.lanterna(ligar); }
     @JavascriptInterface public void lerCarta(String chave, String modelo, String nomes) { Gemini.lerCarta(tela, chave, modelo, nomes); }
     @JavascriptInterface public void conferirFoto(String baralho, String carta, String chave, String modelo) { Gemini.conferirFoto(tela, baralho, carta, chave, modelo); }
+    /** Montagem do baralho: a foto editada na página (JPEG em base64) vira a foto pronta da carta; a original fica. */
+    @JavascriptInterface public void guardarEditada(String baralho, String carta, String base64) { Fotos.guardarEditada(tela, baralho, carta, base64); }
     @JavascriptInterface public void soloEndireitar(boolean sim) { Sozinha.endireitar = sim; }
     @JavascriptInterface public void guardarSolo(String baralho, String carta, int giro) { Fotos.guardarSolo(tela, baralho, carta, giro); }
 

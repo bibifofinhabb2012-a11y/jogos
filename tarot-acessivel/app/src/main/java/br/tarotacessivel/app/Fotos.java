@@ -244,6 +244,29 @@ class Fotos {
         });
     }
 
+    /** Resposta: window.editadaGuardada(baralho, carta, {w, h, v}, erro). */
+    static void guardarEditada(MainActivity tela, String baralho, String carta, String base64) {
+        Baralhos.fila.execute(() -> {
+            try {
+                File d = tela.baralhos.pasta(baralho);
+                if (d == null || !carta.matches("[a-z0-9-]{1,60}")) throw new Exception("carta inválida");
+                if (!d.exists()) d.mkdirs();
+                int i = base64.indexOf(',');
+                byte[] dados = android.util.Base64.decode(i >= 0 && i < 40 ? base64.substring(i + 1) : base64, android.util.Base64.DEFAULT);
+                BitmapFactory.Options op = new BitmapFactory.Options();
+                op.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(dados, 0, dados.length, op);
+                if (op.outWidth <= 0) throw new Exception("a imagem editada veio vazia");
+                File f = new File(d, carta + ".jpg");
+                try (OutputStream out = new FileOutputStream(f)) { out.write(dados); }
+                JSONObject info = new JSONObject().put("w", op.outWidth).put("h", op.outHeight).put("v", f.lastModified());
+                tela.js("window.editadaGuardada && window.editadaGuardada(" + JSONObject.quote(baralho) + "," + JSONObject.quote(carta) + "," + JSONObject.quote(info.toString()) + ",'')");
+            } catch (Exception e) {
+                tela.js("window.editadaGuardada && window.editadaGuardada(" + JSONObject.quote(baralho) + "," + JSONObject.quote(carta) + ",''," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
     static void copiar(File de, File para) throws Exception {
         try (InputStream in = new FileInputStream(de); OutputStream out = new FileOutputStream(para)) {
             byte[] buf = new byte[64 * 1024];

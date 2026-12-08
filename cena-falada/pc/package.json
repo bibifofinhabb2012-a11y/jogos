@@ -65,12 +65,20 @@
       "artifactName": "CenaFalada-instalar.exe"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": true,
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "shortcutName": "Linear Video",
-      "include": "instalador.nsh"
+      "include": "instalador.nsh",
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": false,
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "language": "1046",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     },
     "asarUnpack": [
       "node_modules/@mediapipe/**/*",

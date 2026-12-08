@@ -214,10 +214,19 @@ function paginaDoEditor() {
   const junto = path.join(__dirname, 'linear', 'index.html');
   return fs.existsSync(junto) ? junto : path.join(__dirname, '..', 'web', 'index.html');
 }
+// O Windows não deixa um programa aberto por outro (o instalador, o atalho de quem já estava na bandeja) tomar a frente
+// sozinho: a janela ficava atrás das outras, sem foco, e o leitor de tela não falava nada. Por um instante ela fica
+// "sempre na frente", pede o foco e volta ao normal.
 function mostrar(j) {
   if (!j || j.isDestroyed()) return;
   if (j.isMinimized()) j.restore();
-  j.show(); j.focus(); j.webContents.focus();
+  j.show();
+  j.setAlwaysOnTop(true);
+  j.moveTop();
+  app.focus({ steal: true });
+  j.focus();
+  j.webContents.focus();
+  setTimeout(() => { if (!j.isDestroyed()) { j.setAlwaysOnTop(false); j.focus(); j.webContents.focus(); } }, 700);
 }
 function protegerNavegacao(j) {
   j.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -260,6 +269,7 @@ function abrirEditor(oculto) {
     webPreferences: { preload: path.join(__dirname, 'estudio', 'android.js'), contextIsolation: false, sandbox: false, nodeIntegration: false, backgroundThrottling: false, spellcheck: false }
   });
   editor.loadFile(paginaDoEditor());
+  if (!oculto) editor.once('ready-to-show', () => mostrar(editor));
   editor.on('page-title-updated', e => e.preventDefault());
   protegerNavegacao(editor);
   aoFechar(editor);
@@ -273,6 +283,7 @@ function abrirCamera() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, backgroundThrottling: false }
   });
   janelaCamera.loadFile(path.join(__dirname, 'web', 'index.html'));
+  janelaCamera.once('ready-to-show', () => mostrar(janelaCamera));
   janelaCamera.on('page-title-updated', e => e.preventDefault());
   protegerNavegacao(janelaCamera);
   janelaCamera.on('closed', () => { janelaCamera = null; });

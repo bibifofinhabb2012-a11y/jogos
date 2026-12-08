@@ -645,7 +645,7 @@ function desenharMonte(t) {
   ctx.globalAlpha = 1;
   if (leitura && leitura.travado) {
     // cadeado dourado em cima do monte
-    const s = MONTE.cadeado && anima ? Math.min(1, (t - MONTE.cadeado) / 300) : 1;
+    const s = MONTE.cadeado && anima ? Math.max(0.05, Math.min(1, (t - MONTE.cadeado) / 300)) : 1;
     const x = cx + cw * 0.62, y = cy - ch * 0.55, r = 16 * s;
     ctx.strokeStyle = ouro; ctx.fillStyle = ouro; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(x, y - r * 0.4, r * 0.6, Math.PI, 0); ctx.stroke();

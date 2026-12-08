@@ -30,6 +30,10 @@ const A = window.Android || (() => {
     mandarImagem: (b64, texto, nome) => window.__teste.mandadas.push({ tamanho: b64.length, texto, nome, b64 }),
     guardarImagem: (b64, nome) => { window.__teste.guardadas.push({ tamanho: b64.length, nome }); setTimeout(() => window.imagemGuardada(true, 'Guardei na galeria.'), 30); },
     soloAbrir: () => { window.__teste.solo = 'aberta'; setTimeout(() => window.soloPronta(''), 30); },
+    soloAbrirModo: (modo) => { window.__teste.solo = 'aberta:' + modo; setTimeout(() => window.soloPronta(''), 30); },
+    soloFoco: (x, y) => { window.__teste.foco = [x, y]; },
+    soloVisor: (t, h) => { window.__teste.visor = [t, h]; },
+    mandarTexto: (t) => { window.__teste.texto = t; },
     soloFechar: () => { window.__teste.solo = 'fechada'; },
     soloContinuar: () => { window.__teste.solo = 'continuar'; },
     soloTirar: () => setTimeout(() => { window.guiaCarta('{"estado":"foto"}'); window.soloFoto('{"w":600,"h":1000,"endireitada":true}'); }, 30),
@@ -199,7 +203,7 @@ const temFoto = (b, c) => b.embutido || !!(b.fotos && b.fotos[c.id]);
 
 function salvarBaralho(b) {
   if (b.embutido) return true;
-  const dados = { nome: b.nome, criado: b.criado, prox: b.prox, cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, ajuste: c.ajuste })) };
+  const dados = { nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, ajuste: c.ajuste })) };
   const ok = A.salvarBaralho(b.id, JSON.stringify(dados));
   if (!ok) falar('Não consegui guardar o baralho.', true);
   return ok;
@@ -208,6 +212,7 @@ function salvarBaralho(b) {
 function descreverBaralho(b) {
   const n = b.cartas.length;
   if (b.embutido) return b.nome + ', ' + n + ' cartas, vem com o app';
+  if (!n) return b.nome + ', ainda sem cartas';
   const f = b.cartas.filter((c) => temFoto(b, c)).length;
   return b.nome + ', ' + n + (n === 1 ? ' carta' : ' cartas') + ', ' + (f === n ? 'todas com foto' : f + ' com foto');
 }
@@ -1567,7 +1572,7 @@ $('bd-sem-texto').onchange = () => {
 
 // ---------------------------------------------------------------- Fotografar sem ajuda
 // A câmera (Java, Sozinha) manda window.guiaCarta umas 4 vezes por segundo; aqui viram bipes e falas.
-const SOLO = { ligada: false, ultimaFala: '', falouEm: 0, estado: '', estadoDesde: 0, bipeEm: 0, giro: 0, lanterna: false, esperando: false };
+const SOLO = { modo: 'sozinha', ligada: false, ultimaFala: '', falouEm: 0, estado: '', estadoDesde: 0, bipeEm: 0, giro: 0, lanterna: false, esperando: false };
 
 $('bd-sozinha').onclick = () => ir('sozinha');
 PREPARAR.sozinha = () => {
@@ -1575,7 +1580,7 @@ PREPARAR.sozinha = () => {
   SOLO.esperando = false; SOLO.lanterna = false; $('so-lanterna').textContent = 'Ligar a lanterna';
   resumoSolo();
   falar('Abrindo a câmera.');
-  A.soloAbrir();
+  abrirCameraSolo();
   SOLO.ligada = true;
 };
 function resumoSolo() {
@@ -1584,12 +1589,18 @@ function resumoSolo() {
   const sem = b.cartas.filter((c) => !temFoto(b, c)).length;
   $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave ID da IA nos Ajustes, o app não lê o nome: você escolhe na lista ou escreve.');
 }
+/** Sem ajuda visual: câmera escondida e foto automática. Visível: a câmera aparece no visor e a foto é no botão. */
+function abrirCameraSolo() {
+  if (SOLO.modo === 'visivel' && A.soloAbrirModo) A.soloAbrirModo('visivel');
+  else A.soloAbrir();
+}
 function soloSair() {
+  document.documentElement.classList.remove('camera-na-tela'); document.body.classList.remove('camera-na-tela');
   if (SOLO.ligada) A.soloFechar();
   SOLO.ligada = false;
 }
 window.telaApagou = () => { /* o Java já soltou a câmera */ };
-window.telaVoltou = () => { if (telaAtual === 'sozinha' && SOLO.ligada && !SOLO.esperando) A.soloAbrir(); };
+window.telaVoltou = () => { if (telaAtual === 'sozinha' && SOLO.ligada && !SOLO.esperando) abrirCameraSolo(); };
 window.soloPronta = (erro) => {
   if (erro) { falar(erro, true); return; }
   falar('Câmera pronta. Ponha uma carta na mesa e segure o celular por cima, a uns 30 centímetros.');
@@ -1635,8 +1646,11 @@ window.guiaCarta = (json) => {
   const agora = Date.now();
   if (g.estado !== SOLO.estado) { SOLO.estado = g.estado; SOLO.estadoDesde = agora; }
   if (g.estado === 'foto') { somFoto(); if (CFG.vibrar) A.vibrar(40); return; }
+  // câmera na tela: a moldura fica verde quando a carta está bem; bipes não, e fala só com as dicas ligadas
+  const visivel = SOLO.modo === 'visivel';
+  if (visivel) { $('so-moldura').classList.toggle('ok', g.estado === 'ok'); if (!$('so-dicas').checked) return; }
   // bipes: do lado para onde mover; agudo e rápido quando está bom
-  if (CFG.som) {
+  if (CFG.som && !visivel) {
     if (g.estado === 'ok' && agora - SOLO.bipeEm > 240) { SOLO.bipeEm = agora; bipe(1046, 0.05, 0, 0.25); }
     else if ((g.estado === 'centro' || g.estado === 'cortada') && agora - SOLO.bipeEm > 520) { SOLO.bipeEm = agora; bipe(660, 0.07, (g.dx || 0) * 2.4, 0.3); }
     else if ((g.estado === 'longe' || g.estado === 'perto') && agora - SOLO.bipeEm > 700) { SOLO.bipeEm = agora; bipe(g.estado === 'longe' ? 440 : 330, 0.09, 0, 0.3); }
@@ -1685,7 +1699,7 @@ window.soloFoto = (json) => {
   $('so-nome').value = '';
   const b = acharBaralho(baralhoAberto);
   montarListaSolo(b.cartas.length ? null : '_nova');
-  if (CFG.chave) {
+  if (CFG.chave && $('so-ia').checked) {
     $('so-lido').textContent = 'Foto tirada. Lendo a carta...';
     $('so-guardar').disabled = true;
     falar('Foto tirada. Lendo a carta.', true);

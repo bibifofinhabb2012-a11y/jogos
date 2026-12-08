@@ -8,6 +8,10 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -15,6 +19,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.activity.ComponentActivity;
+import androidx.camera.view.PreviewView;
 import androidx.core.content.FileProvider;
 
 import org.json.JSONObject;
@@ -34,6 +39,8 @@ public class MainActivity extends ComponentActivity {
     static final String AUTORIDADE = "br.tarotacessivel.app.arquivos";
 
     WebView web;
+    /** Imagem da câmera por baixo da página, só no fotografar com a câmera na tela. */
+    PreviewView previa;
     Sacudir sacudir;
     Baralhos baralhos;
     Sozinha sozinha;
@@ -120,9 +127,39 @@ public class MainActivity extends ComponentActivity {
             }
         });
         web.addJavascriptInterface(new Ponte(this), "Android");
-        setContentView(web);
+        FrameLayout raiz = new FrameLayout(this);
+        previa = new PreviewView(this);
+        previa.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
+        previa.setScaleType(PreviewView.ScaleType.FILL_CENTER);
+        previa.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        previa.setVisibility(View.GONE);
+        raiz.setBackgroundColor(Color.BLACK);
+        raiz.addView(previa, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.TOP));
+        raiz.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(raiz);
         web.loadUrl("https://tarot.local/index.html");
         receber(getIntent());
+    }
+
+    /** Mostra a câmera por baixo da página (a página fica transparente onde quiser mostrar a imagem). */
+    void mostrarPrevia(boolean sim) {
+        runOnUiThread(() -> {
+            previa.setVisibility(sim ? View.VISIBLE : View.GONE);
+            web.setBackgroundColor(sim ? Color.TRANSPARENT : Color.WHITE);
+        });
+    }
+
+    /** Põe a imagem da câmera no lugar do visor da página (topo e altura em fração da altura da página). */
+    void posicionarPrevia(float topo, float altura) {
+        runOnUiThread(() -> {
+            int h = web.getHeight();
+            if (h <= 0) return;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) previa.getLayoutParams();
+            lp.gravity = Gravity.TOP;
+            lp.topMargin = Math.round(topo * h);
+            lp.height = Math.max(1, Math.round(altura * h));
+            previa.setLayoutParams(lp);
+        });
     }
 
     static String tipo(String c) {

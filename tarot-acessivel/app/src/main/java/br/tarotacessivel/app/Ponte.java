@@ -65,7 +65,11 @@ class Ponte {
 
     // ---------- Fotografar sem ajuda ----------
 
-    @JavascriptInterface public void soloAbrir() { tela.comCamera(() -> tela.sozinha.abrir()); }
+    @JavascriptInterface public void soloAbrir() { tela.comCamera(() -> tela.sozinha.abrir(false)); }
+    /** modo "visivel": a câmera aparece na tela e a foto é tirada no botão. */
+    @JavascriptInterface public void soloAbrirModo(String modo) { tela.comCamera(() -> tela.sozinha.abrir("visivel".equals(modo))); }
+    @JavascriptInterface public void soloFoco(float x, float y) { tela.sozinha.foco(x, y); }
+    @JavascriptInterface public void soloVisor(float topo, float altura) { tela.posicionarPrevia(topo, altura); }
     @JavascriptInterface public void soloFechar() { tela.sozinha.fechar(); }
     @JavascriptInterface public void soloContinuar() { tela.sozinha.continuar(); }
     @JavascriptInterface public void soloTirar() { tela.sozinha.tirarAgora(); }

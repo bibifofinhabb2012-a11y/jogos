@@ -18,6 +18,8 @@ import android.util.Size;
 
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.FocusMeteringAction;
+import androidx.camera.core.MeteringPoint;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.Preview;
@@ -51,7 +53,7 @@ class Sozinha {
     private ProcessCameraProvider provedor;
     private Camera cam;
     private ImageReader leitorPrevia;
-    private volatile boolean ligada = false, pausada = false, capturar = false;
+    private volatile boolean ligada = false, pausada = false, capturar = false, automatico = true;
     private long ultimoEnvio = 0, okDesde = 0, quadros = 0;
     private float[] ultimo = null;
 
@@ -63,7 +65,11 @@ class Sozinha {
         return new File(d, "foto.jpg");
     }
 
-    void abrir() {
+    void abrir() { abrir(false); }
+
+    /** visivel: a imagem da câmera aparece na tela e só tira a foto quando a pessoa toca em Fotografar. */
+    void abrir(boolean visivel) {
+        automatico = !visivel;
         tela.runOnUiThread(() -> {
             try {
                 ProcessCameraProvider.getInstance(tela).addListener(() -> {
@@ -79,7 +85,16 @@ class Sozinha {
                                 .build();
                         analise.setAnalyzer(fila, this::analisar);
                         // prévia que ninguém vê: alguns celulares (Moto G84) só mandam quadros para a análise se houver prévia
-                        cam = provedor.bindToLifecycle(tela, CameraSelector.DEFAULT_BACK_CAMERA, previaInvisivel(), analise);
+                        Preview previa;
+                        if (visivel) {
+                            previa = new Preview.Builder().build();
+                            previa.setSurfaceProvider(tela.previa.getSurfaceProvider());
+                            tela.mostrarPrevia(true);
+                        } else {
+                            previa = previaInvisivel();
+                            tela.mostrarPrevia(false);
+                        }
+                        cam = provedor.bindToLifecycle(tela, CameraSelector.DEFAULT_BACK_CAMERA, previa, analise);
                         ligada = true; pausada = false; capturar = false; okDesde = 0; ultimo = null; quadros = 0;
                         tela.js("window.soloPronta && window.soloPronta('')");
                         mao.postDelayed(() -> {
@@ -120,12 +135,24 @@ class Sozinha {
             try { if (cam != null) cam.getCameraControl().enableTorch(false); } catch (Exception e) { /* nada */ }
             if (provedor != null) provedor.unbindAll();
             cam = null;
+            tela.mostrarPrevia(false);
             soltarPrevia();
         });
     }
 
     void continuar() { okDesde = 0; ultimo = null; capturar = false; pausada = false; }
     void tirarAgora() { capturar = true; pausada = false; }
+
+    /** Foco e luz no ponto tocado (x e y de 0 a 1 na imagem da câmera na tela). */
+    void foco(float x, float y) {
+        tela.runOnUiThread(() -> {
+            try {
+                if (cam == null || tela.previa.getWidth() == 0) return;
+                MeteringPoint p = tela.previa.getMeteringPointFactory().createPoint(x * tela.previa.getWidth(), y * tela.previa.getHeight());
+                cam.getCameraControl().startFocusAndMetering(new FocusMeteringAction.Builder(p).build());
+            } catch (Exception e) { /* sem foco por toque */ }
+        });
+    }
 
     boolean lanterna(boolean ligar) {
         if (cam == null || !cam.getCameraInfo().hasFlashUnit()) return false;
@@ -173,7 +200,7 @@ class Sozinha {
                 if (!parado || okDesde == 0) okDesde = agora;
                 ultimo = c;
             } else { okDesde = 0; ultimo = null; }
-            boolean pronto = ok && okDesde > 0 && agora - okDesde > 900;
+            boolean pronto = automatico && ok && okDesde > 0 && agora - okDesde > 900;
             if (pronto || capturar) {
                 pausada = true;
                 capturar = false;

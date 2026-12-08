@@ -67,6 +67,19 @@
   ul.posicoes li { padding: 0.35rem 0; border-bottom: 1px solid #ffffff22; }
   .vazia { opacity: 0.7; font-style: italic; }
   img.previa { display: block; max-width: 100%; margin: 0.6rem auto; border: 2px solid var(--borda); border-radius: 0.4rem; background: #000; }
+  /* câmera na tela: a página fica transparente e a imagem da câmera aparece por baixo */
+  html.camera-na-tela, body.camera-na-tela { background: transparent !important; }
+  body.camera-na-tela #ceu { display: none; }
+  body.camera-na-tela main { padding-top: 0; }
+  body.camera-na-tela #so-titulo { background: color-mix(in srgb, var(--fundo) 92%, transparent); border-radius: 0.6rem; padding: 0.3rem 0.6rem; }
+  .visor { position: relative; overflow: hidden; height: 52vh; margin: 0 -1rem; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
+  .visor .moldura { height: 82%; aspect-ratio: var(--prop, 0.6); border: 3px dashed var(--borda); border-radius: 0.6rem; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.35); }
+  .visor .moldura.ok { border-style: solid; border-color: #6fe08a; }
+  body.camera-na-tela .painel-camera { background: color-mix(in srgb, var(--fundo) 92%, transparent); border-radius: 0.8rem; padding: 0.6rem 0.8rem; }
+  .quiz-opcoes button { text-align: left; }
+  .quiz-opcoes button.certa { outline: 4px solid #6fe08a; }
+  .quiz-opcoes button.errada { outline: 4px solid #ff6b6b; }
+  img.quiz-imagem { display: block; max-width: 60%; max-height: 45vh; margin: 0.6rem auto; border-radius: 0.4rem; }
   img.foto-carta { display: block; max-width: 70%; max-height: 55vh; margin: 0.6rem auto; border-radius: 0.4rem; background: #000; }
   .contador { font-size: 2.6rem; text-align: center; margin: 0.6rem 0; font-variant-numeric: tabular-nums; }
   .monte-animado { display: block; width: 100%; max-width: 520px; height: auto; margin: 0.2rem auto; }
@@ -163,6 +176,23 @@
     <label for="e-formato">Formato das imagens</label>
     <select id="e-formato"><option value="45">Retrato 4 por 5, 1080 por 1350 pixels (o maior que o feed mostra)</option><option value="11">Quadrado, 1080 por 1080 pixels</option></select>
   </div>
+  <div id="e-praticar" hidden>
+    <label for="e-pratica-modo">Como praticar</label>
+    <select id="e-pratica-modo">
+      <option value="estudo">Tiragem de estudo: tira as cartas para treinar a leitura, sem guardar e sem cliente</option>
+      <option value="quiz">Quiz das cartas: o app pergunta e você responde, com placar</option>
+    </select>
+    <div id="e-estudo-caixa">
+      <label for="e-pratica-tiragem">Qual tiragem praticar</label>
+      <select id="e-pratica-tiragem"></select>
+    </div>
+    <div id="e-quiz-caixa" hidden>
+      <label for="e-quiz-tipo">Tipo de pergunta</label>
+      <select id="e-quiz-tipo"></select>
+      <label for="e-quiz-qtd">Quantas perguntas</label>
+      <select id="e-quiz-qtd"><option value="5">5 perguntas</option><option value="10" selected>10 perguntas</option><option value="20">20 perguntas</option><option value="0">Sem fim, até eu parar</option></select>
+    </div>
+  </div>
   <div id="e-europeu" hidden>
     <label for="e-menores">Quantos arcanos menores junto com o maior</label>
     <select id="e-menores"><option value="1">1 arcano menor</option><option value="2">2 arcanos menores</option></select>
@@ -184,9 +214,11 @@
     <input type="text" id="e-nome-livre" autocomplete="off">
     <button id="e-guardar-livre">Guardar esta tiragem na lista, para usar de novo</button>
   </div>
+  <div id="e-cliente-caixa">
   <label for="e-cliente">Nome de quem recebe a tiragem (opcional, vai no título da imagem)</label>
   <input type="text" id="e-cliente" autocomplete="off">
-  <label class="marca"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas</label>
+  </div>
+  <label class="marca" id="e-invertidas-caixa"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas</label>
   <button class="principal" id="e-ir">Embaralhar</button>
   <button id="e-apagar-minha" class="perigo" hidden>Apagar esta tiragem da lista</button>
   <button class="voltar">Voltar</button>
@@ -393,22 +425,37 @@
 <section class="tela" id="tela-baralhos" hidden>
   <h2 tabindex="-1">Baralhos</h2>
   <ul class="lista" id="bar-lista"></ul>
-  <button class="principal" id="bar-novo">Criar um baralho novo com fotos</button>
+  <button class="principal" id="bar-novo" data-icone="mais">Adicionar um baralho</button>
   <button id="bar-importar">Abrir um baralho recebido (arquivo .zip)</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <section class="tela" id="tela-novo-baralho" hidden>
-  <h2 tabindex="-1">Baralho novo</h2>
-  <p class="ajuda">Para as fotos, peça ajuda a alguém que enxerga. Fotografe cada carta sobre uma mesa de cor diferente da carta, de cima, com a carta inteira na foto. Depois dá para girar e cortar cada foto.</p>
+  <h2 tabindex="-1">Adicionar um baralho</h2>
+  <fieldset>
+    <legend>Como montar o baralho</legend>
+    <label class="marca"><input type="radio" name="nb-jeito" value="ia" id="nb-jeito-ia"> Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta</label>
+    <label class="marca"><input type="radio" name="nb-jeito" value="visivel" id="nb-jeito-visivel"> Com ajuda visual: a câmera aparece na tela, quem enxerga enquadra a carta e toca em Fotografar; depois escolha ou escreva o nome</label>
+    <label class="marca"><input type="radio" name="nb-jeito" value="vazio" id="nb-jeito-vazio"> Baralho vazio: crio só com o nome e vou adicionando carta por carta, com a câmera na tela, sem ajuda visual com a IA, ou com foto da galeria</label>
+  </fieldset>
+  <p class="ajuda" id="nb-explica"></p>
+  <div id="nb-sem-chave" hidden>
+    <p class="ajuda">Para a IA reconhecer as cartas, falta a chave ID da IA. É grátis: toque em Obter a chave ID da IA, crie e copie a chave, volte e toque em Colar a chave copiada. Sem a chave, você escolhe cada carta na lista ou escreve o nome.</p>
+    <button id="nb-obter-chave" data-icone="link">Obter a chave ID da IA</button>
+    <button id="nb-colar-chave">Colar a chave copiada</button>
+  </div>
   <label for="nb-nome">Nome do baralho</label>
   <input type="text" id="nb-nome" autocomplete="off">
-  <label for="nb-modelo">Cartas</label>
-  <select id="nb-modelo"></select>
-  <div id="nb-vazio" hidden>
-    <label for="nb-qtd">Quantas cartas</label>
-    <input type="number" id="nb-qtd" min="1" max="200" value="36" inputmode="numeric">
+  <div id="nb-modelo-caixa">
+    <label for="nb-modelo">Cartas</label>
+    <select id="nb-modelo"></select>
+    <div id="nb-vazio" hidden>
+      <label for="nb-qtd">Quantas cartas</label>
+      <input type="number" id="nb-qtd" min="1" max="200" value="36" inputmode="numeric">
+    </div>
   </div>
+  <label for="nb-tiragem">Tiragem padrão deste baralho (já vem escolhida na Nova tiragem)</label>
+  <select id="nb-tiragem"></select>
   <button class="principal" id="nb-criar">Criar o baralho</button>
   <button class="voltar">Voltar</button>
 </section>
@@ -418,12 +465,14 @@
   <p id="bd-resumo"></p>
   <button class="principal" id="bd-usar">Usar este baralho nas tiragens</button>
   <div id="bd-meu">
-    <button id="bd-sozinha">Fotografar sem ajuda (o app guia por som e lê o nome de cada carta)</button>
+    <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
+    <button id="bd-visivel">Fotografar com a câmera na tela (quem enxerga enquadra e toca em Fotografar)</button>
     <button id="bd-sequencia">Fotografar as cartas sem foto, uma depois da outra</button>
     <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
     <p class="ajuda">As fotos escolhidas da galeria entram na ordem do nome do arquivo, que é a ordem em que a câmera tirou. Então fotografe as cartas na mesma ordem da lista abaixo.</p>
     <button id="bd-renomear">Mudar o nome do baralho</button>
-    <button id="bd-adicionar">Adicionar uma carta no fim</button>
+    <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
+    <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
     <button id="bd-mandar">Mandar o baralho para alguém (arquivo .zip)</button>
     <button id="bd-download">Guardar uma cópia do baralho na pasta Download</button>
     <button id="bd-apagar" class="perigo">Apagar este baralho</button>
@@ -433,6 +482,8 @@
     <p class="ajuda">Este baralho vem com o app. Dá para mudar o nome de cada carta (por exemplo, O Papa em vez de O Hierofante, ou As Flores em vez de O Buquê).</p>
     <button id="bd-restaurar">Voltar aos nomes originais</button>
   </div>
+  <label for="bd-tiragem">Tiragem padrão deste baralho (já vem escolhida na Nova tiragem)</label>
+  <select id="bd-tiragem"></select>
   <h3>Cartas</h3>
   <ol class="lista" id="bd-cartas"></ol>
   <button class="voltar">Voltar</button>
@@ -487,14 +538,17 @@
 
 <!-- ===================== Fotografar sem ajuda ===================== -->
 <section class="tela" id="tela-sozinha" hidden>
-  <h2 tabindex="-1">Fotografar sem ajuda</h2>
-  <div id="so-camera">
-    <p>Ponha uma carta em pé sobre um pano ou mesa escura e lisa, com o alto da carta para longe de você. Segure o celular em pé, deitado por cima da carta, com a tela para cima, a uns 30 centímetros. Siga os bipes e as falas: o bipe vem do lado para onde mover o celular. Quando a carta estiver toda no quadro, segure parado: o app tira a foto sozinho.</p>
+  <h2 tabindex="-1" id="so-titulo">Fotografar sem ajuda</h2>
+  <div id="so-visor" class="visor" aria-hidden="true" hidden><div class="moldura" id="so-moldura"></div></div>
+  <div id="so-camera" class="painel-camera">
+    <p id="so-instrucao">Ponha uma carta em pé sobre um pano ou mesa escura e lisa, com o alto da carta para longe de você. Segure o celular em pé, deitado por cima da carta, com a tela para cima, a uns 30 centímetros. Siga os bipes e as falas: o bipe vem do lado para onde mover o celular. Quando a carta estiver toda no quadro, segure parado: o app tira a foto sozinho.</p>
     <p id="so-resumo" class="ajuda"></p>
     <button class="principal" id="so-tirar">Tirar a foto agora</button>
     <button id="so-lanterna">Ligar a lanterna</button>
+    <label class="marca" id="so-ia-caixa"><input type="checkbox" id="so-ia"> Ler o nome com a IA depois de fotografar</label>
+    <label class="marca" id="so-dicas-caixa" hidden><input type="checkbox" id="so-dicas"> Dicas faladas de enquadramento (carta inteira, mais perto...)</label>
   </div>
-  <div id="so-confirmar" hidden>
+  <div id="so-confirmar" class="painel-camera" hidden>
     <p id="so-lido"></p>
     <label for="so-lista">Qual carta é</label>
     <select id="so-lista"></select>
@@ -507,6 +561,20 @@
     <img class="foto-carta" id="so-foto" alt="Foto que o app acabou de tirar">
   </div>
   <button class="voltar">Parar e voltar ao baralho</button>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="tela" id="tela-quiz" hidden>
+  <h2 tabindex="-1" id="qz-titulo">Quiz das cartas</h2>
+  <p id="qz-placar" class="ajuda"></p>
+  <p id="qz-pergunta" tabindex="-1"></p>
+  <img class="quiz-imagem" id="qz-imagem" alt="" aria-hidden="true" hidden>
+  <div class="quiz-opcoes" id="qz-opcoes"></div>
+  <p id="qz-resultado"></p>
+  <button class="principal" id="qz-proxima" hidden>Próxima pergunta</button>
+  <button id="qz-ouvir">Ouvir a pergunta de novo</button>
+  <button id="qz-de-novo" hidden>Jogar de novo</button>
+  <button class="voltar">Parar e voltar</button>
 </section>
 
 <!-- ===================== Ajustes ===================== -->
@@ -681,6 +749,10 @@
   <h3>Abertura, aparência e artes</h3>
   <p>Nos Ajustes, Abertura do app: abertura completa (logo, sino e boas-vindas faladas), só o som, ou nada. O som pode ser uma das duas tigelas eletrônicas feitas pelo próprio app, uma das duas gravações (tigela do Nepal ou tingsha), um som seu gravado no microfone ou escolhido do celular (MP3, M4A, OGG, Opus, WAV ou FLAC; toca no máximo 10 segundos), ou nenhum. Um toque na tela pula a abertura.</p>
   <p>Em Aparência e artes: tema de cores, letra dos títulos e do texto, tamanho da letra, jeito dos botões, desenhos nos botões, fundo com estrelas, animações e o modo simples, que tira todos os enfeites. Cada arte (logo, fundo, verso de cada baralho) pode ser a do app, uma imagem do celular ou uma arte encomendada; escreva no campo Arte por o nome de quem fez, e ele aparece aqui nos créditos. O leitor de tela lê tudo igual em qualquer aparência.</p>
+  <h3>Adicionar um baralho</h3>
+  <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; há um botão para obter). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Cada baralho pode ter uma tiragem padrão, que já vem escolhida na Nova tiragem.</p>
+  <h3>Praticar</h3>
+  <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem cliente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
   <h3>Link da mesa para o cliente</h3>
   <p>Na mesa, Criar e mandar o link da mesa para o cliente abre o compartilhar com um link. O cliente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do cliente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
   <h3>Créditos</h3>
@@ -716,5 +788,6 @@
 <script src="app.js"></script>
 <script src="material.js"></script>
 <script src="anima.js"></script>
+<script src="praticar.js"></script>
 </body>
 </html>

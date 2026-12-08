@@ -1,4 +1,4 @@
-// Ânima: material em PDF para o cliente (versão 1.6).
+// Ânima: material em PDF para o consulente (versão 1.6).
 // Um material = páginas (capa, tiragem, carta com explicação, texto) + uma aparência (fontes, cores, fundo, moldura).
 // Cada página vira uma ou mais folhas: o texto que não cabe continua na folha seguinte.
 // As folhas são desenhadas em canvas e entram no PDF como JPEG; por cima vai o texto invisível (modo 3), para o PDF
@@ -257,7 +257,7 @@ PREPARAR.pagina = () => {
   let sobre = '';
   if (p.tipo === 'tiragem') sobre = p.leitura ? 'Tiragem ' + p.leitura.tiragem.nome + (p.leitura.cliente ? ' de ' + p.leitura.cliente : '') + ', ' + new Date(p.leitura.data).toLocaleDateString('pt-BR') + ': ' + p.leitura.cartas.map((c, i) => c ? (i + 1) + '. ' + c.nome + (c.inv ? ' invertida' : '') : '').filter(Boolean).join('; ') + '.' : 'Nenhuma tiragem escolhida.';
   if (p.tipo === 'carta') sobre = 'Carta ' + p.carta.nome + (p.carta.inv ? ', invertida' : '') + ', posição ' + p.carta.posicao + (p.carta.papel ? ' (' + p.carta.papel + ')' : '') + ' da tiragem ' + p.carta.tiragem + '. A imagem da carta vai grande, com o nome embaixo, e a sua explicação depois.';
-  if (p.tipo === 'capa') sobre = 'A capa leva o título grande no meio, a frase embaixo dele, o nome do cliente e a data.';
+  if (p.tipo === 'capa') sobre = 'A capa leva o título grande no meio, a frase embaixo dele, o nome do consulente e a data.';
   if (p.tipo === 'texto') sobre = 'Página só de texto, com título opcional.';
   $('pg-sobre').textContent = sobre;
   $('pg-cima').disabled = paginaAberta === 0;

@@ -36,7 +36,7 @@ function mostrarChamadaNoApp() {
   $('ch-camera').hidden = CH.ativa; $('ch-camera').previousElementSibling.hidden = CH.ativa;
   $('ch-mudo').hidden = !CH.ativa; $('ch-encerrar').hidden = !CH.ativa;
   if (!CH.ativa) {
-    $('ch-estado').textContent = 'Ligue para o cliente ouvir você (e ver, se escolher uma câmera) pelo mesmo link da mesa, no navegador. Quem estiver no link recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você aceitar. Use fone de ouvido: assim o TalkBack não vai para a chamada.';
+    $('ch-estado').textContent = 'Ligue para o consulente ouvir você (e ver, se escolher uma câmera) pelo mesmo link da mesa, no navegador. Quem estiver no link recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você aceitar. Use fone de ouvido: assim o TalkBack não vai para a chamada.';
     return;
   }
   const n = conectadas();
@@ -133,7 +133,7 @@ async function entrarNaChamada(id, s) {
     const pc = new RTCPeerConnection({ iceServers: await iceDaChamada() });
     const pessoa = CH.pessoas[id] = { pc, mic: !!s.mic, conectada: false, audio: null };
     CH.local.getTracks().forEach((t) => pc.addTrack(t, CH.local));
-    // sem o microfone do cliente, o som só vai; com ele, vai e volta
+    // sem o microfone do consulente, o som só vai; com ele, vai e volta
     pc.onicecandidate = (e) => { if (e.candidate) mandarSinal(id, { tipo: 'ice', c: e.candidate.toJSON() }); };
     pc.ontrack = (e) => {
       if (!pessoa.audio) { pessoa.audio = new Audio(); pessoa.audio.autoplay = true; }
@@ -191,7 +191,7 @@ function fecharPessoa(id, avisar) {
 
 async function ligarChamada() {
   const l = leituraNaMesa;
-  if (!linkValido(l)) { falar('Antes, mande o link da mesa para o cliente.', true); return; }
+  if (!linkValido(l)) { falar('Antes, mande o link da mesa para o consulente.', true); return; }
   const cam = $('ch-camera').value;
   CFG.cameraChamada = cam; salvarCfg();
   falar('Ligando.');
@@ -233,7 +233,7 @@ $('ch-mudo').onclick = () => {
   const t = CH.local && CH.local.getAudioTracks()[0];
   if (!t) return;
   t.enabled = !t.enabled;
-  falar(t.enabled ? 'Microfone ligado.' : 'Microfone silenciado. O cliente não ouve você.');
+  falar(t.enabled ? 'Microfone ligado.' : 'Microfone silenciado. O consulente não ouve você.');
   mostrarChamadaNoApp();
 };
 

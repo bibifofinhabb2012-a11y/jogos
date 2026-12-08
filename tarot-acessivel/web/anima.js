@@ -1,4 +1,4 @@
-// Ânima 1.9: perfis de oraculista, abertura com logo e sino, aparência e artes, monte animado e link da mesa para o cliente.
+// Ânima 1.9: perfis de oraculista, abertura com logo e sino, aparência e artes, monte animado e link da mesa para o consulente.
 // Carregado depois de app.js e material.js (usa CFG, A, falar, ir, perguntar, PREPARAR...).
 'use strict';
 
@@ -700,16 +700,16 @@ window.aoAtualizarMesa = (l) => {
   if (l.link) agendarEnvio(l);
 };
 
-// ---------------------------------------------------------------- Link da mesa para o cliente
+// ---------------------------------------------------------------- Link da mesa para o consulente
 const linkValido = (l) => l && l.link && l.link.expira > Date.now();
 function atualizarLinkNaMesa(l) {
   const est = $('m-link-estado');
   if (!est) return;
   const ok = linkValido(l);
   est.textContent = ok
-    ? 'Link ativo até ' + new Date(l.link.expira).toLocaleDateString('pt-BR') + '. O cliente vê cada carta aparecer na hora em que você tira, e ouve o sino do seu perfil ao entrar.'
-    : 'Ainda não há link desta tiragem. O cliente abre no navegador, sem instalar nada.';
-  $('m-link-mandar').textContent = ok ? 'Mandar o link da mesa de novo' : 'Criar e mandar o link da mesa para o cliente';
+    ? 'Link ativo até ' + new Date(l.link.expira).toLocaleDateString('pt-BR') + '. O consulente vê cada carta aparecer na hora em que você tira, e ouve o sino do seu perfil ao entrar.'
+    : 'Ainda não há link desta tiragem. O consulente abre no navegador, sem instalar nada.';
+  $('m-link-mandar').textContent = ok ? 'Mandar o link da mesa de novo' : 'Criar e mandar o link da mesa para o consulente';
   $('m-link-copiar').hidden = !ok; $('m-link-apagar').hidden = !ok;
   $('m-link-dias').value = String(CFG.linkDias || 7);
   $('m-link-dias').parentElement && ($('m-link-dias').hidden = ok, $('m-link-dias').previousElementSibling.hidden = ok);
@@ -738,12 +738,12 @@ async function blobDaImagem(url, lado) {
 async function enviarArquivosDaMesa(l) {
   const L = l.link, b = acharBaralho(l.baralhoId);
   L.enviados = L.enviados || {};
-  // som do perfil (só o "meu som": os outros o cliente já tem)
+  // som do perfil (só o "meu som": os outros o consulente já tem)
   if (CFG.somAbertura === 'meu' && CFG.somMeu && CFG.somMeu.url && L.enviados.som !== CFG.somMeu.url) {
     try {
       const r = await fetch(CFG.somMeu.url); const blob = await r.blob();
       if (blob.size <= 1800000) { await chamar('PUT', '/api/mesa/' + L.id + '/arquivo/som', blob, L.segredo, blob.type || 'audio/mpeg'); L.enviados.som = CFG.somMeu.url; }
-    } catch (e) { /* o cliente ouve a tigela */ }
+    } catch (e) { /* o consulente ouve a tigela */ }
   }
   const ul = urlDaArte('logo');
   if (ul && L.enviados.logo !== ul) {
@@ -793,7 +793,7 @@ async function enviarEstado(l) {
     await chamar('PUT', '/api/mesa/' + l.link.id + '/estado', estadoParaCliente(l), l.link.segredo);
     l.link.falhou = false;
   } catch (e) {
-    if (!l.link.falhou) falar('O link do cliente não recebeu a última carta: sem internet? Tento de novo na próxima carta.', false);
+    if (!l.link.falhou) falar('O link do consulente não recebeu a última carta: sem internet? Tento de novo na próxima carta.', false);
     l.link.falhou = true;
   } finally {
     enviando = false;
@@ -834,7 +834,7 @@ $('m-link-copiar').onclick = () => {
 $('m-link-apagar').onclick = async () => {
   const l = leituraNaMesa;
   if (!l.link) return;
-  if (!(await perguntar('Apagar o link? O cliente deixa de ver a mesa na hora.', { sim: 'Apagar' }))) return;
+  if (!(await perguntar('Apagar o link? O consulente deixa de ver a mesa na hora.', { sim: 'Apagar' }))) return;
   try { await chamar('DELETE', '/api/mesa/' + l.link.id, null, l.link.segredo); } catch (e) { /* se não deu, ele some sozinho no prazo */ }
   delete l.link; guardarLeituraDaMesa(l); atualizarLinkNaMesa(l);
   falar('Link apagado.');

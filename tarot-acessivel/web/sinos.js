@@ -1,4 +1,4 @@
-// Ânima: sinos feitos na hora (sem arquivo de som). Usado pelo app e pela página do cliente (link da mesa).
+// Ânima: sinos feitos na hora (sem arquivo de som). Usado pelo app e pela página do consulente (link da mesa).
 // Uma tigela tibetana tem parciais que não são múltiplos exatos da nota de baixo; cada parcial vem em par,
 // levemente desafinado, e o par "bate" (o uó-uó). A batida da baqueta é um ruído curto filtrado.
 'use strict';

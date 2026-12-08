@@ -83,7 +83,7 @@ atualizarEscolha = function () {
     // os outros quadros (montes, europeu...) não valem aqui
     ['e-livre', 'e-montes', 'e-afrodite', 'e-europeu', 'e-apagar-minha'].forEach((id) => { $(id).hidden = true; });
     const b = acharBaralho($('e-baralho').value);
-    $('e-explica').textContent = quiz ? explicaQuiz(b) : 'A tiragem de estudo funciona como uma tiragem normal, mas não entra nas tiragens guardadas e não tem cliente nem link. Serve para treinar a leitura.';
+    $('e-explica').textContent = quiz ? explicaQuiz(b) : 'A tiragem de estudo funciona como uma tiragem normal, mas não entra nas tiragens guardadas e não tem consulente nem link. Serve para treinar a leitura.';
     return;
   }
   $('e-cliente-caixa').hidden = false; $('e-invertidas-caixa').hidden = false;
@@ -127,7 +127,7 @@ $('e-ir').onclick = () => {
   ir('embaralhar');
 };
 
-// na mesa da prática: sem link para o cliente e sem cliente
+// na mesa da prática: sem link para o consulente e sem consulente
 const aoAtualizarMesaAnima = window.aoAtualizarMesa;
 window.aoAtualizarMesa = (l) => {
   const pratica = !!l.praticar;

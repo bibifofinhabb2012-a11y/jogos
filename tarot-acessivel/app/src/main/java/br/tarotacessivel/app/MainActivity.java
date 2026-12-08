@@ -41,7 +41,7 @@ import java.util.List;
  * As fotos dos baralhos feitos no app ficam em files/baralhos/ e são servidas em https://tarot.local/meus/.
  */
 public class MainActivity extends ComponentActivity {
-    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, ESCOLHER_ARTE = 4, ESCOLHER_SOM = 5, RESTAURAR = 6, PEDIDO_CAMERA = 20, PEDIDO_OUTRA = 21;
+    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, ESCOLHER_ARTE = 4, ESCOLHER_SOM = 5, RESTAURAR = 6, ABRIR_PDF = 7, PEDIDO_CAMERA = 20, PEDIDO_OUTRA = 21;
     static final String AUTORIDADE = "br.tarotacessivel.app.arquivos";
 
     WebView web;
@@ -388,6 +388,16 @@ public class MainActivity extends ComponentActivity {
         });
     }
 
+    /** Baralho em PDF: escolher o arquivo; o PdfBaralho lê e acha as cartas. */
+    final PdfBaralho pdfBaralho = new PdfBaralho(this);
+    void escolherPdf() {
+        runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf");
+            try { startActivityForResult(i, ABRIR_PDF); }
+            catch (Exception e) { js("window.pdfBaralhoLido && window.pdfBaralhoLido('',\"Não achei onde escolher o arquivo.\")"); }
+        });
+    }
+
     void abrirBaralho() {
         runOnUiThread(() -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
@@ -425,6 +435,9 @@ public class MainActivity extends ComponentActivity {
         } else if (pedido == RESTAURAR) {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) copia.restaurar(dados.getData());
             else js("window.copiaRestaurada && window.copiaRestaurada(false,'cancelado')");
+        } else if (pedido == ABRIR_PDF) {
+            if (resultado == RESULT_OK && dados != null && dados.getData() != null) pdfBaralho.chegou(dados.getData());
+            else js("window.pdfBaralhoLido && window.pdfBaralhoLido('','cancelado')");
         } else if (pedido == ABRIR_BARALHO) {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) baralhos.importar(dados.getData());
             else js("window.baralhoImportado && window.baralhoImportado('','cancelado')");

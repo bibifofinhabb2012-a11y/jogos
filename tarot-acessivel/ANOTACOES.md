@@ -35,7 +35,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 18, versão 1.17).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 20, versão 1.19).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`: o próprio fluxo põe lá (só com o certificado de sempre), na branch onde rodou.
 
 ## Não testado em aparelho
@@ -197,3 +197,11 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - Android 15 (targetSdk 35) desenha o app atrás da barra de status e da barra de gestos (Poco X7 Pro, com o furo da câmera no topo). A `raiz` (FrameLayout com a prévia da câmera e a WebView) recebe essas áreas como espaço interno (`setOnApplyWindowInsetsListener`, barras do sistema + recorte da câmera + teclado), só com `SDK_INT >= 35`: antes do 15 (Moto G84, Android 14) o próprio Android já faz isso. A prévia continua alinhada (a margem dela soma com o espaço interno, igual à WebView).
 - `Ponte.barras(cor)`: o fundo da raiz (as faixas de cima e de baixo) fica com a cor `fundo` do tema, e os ícones das barras ficam escuros quando o fundo é claro (Pergaminho). Chamado em `aplicarAparencia` (`anima.js`).
 - Moto G84: nunca testado. Os ajustes de bateria valem para ele também (tela de 120 Hz); os gestos foram calibrados no Poco, então pode ser preciso mexer na sensibilidade (botão Experimentar o gesto).
+
+## Versão 1.19 — Baralho a partir de um PDF
+
+- Pedido: "acrescenta pra importar baralhos em pdf". Dois caminhos: Adicionar um baralho, jeito `pdf` (cria com o modelo de nomes escolhido e abre o seletor), ou, na tela do baralho próprio, `bd-pdf`. Tela `tela-pdf`, código em `web/pdfbaralho.js` (carregado por último).
+- `PdfBaralho.java`: `Ponte.pdfBaralhoEscolher` → `ACTION_OPEN_DOCUMENT` (`ABRIR_PDF = 7`), copia para `cache/pdf-baralho/entrada.pdf`, `PdfRenderer` desenha cada página com 500 px e `acharCartas` acha as cartas: máscara do que difere da cor do papel (mediana das bordas, distância > 40), engorda de 1 px, blocos 4-conexos; fica o que tem tamanho (≥ 8% de cada lado, ≥ 1,2% da área), formato (largura/altura entre 0,35 e 2,8) e enchimento (≥ 20%, para parágrafo de texto não passar), tira o que está dentro de outro e o que foge da mediana de área (0,45× a 2,2×); ordem de leitura por linhas. Página quase toda desenho e sem bloco: a página inteira é a carta. Responde `window.pdfBaralhoLido({paginas: [{w, h, caixas, linhas}]}, erro)`; PDF com senha dá erro explicado.
+- Na página: jeito `auto` (as caixas achadas), `pagina` (página inteira, apertada com `Fotos.acharCarta`) ou `grade` (linhas × colunas dentro da parte com desenho da página); páginas de/até, pular pares ou ímpares (versos), destino (cartas sem foto ou todas desde a primeira) e criar cartas novas ("Carta N") se sobrar. A lista diz o que achou em cada página e a conta avisa quando o baralho espera bem mais cartas do que o PDF deu (cartas encostadas viram um bloco só: usar Grade).
+- `Ponte.pdfBaralhoImportar(baralho, {jeito, linhas, colunas, paginas, cartas})`: desenha cada página com 3000 px, recorta com 3% de folga, aperta com `Fotos.acharCarta` e guarda por `Fotos.guardarBitmap` (original até 1600 px e pronta até 1100). Progresso e fim pelos mesmos `fotosProgresso` / `fotosImportadas` da galeria (o `arquivo` de cada uma é "página N").
+- Testado aqui: a tela com a ponte de mentira (Playwright), o algoritmo de achar cartas portado para Python em PDFs montados com o RWS (folha 3×3 com espaço, 2×3, página de texto, página que é a carta: certo; cartas encostadas: um bloco só, como esperado) e o Java com `javac` contra o android.jar. Não testado: PDF de verdade no celular, PDFs escaneados tortos, memória com páginas grandes (3000 px ≈ 25 MB por página).

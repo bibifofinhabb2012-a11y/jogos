@@ -23,6 +23,12 @@ const A = window.Android || (() => {
     }, 50),
     ajustarFoto: (id, c, aj) => setTimeout(() => window.fotoPronta(id, c, JSON.stringify({ w: 600, h: 1000, v: Date.now(), auto: JSON.parse(aj).auto ? true : undefined }), ''), 30),
     exportarBaralho: (id, modo) => setTimeout(() => window.baralhoExportado(true, modo === 'guardar' ? 'Guardei na pasta Download.' : ''), 30),
+    pdfBaralhoEscolher: () => setTimeout(() => window.pdfBaralhoLido(window.__teste.pdfLido || '', window.__teste.pdfLido ? '' : 'cancelado'), 50),
+    pdfBaralhoImportar: (id, pedido) => setTimeout(() => {
+      const p = JSON.parse(pedido); window.__teste.pdfPedido = p;
+      const o = ler(); const feitas = p.cartas.map((c, k) => { o[id].fotos[c] = { v: Date.now(), w: 600, h: 1000 }; return { carta: c, arquivo: 'página ' + (k + 1) }; });
+      gravar(o); window.fotosImportadas(JSON.stringify(feitas), '');
+    }, 50),
     importarBaralho: () => setTimeout(() => window.baralhoImportado('', 'cancelado'), 30),
     temAcelerometro: () => true,
     sacudirLigar: () => {}, sacudirConfig: (j) => { window.__teste.sensor = JSON.parse(j); }, vibracaoIntensidade: (n) => { window.__teste.vibracao = n; }, sacudirDesligar: () => { window.__teste.sensor = ''; },

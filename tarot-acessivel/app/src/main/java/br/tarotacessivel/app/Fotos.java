@@ -133,6 +133,9 @@ class Fotos {
 
     static double clamp(double v) { return Math.max(0, Math.min(45, v)); }
 
+    /** Para quem já tem a imagem pronta (as cartas recortadas do PDF). */
+    static JSONObject guardarBitmap(Context ctx, String baralho, String carta, Bitmap b) throws Exception { return guardar(ctx, baralho, carta, b); }
+
     private static JSONObject guardar(Context ctx, String baralho, String carta, Bitmap b) throws Exception {
         File d = ((MainActivity) ctx).baralhos.pasta(baralho);
         if (d == null || !carta.matches("[a-z0-9-]{1,60}")) throw new Exception("carta inválida");

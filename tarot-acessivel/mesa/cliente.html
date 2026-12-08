@@ -48,6 +48,7 @@
     <p class="centro" id="quem-porta">Carregando...</p>
     <p class="centro"><button id="entrar" hidden>Entrar na mesa</button></p>
     <p class="centro" id="explica-porta" hidden>Ao entrar, toca um sino. Depois, cada carta aparece aqui na hora em que é tirada.</p>
+    <p class="centro aviso" id="particular-porta">Esta leitura é particular: não grave, não transmita e não repasse este link sem a permissão de quem atende.</p>
   </div>
   <div id="sala" hidden>
     <div class="logo" id="logo-sala" aria-hidden="true"></div>
@@ -72,6 +73,7 @@
     <p id="resumo"></p>
     <ul id="lista"></ul>
     <p id="estado-conexao" class="aviso" hidden></p>
+    <p class="centro" style="opacity:.75;font-size:.9rem">Leitura particular: não grave, não transmita e não repasse este link sem a permissão de quem atende.</p>
     <p class="centro" style="opacity:.75;font-size:.9rem">Ânima · mesa ao vivo<span id="validade"></span></p>
   </div>
   <div id="anuncio" class="so-leitor" aria-live="polite" aria-atomic="true"></div>
@@ -286,12 +288,16 @@ async function sinalDaChamada(s) {
   if (s.tipo === 'chamando') {
     if (pc) return;
     chamando = s;
-    $('ch-texto').textContent = quemAtende() + ' está chamando você por ' + (s.video ? 'som e vídeo' : 'som') + '. Quer atender? Você pode falar pelo seu microfone ou só ouvir.';
+    $('ch-texto').textContent = quemAtende() + ' está chamando você por ' + (s.video ? 'som e vídeo' : 'som') + '. Quer atender? Você pode falar pelo seu microfone ou só ouvir. A chamada é particular: não grave nem transmita.';
     mostrarChamada('chamando');
     falar($('ch-texto').textContent);
     return;
   }
   if (s.tipo === 'fim') { encerrarChamada('A chamada terminou.'); return; }
+  if (s.tipo === 'recusado') {
+    encerrarChamada(s.cheia ? 'A chamada já está cheia. As cartas continuam aparecendo aqui.' : quemAtende() + ' não liberou a sua entrada na chamada agora. As cartas continuam aparecendo aqui.');
+    return;
+  }
   if (s.tipo === 'oferta') {
     try {
       if (pc) { try { pc.close(); } catch (e) { /* já */ } }
@@ -338,7 +344,7 @@ async function atender(comMic) {
   // destrava o som do navegador com este toque
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* sem */ }
   $('ch-audio').play().catch(() => {});
-  $('ch-texto').textContent = 'Entrando na chamada...';
+  $('ch-texto').textContent = 'Pedindo para entrar. Espere ' + quemAtende() + ' aceitar...';
   mostrarChamada('dentro');
   enviarSinal({ tipo: 'atender', mic: !!meuMic });
 }

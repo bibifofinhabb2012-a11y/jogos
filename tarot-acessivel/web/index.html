@@ -284,6 +284,7 @@
   <div id="m-link-caixa">
     <h3>Para o cliente ver pelo navegador</h3>
     <p class="ajuda" id="m-link-estado"></p>
+    <p class="ajuda" id="m-link-vendo" hidden></p>
     <label for="m-link-dias">O link vale por</label>
     <select id="m-link-dias"><option value="1">1 dia</option><option value="7">7 dias</option><option value="30">30 dias</option></select>
     <button class="principal" id="m-link-mandar" data-icone="link">Mandar o link da mesa para o cliente</button>
@@ -297,6 +298,11 @@
         <option value="nenhuma">Nenhuma, só som</option>
         <option value="traseira">Câmera de trás (mostra a mesa e as cartas)</option>
         <option value="frontal">Câmera da frente (mostra você)</option>
+      </select>
+      <label for="ch-max">Quantas pessoas podem entrar na chamada</label>
+      <select id="ch-max">
+        <option value="1">1 pessoa</option><option value="2">2 pessoas</option><option value="3">3 pessoas</option>
+        <option value="4">4 pessoas</option><option value="5">5 pessoas</option><option value="6">6 pessoas</option>
       </select>
       <button class="principal" id="ch-ligar" data-icone="som">Ligar para o cliente</button>
       <button id="ch-mudo" hidden>Silenciar o meu microfone</button>
@@ -780,7 +786,7 @@
   <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
   <p>Quando estiver bom, toque em Travar o monte: nenhum movimento mexe mais nele, até tocar em Destravar. Se o celular não tiver o sensor, use Embaralhar sem mexer.</p>
   <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando.</p>
-  <p>Chamada com o cliente: na mesa, depois de mandar o link, toque em Ligar para o cliente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone dela ou só ouvindo, e o app avisa quando alguém entra ou sai. Até 6 pessoas. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
+  <p>Chamada com o cliente: na mesa, depois de mandar o link, toque em Ligar para o cliente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do cliente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
   <p>Esses são os gestos que vêm escolhidos. Nos Ajustes, em Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Também nos Ajustes ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
   <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>

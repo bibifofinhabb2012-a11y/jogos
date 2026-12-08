@@ -111,3 +111,100 @@ $('cf-gestos').addEventListener('change', mostrarAjustesGestos);
 
 // a força da vibração vai para o Android ao abrir
 if (A.vibracaoIntensidade) A.vibracaoIntensidade(passo5(CFG.vibracao, 70));
+
+// ---------------------------------------------------------------- Experimentar o gesto (versão 1.17)
+// Nos Ajustes, ao lado de cada gesto: liga o sensor só para testar, avisa quando reconhece, e não mexe em monte nenhum.
+// Desliga sozinho em 30 segundos, ao tocar de novo ou ao sair dos Ajustes.
+const TESTE = { acao: '', relogio: 0, idas: 0, vezes: 0 };
+const NOME_ACAO = { embaralhar: 'embaralhar', cortar: 'cortar', tirar: 'tirar a carta' };
+const BOTAO_TESTE = { embaralhar: 'cf-testar-embaralhar', cortar: 'cf-testar-cortar', tirar: 'cf-testar-tirar' };
+const GESTO_DA_ACAO = { embaralhar: 'gestoEmbaralhar', cortar: 'gestoCortar', tirar: 'gestoTirar' };
+
+function rotularBotoesTeste() {
+  Object.entries(BOTAO_TESTE).forEach(([acao, id]) => {
+    const b = $(id);
+    b.textContent = TESTE.acao === acao ? 'Parar o teste do gesto de ' + NOME_ACAO[acao] : 'Experimentar o gesto de ' + NOME_ACAO[acao];
+    const g = CFG[GESTO_DA_ACAO[acao]];
+    b.disabled = CFG.gestos === false || g === 'nenhum' || !A.temAcelerometro();
+  });
+}
+function pararTeste(falarFim) {
+  if (!TESTE.acao) return;
+  const acao = TESTE.acao;
+  clearTimeout(TESTE.relogio);
+  TESTE.acao = '';
+  pararSensor();
+  rotularBotoesTeste();
+  if (falarFim) falar('Teste do gesto de ' + NOME_ACAO[acao] + ' encerrado.' + (TESTE.vezes ? ' Reconheci ' + TESTE.vezes + (TESTE.vezes === 1 ? ' vez.' : ' vezes.') : ' Não reconheci nenhuma vez: se custou a pegar, aumente a sensibilidade.'));
+}
+function comecarTeste(acao) {
+  pararTeste(false);
+  TESTE.acao = acao; TESTE.idas = 0; TESTE.vezes = 0;
+  sensorLigado = false;
+  ligarSensor(acao === 'tirar' ? 'mesa' : 'embaralhar');
+  rotularBotoesTeste();
+  const g = GESTOS[acao][CFG[GESTO_DA_ACAO[acao]]];
+  falar('Testando por 30 segundos. Para ' + NOME_ACAO[acao] + ', ' + g + '. Eu aviso cada vez que reconhecer.');
+  TESTE.relogio = setTimeout(() => pararTeste(true), 30000);
+}
+Object.entries(BOTAO_TESTE).forEach(([acao, id]) => {
+  $(id).onclick = () => { if (TESTE.acao === acao) pararTeste(true); else comecarTeste(acao); };
+});
+function reconheceu(texto) {
+  TESTE.vezes++;
+  falar(texto, true);
+}
+
+// as respostas do sensor passam primeiro pelo teste
+const sacudidaAntesTeste = window.sacudida, parouAntesTeste = window.parouDeMexer, batidinhasAntesTeste = window.batidinhas;
+const virouAntesTeste = window.virouCarta, paraBaixoAntesTeste = window.virouParaBaixo;
+window.sacudida = (forca, intervalo) => {
+  if (!TESTE.acao) return sacudidaAntesTeste(forca, intervalo);
+  if (TESTE.acao !== 'embaralhar') return;
+  TESTE.idas++;
+  if (CFG.som) somEmbaralhar(Number(forca) || 5, intervalo);
+  if (CFG.vibrar) vibrarEmbaralhar(Number(forca) || 5, intervalo);
+};
+window.parouDeMexer = () => {
+  if (!TESTE.acao) return parouAntesTeste();
+  if (TESTE.acao !== 'embaralhar' || !TESTE.idas) return;
+  const n = TESTE.idas; TESTE.idas = 0;
+  reconheceu('Reconheci o embaralhar: ' + n + (n === 1 ? ' ida ou volta.' : ' idas e voltas.'));
+};
+// batidinhas logo depois de tocar na tela (o toque duplo do TalkBack) não contam, como no jogo
+window.batidinhas = () => {
+  if (!TESTE.acao) return batidinhasAntesTeste();
+  if (TESTE.acao !== 'cortar') return;
+  const quando = performance.now();
+  setTimeout(() => {
+    if (!TESTE.acao || Math.abs(ultimoToqueNaTela - quando) < 900) return;
+    vibrarCorte();
+    if (CFG.som) somCortar();
+    reconheceu('Reconheci o corte.');
+  }, 260);
+};
+window.virouParaBaixo = () => { if (!TESTE.acao) return paraBaixoAntesTeste(); if (CFG.vibrar) vibrarFx('virou', 15); };
+window.virouCarta = () => {
+  if (!TESTE.acao) return virouAntesTeste();
+  if (TESTE.acao !== 'tirar') return;
+  const quando = performance.now();
+  const ok = () => { if (CFG.vibrar) vibrarFx('carta', 55); if (CFG.som) somTirar(); reconheceu('Reconheci o tirar a carta.'); };
+  if (String(CFG.gestoTirar).startsWith('batidas')) setTimeout(() => { if (TESTE.acao && Math.abs(ultimoToqueNaTela - quando) >= 900) ok(); }, 260);
+  else ok();
+};
+
+// mudar o gesto ou a sensibilidade durante o teste: o sensor recebe a configuração nova na hora
+function reconfigurarTeste() {
+  if (!TESTE.acao) { rotularBotoesTeste(); return; }
+  const acao = TESTE.acao;
+  if (CFG[GESTO_DA_ACAO[acao]] === 'nenhum') { pararTeste(true); return; }
+  sensorLigado = false;
+  ligarSensor(acao === 'tirar' ? 'mesa' : 'embaralhar');
+  rotularBotoesTeste();
+}
+[...Object.keys(SELECTS_GESTOS), 'cf-sens-embaralhar', 'cf-sens-cortar', 'cf-sens-tirar', 'cf-gestos'].forEach((id) => $(id).addEventListener('change', reconfigurarTeste));
+const prepararAjustesAntesTeste = PREPARAR.ajustes;
+PREPARAR.ajustes = () => { if (prepararAjustesAntesTeste) prepararAjustesAntesTeste(); rotularBotoesTeste(); };
+const irAntesTeste = ir;
+ir = function (...args) { pararTeste(false); return irAntesTeste.apply(this, args); };
+// o app escondido: o Java já pausa o sensor; ao voltar, o teste continua até o fim dos 30 segundos

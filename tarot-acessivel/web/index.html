@@ -294,6 +294,8 @@
   <img class="previa" id="m-previa" hidden alt="">
   <label for="m-cliente">Nome de quem recebe (título da imagem)</label>
   <input type="text" id="m-cliente" autocomplete="off">
+  <label for="m-notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
+  <textarea id="m-notas" rows="4"></textarea>
   <button id="m-pdf">Pôr esta tiragem num material em PDF</button>
   <div id="m-link-caixa">
     <h3>Para o consulente ver pelo navegador</h3>
@@ -690,7 +692,7 @@
   <label for="cf-vibracao">Força da vibração</label>
   <input type="range" id="cf-vibracao" min="5" max="100" step="5">
   <h3>Gestos</h3>
-  <p class="ajuda explica">Escolha o gesto de cada ação e a sensibilidade, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Se disparar sem querer, abaixe; se custar a pegar, aumente.</p>
+  <p class="ajuda explica">Escolha o gesto de cada ação e a sensibilidade, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Se disparar sem querer, abaixe; se custar a pegar, aumente. Experimentar o gesto liga o sensor por 30 segundos só para testar: o app avisa cada vez que reconhece, sem mexer em tiragem nenhuma. Dá para mudar a sensibilidade durante o teste.</p>
   <label class="marca"><input type="checkbox" id="cf-gestos"> Usar gestos (desligado, só os botões)</label>
   <label for="cf-gesto-embaralhar">Gesto para embaralhar</label>
   <select id="cf-gesto-embaralhar">
@@ -701,6 +703,7 @@
   </select>
   <label for="cf-sens-embaralhar">Sensibilidade do embaralhar</label>
   <input type="range" id="cf-sens-embaralhar" min="5" max="100" step="5">
+  <button id="cf-testar-embaralhar">Experimentar o gesto</button>
   <label for="cf-gesto-cortar">Gesto para cortar o monte</label>
   <select id="cf-gesto-cortar">
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
@@ -711,6 +714,7 @@
   </select>
   <label for="cf-sens-cortar">Sensibilidade do corte</label>
   <input type="range" id="cf-sens-cortar" min="5" max="100" step="5">
+  <button id="cf-testar-cortar">Experimentar o gesto</button>
   <label for="cf-gesto-tirar">Gesto para tirar a carta na mesa</label>
   <select id="cf-gesto-tirar">
     <option value="virar">Virar o celular de tela para baixo e voltar</option>
@@ -723,6 +727,7 @@
   </select>
   <label for="cf-sens-tirar">Sensibilidade do tirar</label>
   <input type="range" id="cf-sens-tirar" min="5" max="100" step="5">
+  <button id="cf-testar-tirar">Experimentar o gesto</button>
   <h3>Ler o nome das cartas com IA (Gemini)</h3>
   <p class="ajuda explica">Para ler o nome das cartas ao fotografar sem ajuda, o app usa a IA Gemini, do Google. Cole aqui a chave ID da IA ou toque em Obter a chave ID da IA. É grátis. Na página que abre, entre com a sua conta Google, toque em Criar chave de API, copie a chave, volte ao app e toque em Colar a chave copiada. A chave fica guardada só neste celular.</p>
   <label for="cf-chave">Chave ID da IA</label>
@@ -741,6 +746,7 @@
   <button id="cs-guardar">Guardar cópia de segurança na pasta Download</button>
   <button id="cs-mandar">Mandar cópia de segurança (Google Drive, WhatsApp, e-mail)</button>
   <button id="cs-restaurar">Restaurar uma cópia de segurança</button>
+  <label class="marca"><input type="checkbox" id="cs-lembrar"> Lembrar de fazer a cópia (ao abrir o app, no máximo uma vez por mês)</label>
   <h3>Bateria</h3>
   <label class="marca"><input type="checkbox" id="cf-economia"> Economizar bateria</label>
   <p class="ajuda explica">Com a economia ligada, a tela fica a 60 quadros por segundo em vez de 120, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada com o consulente fica mais leve. Os sons, os gestos e as animações do baralho continuam.</p>
@@ -810,6 +816,7 @@
   <p>Depois de travar, pode cortar o monte e ir para a mesa. Na mesa, tire as cartas uma a uma, todas de uma vez, ou pelo número que a pessoa escolher (o número 1 é a carta de cima do monte). O app fala a posição e o nome de cada carta.</p>
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
+  <p>Na mesa, Anotações da leitura guarda o que você quiser lembrar daquela consulta, junto da tiragem. Dá para escrever ou ditar pelo teclado. A anotação é só sua: não vai na imagem, no link nem no material. Nas tiragens guardadas, as que têm anotação dizem "com anotação", e ao abrir uma delas dá para ler e mudar a anotação.</p>
   <h3>Embaralhar e cortar</h3>
   <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
   <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
@@ -897,5 +904,6 @@
 <script src="ajuda.js"></script>
 <script src="economia.js"></script>
 <script src="copia.js"></script>
+<script src="anotacoes.js"></script>
 </body>
 </html>

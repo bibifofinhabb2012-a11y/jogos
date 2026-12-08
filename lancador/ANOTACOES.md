@@ -6,8 +6,15 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Java puro do Android, sem bibliotecas e sem XML de tela (tudo montado em código): `MainActivity` (telas, pastas, Todos os apps, ações), `Dados` (o que fica guardado), `Apps` (apps instalados pelo `LauncherApps`, com aviso de instalar e remover).
 - Nativo e não WebView de propósito: as ações próprias do TalkBack (`AccessibilityNodeInfo.AccessibilityAction`) só existem em views nativas. No TalkBack, aparecem ao deslizar para cima ou para baixo (ações) ou no menu de ações; tocar duas vezes e segurar (`ACTION_LONG_CLICK`) abre a lista em diálogo.
-- Guardado em `files/telas.json`: `{colunas, tamanho, novosNaTela, mostrarNomes, telas: [{nome, itens: [{tipo: app, comp} | {tipo: pasta, nome, apps: [...]}]}], conhecidos}`. `comp` = componente `pacote/atividade`. Pasta não entra em pasta. Cada mudança guarda antes uma cópia para "Desfazer a última mudança" (até 30, só na memória).
-- Primeira vez: todos os apps em ordem, 24 por tela. Depois, app instalado vai para o fim da última tela (opção) e app removido some de todo lugar (pasta vazia some). `conhecidos` é a lista de apps já vistos; só se limpa com a lista de apps carregada.
+- Guardado em `files/telas.json`: `{colunas, tamanho, novosNaTela, mostrarNomes, doca: [5 comps, "" = vazio], telas: [{nome, itens: [{tipo: app, comp} | {tipo: pasta, nome, apps: [...]}]}], conhecidos}`. `comp` = componente `pacote/atividade`. Pasta não entra em pasta. Cada mudança guarda antes uma cópia para "Desfazer a última mudança" (até 30, só na memória).
+- Primeira vez (desde a 1.1): uma tela vazia; a pessoa monta. App instalado só vai para a última tela se ligar a opção (`novosNaTela`, padrão falso desde a 1.1). App removido some de todo lugar, doca incluída (pasta vazia some). Quem veio da 1.0 (telas cheias) recebe uma pergunta, uma vez (`ajustes`/`perguntouEsvaziar`): esvaziar as telas ou manter. Opções também tem "Esvaziar todas as telas". `conhecidos` é a lista de apps já vistos; só se limpa com a lista de apps carregada.
+
+## Montar as telas e a doca (1.1)
+
+- Tela vazia mostra o botão "Inserir apps nesta tela" (também em Opções): abre Todos os apps no modo marcar (`modoGaveta` 1). Tocar marca e desmarca ("✓" e borda amarela; o leitor ouve "Marcado. N marcados."); a ordem de marcar é a ordem na tela. "Inserir N marcados" pergunta: fim de qualquer tela, tela nova, ou pasta nova na tela atual. App que já estava em outro lugar muda de lugar.
+- Todos os apps normal também tem o botão "Marcar vários para inserir".
+- Doca: 5 lugares fixos acima da barra de baixo, em todas as telas (some em pasta e em Todos os apps). Lugar vazio: "+", tocar abre Todos os apps no modo escolher (`modoGaveta` 2). Ações: trocar o app, mover para a esquerda ou a direita, tirar da doca, informações. Item de tela e de Todos os apps tem "Inserir na doca" (primeiro lugar vazio; cheia, pergunta qual trocar). O mesmo app pode estar na doca e numa tela. Desfazer cobre a doca.
+- Textos: "Inserir" no lugar de "Pôr" (pedido de quem usa).
 
 ## Ações de cada item (TalkBack)
 
@@ -39,6 +46,8 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - `DescreverActivity` (tema transparente): Compartilhar uma imagem → "Descrever com o Lançador"; um texto → "Explicar com o Lançador".
 - Descrever a tela de qualquer app (o "circular para pesquisar" falado): bloco `BlocoDescrever` nos ajustes rápidos (Android 13+: "Pôr o bloco agora" pede ao sistema com `requestAddTileService`). Abre `DescreverActivity` (transparente), que pede a captura (`MediaProjection`; no Android 14+ com `createConfigForDefaultDisplay`, tela inteira), e `CapturaServico` (primeiro plano, tipo mediaProjection) tira uma foto a meia resolução 0,9 s depois e para. A foto vai para a IA.
 - O HyperAI da Xiaomi e o Circular para pesquisar do Google não têm API para outros apps: não há como usar a IA deles. O papel de parede atual só pode ser lido em Android antigo (nas versões novas o sistema não deixa); por isso a descrição vem do papel escolhido pelo próprio lançador.
+
+- Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
 ## Atualização automática
 

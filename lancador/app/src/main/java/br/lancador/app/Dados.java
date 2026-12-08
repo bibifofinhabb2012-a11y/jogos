@@ -43,7 +43,10 @@ class Dados {
     final Set<String> conhecidos = new HashSet<>();
     int colunas = 4;
     int tamanho = 1;            // 0 pequeno, 1 normal, 2 grande
-    boolean novosNaTela = true; // apps instalados vão para a última tela
+    boolean novosNaTela = false; // apps instalados vão para a última tela (desde a 1.1, só se a pessoa ligar)
+    /** Doca: 5 lugares fixos embaixo, iguais em todas as telas. "" = lugar vazio. */
+    static final int LUGARES_DOCA = 5;
+    final String[] doca = {"", "", "", "", ""};
     boolean mostrarNomes = true;
 
     private final File arquivo;
@@ -80,6 +83,9 @@ class Dados {
             JSONArray cs = new JSONArray();
             for (String s : conhecidos) cs.put(s);
             o.put("conhecidos", cs);
+            JSONArray dc = new JSONArray();
+            for (String c : doca) dc.put(c);
+            o.put("doca", dc);
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -115,7 +121,7 @@ class Dados {
         conhecidos.clear();
         colunas = Math.max(2, Math.min(7, o.optInt("colunas", 4)));
         tamanho = Math.max(0, Math.min(2, o.optInt("tamanho", 1)));
-        novosNaTela = o.optBoolean("novosNaTela", true);
+        novosNaTela = o.optBoolean("novosNaTela", false);
         mostrarNomes = o.optBoolean("mostrarNomes", true);
         JSONArray ts = o.optJSONArray("telas");
         if (ts != null) for (int k = 0; k < ts.length(); k++) {
@@ -133,6 +139,14 @@ class Dados {
         }
         JSONArray cs = o.optJSONArray("conhecidos");
         if (cs != null) for (int k = 0; k < cs.length(); k++) conhecidos.add(cs.optString(k));
+        JSONArray dc = o.optJSONArray("doca");
+        for (int k = 0; k < LUGARES_DOCA; k++) doca[k] = dc != null ? dc.optString(k, "") : "";
+    }
+
+    /** Lugar da doca com este app, ou -1. */
+    int lugarNaDoca(String comp) {
+        for (int k = 0; k < LUGARES_DOCA; k++) if (doca[k].equals(comp)) return k;
+        return -1;
     }
 
     void salvar() {
@@ -207,6 +221,7 @@ class Dados {
     /** Tira apps que não existem mais; pastas vazias somem. Devolve true se mudou algo. */
     boolean limpar(Set<String> instalados) {
         boolean mudou = false;
+        for (int k = 0; k < LUGARES_DOCA; k++) if (!doca[k].isEmpty() && !instalados.contains(doca[k])) { doca[k] = ""; mudou = true; }
         for (Tela t : telas) {
             for (int k = t.itens.size() - 1; k >= 0; k--) {
                 Item i = t.itens.get(k);

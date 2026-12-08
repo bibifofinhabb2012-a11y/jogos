@@ -155,5 +155,6 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 ## Versão 1.15 — "Consulente" e Como usar em tópicos
 
 - Pedido: nada de "cliente" nos textos do app; o certo é "consulente". Trocados todos os textos visíveis e falados (e comentários e anotações). Os nomes internos (`leitura.cliente`, `e-cliente`, `m-cliente`, `pg-cliente`, `mesa/cliente.html`, `papel = 'cliente'` no servidor) ficaram, para não quebrar tiragens, materiais e links já existentes. Daqui em diante, escrever sempre "consulente".
+- Compilada a pedido ("compile e junta na main e copie no eliphas app").
 - **Como usar em tópicos** (`web/ajuda.js`): cada `h3` da tela vira um botão dentro do título (`aria-expanded`, `aria-controls`), e o texto até o próximo título fica escondido até abrir. Botão "Abrir todos os tópicos" / "Fechar todos". Ao entrar na tela, tudo começa fechado. O "+" e o "−" são só desenho (`content: '+' / ''`, o leitor de tela não lê). O tópico "Uma tiragem" foi dividido em: Uma tiragem; Embaralhar e cortar; Tirar as cartas com gestos; Mudar os gestos, a vibração e o volume; Chamada com o consulente. Para um tópico novo, basta um `<h3>` seguido dos parágrafos na tela `tela-como`.
 

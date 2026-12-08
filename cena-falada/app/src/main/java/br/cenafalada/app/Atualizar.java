@@ -36,7 +36,11 @@ import java.util.Arrays;
  *   instalar(): entrega ao PackageInstaller. Na primeira vez o Android pergunta (o app ainda não é quem instalou
  *     a versão atual); depois, no Android 12 ou mais novo, a atualização entra sem perguntar. O app fecha e o
  *     Instalado avisa por notificação; ao abrir, window.atualizacaoInstalada(versao, novidades).
- * O json pode trazer "apk" (outro endereço https do APK) e "proximo" (endereço do json daqui em diante).
+ * Caminho mudável (como no Ânima): o json pode trazer "apk" (endereço https do APK; senão, cena-falada.apk ao lado
+ * do json) e "proximo" (endereço https do json a usar daqui em diante, guardado no celular). Para mudar de lugar,
+ * ponha esses campos em cena-falada/atualizacao.json (o fluxo junta ao json publicado) e deixe o caminho antigo
+ * no ar até todos abrirem o app uma vez. Se o caminho novo cair, o app tenta o de fábrica de novo.
+ * A assinatura continua conferida: um caminho novo não consegue instalar um app que não seja este.
  */
 class Atualizar {
     private static final String BASE = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/";
@@ -59,17 +63,29 @@ class Atualizar {
         return new File(pasta, "linear-video.apk");
     }
 
+    /** Lê o json do caminho guardado; se esse caminho novo falhar, tenta o caminho de fábrica (e volta a usá-lo se der certo). */
     private JSONObject lerJson() throws Exception {
         String u = enderecoJson();
+        try {
+            return lerJsonDe(u);
+        } catch (Exception e) {
+            if (u.equals(JSON_PADRAO)) throw e;
+            JSONObject j = lerJsonDe(JSON_PADRAO);
+            if (!https(j.optString("proximo", ""))) prefs(tela).edit().remove("json").apply();
+            return j;
+        }
+    }
+    private JSONObject lerJsonDe(String u) throws Exception {
         JSONObject j = new JSONObject(new String(ler(u + (u.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis(), 200_000), "UTF-8"));
         String prox = j.optString("proximo", "");
         if (https(prox) && !prox.equals(u)) prefs(tela).edit().putString("json", prox).apply();
+        j.put("_de", u);
         return j;
     }
     private String enderecoApk(JSONObject j) {
         String a = j.optString("apk", "");
         if (https(a)) return a;
-        String u = enderecoJson();
+        String u = j.optString("_de", enderecoJson()); // ao lado do json que respondeu
         return u.substring(0, u.lastIndexOf('/') + 1) + "cena-falada.apk?v=" + j.optInt("versionCode");
     }
 

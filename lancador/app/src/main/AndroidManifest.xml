@@ -3,6 +3,16 @@
 
     <!-- abrir a tela de desinstalar de um app (ação Desinstalar) -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- IA (Gemini) e atualização automática -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- pôr a foto escolhida como papel de parede -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Descrever a tela: o Android exige serviço em primeiro plano para capturar a tela (só durante a foto) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- ver os apps que têm ícone (Android 11 ou mais novo esconde os outros apps sem isso) -->
     <queries>
@@ -10,6 +20,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Google Lens (IA, Abrir o Google Lens) -->
+        <package android:name="com.google.ar.lens" />
     </queries>
 
     <application
@@ -36,5 +48,59 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- IA por cima de qualquer app: imagem ou texto compartilhado, e Descrever a tela -->
+        <activity
+            android:name=".DescreverActivity"
+            android:exported="true"
+            android:label="Descrever com o Lançador"
+            android:theme="@style/Transparente"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="standard"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter android:label="Explicar com o Lançador">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".CapturaServico"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- bloco "Descrever a tela" nos ajustes rápidos -->
+        <service
+            android:name=".BlocoDescrever"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Descrever a tela"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- foto da câmera para descrever (só o app da câmera escreve, com permissão dada na hora) -->
+        <provider
+            android:name=".Arquivos"
+            android:authorities="br.lancador.app.arquivos"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- atualização automática -->
+        <receiver android:name=".Atualizar$Resultado" android:exported="false" />
+        <receiver android:name=".Atualizar$Instalado" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

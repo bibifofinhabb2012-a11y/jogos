@@ -23,6 +23,28 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - Segurar e arrastar (`startDragAndDrop`, só com o TalkBack desligado): soltar no meio de um item junta (pasta), a 30% da borda fica antes ou depois; parado 0,65 s sobre Tela anterior / Próxima tela troca de tela; dentro da pasta, parado sobre Fechar a pasta leva para a tela. Soltar fora de item cancela; na área vazia, vai para o fim.
 - Deslizar para os lados troca de tela (`Raiz.onInterceptTouchEvent`; com TalkBack, o deslizar de dois dedos chega como toque).
 
+## Visual
+
+- Relógio grande e data (`TextClock`, o leitor lê a hora), título da tela com pontos (● ○ ○, escondidos do leitor), ícones num cartão de vidro (fundo translúcido arredondado), doca de baixo em pílula com desenho e nome curto (◀ Anterior, ▦ Apps, ✦ IA, ⚙ Opções, Próxima ▶; o leitor ouve o nome completo pelo `contentDescription`), botões com contorno amarelo no foco, troca de tela com deslize e esmaecer de 180 ms, pastas com ícone de vidro claro e 4 miniaturas, aviso visível num balão.
+
+## Leitores de tela
+
+- TalkBack e Jieshuo (解说): `leitorLigado()` = exploração por toque ligada ou qualquer serviço de acessibilidade com retorno falado. Com leitor, segurar abre o menu de ações (tudo o que as ações fazem também está nesse menu, para leitores que mostram menos as ações próprias); sem leitor, segurar arrasta.
+
+## IA (Gemini, chave da pessoa)
+
+- `IA.java`: `generateContent` como no Linear Video; chave e modelo nas preferências "ia" (nunca no repositório). Modelos: gemini-4-hydrogen (padrão), gemini-3.5-flash-lite, gemini-3.8-flash.
+- Botão IA da doca: descrever foto da galeria, tirar foto e descrever (câmera grava em `cache/foto.jpg` pelo provedor `Arquivos`, sem AndroidX), ler o texto de uma foto, perguntar escrevendo ou falando (`RecognizerIntent` pt-BR), abrir o assistente do celular (`ACTION_VOICE_COMMAND`/`ACTION_ASSIST`), abrir o Google Lens, papel de parede (escolher foto, pôr na tela inicial ou também na de bloqueio por `WallpaperManager.setStream`, e a IA descreve; a descrição fica guardada em "ajustes"/papelDesc), chave e modelo.
+- `Respostas.java`: janela "Pensando…", depois o texto (selecionável, o foco do leitor vai para ele), Copiar, Perguntar mais (mesma imagem, com a conversa) e Fechar.
+- `DescreverActivity` (tema transparente): Compartilhar uma imagem → "Descrever com o Lançador"; um texto → "Explicar com o Lançador".
+- Descrever a tela de qualquer app (o "circular para pesquisar" falado): bloco `BlocoDescrever` nos ajustes rápidos (Android 13+: "Pôr o bloco agora" pede ao sistema com `requestAddTileService`). Abre `DescreverActivity` (transparente), que pede a captura (`MediaProjection`; no Android 14+ com `createConfigForDefaultDisplay`, tela inteira), e `CapturaServico` (primeiro plano, tipo mediaProjection) tira uma foto a meia resolução 0,9 s depois e para. A foto vai para a IA.
+- O HyperAI da Xiaomi e o Circular para pesquisar do Google não têm API para outros apps: não há como usar a IA deles. O papel de parede atual só pode ser lido em Android antigo (nas versões novas o sistema não deixa); por isso a descrição vem do papel escolhido pelo próprio lançador.
+
+## Atualização automática
+
+- `Atualizar.java` igual ao do Linear Video 2.7 (json `downloads/lancador.json`, `apk`/`proximo` mudáveis por `lancador/atualizacao.json`, sha256, assinatura, `PackageInstaller` sem pergunta depois da primeira vez no Android 12+), com respostas para a tela nativa (`Atualizar.Ouvinte`).
+- Opções, Atualizações: sozinho (padrão: procura a cada 20 h ao voltar ao lançador, baixa no Wi-Fi e instala 15 s depois com o lançador parado na tela, sem nada pego nem pasta, lista ou janela aberta), só avisar, não procurar. Quando precisa de um toque, aparece no começo da tela "Atualizar o Lançador para a versão X". Depois de atualizar, o Android abre o lançador de novo (é a tela inicial) e ele fala as novidades (`novidades.txt`).
+
 ## Poco X7 Pro / Android 15
 
 - targetSdk 35: no Android 15 o app desenha até as bordas; a raiz recebe barras + recorte da câmera + teclado como espaço interno (só `SDK_INT >= 35`).
@@ -32,6 +54,7 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 ## Não testado em aparelho
 
 - Tudo. Só foi conferido que o Java compila contra o android.jar (a rede da sessão não deixou baixar o Android SDK para gerar o APK aqui).
+- IA: Descrever a tela (permissão de captura com TalkBack e Jieshuo, tempo de 0,9 s, se a janela transparente atrapalha), câmera gravando no provedor próprio, papel de parede no HyperOS, Google Lens pelo endereço googleapp://lens, assistente no Poco.
 - Conferir: ações aparecendo no TalkBack (deslizar para cima e para baixo), foco voltando ao item depois de mover, anúncios, arrastar com o TalkBack desligado, deslizar de dois dedos para trocar de tela, Desinstalar no HyperOS, lançador padrão no HyperOS.
 
 ## Publicar
@@ -41,4 +64,4 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 ## Ideias para depois
 
-- Atualização automática (como no Linear Video), doca fixa embaixo, widgets, perfil de trabalho, ações padrão de arrastar do Android 14 (`ACTION_DRAG_START`/`DROP`), cópia de segurança das telas, atalhos dos apps (`LauncherApps.getShortcuts`).
+- Doca fixa embaixo, widgets, perfil de trabalho, ações padrão de arrastar do Android 14 (`ACTION_DRAG_START`/`DROP`), cópia de segurança das telas, atalhos dos apps (`LauncherApps.getShortcuts`).

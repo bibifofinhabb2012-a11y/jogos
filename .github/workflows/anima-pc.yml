@@ -1,0 +1,75 @@
+name: Ânima para Windows
+
+on:
+  push:
+    paths:
+      - 'tarot-acessivel/pc/**'
+      - 'tarot-acessivel/web/**'
+      - '.github/workflows/anima-pc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      # a janela é a mesma página do app de Android
+      - name: Montar o instalador
+        shell: bash
+        working-directory: tarot-acessivel/pc
+        run: |
+          rm -rf web && cp -r ../web web
+          npm install --no-audit --no-fund
+          ls node_modules/pdfjs-dist/build/pdf.min.mjs node_modules/pdfjs-dist/build/pdf.worker.min.mjs
+          # mesma versão do app de Android (1.23 vira 1.23.<número da compilação>)
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" ../app/build.gradle)
+          npm pkg set version="$v.${GITHUB_RUN_NUMBER}"
+          echo "versão: $v.${GITHUB_RUN_NUMBER}"
+          npm run pacote
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anima-windows
+          path: tarot-acessivel/pc/dist/Anima-instalar.exe
+      # link direto e fixo: .../releases/download/anima-pc/Anima-instalar.exe
+      - name: Publicar para baixar
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view anima-pc >/dev/null 2>&1 || gh release create anima-pc --target "$GITHUB_SHA" --title "Ânima para Windows" --notes "Instalador do Ânima para Windows. Baixe Anima-instalar.exe e abra: ele pede permissão de administrador uma vez (para o celular achar o computador pelo Wi-Fi), instala e já abre."
+          gh release upload anima-pc tarot-acessivel/pc/dist/Anima-instalar.exe --clobber
+      # o programa se atualiza sozinho lendo downloads/anima-pc.json da main
+      - name: Avisar a versão nova
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" tarot-acessivel/app/build.gradle)
+          f=tarot-acessivel/pc/dist/Anima-instalar.exe
+          python - "$v.${GITHUB_RUN_NUMBER}" "$GITHUB_RUN_NUMBER" "$(sha256sum "$f" | cut -d' ' -f1)" "$(stat -c %s "$f")" "$RUNNER_TEMP/pc.json" <<'EOF'
+          import json, sys, pathlib
+          nome, num, sha, tam = sys.argv[1:5]
+          nov = pathlib.Path('tarot-acessivel/pc/novidades.txt').read_text(encoding='utf-8').strip()
+          pathlib.Path(sys.argv[5]).write_text(json.dumps({
+            'versionCode': int(num), 'versionName': nome,
+            'url': 'https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/anima-pc/Anima-instalar.exe',
+            'sha256': sha, 'tamanho': int(tam), 'novidades': nov}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp "$RUNNER_TEMP/pc.json" downloads/anima-pc.json
+            git add downloads/anima-pc.json
+            git commit -q -m "Ânima para Windows $v.${GITHUB_RUN_NUMBER} [skip ci]"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

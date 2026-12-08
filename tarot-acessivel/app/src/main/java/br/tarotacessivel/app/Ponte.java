@@ -47,6 +47,26 @@ class Ponte {
     @JavascriptInterface public void pdfBaralhoEscolher() { tela.escolherPdf(); }
     @JavascriptInterface public void pdfBaralhoImportar(String baralho, String pedido) { tela.pdfBaralho.importar(baralho, pedido); }
 
+    // ---------- Celular como baralho do computador e sincronia (versão 1.23) ----------
+
+    @JavascriptInterface public void remotoBuscar() { tela.remoto.buscar(); }
+    @JavascriptInterface public void remotoConectar(String ip, int porta, String hash, String nome) { tela.remoto.conectar(ip, porta, hash, nome); }
+    @JavascriptInterface public void remotoMandar(String linha) { tela.remoto.mandar(linha); }
+    @JavascriptInterface public void remotoDesligar() { tela.remoto.desligar(); }
+    @JavascriptInterface public String remotoManifesto() { return tela.remoto.manifesto(); }
+    @JavascriptInterface public String remotoInfo(String c) { return tela.remoto.info(c); }
+    @JavascriptInterface public String remotoLer(String c, double off, int n) { return tela.remoto.ler(c, (long) off, n); }
+    @JavascriptInterface public int remotoEscrever(String c, String b64, boolean primeiro, boolean ultimo, double m) { return tela.remoto.escrever(c, b64, primeiro, ultimo, (long) m); }
+    @JavascriptInterface public boolean remotoApagar(String c) { return tela.remoto.apagar(c); }
+    @JavascriptInterface public void remotoApagados(String json) { tela.baralhos.gravarApagados(json); }
+    /** Tela sempre acesa (enquanto o celular é o baralho do computador). */
+    @JavascriptInterface public void telaAcesa(boolean sim) {
+        tela.runOnUiThread(() -> {
+            if (sim) tela.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else tela.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+    }
+
     // ---------- Embaralhar ----------
 
     @JavascriptInterface public boolean temAcelerometro() { return tela.sacudir.existe(); }

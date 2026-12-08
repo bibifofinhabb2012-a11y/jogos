@@ -16,6 +16,11 @@
 //     ao conectar, cada um recebe {chatHist: [msg...]}. msg = {n, de: 'o' | 'c', quem, t, quando}.
 //     Com estado.chat === false (quem atende fechou), o consulente recebe {chatFechado: true}.
 //   GET    /api/mesa/:id/qr/:cobranca        QR Code (SVG) do Pix copia e cola dessa cobrança, feito aqui (qrcode-generator, MIT)
+//   GET    /api/par/:sala?papel=pc|celular   WebSocket (versão 1.23, Ânima para Windows): o celular como baralho do
+//                                            computador quando os dois não estão no mesmo Wi-Fi. A sala é o hash do código
+//                                            que o computador mostra; as mensagens vêm cifradas (AES-GCM com a chave tirada
+//                                            do código) e o servidor só repassa de um para o outro. Avisos do servidor:
+//                                            {"_par": true|false} (o outro lado está ou não está conectado).
 //   GET    /m/:id                            a página do consulente
 //   GET    /sinos.js, /som/:nome, /carta/:pasta/:arquivo
 import PAGINA from './cliente.html';
@@ -68,6 +73,12 @@ export default {
       const segredo = aleatorio(32, '0123456789abcdef');
       const obj = env.MESA.get(env.MESA.idFromName(id));
       return obj.fetch('https://mesa/criar', { method: 'POST', body: JSON.stringify({ id, segredo, dias }) });
+    }
+    m = p.match(/^\/api\/par\/([a-f0-9]{32,64})$/);
+    if (m) {
+      if (req.headers.get('Upgrade') !== 'websocket') return erro('só WebSocket', 426);
+      const obj = env.PAR.get(env.PAR.idFromName(m[1]));
+      return obj.fetch(new Request('https://par/' + url.search, req));
     }
     m = p.match(/^\/api\/mesa\/([A-Za-z0-9]{8,20})(\/.*)?$/);
     if (m) {
@@ -250,6 +261,39 @@ export class Mesa {
     const eu = ws.deserializeAttachment() || {};
     if (eu.papel === 'cliente' && eu.id) this.paraOraculista({ saiu: eu.id });
     try { ws.close(); } catch (e) { /* já fechou */ }
+  }
+  webSocketError(ws) { this.webSocketClose(ws); }
+}
+
+// Sala de um computador e um celular: repassa as mensagens de um para o outro, sem ler (vêm cifradas).
+const MAX_PAR = 1000000;
+export class Par {
+  constructor(ctx) { this.ctx = ctx; }
+  outro(papel) { return this.ctx.getWebSockets(papel === 'pc' ? 'celular' : 'pc'); }
+  async fetch(req) {
+    const papel = new URL(req.url).searchParams.get('papel');
+    if (papel !== 'pc' && papel !== 'celular') return erro('papel inválido', 400);
+    // um de cada lado: quem chega de novo derruba a conexão antiga do mesmo lado
+    for (const velho of this.ctx.getWebSockets(papel)) { try { velho.close(4000, 'outra conexão'); } catch (e) { /* já fechou */ } }
+    const par = new WebSocketPair();
+    this.ctx.acceptWebSocket(par[1], [papel]);
+    const temOutro = this.outro(papel).length > 0;
+    par[1].send(JSON.stringify({ _par: temOutro }));
+    for (const o of this.outro(papel)) { try { o.send(JSON.stringify({ _par: true })); } catch (e) { /* já fechou */ } }
+    return new Response(null, { status: 101, webSocket: par[0] });
+  }
+  webSocketMessage(ws, msg) {
+    const papel = this.ctx.getTags(ws)[0];
+    if (typeof msg !== 'string' || msg.length > MAX_PAR) return;
+    if (msg === 'ping') { try { ws.send('pong'); } catch (e) { /* já fechou */ } return; }
+    for (const o of this.outro(papel)) { try { o.send(msg); } catch (e) { /* já fechou */ } }
+  }
+  webSocketClose(ws) {
+    try { ws.close(1000, 'tchau'); } catch (e) { /* já fechou */ }
+    const papel = this.ctx.getTags(ws)[0];
+    // se o mesmo lado já reconectou, o outro lado continua com par
+    if (this.ctx.getWebSockets(papel).some((w) => w !== ws && w.readyState === 1)) return;
+    for (const o of this.outro(papel)) { try { o.send(JSON.stringify({ _par: false })); } catch (e) { /* já fechou */ } }
   }
   webSocketError(ws) { this.webSocketClose(ws); }
 }

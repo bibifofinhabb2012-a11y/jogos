@@ -28,7 +28,7 @@ import java.util.zip.ZipOutputStream;
  * Servidos em https://tarot.local/perfil/ID/ARQUIVO. As escolhas (qual arte, qual som) ficam na página, no localStorage.
  */
 class Perfis {
-    static final String NOME_ARQ = "[a-z0-9-]{1,40}\\.(jpg|png|webp|gif|mp3|m4a|ogg|opus|wav|flac|aac|3gp|amr)";
+    static final String NOME_ARQ = "[a-z0-9-]{1,40}\\.(jpg|png|webp|gif|mp3|m4a|ogg|opus|wav|flac|aac|3gp|amr|webm)";
     private final MainActivity tela;
     final File raiz;
 

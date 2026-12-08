@@ -31,6 +31,8 @@ import java.util.zip.ZipOutputStream;
  */
 class Baralhos {
     static final ExecutorService fila = Executors.newSingleThreadExecutor();
+    /** Linhas para o computador (Remoto), fora da fila das fotos. */
+    static final ExecutorService envio = Executors.newSingleThreadExecutor();
     private final MainActivity tela;
     final File raiz;
 
@@ -99,6 +101,7 @@ class Baralhos {
         File d = pasta(id);
         if (d == null || !d.exists()) return false;
         apagarTudo(d);
+        marcarApagado(id);
         return true;
     }
 
@@ -106,7 +109,34 @@ class Baralhos {
         File d = pasta(id);
         if (d == null || !carta.matches("[a-z0-9-]{1,60}")) return false;
         new File(d, carta + "-orig.jpg").delete();
+        marcarApagado(id + "/" + carta + "-orig.jpg");
+        marcarApagado(id + "/" + carta + ".jpg");
         return new File(d, carta + ".jpg").delete();
+    }
+
+    // ---------- Apagados (versão 1.23): para o computador apagar também, na sincronia ----------
+
+    private File arquivoApagados() { return new File(raiz, ".apagados.json"); }
+
+    synchronized JSONObject apagados() {
+        try { File f = arquivoApagados(); return f.exists() ? new JSONObject(ler(f)) : new JSONObject(); }
+        catch (Exception e) { return new JSONObject(); }
+    }
+
+    synchronized void marcarApagado(String chave) {
+        try { JSONObject a = apagados(); a.put(chave, System.currentTimeMillis()); gravarApagados(a.toString()); } catch (Exception e) { /* nada */ }
+    }
+
+    synchronized void gravarApagados(String json) {
+        try {
+            JSONObject a = new JSONObject(json);
+            // depois de 90 dias o registro sai (o outro lado já soube)
+            long velho = System.currentTimeMillis() - 90L * 86400000L;
+            JSONObject fica = new JSONObject();
+            java.util.Iterator<String> it = a.keys();
+            while (it.hasNext()) { String k = it.next(); long t = a.optLong(k); if (t > velho) fica.put(k, t); }
+            try (OutputStream out = new FileOutputStream(arquivoApagados())) { out.write(fica.toString().getBytes(StandardCharsets.UTF_8)); }
+        } catch (Exception e) { /* nada */ }
     }
 
     static void apagarTudo(File f) {
@@ -144,7 +174,7 @@ class Baralhos {
                     File[] arqs = d.listFiles();
                     if (arqs != null) for (File f : arqs) {
                         String n = f.getName();
-                        if (n.endsWith("-orig.jpg") || n.endsWith(".tmp")) continue;
+                        if (n.endsWith("-orig.jpg") || n.endsWith(".tmp") || n.endsWith(".parcial")) continue;
                         z.putNextEntry(new ZipEntry(n));
                         try (InputStream in = new FileInputStream(f)) {
                             byte[] buf = new byte[1 << 16];

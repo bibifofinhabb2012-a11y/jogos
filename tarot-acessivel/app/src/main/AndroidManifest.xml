@@ -5,6 +5,9 @@
     <!-- fotografar as cartas sem ajuda (câmera dentro do app) e ler o nome com o Gemini -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- celular como baralho do computador: achar o computador no Wi-Fi -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- atualizar o app pelo botão Procurar atualização (o Android pergunta antes de instalar) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- gravar o som de abertura do perfil (só quando a pessoa toca em Gravar) -->

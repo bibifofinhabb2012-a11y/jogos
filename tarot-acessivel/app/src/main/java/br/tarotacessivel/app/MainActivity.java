@@ -54,6 +54,7 @@ public class MainActivity extends ComponentActivity {
     Perfis perfis;
     Atualizar atualizar;
     Copia copia;
+    Remoto remoto;
     /** Chamada de som ou vídeo com o consulente em andamento: a página não pausa com o app escondido. */
     volatile boolean emChamada = false;
     private Runnable depoisDaPermissao, semPermissao;
@@ -83,6 +84,7 @@ public class MainActivity extends ComponentActivity {
         sozinha = new Sozinha(this);
         atualizar = new Atualizar(this);
         copia = new Copia(this);
+        remoto = new Remoto(this);
 
         web = new WebView(this);
         WebSettings ws = web.getSettings();
@@ -479,6 +481,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         if (emChamada) ChamadaServico.desligar(this);
+        if (remoto != null) remoto.desligar();
         if (acessibilidade != null && ouvinteLeitor != null) acessibilidade.removeTouchExplorationStateChangeListener(ouvinteLeitor);
         super.onDestroy();
     }

@@ -8,9 +8,18 @@ workers_dev = true
 name = "MESA"
 class_name = "Mesa"
 
+[[durable_objects.bindings]]
+name = "PAR"
+class_name = "Par"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Mesa"]
+
+# versão 1.23: sala do celular como baralho do computador (só repassa mensagens, não guarda nada)
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Par"]
 
 # a página do cliente e o sino (copiado de ../web/sinos.js pelo fluxo) entram como texto; os sons gravados, como dados
 [[rules]]

@@ -1,0 +1,47 @@
+{
+  "name": "anima-pc",
+  "productName": "Anima",
+  "version": "1.23.0",
+  "description": "Ânima para Windows: tarot acessível com o celular como baralho",
+  "main": "main.js",
+  "author": "Ânima",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pacote": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "dependencies": {
+    "adm-zip": "0.5.16",
+    "pdfjs-dist": "4.10.38"
+  },
+  "build": {
+    "appId": "br.tarotacessivel.pc",
+    "productName": "Anima",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "ponte/**/*", "web/**/*", "icone.png"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "icone.png",
+      "artifactName": "Anima-instalar.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Ânima",
+      "include": "instalador.nsh",
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": false,
+      "installerLanguages": ["pt_BR"],
+      "language": "1046",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

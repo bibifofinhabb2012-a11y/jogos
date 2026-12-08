@@ -168,6 +168,7 @@
   <button id="b-historico" data-icone="livro">Tiragens guardadas</button>
   <button id="b-materiais" data-icone="pergaminho">Material em PDF para o consulente</button>
   <button id="b-baralhos" data-icone="baralho">Baralhos</button>
+  <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
   <button id="b-perfil" data-icone="perfil">Perfil</button>
   <button id="b-ajustes" data-icone="engrenagem">Ajustes, aparência e abertura</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
@@ -784,6 +785,36 @@
   <button class="voltar">Voltar ao baralho</button>
 </section>
 
+<!-- ===================== Celular como baralho do computador (versão 1.23) ===================== -->
+<section class="tela" id="tela-remoto" hidden>
+  <h2 tabindex="-1">Celular como baralho do computador</h2>
+  <p id="rm-estado" role="status"></p>
+  <div id="rm-cel">
+    <p class="ajuda explica">Com o Ânima aberto no computador, o celular vira o baralho: sacuda para embaralhar, corte e tire as cartas com os gestos de sempre, e tudo acontece no computador. Os baralhos ficam iguais nos dois.</p>
+    <label for="rm-codigo">Código que aparece no Ânima do computador (9 números)</label>
+    <input type="text" id="rm-codigo" inputmode="numeric" autocomplete="off">
+    <button class="principal" id="rm-ligar">Ligar ao computador</button>
+    <div id="rm-ligado" hidden>
+      <p id="rm-pc-tela" class="ajuda"></p>
+      <button class="principal" id="rm-travar">Travar o monte</button>
+      <button id="rm-cortar">Cortar o monte</button>
+      <button class="principal" id="rm-tirar">Tirar a próxima carta</button>
+      <p class="ajuda explica">Deixe esta tela aberta enquanto usa o computador: a tela do celular fica acesa.</p>
+    </div>
+  </div>
+  <div id="rm-pc" hidden>
+    <p id="rm-codigo-pc"></p>
+    <button id="rm-copiar">Copiar o código</button>
+    <button id="rm-novo">Gerar outro código</button>
+    <p class="ajuda">No celular, abra o Ânima, ative Usar o celular como baralho do computador, digite este código e ative Ligar ao computador. No mesmo Wi-Fi a ligação é direta; em redes diferentes, vai pela internet. O celular guarda o código e liga sozinho das próximas vezes.</p>
+    <p class="ajuda">Com o celular ligado, ao embaralhar e na mesa o celular é o baralho. Sem ele, use os botões ou as teclas: Control E embaralha uma vez, Control K corta, Control T trava o monte e Control Enter tira a próxima carta.</p>
+  </div>
+  <button id="rm-sincronizar" disabled>Sincronizar os baralhos agora</button>
+  <p id="rm-sinc" class="ajuda"></p>
+  <button id="rm-desligar" hidden>Desligar</button>
+  <button class="voltar">Voltar</button>
+</section>
+
 <!-- ===================== Quiz ===================== -->
 <section class="tela" id="tela-quiz" hidden>
   <h2 tabindex="-1" id="qz-titulo">Quiz das cartas</h2>
@@ -1121,5 +1152,7 @@
 <script src="consulta.js"></script>
 <script src="pagamento.js"></script>
 <script src="pdfbaralho.js"></script>
+<script src="remoto.js"></script>
+<script src="pc.js"></script>
 </body>
 </html>

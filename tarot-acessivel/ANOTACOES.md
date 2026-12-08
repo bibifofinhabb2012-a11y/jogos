@@ -138,4 +138,5 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - `Atualizar.java`: `verificar()` lê o json e compara com o `versionCode` instalado; `baixar()` pede uma vez a permissão de instalar apps (`REQUEST_INSTALL_PACKAGES`, abre o Ajuste do Android), baixa para o cache, confere tamanho, sha256 e se a assinatura é a mesma do app instalado, e abre o instalador do Android (`ACTION_VIEW` com o FileProvider), que pergunta se quer atualizar. Os dados ficam.
 - Página: `web/atualizar.js`. Ajustes, "Atualização do app": Procurar atualização, Baixar e instalar, e "Avisar ao abrir" (padrão ligado: procura calado 6 s depois de abrir, no máximo uma vez a cada 20 h, e mostra no início o botão "Atualizar o Ânima para a versão X").
 - Até a 1.12 o app não tem o botão: a 1.13 ainda se instala pelo link. A primeira atualização pelo botão será da 1.13 para a seguinte.
+- Compilada a pedido ("compile e junta na main e copie no eliphas app").
 

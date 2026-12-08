@@ -1582,7 +1582,7 @@ function resumoSolo() {
   const b = acharBaralho(baralhoAberto);
   if (!b) return;
   const sem = b.cartas.filter((c) => !temFoto(b, c)).length;
-  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave do Gemini nos Ajustes, o app não lê o nome: você escolhe na lista ou escreve.');
+  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave ID da IA nos Ajustes, o app não lê o nome: você escolhe na lista ou escreve.');
 }
 function soloSair() {
   if (SOLO.ligada) A.soloFechar();
@@ -1893,6 +1893,11 @@ $('cf-colar').onclick = () => {
   if (!t) { falar('Não há nada copiado.', true); return; }
   CFG.chave = t; salvarCfg(); $('cf-chave').value = t;
   falar('Chave colada, com ' + t.length + ' letras.');
+};
+
+$('cf-obter-chave').onclick = () => {
+  falar('Abrindo o Google AI Studio no navegador. Depois de copiar a chave, volte ao app e toque em Colar a chave copiada.', true);
+  setTimeout(() => { location.href = 'https://aistudio.google.com/apikey'; }, 900);
 };
 
 PREPARAR.como = () => { $('como-versao').textContent = 'Versão ' + A.versao() + '.'; };

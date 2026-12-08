@@ -585,10 +585,11 @@
   <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar a cada sacudida</label>
   <label class="marca"><input type="checkbox" id="cf-gestos"> Gestos: girar o pulso corta o monte; na mesa, um puxão tira a próxima carta</label>
   <h3>Ler o nome das cartas com IA (Gemini)</h3>
-  <p class="ajuda">Para fotografar sem ajuda, o app manda a foto da carta ao Gemini, do Google, que lê o nome. A chave é a mesma do Cena Falada e do Estúdio Subliminal (grátis no Google AI Studio). Fica só neste celular.</p>
-  <label for="cf-chave">Chave do Gemini</label>
+  <p class="ajuda">Para ler o nome das cartas ao fotografar sem ajuda, o app usa a IA Gemini, do Google. Cole aqui a chave ID da IA ou toque em Obter a chave ID da IA. É grátis. Na página que abre, entre com a sua conta Google, toque em Criar chave de API, copie a chave, volte ao app e toque em Colar a chave copiada. A chave fica guardada só neste celular.</p>
+  <label for="cf-chave">Chave ID da IA</label>
   <input type="text" id="cf-chave" autocomplete="off" spellcheck="false">
   <button id="cf-colar">Colar a chave copiada</button>
+  <button id="cf-obter-chave" data-icone="link">Obter a chave ID da IA (abre o Google AI Studio no navegador)</button>
   <label for="cf-modelo">Modelo</label>
   <select id="cf-modelo">
     <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (padrão, grátis)</option>
@@ -661,7 +662,7 @@
   <p>Cada carta pode ser girada e cortada. O corte automático procura a carta sobre a mesa e tira o que está em volta; funciona melhor com a mesa de cor bem diferente da carta.</p>
   <h3>Fotografar sem ajuda</h3>
   <p>No baralho, toque em Fotografar sem ajuda. Ponha uma carta sobre um pano escuro e liso (a carta precisa ter cor bem diferente do pano) e segure o celular por cima, com a tela para cima, a uns 30 centímetros. O app fala e bipa: o bipe vem do lado para onde mover o celular; "aproxime" e "afaste" falam da distância. Quando a carta está inteira e parada, ele tira a foto sozinho, corta a mesa e endireita a carta.</p>
-  <p>Com a chave do Gemini nos Ajustes, o app lê o nome da carta e escolhe na lista do baralho. Confira o que ele falou e toque em Guardar, ou escolha outra carta na lista. Sem a chave, escolha a carta na lista ou escreva o nome. Num baralho começado vazio, cada carta nova entra com o nome lido.</p>
+  <p>Com a chave ID da IA nos Ajustes, o app lê o nome da carta e escolhe na lista do baralho. Confira o que ele falou e toque em Guardar, ou escolha outra carta na lista. Sem a chave, escolha a carta na lista ou escreva o nome. Num baralho começado vazio, cada carta nova entra com o nome lido.</p>
   <p>Um baralho pronto pode ser mandado para outra pessoa como arquivo .zip; quem recebe abre em Baralhos, Abrir um baralho recebido.</p>
   <h3>Templo de Afrodite</h3>
   <p>Tiragem de relacionamento em forma de H, com qualquer baralho. Escolha 1 carta por posição (7 cartas) ou 2 (14 cartas, lado a lado). Pode dar nome às duas pessoas; sem nome, ficam Pessoa 1 e Pessoa 2. Coluna da esquerda, pessoa 1: pensamento em cima, coração no meio, atração sexual embaixo. Coluna da direita, pessoa 2: pensamento, coração e desejo. No meio, entre as duas, a síntese, que mostra também o futuro da relação. Ordem de tirar: a coluna da pessoa 1 de cima para baixo, depois a da pessoa 2, e a síntese por último. Na mesa, o app fala a posição de cada carta; na imagem, o nome da posição vai em cima do nome da carta.</p>

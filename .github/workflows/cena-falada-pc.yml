@@ -79,8 +79,9 @@ jobs:
           rm -rf cena-falada/pc/linear && cp -r cena-falada/web cena-falada/pc/linear
           # o nome do arquivo muda com as versões: escolhe pela lista (7.x de 64 bits, gpl, estático; senão o mais novo)
           nomes=$(gh api repos/BtbN/FFmpeg-Builds/releases/tags/latest --jq '.assets[].name')
-          arq=$(echo "$nomes" | grep -E '^ffmpeg-n7\.[0-9.]+-latest-win64-gpl-7\.[0-9.]+\.zip$' | sort -V | tail -1)
-          [ -n "$arq" ] || arq=$(echo "$nomes" | grep -E '^ffmpeg-n[0-9.]+-latest-win64-gpl-[0-9.]+\.zip$' | sort -V | tail -1)
+          echo "$nomes" | grep win64 || true
+          arq=$(echo "$nomes" | grep -E '^ffmpeg-n7\.[0-9.]+-latest-win64-gpl-7\.[0-9.]+\.zip$' | sort -V | tail -1 || true)
+          [ -n "$arq" ] || arq=$(echo "$nomes" | grep -E '^ffmpeg-n[0-9.]+-latest-win64-gpl-[0-9.]+\.zip$' | sort -V | tail -1 || true)
           [ -n "$arq" ] || arq=ffmpeg-master-latest-win64-gpl.zip
           echo "FFmpeg: $arq"
           curl -sSfL -o ff.zip "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$arq"

@@ -19,6 +19,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      # fala direto no NVDA: a biblioteca oficial da NV Access (LGPL), a de 64 bits
+      - name: Biblioteca de fala do NVDA
+        shell: bash
+        working-directory: tarot-acessivel/pc
+        run: |
+          for v in 2025.3.2 2025.3.1 2025.3 2025.2 2025.1.2 2025.1.1 2024.4.2; do
+            for u in "https://download.nvaccess.org/releases/$v/nvda_${v}_controllerClient.zip" "https://github.com/nvaccess/nvda/releases/download/release-$v/nvda_${v}_controllerClient.zip"; do
+              if curl -sSfL -A "Mozilla/5.0" -o nv.zip "$u"; then echo "NVDA $v: $u"; break 2; fi
+            done
+          done
+          unzip -o -q nv.zip -d nv && find nv -iname '*.dll'
+          f=$(find nv -ipath '*x64*' -iname 'nvdaControllerClient*.dll' | head -1)
+          [ -n "$f" ] || f=$(find nv -iname 'nvdaControllerClient64.dll' | head -1)
+          cp "$f" nvdaControllerClient.dll
+          ls -la nvdaControllerClient.dll
       # a janela é a mesma página do app de Android
       - name: Montar o instalador
         shell: bash

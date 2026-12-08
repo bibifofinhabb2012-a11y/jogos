@@ -285,6 +285,16 @@
     <button id="m-todas">Tirar todas as que faltam</button>
     <button id="m-extra">Tirar mais uma carta (extra)</button>
     <button id="m-desfazer">Devolver a última carta ao monte</button>
+    <div class="caixa" id="m-segundo">
+      <h3>Segundo baralho</h3>
+      <p class="ajuda explica">Pegue outro baralho para tirar uma carta de conselho ou de esclarecimento. Ela fica na mesa junto com as outras: na imagem, no link do consulente e no material em PDF.</p>
+      <label for="m-seg-baralho">Baralho</label>
+      <select id="m-seg-baralho"></select>
+      <label for="m-seg-papel">O que a carta responde</label>
+      <input type="text" id="m-seg-papel" value="Conselho" autocomplete="off">
+      <button id="m-seg-embaralhar">Pegar este baralho e embaralhar</button>
+      <button id="m-seg-tirar">Tirar uma carta do segundo baralho</button>
+    </div>
   </div>
   <div id="m-carrossel" hidden>
     <h3>Carrossel do Instagram</h3>
@@ -319,7 +329,7 @@
   </details>
   <label for="m-notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
   <textarea id="m-notas" rows="4"></textarea>
-  <button id="m-pdf">Pôr esta tiragem num material em PDF</button>
+  <button id="m-pdf">Inserir esta tiragem num material em PDF</button>
   <div id="m-link-caixa">
     <h3>Para o consulente ver pelo navegador</h3>
     <p class="ajuda" id="m-link-estado"></p>
@@ -480,7 +490,7 @@
     <input type="text" id="pg-subtitulo" autocomplete="off">
     <label for="pg-cliente">Nome do consulente (pode deixar vazio)</label>
     <input type="text" id="pg-cliente" autocomplete="off">
-    <label class="marca"><input type="checkbox" id="pg-data"> Pôr a data de hoje</label>
+    <label class="marca"><input type="checkbox" id="pg-data"> Inserir a data de hoje</label>
   </div>
   <div id="pg-campos-tiragem" hidden>
     <button id="pg-trocar-tiragem">Trocar a tiragem desta página</button>
@@ -513,6 +523,7 @@
   <ul class="lista" id="bar-lista"></ul>
   <button class="principal" id="bar-novo" data-icone="mais">Adicionar um baralho</button>
   <button id="bar-importar">Abrir um baralho recebido (arquivo .zip)</button>
+  <button id="bar-sincronizar" data-icone="cartas">Sincronizar os baralhos com o computador</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -795,7 +806,7 @@
     <input type="text" id="rm-codigo" inputmode="numeric" autocomplete="off">
     <button class="principal" id="rm-ligar">Ligar ao computador</button>
     <div id="rm-ligado" hidden>
-      <p id="rm-pc-tela" class="ajuda"></p>
+      <p id="rm-pc-tela" class="ajuda" tabindex="-1"></p>
       <button class="principal" id="rm-travar">Travar o monte</button>
       <button id="rm-cortar">Cortar o monte</button>
       <button class="principal" id="rm-tirar">Tirar a próxima carta</button>
@@ -836,7 +847,7 @@
   <label for="cf-oraculista">Nome do(a) oraculista deste perfil (vai nos PDFs e, se quiser, na imagem da tiragem)</label>
   <input type="text" id="cf-oraculista" autocomplete="off">
   <label class="marca"><input type="checkbox" id="cf-oraculista-imagem"> Escrever "Leitura de" e o nome no pé da imagem da tiragem</label>
-  <label class="marca"><input type="checkbox" id="cf-oraculista-pdf"> Pôr o nome na capa e no rodapé dos PDFs</label>
+  <label class="marca"><input type="checkbox" id="cf-oraculista-pdf"> Inserir o nome na capa e no rodapé dos PDFs</label>
   <button id="cf-perfis" data-icone="perfil">Perfis de oraculista</button>
   <button class="principal" id="cf-aparencia" data-icone="pincel">Aparência e artes</button>
   <h3>Abertura do app</h3>
@@ -955,6 +966,11 @@
     <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (grátis, mais simples)</option>
     <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
   </select>
+  <h3 id="sp-titulo">Celular e computador</h3>
+  <p class="ajuda explica" id="sp-explica">Deixa os perfis iguais no celular e no Ânima do computador: ajustes, aparência, artes, som de abertura, tiragens guardadas, materiais em PDF e as tiragens criadas. Os dois precisam estar ligados (Usar o celular como baralho do computador).</p>
+  <button id="sp-sincronizar" data-icone="perfil">Sincronizar os perfis (vale o que foi mudado por último)</button>
+  <button id="sp-copiar">Copiar os perfis daqui para o computador (troca os de lá pelos daqui)</button>
+  <p id="sp-estado" class="ajuda"></p>
   <h3>Cópia de segurança</h3>
   <p class="ajuda explica">Um arquivo só com tudo o que é seu: os baralhos com as fotos, os perfis com as artes e os sons, as tiragens guardadas, os materiais em PDF e os ajustes. Guarde no Google Drive ou mande para você mesmo, para trocar de celular ou não perder nada. A chave do Gemini não vai junto, por segurança. Restaurar troca tudo o que está neste celular pelo que está na cópia.</p>
   <p id="cs-estado" class="ajuda"></p>
@@ -1001,7 +1017,7 @@
   <h3 id="pf-titulo-uso">Perfil em uso</h3>
   <button id="pf-renomear">Mudar o nome do(a) oraculista deste perfil</button>
   <button id="pf-duplicar">Fazer uma cópia deste perfil (para usar de modelo)</button>
-  <button id="pf-senha">Pôr ou tirar a senha deste perfil</button>
+  <button id="pf-senha">Inserir ou tirar a senha deste perfil</button>
   <button id="pf-mandar">Mandar este perfil para outro celular</button>
   <button id="pf-guardar">Guardar este perfil na pasta Download</button>
   <button id="pf-importar">Abrir um perfil recebido</button>
@@ -1053,7 +1069,7 @@
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
   <p>Na mesa, Anotações da leitura guarda o que você quiser lembrar daquela consulta, junto da tiragem. Dá para escrever ou ditar pelo teclado. A anotação é só sua: não vai na imagem, no link nem no material. Nas tiragens guardadas, as que têm anotação dizem "com anotação", e ao abrir uma delas dá para ler e mudar a anotação.</p>
-  <p>Dados da consulta: em Nova tiragem, ou na mesa, em Dados da consulta, dá para pôr o nome completo do consulente, a data de nascimento e a pergunta. A data da consulta vem com o dia de hoje e pode ser mudada na mesa. A pergunta aparece no resumo da mesa e no link do consulente, e pode ir no texto junto com a imagem. O nome completo e o nascimento ficam só com você e no material em PDF: ao pôr a tiragem num material, tudo isso entra no texto embaixo da tiragem, e o nome completo vai na capa.</p>
+  <p>Dados da consulta: em Nova tiragem, ou na mesa, em Dados da consulta, dá para inserir o nome completo do consulente, a data de nascimento e a pergunta. A data da consulta vem com o dia de hoje e pode ser mudada na mesa. A pergunta aparece no resumo da mesa e no link do consulente, e pode ir no texto junto com a imagem. O nome completo e o nascimento ficam só com você e no material em PDF: ao inserir a tiragem num material, tudo isso entra no texto embaixo da tiragem, e o nome completo vai na capa.</p>
   <h3>Embaralhar e cortar</h3>
   <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
   <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
@@ -1075,7 +1091,7 @@
   <h3>Templo de Afrodite</h3>
   <p>Tiragem de relacionamento em forma de H, com qualquer baralho. Escolha 1 carta por posição (7 cartas) ou 2 (14 cartas, lado a lado). Pode dar nome às duas pessoas; sem nome, ficam Pessoa 1 e Pessoa 2. Coluna da esquerda, pessoa 1: pensamento em cima, coração no meio, atração sexual embaixo. Coluna da direita, pessoa 2: pensamento, coração e desejo. No meio, entre as duas, a síntese, que mostra também o futuro da relação. Ordem de tirar: a coluna da pessoa 1 de cima para baixo, depois a da pessoa 2, e a síntese por último. Na mesa, o app fala a posição de cada carta; na imagem, o nome da posição vai em cima do nome da carta.</p>
   <h3>Material em PDF para o consulente</h3>
-  <p>No início, Material em PDF para o consulente; ou, na mesa, Pôr esta tiragem num material em PDF. Um material é uma lista de páginas, sem limite: capa (título, frase, nome do consulente e data), tiragem (a imagem da tiragem e um texto embaixo), carta com explicação (a carta grande, o nome, a posição e o seu texto) e página de texto. Ao pôr uma tiragem, o app pergunta se cria uma página para cada carta.</p>
+  <p>No início, Material em PDF para o consulente; ou, na mesa, Inserir esta tiragem num material em PDF. Um material é uma lista de páginas, sem limite: capa (título, frase, nome do consulente e data), tiragem (a imagem da tiragem e um texto embaixo), carta com explicação (a carta grande, o nome, a posição e o seu texto) e página de texto. Ao inserir uma tiragem, o app pergunta se cria uma página para cada carta.</p>
   <p>Toque numa página da lista para escrever nela. Tudo fica guardado enquanto você digita. No texto, uma linha que começa com # vira subtítulo, e uma linha que começa com hífen e espaço vira item com bolinha. Linha em branco separa parágrafos. Texto que não cabe continua na folha seguinte. Ouvir como a página ficou diz quantas folhas ela ocupa no PDF.</p>
   <p>Na aparência: tamanho da folha (A4, tela de celular ou quadrada), cores prontas ou cor por cor (fundo, texto, títulos e enfeites), fundo liso, degradê, estrelas ou estrelas com lua, moldura, letra dos títulos e do texto, tamanho da letra, alinhamento, números das páginas e sua assinatura dos Ajustes. A marca d'água dos Ajustes da imagem também entra em cada folha, mas fica só no desenho: o texto que o leitor de tela lê não repete a assinatura. Mandar o PDF abre o compartilhar; Guardar põe na pasta Download, em Ânima. O PDF leva o texto escrito por baixo das imagens, para o consulente com leitor de tela também conseguir ler, e as imagens das cartas são descritas.</p>
   <h3>Método europeu</h3>
@@ -1084,7 +1100,7 @@
   <p>Em Nova tiragem, escolha Escolha um monte. Diga quantos montes (de 2 a 6), quantas cartas em cada um (ou o método europeu em cada monte), se os montes são marcados por cristais ou por números, o título da capa e o formato. Na mesa, tire as cartas: saem primeiro as do monte 1, depois as do 2, e assim por diante.</p>
   <p>Com tudo tirado, Mandar o carrossel abre o compartilhar com todas as imagens na ordem: primeiro a capa, com os montes virados, depois uma imagem para cada monte, com as cartas abertas. Guardar o carrossel na galeria grava uma imagem por segundo, para a ordem da galeria ficar certa: a capa fica como a mais nova. A sua assinatura dos Ajustes vai embaixo de cada imagem. Para usar o verso do seu baralho nas pilhas, crie no baralho próprio uma carta chamada Verso e fotografe as costas de uma carta. Ela não entra no sorteio.</p>
   <h3>Perfis de oraculista</h3>
-  <p>Em Perfil, no início, cada oraculista tem o seu perfil: nome, assinatura, aparência, artes, som de abertura, ajustes, tiragens guardadas e materiais em PDF, tudo separado. Ao trocar, o app abre de novo com tudo daquele perfil. Dá para criar, mudar o nome, fazer uma cópia, pôr uma senha de 4 números, mandar o perfil como arquivo .zip para outro celular e apagar. Se marcar Perguntar quem vai atender, o app pergunta ao abrir.</p>
+  <p>Em Perfil, no início, cada oraculista tem o seu perfil: nome, assinatura, aparência, artes, som de abertura, ajustes, tiragens guardadas e materiais em PDF, tudo separado. Ao trocar, o app abre de novo com tudo daquele perfil. Dá para criar, mudar o nome, fazer uma cópia, inserir uma senha de 4 números, mandar o perfil como arquivo .zip para outro celular e apagar. Se marcar Perguntar quem vai atender, o app pergunta ao abrir.</p>
   <p>O nome de quem atende, nos Ajustes, vai embaixo da imagem da tiragem ("Leitura de ...") e na capa e no rodapé do material em PDF. Cada um dos dois pode ser desligado.</p>
   <h3>Abertura, aparência e artes</h3>
   <p>Nos Ajustes, Abertura do app: abertura completa (logo, sino e boas-vindas faladas), só o som, ou nada. O som pode ser uma das duas tigelas eletrônicas feitas pelo próprio app, uma das duas gravações (tigela do Nepal ou tingsha), um som seu gravado no microfone ou escolhido do celular (MP3, M4A, OGG, Opus, WAV ou FLAC; toca no máximo 10 segundos), ou nenhum. Um toque na tela pula a abertura.</p>
@@ -1094,7 +1110,7 @@
   <h3>Praticar</h3>
   <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
   <h3>Conversa por escrito com o consulente</h3>
-  <p>Depois de mandar o link da mesa, aparece na mesa a Conversa por escrito: o consulente escreve no próprio link, sem som nem vídeo, e você responde no campo Sua mensagem. Cada mensagem que chega é lida em voz alta, com uma vibração curta. A conversa fica guardada com a tiragem, inclusive as mensagens que chegarem com o app fechado: aparecem ao abrir a mesa de novo. Desmarque Deixar o consulente escrever para fechar a conversa. Ao pôr a tiragem num material em PDF, o app pergunta se a conversa entra numa página, como registro das perguntas. Cada mesa guarda até 300 mensagens, e elas somem do servidor junto com o link.</p>
+  <p>Depois de mandar o link da mesa, aparece na mesa a Conversa por escrito: o consulente escreve no próprio link, sem som nem vídeo, e você responde no campo Sua mensagem. Cada mensagem que chega é lida em voz alta, com uma vibração curta. A conversa fica guardada com a tiragem, inclusive as mensagens que chegarem com o app fechado: aparecem ao abrir a mesa de novo. Desmarque Deixar o consulente escrever para fechar a conversa. Ao inserir a tiragem num material em PDF, o app pergunta se a conversa entra numa página, como registro das perguntas. Cada mesa guarda até 300 mensagens, e elas somem do servidor junto com o link.</p>
   <h3>Cobrar pelo link: entrada e perguntas extras</h3>
   <p>Antes, nos Ajustes, em Pagamentos: para o Pix manual, a sua chave Pix, o nome e a cidade como estão no banco (o botão Copiar um Pix de teste ajuda a conferir no app do banco, sem pagar); para o Mercado Pago, o token de acesso da sua conta, e Testar o token.</p>
   <p>Na mesa, em Cobrança, escolha o que cobrar (a entrada na mesa ou uma pergunta extra), o valor e o jeito, e toque em Gerar a cobrança. Dá para gerar antes de mandar o link. Pix manual: o consulente recebe no link o Pix copia e cola com o valor, o QR Code (para pagar com outro celular) e um botão Já paguei, que avisa você na conversa; confira no banco e toque em Pagamento recebido. Mercado Pago: o consulente paga pela página do Mercado Pago, com Pix ou cartão, e o app confere sozinho a cada 8 segundos e avisa quando pagou. Enquanto a entrada não é paga, o link mostra a mesa vazia e a chamada não convida ninguém; as cartas que você já tirou aparecem assim que o pagamento entra. Cada tiragem lembra o último valor e o último jeito usados nela: a Cruz Celta pode ficar no Mercado Pago e o baralho completo no Pix manual, por exemplo. As cobranças ficam guardadas com a tiragem.</p>

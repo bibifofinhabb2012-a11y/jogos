@@ -191,7 +191,7 @@ pôrTiragem = async function (m) {
     if (pTir && pTir.tipo === 'tiragem' && dados.length && !(pTir.texto || '').trim()) pTir.texto = dados.join('\n');
     if (temConversa) {
       const n = l.chat.length;
-      const sim = await perguntar('Pôr também a conversa por escrito com o consulente (' + n + (n === 1 ? ' mensagem' : ' mensagens') + ') numa página do material?', { sim: 'Pôr', nao: 'Não' });
+      const sim = await perguntar('Inserir também a conversa por escrito com o consulente (' + n + (n === 1 ? ' mensagem' : ' mensagens') + ') numa página do material?', { sim: 'Inserir', nao: 'Não' });
       if (sim) m.paginas.push({ tipo: 'texto', titulo: 'Conversa com ' + (l.cliente || (l.nomeCompleto || '').split(' ')[0] || 'o consulente'), texto: textoDaConversa(l) });
     }
     m.mudado = Date.now(); salvarMateriais();

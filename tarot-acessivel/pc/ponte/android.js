@@ -694,6 +694,40 @@ function remotoApagar(c) {
   if (!caminhoValido(c)) return false;
   try { fs.unlinkSync(path.join(RAIZ, c)); return true; } catch (e) { return false; }
 }
+// arquivos dos perfis (versão 1.24): "ID/nome.ext"
+const arquivoPerfil = (c) => { const m = /^([a-z0-9-]{1,40})\/([a-z0-9-]{1,40}\.[a-z0-9]{2,5})$/.exec(c || ''); return m && NOME_ARQ.test(m[2]) ? path.join(PERFIS, m[1], m[2]) : null; };
+function perfilArquivos() {
+  const r = {};
+  try {
+    for (const d of fs.readdirSync(PERFIS, { withFileTypes: true })) {
+      if (!d.isDirectory() || !idPerfil(d.name)) continue;
+      for (const n of fs.readdirSync(path.join(PERFIS, d.name))) {
+        if (!NOME_ARQ.test(n)) continue;
+        const st = fs.statSync(path.join(PERFIS, d.name, n));
+        if (st.isFile()) r[d.name + '/' + n] = { m: Math.round(st.mtimeMs), s: st.size };
+      }
+    }
+  } catch (e) { /* o que deu */ }
+  return JSON.stringify(r);
+}
+function perfilInfo(c) { const f = arquivoPerfil(c); try { const st = fs.statSync(f); return st.isFile() ? JSON.stringify({ m: Math.round(st.mtimeMs), s: st.size }) : 'null'; } catch (e) { return 'null'; } }
+function lerDe(f, off, n) {
+  if (!f || n < 0 || n > (1 << 20)) return null;
+  let fd;
+  try { fd = fs.openSync(f, 'r'); const b = Buffer.alloc(n); const lidos = fs.readSync(fd, b, 0, n, off); return b.subarray(0, lidos).toString('base64'); }
+  catch (e) { return null; } finally { if (fd !== undefined) fs.closeSync(fd); }
+}
+function escreverEm(f, b64, primeiro, ultimo, m) {
+  if (!f) return -1;
+  try {
+    const p = f + '.parcial';
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    const b = Buffer.from(b64 || '', 'base64');
+    if (primeiro) fs.writeFileSync(p, b); else fs.appendFileSync(p, b);
+    if (ultimo) { fs.renameSync(p, f); if (m > 0) { const t = new Date(m); fs.utimesSync(f, t, t); } tamanhos.delete(f); }
+    return b.length;
+  } catch (e) { return -1; }
+}
 ipcRenderer.on('remoto:linha', (e, linha) => chamar('remotoChegou', linha));
 ipcRenderer.on('remoto:caiu', (e, motivo) => chamar('remotoEstado', 'caiu', motivo));
 
@@ -723,6 +757,7 @@ window.Android = {
   vibrarEfeito: (...a) => { const r = remoto(); if (!r || !r.ligado()) return true; r.chamar('vibrarEfeito', a); return true; },
   chamadaAtiva: (sim) => ipcRenderer.send('pc:acordado', !!sim),
   leitorDeTela: () => ipcRenderer.sendSync('pc:leitor'),
+  falarLeitor: (t, u) => ipcRenderer.sendSync('pc:falar', String(t), !!u),
   telaEconomica: nada,
   barras: (cor) => ipcRenderer.send('pc:fundo', cor),
   copiaFazer, copiaEscolher: () => { copiaEscolher(); }, copiaAjustes,
@@ -756,6 +791,7 @@ window.Android = {
   remotoMandar: (linha) => ipcRenderer.send('remoto:mandar', linha),
   remotoDesligar: () => ipcRenderer.send('remoto:desligar'),
   remotoManifesto, remotoInfo, remotoLer, remotoEscrever, remotoApagar,
+  perfilArquivos, perfilInfo, perfilLer: (c, off, n) => lerDe(arquivoPerfil(c), off, n), perfilEscrever: (c, b, p, u, m) => escreverEm(arquivoPerfil(c), b, p, u, m),
   remotoApagados: (json) => { try { gravarApagados(JSON.parse(json)); } catch (e) { /* nada */ } },
   telaAcesa: nada
 };

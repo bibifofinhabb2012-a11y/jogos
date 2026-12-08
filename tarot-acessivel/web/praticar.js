@@ -299,7 +299,7 @@ function atualizarNovoBaralho() {
   if (j === 'pdf') { $('nb-explica').textContent = 'Escolha o modelo das cartas na mesma ordem do PDF, para elas já virem com os nomes. Depois de criar, escolha o arquivo PDF: o app acha as cartas de cada página e põe as imagens no baralho. Sem modelo certo, use Outro e diga quantas cartas são; os nomes você muda depois.'; return; }
   $('nb-explica').textContent = {
     ia: 'Depois de criar, a câmera abre sozinha: ponha uma carta sobre um pano escuro e liso, segure o celular por cima e siga os bipes. A foto sai sozinha e a IA diz o nome; você confirma.',
-    visivel: 'Depois de criar, abre a montagem do baralho: Tirar foto abre a câmera do celular; a foto volta para editar (recortar, girar, embelezar), pôr o nome e tocar em Próxima carta, até Baralho concluído.',
+    visivel: 'Depois de criar, abre a montagem do baralho: Tirar foto abre a câmera do celular; a foto volta para editar (recortar, girar, embelezar), inserir o nome e tocar em Próxima carta, até Baralho concluído.',
     vazio: 'O baralho nasce sem cartas. Na tela dele, adicione cada carta como preferir: com a câmera na tela, sem ajuda visual com a IA, com foto da galeria ou só com o nome.'
   }[j];
 }

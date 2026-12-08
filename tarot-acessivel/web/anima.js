@@ -578,7 +578,7 @@ async function prepararMonteAnimado(b) {
 }
 window.animacaoMonte = (evento, forca, intervalo) => {
   const agora = performance.now();
-  if (evento === 'entrar') { prepararMonteAnimado(acharBaralho(leitura && leitura.baralhoId)); return; }
+  if (evento === 'entrar') { prepararMonteAnimado(baralhoDoMonte || acharBaralho(leitura && leitura.baralhoId)); return; }
   if (evento === 'mexer') {
     // cada ida ou volta do balanço é um riffle inteiro, mais curto quanto mais rápido
     MONTE.estado = 'mexendo'; MONTE.inicio = agora;
@@ -694,7 +694,7 @@ window.aoAtualizarMesa = (l) => {
   if (chave !== ultimaVista) {
     ultimaVista = chave;
     caixa.innerHTML = '';
-    const b = acharBaralho(l.baralhoId);
+    const b = baralhoDaCarta(l, c);
     const u = c && b ? urlCarta(b, acharCarta(b, c.id) || c) : '';
     if (u && !CFG.simples) {
       const im = document.createElement('img'); im.className = 'carta-virando'; im.alt = ''; im.src = u;
@@ -755,22 +755,24 @@ async function enviarArquivosDaMesa(l) {
   if (ul && L.enviados.logo !== ul) {
     try { const blob = await blobDaImagem(ul, 512); if (blob) { await chamar('PUT', '/api/mesa/' + L.id + '/arquivo/logo', blob, L.segredo, 'image/jpeg'); L.enviados.logo = ul; } } catch (e) { /* fica o logo do app */ }
   }
-  if (b && !b.embutido) {
-    for (const c of l.cartas) {
-      if (!c || L.enviados['c-' + c.id]) continue;
-      const cc = acharCarta(b, c.id);
-      const u = cc ? urlCarta(b, cc) : '';
-      if (!u) continue;
-      try { const blob = await blobDaImagem(u, 700); if (blob) { await chamar('PUT', '/api/mesa/' + L.id + '/arquivo/c-' + c.id, blob, L.segredo, 'image/jpeg'); L.enviados['c-' + c.id] = 1; } } catch (e) { /* a carta aparece só com o nome */ }
-    }
+  for (const c of l.cartas) {
+    const bc = baralhoDaCarta(l, c);
+    if (!c || !bc || bc.embutido || L.enviados[nomeArqCarta(c)]) continue;
+    const cc = acharCarta(bc, c.id);
+    const u = cc ? urlCarta(bc, cc) : '';
+    if (!u) continue;
+    try { const blob = await blobDaImagem(u, 700); if (blob) { await chamar('PUT', '/api/mesa/' + L.id + '/arquivo/' + nomeArqCarta(c), blob, L.segredo, 'image/jpeg'); L.enviados[nomeArqCarta(c)] = 1; } } catch (e) { /* a carta aparece só com o nome */ }
   }
 }
+/** Nome do arquivo da carta no servidor da mesa (a do segundo baralho leva o baralho junto, para não trocar com outra do mesmo id). */
+const nomeArqCarta = (c) => ('c-' + (c.b ? c.b.slice(-10) + '-' : '') + c.id).slice(0, 60);
 function estadoParaCliente(l) {
   const b = acharBaralho(l.baralhoId), t = temaAtual(), L = l.link;
   const img = (c) => {
     if (!c) return '';
-    if (b && b.embutido) return '/carta/' + b.pasta + '/' + c.id + '.jpg';
-    return L.enviados && L.enviados['c-' + c.id] ? '/api/mesa/' + L.id + '/arquivo/c-' + c.id : '';
+    const bc = baralhoDaCarta(l, c);
+    if (bc && bc.embutido) return '/carta/' + bc.pasta + '/' + c.id + '.jpg';
+    return L.enviados && L.enviados[nomeArqCarta(c)] ? '/api/mesa/' + L.id + '/arquivo/' + nomeArqCarta(c) : '';
   };
   const ul = urlDaArte('logo');
   return {

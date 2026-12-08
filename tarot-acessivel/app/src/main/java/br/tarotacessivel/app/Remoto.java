@@ -204,8 +204,13 @@ class Remoto {
     }
 
     String ler(String c, long off, int n) {
-        if (!caminhoValido(c) || n < 0 || n > (1 << 20)) return null;
-        try (RandomAccessFile r = new RandomAccessFile(new File(raiz(), c), "r")) {
+        if (!caminhoValido(c)) return null;
+        return lerDe(new File(raiz(), c), off, n);
+    }
+
+    private static String lerDe(File f, long off, int n) {
+        if (f == null || n < 0 || n > (1 << 20)) return null;
+        try (RandomAccessFile r = new RandomAccessFile(f, "r")) {
             byte[] b = new byte[(int) Math.max(0, Math.min(n, r.length() - off))];
             r.seek(off);
             r.readFully(b);
@@ -216,8 +221,13 @@ class Remoto {
     /** Escreve num .parcial; no último pedaço, troca pelo arquivo e põe a data do outro lado. Devolve os bytes escritos (-1 se falhou). */
     int escrever(String c, String b64, boolean primeiro, boolean ultimo, long m) {
         if (!caminhoValido(c)) return -1;
+        return escreverEm(new File(raiz(), c), b64, primeiro, ultimo, m);
+    }
+
+    private static int escreverEm(File f, String b64, boolean primeiro, boolean ultimo, long m) {
+        if (f == null) return -1;
         try {
-            File f = new File(raiz(), c), p = new File(raiz(), c + ".parcial");
+            File p = new File(f.getParentFile(), f.getName() + ".parcial");
             f.getParentFile().mkdirs();
             byte[] b = b64 == null || b64.isEmpty() ? new byte[0] : Base64.decode(b64, Base64.DEFAULT);
             try (OutputStream out = new FileOutputStream(p, !primeiro)) { out.write(b); }
@@ -236,5 +246,38 @@ class Remoto {
         if (Baralhos.idValido(c)) { File d = new File(raiz(), c); if (d.exists()) Baralhos.apagarTudo(d); return true; }
         if (!caminhoValido(c)) return false;
         return new File(raiz(), c).delete();
+    }
+
+    // ---------- arquivos dos perfis (versão 1.24): "ID/nome.ext" dentro de files/perfis ----------
+
+    String perfilArquivos() {
+        JSONObject r = new JSONObject();
+        try {
+            File[] ds = tela.perfis.raiz.listFiles();
+            if (ds != null) for (File d : ds) {
+                if (!d.isDirectory() || !Perfis.idValido(d.getName())) continue;
+                File[] fs = d.listFiles();
+                if (fs != null) for (File f : fs) {
+                    if (!f.isFile() || !f.getName().matches(Perfis.NOME_ARQ)) continue;
+                    r.put(d.getName() + "/" + f.getName(), new JSONObject().put("m", f.lastModified()).put("s", f.length()));
+                }
+            }
+        } catch (Exception e) { /* o que deu */ }
+        return r.toString();
+    }
+
+    String perfilInfo(String c) {
+        File f = c == null ? null : tela.perfis.arquivo(c);
+        if (f == null || !f.isFile()) return "null";
+        try { return new JSONObject().put("m", f.lastModified()).put("s", f.length()).toString(); } catch (Exception e) { return "null"; }
+    }
+
+    String perfilLer(String c, long off, int n) { return c == null ? null : lerDe(tela.perfis.arquivo(c), off, n); }
+
+    int perfilEscrever(String c, String b64, boolean primeiro, boolean ultimo, long m) {
+        File f = c == null ? null : tela.perfis.arquivo(c);
+        if (f == null) return -1;
+        f.getParentFile().mkdirs();
+        return escreverEm(f, b64, primeiro, ultimo, m);
     }
 }

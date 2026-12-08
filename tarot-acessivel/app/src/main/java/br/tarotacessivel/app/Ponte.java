@@ -59,6 +59,10 @@ class Ponte {
     @JavascriptInterface public int remotoEscrever(String c, String b64, boolean primeiro, boolean ultimo, double m) { return tela.remoto.escrever(c, b64, primeiro, ultimo, (long) m); }
     @JavascriptInterface public boolean remotoApagar(String c) { return tela.remoto.apagar(c); }
     @JavascriptInterface public void remotoApagados(String json) { tela.baralhos.gravarApagados(json); }
+    @JavascriptInterface public String perfilArquivos() { return tela.remoto.perfilArquivos(); }
+    @JavascriptInterface public String perfilInfo(String c) { return tela.remoto.perfilInfo(c); }
+    @JavascriptInterface public String perfilLer(String c, double off, int n) { return tela.remoto.perfilLer(c, (long) off, n); }
+    @JavascriptInterface public int perfilEscrever(String c, String b64, boolean primeiro, boolean ultimo, double m) { return tela.remoto.perfilEscrever(c, b64, primeiro, ultimo, (long) m); }
     /** Tela sempre acesa (enquanto o celular é o baralho do computador). */
     @JavascriptInterface public void telaAcesa(boolean sim) {
         tela.runOnUiThread(() -> {

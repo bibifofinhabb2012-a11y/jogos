@@ -212,6 +212,8 @@ function carregarBaralhos() {
 }
 const acharBaralho = (id) => BARALHOS.find((b) => b.id === id);
 const acharCarta = (b, id) => b && b.cartas.find((c) => c.id === id);
+/** O baralho de uma carta da mesa: a carta do segundo baralho (conselho, versão 1.24) guarda o id dele em c.b. */
+const baralhoDaCarta = (l, c) => acharBaralho(c && c.b ? c.b : l.baralhoId);
 
 function urlCarta(b, c) {
   if (!b || !c) return '';
@@ -667,9 +669,13 @@ function salvarLeitura() {
 // ---------------------------------------------------------------- Embaralhar
 let monte = null, baralhoDoMonte = null, sensorLigado = false, ultimaFalaContagem = 0;
 
+let segundoAtivo = false; // embaralhando o segundo baralho, com a tiragem na mesa
 PREPARAR.embaralhar = () => {
-  baralhoDoMonte = acharBaralho(leitura.baralhoId);
-  monte = monteDe(baralhoDoMonte);
+  if (segundoAtivo && !(leitura.segundo && acharBaralho(leitura.segundo.baralhoId))) segundoAtivo = false;
+  baralhoDoMonte = acharBaralho(segundoAtivo ? leitura.segundo.baralhoId : leitura.baralhoId);
+  monte = segundoAtivo ? monteSemAsDaMesa(baralhoDoMonte, leitura) : monteDe(baralhoDoMonte);
+  document.querySelector('#tela-embaralhar h2').textContent = segundoAtivo ? 'Embaralhar o segundo baralho' : 'Embaralhar';
+  $('emb-mesa').textContent = segundoAtivo ? 'Voltar para a mesa e tirar a carta do segundo baralho' : 'Ir para a mesa e tirar as cartas';
   leitura.embaralhadas = 0; leitura.travado = false;
   $('emb-contador').textContent = '0';
   mostrarEstadoEmbaralhar();
@@ -801,7 +807,12 @@ function cortarMonte() {
 }
 $('emb-cortar').onclick = cortarMonte;
 $('emb-cortar-mexendo').onclick = cortarMonte;
-$('emb-mesa').onclick = () => { abrirMesa(leitura, false); };
+$('emb-mesa').onclick = () => {
+  const segundo = segundoAtivo;
+  segundoAtivo = false;
+  abrirMesa(leitura, false);
+  if (segundo) setTimeout(() => { $('m-seg-tirar').focus(); falar('De volta à mesa. O segundo baralho, ' + (acharBaralho(leitura.segundo.baralhoId) || {}).nome + ', está pronto: Tirar uma carta do segundo baralho.'); }, 200);
+};
 
 // ---------------------------------------------------------------- Mesa
 let leituraNaMesa = null, mesaSoLeitura = false;
@@ -818,7 +829,7 @@ function abrirMesa(l, soLeitura) {
 /** O monte de agora, sem as cartas que já estão nesta mesa. */
 function monteSemAsDaMesa(b, l) {
   const m = monteDe(b);
-  const naMesa = new Set(l.cartas.filter(Boolean).map((c) => c.id));
+  const naMesa = new Set(l.cartas.filter((c) => c && (c.b || l.baralhoId) === b.id).map((c) => c.id));
   m.ordem = m.ordem.filter((id) => !naMesa.has(id));
   return m;
 }
@@ -841,7 +852,7 @@ function textoPosicao(l, i) {
   const p = l.tiragem.pos[i];
   const extra = i >= l.tiragem.pos.length - (l.extras || 0);
   const papel = papelDaPosicao(l, i);
-  let t = (extra ? 'Extra, posição ' : 'Posição ') + (i + 1) + (papel ? ', ' + papel : '') + ': ' + nomeCartaNaMesa(l.cartas[i]);
+  let t = (p && p.segundo ? 'Segundo baralho, posição ' : extra ? 'Extra, posição ' : 'Posição ') + (i + 1) + (papel ? ', ' + papel : '') + ': ' + nomeCartaNaMesa(l.cartas[i]);
   if (p && p.sobre != null) t += ' (deitada, cruzando a ' + (p.sobre + 1) + ')';
   return t;
 }
@@ -861,6 +872,7 @@ PREPARAR.mesa = () => {
     $('mesa-tirar').hidden = true;
     falar('O baralho desta tiragem não existe mais.', true);
   }
+  prepararSegundo();
   atualizarMesa();
   if (!mesaSoLeitura && baralhoDoMonte && l.cartas.indexOf(null) >= 0 && CFG.gestos !== false && CFG.gestoTirar !== 'nenhum' && A.temAcelerometro()) ligarSensor('mesa');
 };
@@ -935,7 +947,7 @@ function tirar(k) {
 /** O monte guardado tem todas as cartas: as da mesa vão por cima, na ordem em que saíram (voltam assim na próxima). */
 function salvarMonteSemMesa() {
   const l = leituraNaMesa;
-  const naMesa = l.cartas.filter(Boolean).map((c) => c.id);
+  const naMesa = l.cartas.filter((c) => c && !c.b).map((c) => c.id);
   salvarMonte(baralhoDoMonte, { ordem: naMesa.concat(monte.ordem), inv: monte.inv });
 }
 
@@ -988,7 +1000,11 @@ $('m-desfazer').onclick = () => {
   const pos = ordem[ordem.length - 1];
   if (pos == null || !l.cartas[pos]) return;
   const c = l.cartas[pos];
-  monte.ordem.unshift(c.id);
+  if (c.b) {
+    // carta do segundo baralho: volta para cima do monte dele
+    const b2 = acharBaralho(c.b);
+    if (b2) { const m2 = monteDe(b2); m2.ordem = [c.id].concat(m2.ordem.filter((x) => x !== c.id)); salvarMonte(b2, m2); }
+  } else monte.ordem.unshift(c.id);
   l.cartas[pos] = null;
   l.ordemTirada = ordem.slice(0, -1);
   // a extra devolvida some da mesa
@@ -998,6 +1014,56 @@ $('m-desfazer').onclick = () => {
   if (!l.cartas.some(Boolean)) { historico = historico.filter((h) => h.id !== l.id); guardar('tarot.historico', historico); }
   atualizarMesa();
   falar(c.nome + ' voltou para cima do monte.');
+};
+// ---------------------------------------------------------------- Segundo baralho na mesa (conselho, versão 1.24)
+function prepararSegundo() {
+  const l = leituraNaMesa, sel = $('m-seg-baralho');
+  const outros = BARALHOS.filter((b) => b.id !== l.baralhoId && b.cartas && cartasDoMonte(b).length);
+  sel.innerHTML = '';
+  for (const b of outros) { const o = document.createElement('option'); o.value = b.id; o.textContent = b.nome; sel.appendChild(o); }
+  const quer = (l.segundo && l.segundo.baralhoId) || CFG.segundoBaralho;
+  if (outros.some((b) => b.id === quer)) sel.value = quer;
+  $('m-segundo').hidden = !outros.length;
+  if (l.segundo && l.segundo.papel) $('m-seg-papel').value = l.segundo.papel;
+}
+function escolherSegundo() {
+  const l = leituraNaMesa, b2 = acharBaralho($('m-seg-baralho').value);
+  if (!b2) return null;
+  const papel = $('m-seg-papel').value.trim() || 'Conselho';
+  l.segundo = { baralhoId: b2.id, papel };
+  CFG.segundoBaralho = b2.id; salvarCfg();
+  return b2;
+}
+$('m-seg-embaralhar').onclick = () => {
+  const b2 = escolherSegundo();
+  if (!b2) return;
+  salvarLeitura();
+  segundoAtivo = true;
+  leitura = leituraNaMesa;
+  ir('embaralhar');
+  falar('Segundo baralho: ' + b2.nome + '. Embaralhe, trave o monte e volte para a mesa.', true);
+};
+$('m-seg-tirar').onclick = () => {
+  const l = leituraNaMesa, b2 = escolherSegundo();
+  if (!b2) return;
+  const m2 = monteSemAsDaMesa(b2, l);
+  if (!m2.ordem.length) { falar('Não sobrou carta no ' + b2.nome + '.', true); return; }
+  const id = m2.ordem.shift(), carta = acharCarta(b2, id);
+  const inv = l.invertidas && m2.inv.has(id);
+  salvarMonte(b2, m2);
+  // a carta do segundo baralho vai numa linha própria, embaixo de tudo
+  const ps = l.tiragem.pos, segs = ps.filter((p) => p.segundo);
+  const y = segs.length ? segs[segs.length - 1].y : Math.ceil(Math.max(...ps.map((p) => p.y)) + 1);
+  const x = segs.length ? segs[segs.length - 1].x + 1 : Math.min(...ps.map((p) => p.x));
+  const papel = l.segundo.papel;
+  ps.push({ x, y, extra: true, segundo: true, papel: papel + ' (' + b2.nome + ')', curto: papel });
+  l.cartas.push({ id, nome: carta ? carta.nome : '?', inv, b: b2.id });
+  l.extras = (l.extras || 0) + 1;
+  l.ordemTirada = (l.ordemTirada || []).concat([l.cartas.length - 1]);
+  salvarLeitura();
+  somTirar();
+  atualizarMesa();
+  falar(textoPosicao(l, l.cartas.length - 1) + '.');
 };
 function fimDaTiragem() {
   return leituraNaMesa.cartas.indexOf(null) < 0 ? ' Tiragem completa.' : '';
@@ -1070,7 +1136,7 @@ async function desenharTiragem(l) {
   const b = acharBaralho(l.baralhoId);
   const prop = b ? b.proporcao : 350 / 600;
   const [corFundo, corTexto, corDestaque] = FUNDOS[CFG.fundo] || FUNDOS.escuro;
-  const imagens = await Promise.all(l.cartas.map((c) => (c && b ? carregarImagem(urlCarta(b, acharCarta(b, c.id) || c)) : Promise.resolve(null))));
+  const imagens = await Promise.all(l.cartas.map((c) => { const bc = baralhoDaCarta(l, c); return c && bc ? carregarImagem(urlCarta(bc, acharCarta(bc, c.id) || c)) : Promise.resolve(null); }));
   const pos = l.tiragem.pos;
   const xs = pos.map((p) => p.x), ys = pos.map((p) => p.y);
   const colunas = Math.max(...xs) - Math.min(...xs) + 1;
@@ -1958,7 +2024,7 @@ function soloGuardada(baralhoId, cartaId, infoJson, erro) {
     return;
   }
   const sem = b.cartas.filter((x) => !temFoto(b, x)).length;
-  falar('Guardei ' + (c ? c.nome : 'a carta') + '. ' + (b.cartas.length ? (sem ? 'Faltam ' + sem + ' sem foto. ' : 'Todas as cartas têm foto. ') : '') + 'Pode pôr a próxima carta.', true);
+  falar('Guardei ' + (c ? c.nome : 'a carta') + '. ' + (b.cartas.length ? (sem ? 'Faltam ' + sem + ' sem foto. ' : 'Todas as cartas têm foto. ') : '') + 'Pode inserir a próxima carta.', true);
   voltarACamera();
 }
 function voltarACamera() {

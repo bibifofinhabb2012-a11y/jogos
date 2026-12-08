@@ -171,7 +171,7 @@
         mostrar();
         const por = via === 'wifi' ? 'pelo Wi-Fi' : 'pela internet';
         estado((PC ? 'Celular ligado ' : 'Ligado ao computador ') + por + '.', true);
-        if (PC) { reenviarSensor(); mandarTela(); }
+        if (PC) { reenviarSensor(); R.ultimaTela = ''; mandarTela(); }
         S.ultimo = '';
         setTimeout(() => mandarManifesto(true), 300);
       }
@@ -194,16 +194,29 @@
       return;
     }
     if (o.t === 'acao' && PC) { acaoDoCelular(o.nome); return; }
-    if (o.t === 'tela' && !PC) { R.tela = o.tela; R.telaTexto = o.texto || ''; mostrar(); if (o.texto && telaAtual === 'remoto') falar(o.texto); return; }
+    if (o.t === 'tela' && !PC) {
+      const mudouTexto = (o.texto || '') !== R.telaTexto;
+      R.tela = o.tela; R.telaTexto = o.texto || ''; R.botaoTirar = o.botao || '';
+      // o botão que a pessoa acabou de tocar pode sumir (Travar): o foco vai para o próximo passo
+      const ativo = document.activeElement;
+      mostrar();
+      if (telaAtual === 'remoto' && ativo && ativo.closest && ativo.closest('#rm-ligado') && ativo.offsetParent === null) {
+        const alvo = ['rm-tirar', 'rm-travar', 'rm-cortar', 'rm-pc-tela'].map((id) => $(id)).find((e) => e && !e.hidden);
+        if (alvo) setTimeout(() => alvo.focus(), 60);
+      }
+      if (o.texto && mudouTexto && telaAtual === 'remoto') falar(o.texto);
+      return;
+    }
     if (o.t === 'fotoFeita' && PC) {
       carregarBaralhos();
       if (typeof window.fotoPronta === 'function') window.fotoPronta(o.b, o.c, o.info || '', o.erro || '');
       return;
     }
     if (o.t === 'manifesto') { compararManifesto(o.m); return; }
-    if (o.t === 'pedir') { for (const c of o.caminhos || []) S.fila.push({ c }); enviarProximo(); return; }
+    if (o.t === 'pedir') { for (const c of o.caminhos || []) if (!ehPerfil(c) || A.perfilLer) S.fila.push({ c }); enviarProximo(); return; }
     if (o.t === 'arq') { receberPedaco(o); return; }
     if (o.t === 'recebi') { pedacoChegou(o); return; }
+    if (o.t === 'perfisParte') { perfisParte(o); return; }
   }
 
   // ------------------------------------------------------------ o celular como baralho
@@ -234,20 +247,39 @@
     function acaoDoCelular(nome) {
       const ok = nome === 'travar' ? clicar('emb-parar')
         : nome === 'cortar' ? clicar('emb-cortar-mexendo', 'emb-cortar')
-        : nome === 'tirar' ? clicar('m-proxima')
+        : nome === 'tirar' ? clicar('m-proxima', 'emb-mesa') || (leituraNaMesa && leituraNaMesa.segundo && telaAtual === 'mesa' && clicar('m-seg-tirar'))
         : nome === 'embaralhar' ? clicar('emb-uma') : false;
       if (!ok) mandar({ t: 'tela', tela: R.telaPc, texto: 'Agora não dá: o computador está em outra tela.' });
     }
     // conta ao celular o que o computador está fazendo, para ele mostrar os botões certos
+    // tela: embaralhar, travado, mesa ou outra; botao: o que o botão principal do celular faz agora (vazio: some)
     function mandarTela() {
       const t = telaAtual;
       R.telaPc = t;
-      const texto = t === 'embaralhar' ? 'O computador está embaralhando: sacuda o celular para embaralhar.'
-        : t === 'mesa' ? 'O computador está na mesa: tire as cartas com o gesto do celular ou com o botão.' : '';
-      if (R.ligado) mandar({ t: 'tela', tela: t, texto });
+      let tela = t, texto = '', botao = '';
+      if (t === 'embaralhar') {
+        const nome = baralhoDoMonte ? baralhoDoMonte.nome : 'o baralho';
+        if (!$('emb-parado').hidden) { tela = 'travado'; texto = 'Monte travado no computador.'; botao = segundoAtivo ? 'Voltar para a mesa' : 'Ir para a mesa'; }
+        else texto = 'O computador está embaralhando ' + nome + ': sacuda o celular para embaralhar.';
+      } else if (t === 'mesa' && leituraNaMesa && !mesaSoLeitura) {
+        const falta = !$('m-proxima').disabled;
+        if (falta) { texto = 'O computador está na mesa: tire as cartas com o gesto do celular ou com o botão.'; botao = 'Tirar a próxima carta'; }
+        else if (leituraNaMesa.segundo) { texto = 'Tiragem completa no computador.'; botao = 'Tirar uma carta do segundo baralho'; }
+        else texto = 'Tiragem completa no computador.';
+      }
+      const chave = JSON.stringify([tela, texto, botao]);
+      if (!R.ligado || chave === R.ultimaTela) return;
+      R.ultimaTela = chave;
+      mandar({ t: 'tela', tela, texto, botao });
     }
+    let telaRelogio = 0;
+    const telaDepois = () => { clearTimeout(telaRelogio); telaRelogio = setTimeout(mandarTela, 60); };
     const irAntes = window.ir;
-    window.ir = function () { const r = irAntes.apply(this, arguments); setTimeout(mandarTela, 50); return r; };
+    window.ir = function () { const r = irAntes.apply(this, arguments); telaDepois(); return r; };
+    for (const f of ['mostrarEstadoEmbaralhar', 'atualizarMesa']) {
+      const antes = window[f];
+      if (typeof antes === 'function') window[f] = function () { const r = antes.apply(this, arguments); telaDepois(); return r; };
+    }
   } else {
     // No celular: os avisos do sensor vão para o computador enquanto a tela do baralho do computador está aberta.
     let ultimoToque = 0;
@@ -301,6 +333,7 @@
     S.ultimo = t;
     mandar({ t: 'manifesto', m: JSON.parse(t) });
   }
+  const ehPerfil = (c) => String(c || '').startsWith('@p/');
   const maisNovo = (arqs) => Math.max(0, ...Object.values(arqs || {}).map((a) => a.m || 0));
   function compararManifesto(dele) {
     const meu = manifesto();
@@ -336,7 +369,7 @@
     while (S.fila.length) {
       const item = S.fila.shift();
       let info = null;
-      try { info = JSON.parse(A.remotoInfo(item.c) || 'null'); } catch (e) { info = null; }
+      try { info = JSON.parse(ehPerfil(item.c) ? A.perfilInfo(item.c.slice(3)) : A.remotoInfo(item.c) || 'null'); } catch (e) { info = null; }
       if (!info) { if (item.depois) item.depois(); continue; }
       S.enviando = { c: item.c, off: 0, s: info.s, m: info.m, depois: item.depois };
       enviarParte();
@@ -347,7 +380,7 @@
     const e = S.enviando;
     const n = Math.min(PEDACO, e.s - e.off);
     let dados = '';
-    try { dados = n > 0 ? A.remotoLer(e.c, e.off, n) : ''; } catch (x) { dados = null; }
+    try { dados = n > 0 ? (ehPerfil(e.c) ? A.perfilLer(e.c.slice(3), e.off, n) : A.remotoLer(e.c, e.off, n)) : ''; } catch (x) { dados = null; }
     if (dados === null) { S.enviando = null; enviarProximo(); return; }
     e.n = n;
     mandar({ t: 'arq', c: e.c, m: e.m, off: e.off, s: e.s, b64: dados });
@@ -363,11 +396,16 @@
     } else enviarParte();
   }
   function receberPedaco(o) {
-    if (!/^[a-z0-9-]{1,60}\/(baralho\.json|[a-z0-9-]{1,60}\.jpg)$/.test(o.c || '')) return;
+    const perfil = ehPerfil(o.c);
+    if (!perfil && !/^[a-z0-9-]{1,60}\/(baralho\.json|[a-z0-9-]{1,60}\.jpg)$/.test(o.c || '')) return;
+    if (perfil && !/^@p\/[a-z0-9-]{1,40}\/[a-z0-9-]{1,40}\.[a-z0-9]{2,5}$/.test(o.c)) return;
+    const b = o.b64 || '';
+    const ultimo = o.off + Math.floor(b.length * 3 / 4) - (b.endsWith('==') ? 2 : b.endsWith('=') ? 1 : 0) >= o.s;
     let n = 0;
-    try { n = A.remotoEscrever(o.c, o.b64 || '', o.off === 0, o.off + Math.floor((o.b64 || '').length * 3 / 4) - ((o.b64 || '').endsWith('==') ? 2 : (o.b64 || '').endsWith('=') ? 1 : 0) >= o.s, o.m); } catch (e) { n = -1; }
+    try { n = perfil ? A.perfilEscrever(o.c.slice(3), b, o.off === 0, ultimo, o.m) : A.remotoEscrever(o.c, b, o.off === 0, ultimo, o.m); } catch (e) { n = -1; }
     mandar({ t: 'recebi', c: o.c, off: o.off });
     if (n < 0) return;
+    if (perfil) { if (o.off + n >= o.s) arquivoDePerfilChegou(o.c); return; }
     if (o.off + n >= o.s) {
       S.esperados.delete(o.c); S.recebidos++; S.mudou = true;
       clearTimeout(S.relogio);
@@ -401,6 +439,191 @@
     };
   }
 
+  // ------------------------------------------------------------ sincronia dos perfis (versão 1.24)
+  // O que é de cada perfil fica no localStorage (ajustes, tiragens guardadas, materiais) e as artes e os sons em
+  // arquivos (perfil/ID/...). Para "vale o que foi mudado por último", cada gravação anota quando mudou cada parte:
+  // cada campo dos ajustes e cada item das listas (pelo id). Na sincronia, os dois lados mandam tudo e cada um junta
+  // do mesmo jeito (o mais novo de cada parte vale; o apagado de um lado some do outro), então os dois ficam iguais.
+  const PF_GLOBAIS = ['anima.perfis', 'tarot.minhasTiragens', 'tarot.nomesEmbutidos'];
+  const PF_DO_PERFIL = ['tarot.cfg', 'tarot.historico', 'tarot.materiais'];
+  const CFG_DO_APARELHO = ['parCodigo', 'nomeAparelho', 'atualizacaoVista'];
+  const P = { aplicando: false, partes: new Map(), meus: null, forcar: false, esperandoArqs: new Set(), botao: false };
+  const ehChaveDePerfil = (k) => PF_GLOBAIS.includes(k) || PF_DO_PERFIL.some((p) => k === p || k.startsWith(p + '@'));
+  const lerMudou = () => { try { return JSON.parse(localStorage.getItem('anima.mudou')) || {}; } catch (e) { return {}; } };
+  const jsonOu = (t, padrao) => { try { const v = JSON.parse(t); return v == null ? padrao : v; } catch (e) { return padrao; } };
+  const chaveItem = (x, i) => (x && typeof x === 'object' && x.id != null ? 'id:' + x.id : 'i:' + i);
+  /** As partes de um valor: campos de um objeto ou itens (pelo id) de uma lista. */
+  function partesDe(v) {
+    const r = {};
+    if (Array.isArray(v)) v.forEach((x, i) => { r[chaveItem(x, i)] = x; });
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) r['c:' + k] = x;
+    return r;
+  }
+  const setOriginal = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    const anotar = this === localStorage && !P.aplicando && ehChaveDePerfil(k);
+    const antes = anotar ? this.getItem(k) : null;
+    setOriginal.call(this, k, v);
+    if (!anotar || antes === String(v)) return;
+    const a = partesDe(jsonOu(antes, null)), d = partesDe(jsonOu(String(v), null)), agora = Date.now();
+    const m = lerMudou(), mk = m[k] || (m[k] = {});
+    for (const [e, x] of Object.entries(d)) if (!(e in a) || JSON.stringify(a[e]) !== JSON.stringify(x)) mk[e] = agora;
+    for (const e of Object.keys(a)) if (!(e in d)) mk[e] = -agora; // apagado
+    setOriginal.call(localStorage, 'anima.mudou', JSON.stringify(m));
+  };
+  function chavesDosPerfis() {
+    const ks = PF_GLOBAIS.slice();
+    const lista = jsonOu(localStorage.getItem('anima.perfis'), []);
+    for (const p of lista) for (const c of PF_DO_PERFIL) ks.push(p.id === 'p1' ? c : c + '@' + p.id);
+    return ks;
+  }
+  function meusPerfis() {
+    const chaves = {}, mud = lerMudou(), mudou = {};
+    for (const k of chavesDosPerfis()) { const v = localStorage.getItem(k); if (v != null) chaves[k] = v; if (mud[k]) mudou[k] = mud[k]; }
+    let arquivos = {};
+    try { arquivos = A.perfilArquivos ? JSON.parse(A.perfilArquivos()) : {}; } catch (e) { arquivos = {}; }
+    return { chaves, mudou, arquivos };
+  }
+  const ordemDe = (x) => (x && typeof x === 'object' ? (typeof x.data === 'number' ? -x.data : typeof x.criado === 'number' ? x.criado : null) : null);
+  /** Junta duas versões de uma chave; dá o mesmo resultado dos dois lados. */
+  function juntar(k, a, ma, b, mb, prefereA) {
+    const maior = (m) => Math.max(0, ...Object.values(m || {}).map(Math.abs));
+    const va = jsonOu(a, null), vb = jsonOu(b, null);
+    if (a == null) return { v: b, m: mb };
+    if (b == null) return { v: a, m: ma };
+    const lista = Array.isArray(va) && Array.isArray(vb), objeto = !lista && va && vb && typeof va === 'object' && typeof vb === 'object' && !Array.isArray(va) && !Array.isArray(vb);
+    if (!lista && !objeto) { const fica = maior(ma) !== maior(mb) ? (maior(ma) > maior(mb) ? a : b) : (prefereA ? a : b); return { v: fica, m: maior(ma) >= maior(mb) ? ma : mb }; }
+    const pa = partesDe(va), pb = partesDe(vb), m = {}, fica = {};
+    const todas = new Set([...Object.keys(pa), ...Object.keys(pb), ...Object.keys(ma || {}), ...Object.keys(mb || {})]);
+    for (const e of todas) {
+      const ta = (ma || {})[e] || 0, tb = (mb || {})[e] || 0;
+      const temA = e in pa, temB = e in pb;
+      let lado;
+      if (Math.abs(ta) !== Math.abs(tb)) lado = Math.abs(ta) > Math.abs(tb) ? 'a' : 'b';
+      else if (temA !== temB) lado = temA ? 'a' : 'b'; // nunca mudou depois de anotar: fica o que existe
+      else lado = prefereA ? 'a' : 'b'; // sem saber qual é mais novo: vale o de quem pediu a sincronia
+      const t = lado === 'a' ? ta : tb;
+      if (t) m[e] = t;
+      const tem = lado === 'a' ? temA : temB;
+      if (tem && !(t < 0)) fica[e] = lado === 'a' ? pa[e] : pb[e];
+    }
+    if (objeto) {
+      const o = {};
+      for (const [e, x] of Object.entries(fica)) o[e.slice(2)] = x;
+      if (k.startsWith('tarot.cfg')) for (const c of CFG_DO_APARELHO) { if (c in va) o[c] = va[c]; else delete o[c]; }
+      return { v: JSON.stringify(o), m };
+    }
+    // lista: pela data (tiragens, materiais) ou pela criação (perfis); senão, a ordem do lado mais recente
+    const itens = Object.entries(fica);
+    const maisRecenteA = maior(ma) !== maior(mb) ? maior(ma) > maior(mb) : prefereA;
+    const base = maisRecenteA ? Object.keys(pa).concat(Object.keys(pb)) : Object.keys(pb).concat(Object.keys(pa));
+    const pos = (e) => base.indexOf(e);
+    itens.sort((x, y) => { const ox = ordemDe(x[1]), oy = ordemDe(y[1]); return ox != null && oy != null && ox !== oy ? ox - oy : pos(x[0]) - pos(y[0]); });
+    return { v: JSON.stringify(itens.map((x) => x[1])), m };
+  }
+  function mandarPerfis(fase, forcar) {
+    const texto = JSON.stringify(meusPerfis());
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), TAM = 300000, n = Math.max(1, Math.ceil(texto.length / TAM));
+    for (let i = 0; i < n; i++) mandar({ t: 'perfisParte', id, i, n, fase, forcar: !!forcar, txt: texto.slice(i * TAM, (i + 1) * TAM) });
+  }
+  function perfisParte(o) {
+    let p = P.partes.get(o.id);
+    if (!p) { p = { n: o.n, pedacos: [] }; P.partes.set(o.id, p); }
+    p.pedacos[o.i] = o.txt;
+    if (p.pedacos.filter((x) => x != null).length < p.n) return;
+    P.partes.delete(o.id);
+    let dele;
+    try { dele = JSON.parse(p.pedacos.join('')); } catch (e) { return; }
+    const meus = P.meus || meusPerfis();
+    P.meus = null;
+    if (o.fase === 'pedido' && !o.forcar) mandarPerfis('resposta', false);
+    // em empate, vale o lado de quem apertou o botão (os dois calculam igual)
+    aplicarPerfis(meus, dele, !!o.forcar, o.fase === 'resposta');
+  }
+  function aplicarPerfis(meus, dele, forcar, prefiroOsMeus) {
+    const mud = lerMudou();
+    const chaves = new Set([...Object.keys(meus.chaves), ...Object.keys(dele.chaves)]);
+    let mudou = 0;
+    P.aplicando = true;
+    try {
+      for (const k of chaves) {
+        if (!ehChaveDePerfil(k)) continue;
+        let r;
+        if (forcar) { if (!(k in dele.chaves)) continue; r = { v: dele.chaves[k], m: dele.mudou[k] || {} };
+          if (k.startsWith('tarot.cfg') && meus.chaves[k]) { const o = jsonOu(r.v, {}), eu = jsonOu(meus.chaves[k], {}); for (const c of CFG_DO_APARELHO) { if (c in eu) o[c] = eu[c]; else delete o[c]; } r.v = JSON.stringify(o); } }
+        else r = juntar(k, meus.chaves[k], meus.mudou[k], dele.chaves[k], dele.mudou[k], prefiroOsMeus);
+        if (r.v != null && r.v !== localStorage.getItem(k)) { localStorage.setItem(k, r.v); mudou++; }
+        if (r.m && Object.keys(r.m).length) mud[k] = r.m;
+      }
+      setOriginal.call(localStorage, 'anima.mudou', JSON.stringify(mud));
+    } finally { P.aplicando = false; }
+    // arquivos (artes e sons): pede o que falta aqui ou o que mudou por último do outro lado
+    const pedir = [];
+    for (const [c, a] of Object.entries(dele.arquivos || {})) {
+      const m = (meus.arquivos || {})[c];
+      if (!m || (a.s !== m.s && (forcar || a.m > m.m + 2000))) pedir.push('@p/' + c);
+    }
+    for (const c of pedir) P.esperandoArqs.add(c);
+    if (pedir.length) mandar({ t: 'pedir', caminhos: pedir });
+    recarregarPerfis();
+    const lado = PC ? 'celular' : 'computador';
+    const texto = (mudou ? 'Perfis sincronizados com o ' + lado + '.' : 'Os perfis já estavam iguais.') + (pedir.length ? ' Recebendo ' + pedir.length + (pedir.length === 1 ? ' arte ou som...' : ' artes e sons...') : '');
+    if ($('sp-estado')) $('sp-estado').textContent = texto;
+    if (P.botao || mudou) falar(texto, P.botao);
+    P.botao = false;
+  }
+  function arquivoDePerfilChegou(c) {
+    P.esperandoArqs.delete(c);
+    if (!P.esperandoArqs.size) {
+      recarregarPerfis();
+      if ($('sp-estado')) $('sp-estado').textContent = 'Perfis sincronizados, com as artes e os sons.';
+      falar('Artes e sons dos perfis recebidos.');
+    }
+  }
+  /** Lê de novo o que mudou, sem abrir o app de novo (a ligação continua). */
+  function recarregarPerfis() {
+    try {
+      perfis = jsonOu(localStorage.getItem('anima.perfis'), perfis);
+      if (!perfis.some((p) => p.id === perfilId)) return;
+      const novo = guardado('tarot.cfg', {});
+      for (const [c, x] of Object.entries(novo)) CFG[c] = x;
+      historico = guardado('tarot.historico', []);
+      minhasTiragens = guardado('tarot.minhasTiragens', []);
+      nomesEmbutidos = guardado('tarot.nomesEmbutidos', nomesEmbutidos);
+      if (typeof materiais !== 'undefined') materiais = guardado('tarot.materiais', []);
+      if (typeof aplicarAparencia === 'function') aplicarAparencia();
+      carregarBaralhos();
+      if (['inicio', 'ajustes', 'perfis', 'historico', 'materiais', 'baralhos'].includes(telaAtual) && PREPARAR[telaAtual]) PREPARAR[telaAtual]();
+    } catch (e) { console.error(e); }
+  }
+  function sincronizarPerfis(forcar) {
+    if (!R.ligado) {
+      falar('Primeiro ligue o ' + (PC ? 'celular' : 'celular ao computador') + ': Celular como baralho.', true);
+      ir('remoto');
+      return;
+    }
+    P.botao = true;
+    P.meus = meusPerfis();
+    if ($('sp-estado')) $('sp-estado').textContent = forcar ? 'Copiando os perfis...' : 'Sincronizando os perfis...';
+    falar(forcar ? 'Copiando os perfis.' : 'Sincronizando os perfis.');
+    mandarPerfis('pedido', forcar);
+    if (forcar) { P.meus = null; setTimeout(() => { if ($('sp-estado')) $('sp-estado').textContent = 'Perfis copiados para o ' + (PC ? 'celular' : 'computador') + '.'; falar('Perfis copiados para o ' + (PC ? 'celular' : 'computador') + '.', true); P.botao = false; }, 1500); }
+  }
+  $('sp-sincronizar').onclick = () => sincronizarPerfis(false);
+  $('sp-copiar').onclick = async () => {
+    const ok = await perguntar('Copiar os perfis daqui para o ' + (PC ? 'celular' : 'computador') + '? Os perfis de lá ficam iguais aos daqui (o que só existe lá continua).', { sim: 'Copiar', nao: 'Cancelar' });
+    if (ok) sincronizarPerfis(true);
+  };
+  $('bar-sincronizar').onclick = () => {
+    if (!R.ligado) { falar('Primeiro ligue o ' + (PC ? 'celular' : 'celular ao computador') + '.', true); ir('remoto'); return; }
+    S.ultimo = ''; mandarManifesto(true); sinc('Conferindo os baralhos...'); falar('Conferindo os baralhos com o ' + (PC ? 'celular' : 'computador') + '.');
+  };
+  if (PC) {
+    $('bar-sincronizar').textContent = 'Sincronizar os baralhos com o celular';
+    $('sp-copiar').textContent = 'Copiar os perfis daqui para o celular (troca os de lá pelos daqui)';
+    $('sp-explica').textContent = 'Deixa os perfis iguais no computador e no celular: ajustes, aparência, artes, som de abertura, tiragens guardadas, materiais em PDF e as tiragens criadas. Os dois precisam estar ligados (Celular como baralho, Control L).';
+  }
+
   // ------------------------------------------------------------ tela
   function estado(t, falarJa) { $('rm-estado').textContent = t; if (falarJa && telaAtual === 'remoto') falar(t, true); else if (falarJa && PC) falar(t); }
   function sinc(t) { $('rm-sinc').textContent = t; }
@@ -411,8 +634,9 @@
       $('rm-ligado').hidden = !R.ligado;
       $('rm-ligar').hidden = R.ligado;
       $('rm-pc-tela').textContent = R.telaTexto || 'O computador está em outra tela. Quando ele for embaralhar ou tirar cartas, o celular vira o baralho.';
-      $('rm-travar').hidden = R.tela !== 'embaralhar'; $('rm-cortar').hidden = R.tela !== 'embaralhar';
-      $('rm-tirar').hidden = R.tela !== 'mesa';
+      $('rm-travar').hidden = R.tela !== 'embaralhar'; $('rm-cortar').hidden = R.tela !== 'embaralhar' && R.tela !== 'travado';
+      $('rm-tirar').hidden = !R.botaoTirar;
+      $('rm-tirar').textContent = R.botaoTirar || 'Tirar a próxima carta';
     }
     $('rm-sincronizar').disabled = !R.ligado;
     $('rm-desligar').hidden = !R.ligado && (PC || !R.tentando);

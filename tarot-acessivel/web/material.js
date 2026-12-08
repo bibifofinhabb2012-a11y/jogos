@@ -76,7 +76,7 @@ function paginasDasCartas(l) {
     if (!c) return;
     const p = l.tiragem.pos[i] || {};
     lista.push({ tipo: 'carta', titulo: p.papel ? p.papel.replace(/ \(.*\)/, '') : 'Carta ' + (i + 1), texto: '',
-      carta: { baralhoId: l.baralhoId, id: c.id, nome: c.nome, inv: !!c.inv, posicao: i + 1, papel: p.papel || '', tiragem: l.tiragem.nome } });
+      carta: { baralhoId: c.b || l.baralhoId, id: c.id, nome: c.nome, inv: !!c.inv, posicao: i + 1, papel: p.papel || '', tiragem: l.tiragem.nome } });
   });
   return lista;
 }
@@ -206,7 +206,7 @@ $('mt-tema').onchange = () => {
 
 $('mt-add-capa').onclick = () => adicionarPagina({ tipo: 'capa', titulo: 'Leitura de Tarot', subtitulo: '', cliente: '', data: true });
 $('mt-add-texto').onclick = () => adicionarPagina({ tipo: 'texto', titulo: '', texto: '' });
-$('mt-add-tiragem').onclick = () => abrirEscolhaTiragem('Escolha a tiragem para pôr no material', (h) => {
+$('mt-add-tiragem').onclick = () => abrirEscolhaTiragem('Escolha a tiragem para inserir no material', (h) => {
   adicionarPagina(paginaDaTiragem(h), true);
 });
 $('mt-add-cartas').onclick = () => abrirEscolhaTiragem('Escolha a tiragem: cada carta dela vira uma página', (h) => {

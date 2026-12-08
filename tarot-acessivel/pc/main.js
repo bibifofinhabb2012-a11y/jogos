@@ -112,6 +112,7 @@ app.on('will-quit', () => { try { if (celular) celular.destroy(); } catch (e) { 
 app.on('accessibility-support-changed', (e, ligado) => naPagina('window.leitorMudou && window.leitorMudou(' + !!ligado + ')'));
 
 app.whenReady().then(() => {
+  if (nvdaRodando()) app.setAccessibilitySupportEnabled(true);
   servir();
   // microfone e câmera (gravar o som de abertura, chamada com o consulente): só para a página do Ânima
   session.defaultSession.setPermissionRequestHandler((wc, permissao, ok, det) => ok(String(det.requestingUrl || '').startsWith('anima:') && ['media', 'clipboard-read', 'clipboard-sanitized-write', 'notifications'].includes(permissao)));
@@ -175,7 +176,42 @@ ipcMain.on('pc:inicio', (e) => {
     versao: app.getVersion(), empacotado: app.isPackaged, plataforma: process.platform, nome: os.hostname()
   };
 });
-ipcMain.on('pc:leitor', (e) => { e.returnValue = app.accessibilitySupportEnabled; });
+ipcMain.on('pc:leitor', (e) => { e.returnValue = app.accessibilitySupportEnabled || nvdaRodando(); });
+
+// ---------- falas direto no NVDA ----------
+// As regiões de aviso da página (aria-live) nem sempre chegam ao NVDA numa janela do Electron. Com o NVDA aberto,
+// a fala vai direto para ele, pela biblioteca oficial (nvdaControllerClient.dll, LGPL, da NV Access); sem ele, a página
+// continua usando as regiões de aviso (Narrador, JAWS).
+let nvda = null;
+function carregarNvda() {
+  if (nvda !== null) return nvda;
+  nvda = false;
+  if (process.platform !== 'win32') return nvda;
+  try {
+    const koffi = require('koffi');
+    const dll = [path.join(process.resourcesPath || '', 'nvdaControllerClient.dll'), path.join(__dirname, 'nvdaControllerClient.dll')].find((f) => fs.existsSync(f));
+    if (!dll) return nvda;
+    const lib = koffi.load(dll);
+    nvda = {
+      rodando: lib.func('int nvdaController_testIfRunning()'),
+      falar: lib.func('int nvdaController_speakText(str16 texto)'),
+      calar: lib.func('int nvdaController_cancelSpeech()')
+    };
+  } catch (e) { console.error('nvda', e); nvda = false; }
+  return nvda;
+}
+function nvdaRodando() { const n = carregarNvda(); try { return !!n && n.rodando() === 0; } catch (e) { return false; } }
+ipcMain.on('pc:falar', (e, texto, urgente) => {
+  let ok = false;
+  try {
+    const n = carregarNvda();
+    if (n && n.rodando() === 0) {
+      if (urgente) n.calar();
+      ok = n.falar(String(texto || '').slice(0, 4000)) === 0;
+    }
+  } catch (x) { ok = false; }
+  e.returnValue = ok;
+});
 ipcMain.on('pc:colar', (e) => { e.returnValue = clipboard.readText(); });
 ipcMain.on('pc:copiar', (e, t) => { clipboard.writeText(String(t)); e.returnValue = true; });
 ipcMain.on('pc:copiarImagem', (e, caminho) => { try { clipboard.writeImage(nativeImage.createFromPath(caminho)); e.returnValue = true; } catch (x) { e.returnValue = false; } });

@@ -1,1 +1,1 @@
-Ânima para Windows: atenda pelo computador, com o NVDA. O celular vira o baralho: embaralhe sacudindo, corte com batidinhas e tire as cartas, pelo Wi-Fi ou pela internet. Os baralhos ficam iguais no celular e no computador.
+Ânima 1.24: as falas vão direto para o NVDA (corte, monte travado, cartas). Segundo baralho na mesa, para tirar uma carta de conselho, que aparece junto na imagem, no link e no PDF. Sincronizar os baralhos (em Baralhos) e os perfis (nos Ajustes) com o celular. O celular acompanha cada passo: depois de travar, o foco vai para Ir para a mesa.

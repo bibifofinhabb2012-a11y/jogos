@@ -220,7 +220,7 @@ export class Mesa {
     const oraculista = eu.papel === 'oraculista';
     if (!oraculista) {
       const est = await this.st.get('estado');
-      if (est && est.chat === false) { try { ws.send(JSON.stringify({ chatFechado: true })); } catch (e) { /* fechou */ } return; }
+      if (est && est.chat === false && m.aviso !== 'pago') { try { ws.send(JSON.stringify({ chatFechado: true })); } catch (e) { /* fechou */ } return; }
     }
     const lista = (await this.st.get('chat')) || [];
     if (lista.length >= MAX_CHAT) { try { ws.send(JSON.stringify({ chatCheio: true })); } catch (e) { /* fechou */ } return; }

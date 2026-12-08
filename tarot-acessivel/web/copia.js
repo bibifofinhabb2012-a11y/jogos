@@ -10,14 +10,14 @@ if (!A.copiaFazer && window.__teste) {
   });
 }
 
-/** Tudo do localStorage, menos a chave do Gemini (por segurança, ela não sai do celular). */
+/** Tudo do localStorage, menos a chave do Gemini e o token do Mercado Pago (por segurança, não saem do celular). */
 function ajustesParaCopia() {
   const o = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     let v = localStorage.getItem(k);
     if (/^tarot\.cfg(@|$)/.test(k)) {
-      try { const c = JSON.parse(v); if (c && typeof c === 'object') { delete c.chave; v = JSON.stringify(c); } } catch (e) { /* fica como está */ }
+      try { const c = JSON.parse(v); if (c && typeof c === 'object') { delete c.chave; delete c.mpToken; v = JSON.stringify(c); } } catch (e) { /* fica como está */ }
     }
     o[k] = v;
   }
@@ -62,15 +62,16 @@ window.copiaRestaurada = (ok, erro) => {
   try { dados = JSON.parse(A.copiaAjustes() || ''); } catch (e) { dados = null; }
   if (!dados || typeof dados !== 'object') { falar('A cópia veio sem os ajustes. Os baralhos e perfis entraram; confira.', true); return; }
   // a chave do Gemini deste celular continua (ela não vai nas cópias)
+  const mpToken = CFG.mpToken || '';
   const chave = CFG.chave || '', ultima = localStorage.getItem('anima.ultimaCopia');
   localStorage.clear();
   if (ultima) localStorage.setItem('anima.ultimaCopia', ultima);
   Object.entries(dados).forEach(([k, v]) => { if (typeof v === 'string') localStorage.setItem(k, v); });
-  if (chave) {
+  if (chave || mpToken) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!/^tarot\.cfg(@|$)/.test(k)) continue;
-      try { const c = JSON.parse(localStorage.getItem(k)) || {}; if (!c.chave) { c.chave = chave; localStorage.setItem(k, JSON.stringify(c)); } } catch (e) { /* segue */ }
+      try { const c = JSON.parse(localStorage.getItem(k)) || {}; if (chave && !c.chave) c.chave = chave; if (mpToken && !c.mpToken) c.mpToken = mpToken; localStorage.setItem(k, JSON.stringify(c)); } catch (e) { /* segue */ }
     }
   }
   localStorage.setItem('anima.restaurada', '1');

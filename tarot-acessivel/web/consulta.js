@@ -8,7 +8,7 @@ function guardarNaMesa(l) {
   if (!mesaSoLeitura && leitura && leitura.id === l.id) { Object.assign(leitura, l === leitura ? {} : l); salvarLeitura(); return; }
   const i = historico.findIndex((h) => h.id === l.id);
   if (i >= 0) {
-    ['nomeCompleto', 'nascimento', 'pergunta', 'data', 'chat', 'chatFechado', 'notas'].forEach((k) => { if (l[k] !== undefined) historico[i][k] = l[k]; });
+    ['nomeCompleto', 'nascimento', 'pergunta', 'data', 'chat', 'chatFechado', 'notas', 'cobrancas'].forEach((k) => { if (l[k] !== undefined) historico[i][k] = l[k]; });
     guardar('tarot.historico', historico);
   }
 }

@@ -43,6 +43,9 @@
   #chat-lista li.minha { border-left: 4px solid var(--borda); }
   #chat-lista .quem { font-weight: 700; }
   #pergunta { font-style: italic; }
+  #pagar textarea { font: 0.9rem monospace; width: 100%; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); word-break: break-all; }
+  #pagar .cobranca { margin: 0.8rem 0; padding-top: 0.6rem; border-top: 1px solid color-mix(in srgb, var(--borda) 40%, transparent); }
+  #pagar a.botao { display: inline-block; text-decoration: none; font-weight: 600; color: var(--fundo); background: var(--borda); border-radius: 2rem; padding: 0.9rem 2rem; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
@@ -77,6 +80,10 @@
     <div class="mesa" id="mesa" aria-hidden="true"></div>
     <h2>Cartas</h2>
     <p id="pergunta" class="centro" hidden></p>
+    <section id="pagar" class="aviso" hidden aria-labelledby="pagar-titulo">
+      <h2 id="pagar-titulo" tabindex="-1">Pagamento</h2>
+      <div id="pagar-lista"></div>
+    </section>
     <p id="resumo"></p>
     <ul id="lista"></ul>
     <section id="conversa" class="aviso" hidden aria-labelledby="chat-titulo">
@@ -230,7 +237,9 @@ function desenhar(primeira) {
   $('pergunta').hidden = !e.pergunta;
   $('pergunta').textContent = e.pergunta ? 'Pergunta: ' + e.pergunta : '';
   mostrarConversa(e);
+  mostrarPagamento(e);
   $('resumo').textContent = feitas + ' de ' + e.cartas.length + ' cartas na mesa.' + (e.explica ? ' ' + e.explica : '');
+  if (e.bloqueada) $('resumo').textContent = 'A mesa abre aqui depois do pagamento da entrada. As cartas aparecem logo em seguida.';
   const ol = $('lista'); ol.innerHTML = '';
   e.cartas.forEach((c, i) => { const li = document.createElement('li'); li.textContent = textoPos(e, i); if (!c) li.className = 'vazia'; ol.appendChild(li); });
   // o que mudou desde a última vez: cada carta nova é anunciada
@@ -449,6 +458,65 @@ $('chat-mandar').onclick = () => {
   falar('Mensagem mandada.');
   $('chat-texto').focus();
 };
+
+// ---------------------------------------------------------------- Pagamento (versão 1.17)
+const reaisCli = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+const NOME_COBRANCA = { entrada: 'Entrada na mesa', extra: 'Pergunta extra' };
+let pagosAntes = null, pagarAnunciado = false;
+function mostrarPagamento(e) {
+  const lista = (e && e.cobrancas) || [];
+  const pendentes = lista.filter((c) => c.status === 'aguardando');
+  // avisa o que foi pago desde a última vez
+  const pagos = new Set(lista.filter((c) => c.status === 'pago').map((c) => c.id));
+  if (pagosAntes) {
+    const novos = lista.filter((c) => c.status === 'pago' && !pagosAntes.has(c.id));
+    if (novos.length) setTimeout(() => falar('Pagamento confirmado: ' + novos.map((c) => NOME_COBRANCA[c.tipo] + ', ' + reaisCli(c.valor)).join('; ') + '. Obrigado!' + (novos.some((c) => c.tipo === 'entrada') ? ' A mesa está aberta: ' + e.cartas.filter(Boolean).length + ' de ' + e.cartas.length + ' cartas na mesa. ' + e.cartas.map((c, i) => c ? textoPos(e, i) + '.' : '').filter(Boolean).join(' ') : '')), 1500);
+  }
+  pagosAntes = pagos;
+  $('pagar').hidden = !pendentes.length;
+  const cx = $('pagar-lista');
+  const chave = JSON.stringify(pendentes.map((c) => c.id + c.status));
+  if (cx.dataset.chave === chave) return; // não redesenha à toa (o foco ficaria perdido)
+  cx.dataset.chave = chave;
+  cx.innerHTML = '';
+  pendentes.forEach((c) => {
+    const d = document.createElement('div'); d.className = 'cobranca';
+    const t = document.createElement('p');
+    t.textContent = NOME_COBRANCA[c.tipo] + (c.desc ? ' (' + c.desc + ')' : '') + ': ' + reaisCli(c.valor) + '.' +
+      (c.tipo === 'entrada' ? ' A mesa abre depois do pagamento.' : '');
+    d.appendChild(t);
+    if (c.jeito === 'mp' && c.mpLink) {
+      const p = document.createElement('p'); p.className = 'centro';
+      const a = document.createElement('a'); a.className = 'botao'; a.href = c.mpLink; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'Pagar ' + reaisCli(c.valor) + ' com o Mercado Pago (abre outra aba)';
+      p.appendChild(a); d.appendChild(p);
+      const q = document.createElement('p'); q.textContent = 'Pix ou cartão, na página do Mercado Pago. Depois de pagar, volte para esta aba: ela libera sozinha em alguns segundos.'; d.appendChild(q);
+    } else if (c.pix) {
+      const q = document.createElement('p'); q.textContent = 'Pix copia e cola' + (e.recebedor ? ', para ' + e.recebedor : '') + ': copie o código, abra o app do seu banco, escolha Pix copia e cola e cole. O valor já vem preenchido.'; d.appendChild(q);
+      const id = 'pix-' + c.id;
+      const lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = 'Código Pix'; d.appendChild(lb);
+      const ta = document.createElement('textarea'); ta.id = id; ta.readOnly = true; ta.rows = 4; ta.value = c.pix; d.appendChild(ta);
+      const p = document.createElement('p'); p.className = 'centro';
+      const b = document.createElement('button'); b.textContent = 'Copiar o código Pix';
+      b.onclick = async () => {
+        try { await navigator.clipboard.writeText(c.pix); falar('Código Pix copiado. Agora cole no app do seu banco.'); }
+        catch (err) { ta.focus(); ta.select(); try { document.execCommand('copy'); falar('Código Pix copiado.'); } catch (e2) { falar('Não consegui copiar: selecione o código e copie.'); } }
+      };
+      const j = document.createElement('button'); j.textContent = 'Já paguei: avisar quem atende';
+      j.onclick = () => {
+        if (!ws || ws.readyState !== 1) { falar('Sem conexão com a mesa agora. Tente de novo em instantes.'); return; }
+        ws.send(JSON.stringify({ chat: 'Fiz o Pix de ' + reaisCli(c.valor) + ' (' + NOME_COBRANCA[c.tipo].toLowerCase() + ').', nome: $('chat-nome').value.trim(), aviso: 'pago' }));
+        CHAT.esperando.push('Fiz o Pix de ' + reaisCli(c.valor) + ' (' + NOME_COBRANCA[c.tipo].toLowerCase() + ').');
+        falar('Avisei. Quem atende confere no banco e libera.');
+      };
+      p.appendChild(b); p.appendChild(document.createTextNode(' ')); p.appendChild(j); d.appendChild(p);
+    }
+    cx.appendChild(d);
+  });
+  // depois do anúncio da mesa, para um não apagar o outro
+  if (pendentes.length && !pagarAnunciado) { pagarAnunciado = true; const t = 'Há um pagamento esperando: ' + pendentes.map((c) => NOME_COBRANCA[c.tipo] + ', ' + reaisCli(c.valor)).join('; ') + '. Os botões estão logo abaixo do título.'; setTimeout(() => falar(t), 2500); }
+  if (!pendentes.length) pagarAnunciado = false;
+}
 </script>
 </body>
 </html>

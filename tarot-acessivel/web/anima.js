@@ -204,17 +204,17 @@ async function tocarSomAbertura(qual) {
   const ac = ctxAudio();
   if (!ac) return 0;
   try {
-    if (SINOS_ELETRONICOS.includes(qual)) return await tocarSino(ac, qual, volume);
+    if (SINOS_ELETRONICOS.includes(qual)) return await tocarSino(ac, qual, volume, saidaAbertura(ac));
     let url = SONS_GRAVADOS[qual];
     if (qual === 'meu') url = CFG.somMeu && CFG.somMeu.url;
-    if (!url) return await tocarSino(ac, 'tigela-eletronica', volume);
+    if (!url) return await tocarSino(ac, 'tigela-eletronica', volume, saidaAbertura(ac));
     const buf = await bufferDeUrl(url);
     // o meu som: no máximo 10 segundos, sumindo no fim
     const dur = Math.min(buf.duration, 10);
     const f = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
     f.buffer = buf; g.gain.setValueAtTime(volume, t);
     if (buf.duration > 10) { g.gain.setValueAtTime(volume, t + 8.5); g.gain.linearRampToValueAtTime(0, t + 10); }
-    f.connect(g); g.connect(ac.destination); f.start(t); f.stop(t + dur);
+    f.connect(g); g.connect(saidaAbertura(ac)); f.start(t); f.stop(t + dur);
     return dur;
   } catch (e) {
     return 0;

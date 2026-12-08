@@ -52,6 +52,12 @@ class Ponte {
     /** modo: "embaralhar" (balançar de lado, parar, duas batidinhas nas costas) ou "mesa" (virar de tela para baixo e voltar). */
     @JavascriptInterface public void sacudirModo(int sensibilidade, String modo) { tela.runOnUiThread(() -> tela.sacudir.ligar(sensibilidade, modo)); }
     @JavascriptInterface public boolean temGiroscopio() { return tela.sacudir.existeGiro(); }
+    /** Versão 1.14: {modo, embaralhar, cortar, tirar, sEmbaralhar, sCortar, sTirar} (gestos à escolha, sensibilidade 5 a 100). */
+    @JavascriptInterface public void sacudirConfig(String json) { tela.runOnUiThread(() -> tela.sacudir.configurar(json)); }
+    /** Força da vibração, 5 a 100. */
+    @JavascriptInterface public void vibracaoIntensidade(int pct) { tela.sacudir.intensidade(pct); }
+    /** Chamada com o consulente: enquanto durar, o som e a câmera seguem com o app escondido. */
+    @JavascriptInterface public void chamadaAtiva(boolean sim) { tela.emChamada = sim; }
 
     // ---------- Perfis de oraculista (artes e som de abertura) ----------
 

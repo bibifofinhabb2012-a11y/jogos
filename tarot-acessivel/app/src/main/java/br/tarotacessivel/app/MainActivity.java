@@ -12,6 +12,8 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -46,6 +48,8 @@ public class MainActivity extends ComponentActivity {
     Sozinha sozinha;
     Perfis perfis;
     Atualizar atualizar;
+    /** Chamada de som ou vídeo com o consulente em andamento: a página não pausa com o app escondido. */
+    volatile boolean emChamada = false;
     private Runnable depoisDaPermissao, semPermissao;
     private String permissaoPedida = "";
 
@@ -126,6 +130,24 @@ public class MainActivity extends ComponentActivity {
                 paginaPronta = true;
                 for (String p : pendentes) web.evaluateJavascript(p, null);
                 pendentes.clear();
+            }
+        });
+        // microfone e câmera para a chamada com o consulente (WebRTC na página): pede ao Android e libera para a página
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest p) {
+                runOnUiThread(() -> {
+                    if (p.getOrigin() == null || !"tarot.local".equals(p.getOrigin().getHost())) { p.deny(); return; }
+                    List<String> quer = new ArrayList<>();
+                    for (String r : p.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) || PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) quer.add(r);
+                    if (quer.isEmpty()) { p.deny(); return; }
+                    boolean video = quer.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                    Runnable liberar = () -> p.grant(quer.toArray(new String[0]));
+                    comPermissao(Manifest.permission.RECORD_AUDIO, () -> {
+                        if (video) comPermissao(Manifest.permission.CAMERA, liberar, p::deny);
+                        else liberar.run();
+                    }, p::deny);
+                });
             }
         });
         web.addJavascriptInterface(new Ponte(this), "Android");
@@ -214,7 +236,7 @@ public class MainActivity extends ComponentActivity {
         super.onPause();
         sacudir.pausar();
         // escondido, a página não precisa desenhar animações
-        if (web != null) web.onPause();
+        if (web != null && !emChamada) web.onPause();
     }
 
     @Override

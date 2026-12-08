@@ -211,6 +211,8 @@ public class MainActivity extends ComponentActivity {
     protected void onPause() {
         super.onPause();
         sacudir.pausar();
+        // escondido, a página não precisa desenhar animações
+        if (web != null) web.onPause();
     }
 
     @Override
@@ -272,6 +274,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (web != null) web.onResume();
         sacudir.retomar();
     }
 

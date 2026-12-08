@@ -176,7 +176,8 @@ function desenharCeu(cor) {
   // estrelas sorteadas uma vez; a posição não importa para ninguém, então Math.random basta
   for (let i = 0; i < 70; i++) {
     const tam = Math.random() < 0.15 ? 3 : 2;
-    h += '<i style="left:' + (Math.random() * 100).toFixed(2) + '%;top:' + (Math.random() * 100).toFixed(2) + '%;width:' + tam + 'px;height:' + tam + 'px;background:' + cor +
+    // só algumas piscam: animação sem fim gasta bateria e esquenta o celular
+    h += '<i' + (i % 6 === 0 ? ' class="pisca"' : '') + ' style="left:' + (Math.random() * 100).toFixed(2) + '%;top:' + (Math.random() * 100).toFixed(2) + '%;width:' + tam + 'px;height:' + tam + 'px;background:' + cor +
       ';animation-delay:' + (Math.random() * 4).toFixed(2) + 's;animation-duration:' + (3 + Math.random() * 3).toFixed(2) + 's"></i>';
   }
   ceu.innerHTML = h;

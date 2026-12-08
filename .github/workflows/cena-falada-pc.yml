@@ -108,6 +108,7 @@ jobs:
           path: cena-falada/pc/dist/CenaFalada-instalar.exe
       # link direto e fixo para baixar: .../releases/download/cena-falada-pc/CenaFalada-instalar.exe
       - name: Publicar para baixar
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

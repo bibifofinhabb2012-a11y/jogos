@@ -28,7 +28,7 @@ import java.io.OutputStream;
 
 /**
  * Áudio sozinho: gravar a voz (narração), ouvir sabendo a posição exata (para marcar quando cada foto entra)
- * e tirar o som de um vídeo. Os arquivos ficam em audios/ (pasta do app) e uma cópia vai para Música/Cena Falada.
+ * e tirar o som de um vídeo. Os arquivos ficam em audios/ (pasta do app) e uma cópia vai para Música/Linear Video.
  */
 final class Audio {
     private final MainActivity tela;
@@ -173,7 +173,7 @@ final class Audio {
     // ---------- tirar o som de um vídeo ----------
 
     /**
-     * O som de um vídeo vira um arquivo de áudio (AAC em .m4a), em audios/ e em Música/Cena Falada.
+     * O som de um vídeo vira um arquivo de áudio (AAC em .m4a), em audios/ e em Música/Linear Video.
      * Resposta: window.audioExtraido(id, json {caminho, nome, duracao, galeria}, erro); andamento em window.extraindo(id, pct).
      */
     void extrair(String id, String uri, String nome) {
@@ -242,18 +242,18 @@ final class Audio {
         finally { try { r.release(); } catch (Exception e) { /* nada */ } }
     }
 
-    /** Cópia em Música/Cena Falada, para achar em outros apps. */
+    /** Cópia em Música/Linear Video, para achar em outros apps. */
     private Uri naPastaMusica(File f, String nome) throws Exception {
         ContentValues v = new ContentValues();
         v.put(MediaStore.Audio.Media.DISPLAY_NAME, nome);
         v.put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4");
         Uri colecao;
         if (Build.VERSION.SDK_INT >= 29) {
-            v.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Cena Falada");
+            v.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Linear Video");
             v.put(MediaStore.Audio.Media.IS_PENDING, 1);
             colecao = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         } else {
-            File p = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Cena Falada");
+            File p = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Linear Video");
             if (!p.exists()) p.mkdirs();
             v.put(MediaStore.Audio.Media.DATA, new File(p, nome).getAbsolutePath());
             colecao = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;

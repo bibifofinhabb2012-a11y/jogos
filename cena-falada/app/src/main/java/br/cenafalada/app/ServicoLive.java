@@ -38,7 +38,7 @@ public class ServicoLive extends Service {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "live") : new Notification.Builder(this);
         Notification n = b.setSmallIcon(android.R.drawable.presence_video_online)
-                .setContentTitle("Cena Falada: ao vivo")
+                .setContentTitle("Linear Video: ao vivo")
                 .setContentText("A live continua com a tela apagada. Toque para voltar ao app.")
                 .setContentIntent(abrir).setOngoing(true).build();
         try {

@@ -39,6 +39,7 @@ public class MainActivity extends ComponentActivity {
     Tocador tocador;
     Exportador exportador;
     Palco palco;
+    Atualizar atualizar;
     private String videoRecebido = "";
 
     @Override
@@ -53,6 +54,7 @@ public class MainActivity extends ComponentActivity {
         voz = new Voz(this);
         tocador = new Tocador(this);
         exportador = new Exportador(this);
+        atualizar = new Atualizar(this);
         receber(getIntent());
 
         palco = new Palco(this);
@@ -105,7 +107,7 @@ public class MainActivity extends ComponentActivity {
         if (!videoRecebido.isEmpty()) js("window.videoRecebido && window.videoRecebido(" + JSONObject.quote(pegarVideoRecebido()) + ")");
     }
 
-    /** Vídeo mandado por outro app ("Compartilhar com Cena Falada"). */
+    /** Vídeo mandado por outro app ("Compartilhar com Linear Video"). */
     private void receber(Intent i) {
         if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
         Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);

@@ -56,7 +56,7 @@ import java.util.List;
 
 /**
  * Junta os clipes (cada um com seu corte, volume e textos), põe a música de fundo e grava um MP4
- * (H.264 + AAC) na pasta Filmes/Cena Falada. Progresso por window.exportando(pct),
+ * (H.264 + AAC) na pasta Filmes/Linear Video. Progresso por window.exportando(pct),
  * fim por window.exportou(json) ou window.exportErro(motivo).
  */
 final class Exportador {
@@ -378,11 +378,11 @@ final class Exportador {
         v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
         Uri colecao;
         if (Build.VERSION.SDK_INT >= 29) {
-            v.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Cena Falada");
+            v.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Linear Video");
             v.put(MediaStore.Video.Media.IS_PENDING, 1);
             colecao = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         } else {
-            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Cena Falada");
+            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Linear Video");
             if (!pasta.exists()) pasta.mkdirs();
             v.put(MediaStore.Video.Media.DATA, new File(pasta, nome).getAbsolutePath());
             colecao = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;

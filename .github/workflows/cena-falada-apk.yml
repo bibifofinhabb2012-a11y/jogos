@@ -1,4 +1,4 @@
-name: Gerar APK do Cena Falada
+name: Gerar APK do Linear Video (Cena Falada)
 
 on:
   push:
@@ -64,10 +64,14 @@ jobs:
           for tentativa in 1 2 3; do
             git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
             cp "$RUNNER_TEMP/cena-falada.apk" downloads/cena-falada.apk
-            if git diff --quiet -- downloads/cena-falada.apk; then echo "O APK em downloads/ já é este."; exit 0; fi
             versao=$(grep -oP "versionName '\K[^']+" cena-falada/app/build.gradle)
-            git add downloads/cena-falada.apk
-            git commit -q -m "Cena Falada $versao: APK"
+            codigo=$(grep -oP "versionCode \K[0-9]+" cena-falada/app/build.gradle)
+            # o app lê este json para se atualizar sozinho (Atualizar.java); novidades.txt vira a fala das novidades;
+            # atualizacao.json (opcional) acrescenta "apk" e "proximo" para mudar o caminho da atualização
+            python3 -c 'import json,os,sys,hashlib; a="downloads/cena-falada.apk"; n=open("cena-falada/novidades.txt",encoding="utf-8").read().strip() if os.path.exists("cena-falada/novidades.txt") else ""; x=json.load(open("cena-falada/atualizacao.json",encoding="utf-8")) if os.path.exists("cena-falada/atualizacao.json") else {}; d={k:v for k,v in x.items() if k in ("apk","proximo") and isinstance(v,str) and v.startswith("https://")}; d.update({"versionCode":int(sys.argv[1]),"versionName":sys.argv[2],"tamanho":os.path.getsize(a),"sha256":hashlib.sha256(open(a,"rb").read()).hexdigest(),"novidades":n}); print(json.dumps(d,ensure_ascii=False))' "$codigo" "$versao" > downloads/cena-falada.json
+            if git diff --quiet -- downloads/cena-falada.apk downloads/cena-falada.json && [ -z "$(git status --porcelain downloads/cena-falada.json)" ]; then echo "O APK em downloads/ já é este."; exit 0; fi
+            git add downloads/cena-falada.apk downloads/cena-falada.json
+            git commit -q -m "Linear Video (Cena Falada) $versao: APK"
             git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep 5
           done

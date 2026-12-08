@@ -147,7 +147,10 @@ public class MainActivity extends Activity {
         super.onResume();
         Atualizar.ouvinte = ouvinteAt;
         apps.carregar();
-        if (sincronizar()) desenhar();
+        cacheIcones.clear();
+        sincronizar();
+        desenhar(); // os pontos de "novo" e os ícones podem ter mudado
+        conferirPapel();
         procurarSeFaz();
     }
 
@@ -584,7 +587,7 @@ public class MainActivity extends Activity {
                 for (int k = 0; k < n; k++) s.append(k > 0 ? ", " : "").append(apps.nome(it.apps.get(k).comp));
                 if (it.apps.size() > n) s.append(" e mais");
             }
-        } else s.append(apps.nome(it.comp));
+        } else s.append(apps.nome(it.comp)).append(eNovo(it.comp) ? ", novo" : "");
         s.append(". ").append(pos + 1).append(" de ").append(lista.size());
         return s.toString();
     }
@@ -600,9 +603,8 @@ public class MainActivity extends Activity {
         v.setPadding(dp(2), dp(8), dp(2), dp(8));
         v.setMinHeight(dp(48));
         if (d.mostrarNomes) v.setText(it.ePasta() ? it.nome : apps.nome(it.comp));
-        Drawable ic = it.ePasta() ? iconeDaPasta(it) : apps.app(it.comp) != null ? apps.app(it.comp).icone() : null;
+        Drawable ic = it.ePasta() ? iconeDaPasta(it) : apps.app(it.comp) != null ? iconeDe(apps.app(it.comp), tamIcone(), true) : null;
         if (ic != null) {
-            ic = ic.mutate();
             ic.setBounds(0, 0, tamIcone(), tamIcone());
             v.setCompoundDrawables(null, ic, null, null);
             v.setCompoundDrawablePadding(dp(4));
@@ -701,7 +703,7 @@ public class MainActivity extends Activity {
         if (it.ePasta()) { abrirPasta(it); return; }
         Rect r = new Rect();
         v.getGlobalVisibleRect(r);
-        if (!apps.abrir(it.comp, r)) falar("Não consegui abrir " + apps.nome(it.comp) + ".");
+        if (!abrirApp(it.comp, r)) falar("Não consegui abrir " + apps.nome(it.comp) + ".");
     }
 
     private void menuDoItem(Dados.Item it, List<Dados.Item> lista, boolean naPasta) {
@@ -1008,21 +1010,37 @@ public class MainActivity extends Activity {
         pastaAberta = null;
         desenhar();
         rolagem.scrollTo(0, 0);
-        if (!arrastando) {
-            conteudo.setAlpha(0.3f);
-            conteudo.setTranslationX(lado * dp(36));
-            conteudo.animate().alpha(1f).translationX(0).setDuration(180).start();
+        if (!arrastando && animar()) {
+            conteudo.setAlpha(0.15f);
+            conteudo.setTranslationX(lado * Math.max(dp(60), conteudo.getWidth() * 0.35f));
+            conteudo.animate().alpha(1f).translationX(0).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         }
         Dados.Tela t = d.telas.get(k);
         falar(d.nomeDaTela(k) + " de " + d.telas.size() + ", " + quantos(t.itens.size()) + (pegado != null ? ". Ainda movendo " + nomeDe(pegado) + "." : ""));
     }
 
     private void abrirPasta(Dados.Item p) {
+        // de onde a pasta cresce: o centro do ícone dela, na posição do cartão
+        View icone = vistas.get(p);
+        float px = -1, py = -1;
+        if (icone != null && icone.isAttachedToWindow()) {
+            int[] a = new int[2], b = new int[2];
+            icone.getLocationInWindow(a);
+            conteudo.getLocationInWindow(b);
+            px = a[0] - b[0] + icone.getWidth() / 2f;
+            py = a[1] - b[1] + icone.getHeight() / 2f;
+        }
         pastaAberta = p;
         int tl = d.telaDe(p);
         if (tl >= 0) telaAtual = tl;
         desenhar();
         rolagem.scrollTo(0, 0);
+        if (animar() && !arrastando) {
+            if (px >= 0) { conteudo.setPivotX(px); conteudo.setPivotY(Math.max(0, py)); }
+            conteudo.setScaleX(0.4f); conteudo.setScaleY(0.4f); conteudo.setAlpha(0f);
+            conteudo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(240)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        }
         focarTitulo();
     }
 
@@ -1031,6 +1049,11 @@ public class MainActivity extends Activity {
         pastaAberta = null;
         focarDepois = era;
         desenhar();
+        if (animar() && !arrastando) {
+            conteudo.setPivotX(conteudo.getWidth() / 2f); conteudo.setPivotY(conteudo.getHeight() / 2f);
+            conteudo.setScaleX(1.06f); conteudo.setScaleY(1.06f); conteudo.setAlpha(0.3f);
+            conteudo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(200).start();
+        }
     }
 
     /** modo: 0 normal, 1 marcar vários para inserir na tela, 2 escolher o app de um lugar da doca (lugarDoca). */
@@ -1038,6 +1061,13 @@ public class MainActivity extends Activity {
         modoGaveta = modo;
         marcados.clear();
         gavetaAberta = true;
+        if (animar()) {
+            h.post(() -> {
+                conteudo.setTranslationY(dp(48)); conteudo.setAlpha(0f);
+                conteudo.animate().translationY(0).alpha(1f).setDuration(240)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+            });
+        }
         filtro = "";
         if (busca != null) busca.setText("");
         desenhar();
@@ -1065,8 +1095,8 @@ public class MainActivity extends Activity {
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setMinHeight(dp(56));
         v.setPadding(dp(8), dp(6), dp(8), dp(6));
-        Drawable ic = a.icone();
-        if (ic != null) { ic = ic.mutate(); ic.setBounds(0, 0, dp(40), dp(40)); v.setCompoundDrawables(ic, null, null, null); v.setCompoundDrawablePadding(dp(14)); }
+        Drawable ic = iconeDe(a, dp(40), true);
+        if (ic != null) { ic.setBounds(0, 0, dp(40), dp(40)); v.setCompoundDrawables(ic, null, null, null); v.setCompoundDrawablePadding(dp(14)); }
         Dados.Item onde = d.achar(a.comp);
         String lugar;
         if (onde == null) lugar = "não está em nenhuma tela";
@@ -1081,7 +1111,7 @@ public class MainActivity extends Activity {
             boolean m = marcados.contains(a.comp);
             v.setText((m ? "✓ " : "") + a.nome);
             v.setBackground(m ? contorno(0x40FFC43D, 0xFFFFC43D, dp(16)) : null);
-            v.setContentDescription(a.nome + (m ? ", marcado" : modoGaveta == 1 ? ", não marcado" : "") + ", " + lugarFinal);
+            v.setContentDescription(a.nome + (eNovo(a.comp) ? ", novo" : "") + (m ? ", marcado" : modoGaveta == 1 ? ", não marcado" : "") + ", " + lugarFinal);
         };
         marcar.run();
         v.setFocusable(true);
@@ -1098,7 +1128,7 @@ public class MainActivity extends Activity {
             }
             if (modoGaveta == 2) { porNaDoca(a.comp, lugarDoca); return; }
             Rect r = new Rect(); x.getGlobalVisibleRect(r);
-            if (!apps.abrir(a.comp, r)) falar("Não consegui abrir " + a.nome + ".");
+            if (!abrirApp(a.comp, r)) falar("Não consegui abrir " + a.nome + ".");
         });
         List<Object[]> as = new ArrayList<>();
         as.add(new Object[]{A_POR_NESTA_TELA, onde == null ? "Inserir no fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) : "Mover para o fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT)});
@@ -1267,8 +1297,8 @@ public class MainActivity extends Activity {
             v.setMinHeight(dp(60));
             v.setPadding(dp(2), dp(6), dp(2), dp(4));
             int t = Math.min(tamIcone(), dp(52));
-            Drawable ic = a != null ? a.icone() : null;
-            if (ic != null) { ic = ic.mutate(); ic.setBounds(0, 0, t, t); v.setCompoundDrawables(null, ic, null, null); v.setCompoundDrawablePadding(dp(2)); }
+            Drawable ic = a != null ? iconeDe(a, t, true) : null;
+            if (ic != null) { ic.setBounds(0, 0, t, t); v.setCompoundDrawables(null, ic, null, null); v.setCompoundDrawablePadding(dp(2)); }
             if (a != null) { if (d.mostrarNomes) v.setText(a.nome); }
             else { v.setText("+"); v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26); v.setTextColor(0xB0FFFFFF); }
             android.graphics.drawable.StateListDrawable st = new android.graphics.drawable.StateListDrawable();
@@ -1276,14 +1306,14 @@ public class MainActivity extends Activity {
             st.addState(new int[]{android.R.attr.state_focused}, contorno(0x22FFFFFF, 0xFFFFC43D, dp(18)));
             st.addState(new int[]{}, a == null ? contorno(0x10FFFFFF, 0x40FFFFFF, dp(18)) : redondo(Color.TRANSPARENT, dp(18)));
             v.setBackground(st);
-            v.setContentDescription(a != null ? a.nome + ", na doca, " + (k + 1) + " de " + Dados.LUGARES_DOCA
+            v.setContentDescription(a != null ? a.nome + (eNovo(a.comp) ? ", novo" : "") + ", na doca, " + (k + 1) + " de " + Dados.LUGARES_DOCA
                     : "Lugar " + (k + 1) + " da doca, vazio");
             v.setFocusable(true);
             v.setClickable(true);
             v.setOnClickListener(x -> {
                 if (a == null) { escolherParaDoca(lugar); return; }
                 Rect r = new Rect(); x.getGlobalVisibleRect(r);
-                if (!apps.abrir(a.comp, r)) falar("Não consegui abrir " + a.nome + ".");
+                if (!abrirApp(a.comp, r)) falar("Não consegui abrir " + a.nome + ".");
             });
             v.setOnLongClickListener(x -> { menuDaDoca(lugar); return true; });
             v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -1307,7 +1337,7 @@ public class MainActivity extends Activity {
         if (focarDoca >= 0) {
             final View alvo = vistasDoca[focarDoca];
             focarDoca = -1;
-            h.postDelayed(() -> alvo.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null), 150);
+            h.postDelayed(() -> { alvo.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null); pular(alvo); }, 150);
         }
     }
 
@@ -1418,8 +1448,7 @@ public class MainActivity extends Activity {
         op.add(new Object[]{"Perguntar à IA, falando", (Runnable) this::perguntarFalando});
         op.add(new Object[]{"Abrir o assistente do celular", (Runnable) this::abrirAssistente});
         op.add(new Object[]{"Abrir o Google Lens (pesquisar pela câmera)", (Runnable) this::abrirLens});
-        op.add(new Object[]{"Papel de parede: escolher uma foto, com descrição", (Runnable) () -> escolherImagem(P_PAPEL)});
-        op.add(new Object[]{"Papel de parede: ouvir a descrição", (Runnable) this::ouvirPapel});
+        op.add(new Object[]{"Papel de parede: trocar e ouvir a descrição", (Runnable) this::menuPapel});
         if (temChave) op.add(new Object[]{"Chave e modelo do Gemini", (Runnable) this::menuChave});
         String[] nomes = new String[op.size()];
         for (int k = 0; k < nomes.length; k++) nomes[k] = (String) op.get(k)[0];
@@ -1545,26 +1574,119 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("Papel de parede").setMessage(desc).setPositiveButton("Fechar", null).show();
             return;
         }
-        // o Android só deixa ler o papel de parede atual em versões antigas; nas novas, só o escolhido aqui
-        Bitmap b = null;
-        try {
-            Drawable dr = android.app.WallpaperManager.getInstance(this).getDrawable();
-            if (dr instanceof BitmapDrawable) b = ((BitmapDrawable) dr).getBitmap();
-        } catch (Throwable e) { b = null; }
+        Bitmap b = papelAtual();
         if (b == null) {
-            new AlertDialog.Builder(this).setTitle("Papel de parede")
-                    .setMessage("O Android não deixa outros apps verem o papel de parede atual. Escolha o papel de parede por aqui, em Papel de parede: escolher uma foto, e eu guardo a descrição.")
-                    .setPositiveButton("Escolher agora", (x, k) -> escolherImagem(P_PAPEL)).setNegativeButton("Fechar", null).show();
+            AlertDialog.Builder bd = new AlertDialog.Builder(this).setTitle("Papel de parede").setNegativeButton("Fechar", null);
+            if (Build.VERSION.SDK_INT >= 30) {
+                bd.setMessage("Para eu ver o papel de parede escolhido no Temas do HyperOS, ou em outro app, o Android pede a permissão Acesso a todos os arquivos. "
+                        + "O Lançador só usa essa permissão para ver o papel de parede. Na tela que abrir, ative Lançador Acessível e volte. "
+                        + "Outra forma, sem permissão: escolher o papel de parede por aqui, com uma foto da galeria.")
+                        .setPositiveButton("Dar a permissão", (x, k) -> {
+                            try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); }
+                            catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Exception x2) { falar("Não achei essa permissão nos Ajustes."); } }
+                        })
+                        .setNeutralButton("Escolher uma foto", (x, k) -> escolherImagem(P_PAPEL));
+            } else {
+                bd.setMessage("O Android não deixou ver o papel de parede atual. Escolha o papel de parede por aqui, com uma foto da galeria, e eu guardo a descrição.")
+                        .setPositiveButton("Escolher uma foto", (x, k) -> escolherImagem(P_PAPEL));
+            }
+            bd.show();
             return;
         }
         if (precisaChave()) return;
-        Respostas.perguntar(this, "Papel de parede", b, IA.PAPEL, "Descreva este papel de parede.", null);
+        falar("Descrevendo o papel de parede.");
+        final Bitmap img = IA.reduzir(b, 1280);
+        new Thread(() -> {
+            try {
+                List<Object> partes = new ArrayList<>();
+                partes.add(img);
+                partes.add("Descreva este papel de parede.");
+                String t = IA.gemini(this, partes, IA.PAPEL);
+                aj.edit().putString("papelDesc", t).apply();
+                h.post(() -> new AlertDialog.Builder(this).setTitle("Seu papel de parede").setMessage(t).setPositiveButton("Fechar", null).show());
+            } catch (Exception e) {
+                h.post(() -> falar("A descrição falhou: " + e.getMessage()));
+            }
+        }).start();
+    }
+
+    /** A imagem do papel de parede da tela inicial, se o Android deixar ver (no 13 ou mais novo, só com Acesso a todos os arquivos). */
+    private Bitmap papelAtual() {
+        try {
+            Drawable dr = android.app.WallpaperManager.getInstance(this).getDrawable();
+            if (dr == null) return null;
+            if (dr instanceof BitmapDrawable) return ((BitmapDrawable) dr).getBitmap();
+            int w = Math.max(1, Math.min(1600, dr.getIntrinsicWidth())), hh = Math.max(1, Math.min(1600, dr.getIntrinsicHeight()));
+            Bitmap b = Bitmap.createBitmap(w, hh, Bitmap.Config.ARGB_8888);
+            dr.setBounds(0, 0, w, hh);
+            dr.draw(new Canvas(b));
+            return b;
+        } catch (Throwable e) { return null; }
+    }
+
+    private void menuPapel() {
+        List<Object[]> op = new ArrayList<>();
+        op.add(new Object[]{"Papéis de parede do HyperOS (app Temas), com os que você já usou", (Runnable) this::papeisDoHyperOS});
+        op.add(new Object[]{"Uma foto da galeria, com descrição", (Runnable) () -> escolherImagem(P_PAPEL)});
+        op.add(new Object[]{"Outros apps de papel de parede", (Runnable) () -> { esperarPapel(); abrirListaDePapeis(); }});
+        op.add(new Object[]{"Ouvir a descrição do papel de parede", (Runnable) this::ouvirPapel});
+        String[] nomes = new String[op.size()];
+        for (int k = 0; k < nomes.length; k++) nomes[k] = (String) op.get(k)[0];
+        new AlertDialog.Builder(this).setTitle("Papel de parede").setItems(nomes, (x, k) -> ((Runnable) op.get(k)[1]).run())
+                .setNegativeButton("Fechar", null).show();
+    }
+
+    /**
+     * Abre a galeria de papéis de parede do próprio HyperOS (app Temas, com os papéis já usados e baixados).
+     * Procura, nesta ordem: a tela de papel de parede do Temas, a do app de papéis da Xiaomi, o Temas aberto do começo,
+     * e por fim a lista do Android com todos os apps de papel de parede.
+     */
+    private void papeisDoHyperOS() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        Intent achou = null;
+        try {
+            List<android.content.pm.ResolveInfo> rs = pm.queryIntentActivities(new Intent(Intent.ACTION_SET_WALLPAPER), 0);
+            for (String pref : new String[]{"com.android.thememanager", "com.miui.miwallpaper"})
+                for (android.content.pm.ResolveInfo ri : rs) if (achou == null && pref.equals(ri.activityInfo.packageName))
+                    achou = new Intent(Intent.ACTION_SET_WALLPAPER).setClassName(ri.activityInfo.packageName, ri.activityInfo.name);
+        } catch (Exception e) { /* segue */ }
+        if (achou == null) achou = pm.getLaunchIntentForPackage("com.android.thememanager");
+        esperarPapel();
+        if (achou != null) {
+            falar("Abrindo os papéis de parede do HyperOS. Os que você já usou costumam ficar na sua conta do app Temas, em Meus papéis de parede. Depois de aplicar um, volte ao início.");
+            final Intent ir = achou.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            h.postDelayed(() -> { try { startActivity(ir); } catch (Exception e) { abrirListaDePapeis(); } }, 900);
+        } else {
+            falar("Não achei o app Temas do HyperOS. Abrindo a lista de apps de papel de parede.");
+            h.postDelayed(this::abrirListaDePapeis, 900);
+        }
+    }
+
+    private void abrirListaDePapeis() {
+        try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Papel de parede")); } catch (Exception e) { falar("Não achei onde trocar o papel de parede."); }
+    }
+
+    /** Guarda qual é o papel de parede agora; ao voltar, se mudou, a descrição antiga é esquecida e o Lançador avisa. */
+    private void esperarPapel() {
+        try { aj.edit().putInt("papelId", android.app.WallpaperManager.getInstance(this).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM)).apply(); }
+        catch (Exception e) { /* nada */ }
+    }
+
+    private void conferirPapel() {
+        int agora;
+        try { agora = android.app.WallpaperManager.getInstance(this).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM); }
+        catch (Exception e) { return; }
+        int antes = aj.getInt("papelId", Integer.MIN_VALUE);
+        if (antes == agora) return;
+        aj.edit().putInt("papelId", agora).remove("papelDesc").apply();
+        if (antes == Integer.MIN_VALUE) return; // primeira vez: só guarda
+        h.postDelayed(() -> falar("O papel de parede mudou." + (IA.chave(this).isEmpty() ? "" : " Para ouvir como ele é: Opções, Papel de parede, Ouvir a descrição.")), 700);
     }
 
     private void usarPapel(android.net.Uri u) {
         String[] onde = {"Só na tela inicial", "Na tela inicial e na tela de bloqueio"};
         new AlertDialog.Builder(this).setTitle("Inserir o papel de parede").setItems(onde, (x, k) -> {
-            falar("Pondo o papel de parede.");
+            falar("Inserindo o papel de parede.");
             new Thread(() -> {
                 String erro = null;
                 Bitmap img = null;
@@ -1572,6 +1694,7 @@ public class MainActivity extends Activity {
                     android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(this);
                     int flags = android.app.WallpaperManager.FLAG_SYSTEM | (k == 1 ? android.app.WallpaperManager.FLAG_LOCK : 0);
                     try (java.io.InputStream in = getContentResolver().openInputStream(u)) { wm.setStream(in, null, true, flags); }
+                    try { aj.edit().putInt("papelId", wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM)).apply(); } catch (Exception e) { /* nada */ }
                     img = IA.imagem(this, u, 1280);
                 } catch (Exception e) { erro = e.getMessage(); }
                 final String er = erro;
@@ -1770,8 +1893,11 @@ public class MainActivity extends Activity {
             d.mostrarNomes = !d.mostrarNomes; d.salvar(); desenhar(); falar(d.mostrarNomes ? "Nomes aparecendo." : "Só os ícones. O leitor de tela continua falando os nomes."); }});
         op.add(new Object[]{d.novosNaTela ? "Apps instalados: hoje vão para a última tela. Trocar para não inserir" : "Apps instalados: hoje ficam só em Todos os apps. Trocar para inserir na última tela", (Runnable) () -> {
             d.novosNaTela = !d.novosNaTela; d.salvar(); falar(d.novosNaTela ? "Apps novos vão para a última tela." : "Apps novos ficam só em Todos os apps."); }});
-        op.add(new Object[]{"Trocar o papel de parede", (Runnable) () -> {
-            try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Papel de parede")); } catch (Exception e) { falar("Não achei onde trocar o papel de parede."); } }});
+        op.add(new Object[]{"Papel de parede", (Runnable) this::menuPapel});
+        op.add(new Object[]{"Formato dos ícones: " + new String[]{"como cada app desenhou", "redondo", "quadrado arredondado"}[d.formaIcone], (Runnable) () ->
+                new AlertDialog.Builder(this).setTitle("Formato dos ícones").setItems(new String[]{"Como cada app desenhou", "Redondo", "Quadrado arredondado"}, (x, k) -> {
+                    d.formaIcone = k; d.salvar(); cacheIcones.clear(); desenhar();
+                    falar(k == 0 ? "Ícones como cada app desenhou." : k == 1 ? "Ícones redondos." : "Ícones quadrados arredondados."); }).show()});
         op.add(new Object[]{"Atualizações" + (nova != null ? ": há a versão " + nova.optString("versionName") : ""), (Runnable) this::menuAtualizacoes});
         op.add(new Object[]{"Tornar este o lançador do celular", (Runnable) this::virarPadrao});
         op.add(new Object[]{"Como usar", (Runnable) this::ajuda});
@@ -1873,7 +1999,9 @@ public class MainActivity extends Activity {
                 + "Trocar de tela: botões Tela anterior e Próxima tela, as ações do título da tela, ou deslizar com dois dedos para os lados.\n\n"
                 + "Pastas: juntar dois apps cria uma pasta. Dentro da pasta, os mesmos movimentos, e Tirar da pasta.\n\n"
                 + "Todos os apps: lista em ordem, com busca. Cada app diz onde está e tem ações para inserir na tela, numa pasta ou na doca, ou ir até ele. Marcar vários: toque nos apps, na ordem que quiser, e depois em Inserir os marcados, para escolher a tela, uma tela nova ou uma pasta nova.\n\n"
-                + "Opções: nova tela, nome da tela, mudar a tela de lugar, apagar, ordenar, colunas, tamanho, desfazer a última mudança.\n\n"
+                + "Opções: nova tela, nome da tela, mudar a tela de lugar, apagar, ordenar, colunas, tamanho, formato dos ícones, papel de parede, desfazer a última mudança.\n\n"
+                + "Papel de parede: abre os papéis do HyperOS (app Temas), ou uma foto da galeria. Com a chave do Gemini, o Lançador descreve o papel de parede.\n\n"
+                + "Apps instalados nos últimos dias, ainda não abertos, têm um ponto amarelo, e o leitor de tela diz novo.\n\n"
                 + "Quem enxerga: segure um ícone e arraste. Soltar no meio de outro junta numa pasta; nas bordas, fica antes ou depois. Parar sobre Tela anterior ou Próxima tela troca de tela. Deslizar para os lados troca de tela.";
         new AlertDialog.Builder(this).setTitle("Como usar").setMessage(t).setPositiveButton("Fechar", null).show();
     }
@@ -1915,24 +2043,113 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- Ajudantes
 
+    /** Animações só se estiverem ligadas no Android (em Acessibilidade, Remover animações desliga todas). */
+    private boolean animar() { return android.animation.ValueAnimator.areAnimatorsEnabled(); }
+
+    /** O item que acabou de mudar de lugar (ou a pasta fechada) dá um pulinho. */
+    private void pular(View v) {
+        if (!animar() || v == null) return;
+        v.setScaleX(1.18f); v.setScaleY(1.18f);
+        v.animate().scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(2.5f)).start();
+    }
+
+    private boolean abrirApp(String comp, Rect r) {
+        boolean ok = apps.abrir(comp, r);
+        if (ok && eNovo(comp)) {
+            java.util.Set<String> ab = new java.util.HashSet<>(aj.getStringSet("abertos", new java.util.HashSet<>()));
+            ab.add(comp);
+            aj.edit().putStringSet("abertos", ab).apply();
+            cacheIcones.clear();
+        }
+        return ok;
+    }
+
+    /** App instalado nos últimos 3 dias e ainda não aberto: ganha um ponto amarelo e "novo" no leitor de tela. */
+    private boolean eNovo(String comp) {
+        Apps.App a = apps.app(comp);
+        if (a == null) return false;
+        long t = a.instaladoEm(this);
+        if (t <= 0 || System.currentTimeMillis() - t > 3L * 24 * 3600 * 1000) return false;
+        // apps que já estavam no celular quando esta versão chegou não contam como novos
+        long desde = aj.getLong("desde", 0);
+        if (desde == 0) { desde = System.currentTimeMillis(); aj.edit().putLong("desde", desde).apply(); }
+        if (t < desde) return false;
+        return !aj.getStringSet("abertos", java.util.Collections.emptySet()).contains(comp);
+    }
+
+    private final Map<String, Drawable> cacheIcones = new HashMap<>();
+
+    /**
+     * Ícone do app no formato escolhido (Opções, Formato dos ícones), já no tamanho t.
+     * Ícone adaptável (Android 8 ou mais novo): o fundo e o desenho do próprio app, recortados no formato.
+     * Ícone antigo: o desenho do app sobre um fundo claro, no mesmo formato. Com ponto, marca os apps novos.
+     */
+    private Drawable iconeDe(Apps.App a, int t, boolean ponto) {
+        boolean novo = ponto && eNovo(a.comp);
+        String chave = a.comp + "|" + d.formaIcone + "|" + t + "|" + novo;
+        Drawable pronto = cacheIcones.get(chave);
+        if (pronto != null) return pronto;
+        Drawable ic = a.icone();
+        if (ic == null) return null;
+        Drawable copia = ic.getConstantState() != null ? ic.getConstantState().newDrawable(getResources()).mutate() : ic;
+        Bitmap b = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        if (d.formaIcone == 0) {
+            copia.setBounds(0, 0, t, t);
+            copia.draw(c);
+        } else {
+            android.graphics.Path forma = new android.graphics.Path();
+            if (d.formaIcone == 1) forma.addCircle(t / 2f, t / 2f, t / 2f, android.graphics.Path.Direction.CW);
+            else forma.addRoundRect(new RectF(0, 0, t, t), t * 0.3f, t * 0.3f, android.graphics.Path.Direction.CW);
+            c.save();
+            c.clipPath(forma);
+            if (copia instanceof android.graphics.drawable.AdaptiveIconDrawable) {
+                android.graphics.drawable.AdaptiveIconDrawable ad = (android.graphics.drawable.AdaptiveIconDrawable) copia;
+                // as camadas têm 108 de lado e só os 72 do meio aparecem: sobra 1/4 do visível de cada lado
+                int extra = Math.round(t * 0.25f);
+                Drawable fundo = ad.getBackground(), frente = ad.getForeground();
+                if (fundo != null) { fundo.setBounds(-extra, -extra, t + extra, t + extra); fundo.draw(c); } else c.drawColor(Color.WHITE);
+                if (frente != null) { frente.setBounds(-extra, -extra, t + extra, t + extra); frente.draw(c); }
+            } else {
+                c.drawColor(0xFFF3F5FA);
+                int m = Math.round(t * 0.17f);
+                copia.setBounds(m, m, t - m, t - m);
+                copia.draw(c);
+            }
+            c.restore();
+        }
+        if (novo) {
+            float raio = Math.max(dp(4), t * 0.12f), cx = t - raio - 1, cy = raio + 1;
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(0xFF0B0F1C);
+            c.drawCircle(cx, cy, raio + Math.max(1.5f, t * 0.025f), p);
+            p.setColor(0xFFFFC43D);
+            c.drawCircle(cx, cy, raio, p);
+        }
+        pronto = new BitmapDrawable(getResources(), b);
+        cacheIcones.put(chave, pronto);
+        return pronto;
+    }
+
     private Drawable iconeDaPasta(Dados.Item p) {
         int t = tamIcone();
         Bitmap b = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
         fundo.setColor(0x99E8ECF8);
-        c.drawRoundRect(new RectF(0, 0, t, t), t * 0.28f, t * 0.28f, fundo);
+        float rp = d.formaIcone == 1 ? t / 2f : t * 0.28f;
+        c.drawRoundRect(new RectF(0, 0, t, t), rp, rp, fundo);
         Paint borda = new Paint(Paint.ANTI_ALIAS_FLAG);
         borda.setStyle(Paint.Style.STROKE);
         borda.setStrokeWidth(Math.max(1f, t * 0.03f));
         borda.setColor(0xCCFFFFFF);
-        c.drawRoundRect(new RectF(1, 1, t - 1, t - 1), t * 0.28f, t * 0.28f, borda);
-        int m = Math.round(t * 0.1f), q = (t - 3 * m) / 2;
+        c.drawRoundRect(new RectF(1, 1, t - 1, t - 1), rp, rp, borda);
+        // redondo: os 4 ícones mais para dentro, para caberem no círculo
+        int m = Math.round(t * (d.formaIcone == 1 ? 0.17f : 0.1f)), q = (t - 3 * m) / 2;
         for (int k = 0; k < Math.min(4, p.apps.size()); k++) {
             Apps.App a = apps.app(p.apps.get(k).comp);
-            Drawable ic = a == null ? null : a.icone();
-            if (ic == null) continue;
-            Drawable dd = ic.getConstantState() != null ? ic.getConstantState().newDrawable().mutate() : ic;
+            Drawable dd = a == null ? null : iconeDe(a, q, false);
+            if (dd == null) continue;
             int x = m + (k % 2) * (q + m), y = m + (k / 2) * (q + m);
             dd.setBounds(x, y, x + q, y + q);
             dd.draw(c);
@@ -1973,6 +2190,7 @@ public class MainActivity extends Activity {
             final View alvoV = v;
             alvoV.requestRectangleOnScreen(new Rect(0, 0, alvoV.getWidth(), alvoV.getHeight()), false);
             alvoV.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+            pular(alvoV);
         }, 120);
     }
 

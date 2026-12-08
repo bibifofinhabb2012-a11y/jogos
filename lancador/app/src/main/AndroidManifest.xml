@@ -7,8 +7,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- pôr a foto escolhida como papel de parede -->
+    <!-- inserir a foto escolhida como papel de parede -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- ver (e descrever) o papel de parede escolhido em outro app, como o Temas do HyperOS: o Android 13 ou mais novo
+         só mostra a imagem a quem tem Acesso a todos os arquivos. Opcional: o Lançador só pede quando a pessoa quer ouvir a descrição. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- Descrever a tela: o Android exige serviço em primeiro plano para capturar a tela (só durante a foto) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
@@ -22,6 +26,12 @@
         </intent>
         <!-- Google Lens (IA, Abrir o Google Lens) -->
         <package android:name="com.google.ar.lens" />
+        <!-- papéis de parede do HyperOS (app Temas) e de outros apps -->
+        <package android:name="com.android.thememanager" />
+        <package android:name="com.miui.miwallpaper" />
+        <intent>
+            <action android:name="android.intent.action.SET_WALLPAPER" />
+        </intent>
     </queries>
 
     <application

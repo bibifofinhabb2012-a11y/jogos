@@ -39,6 +39,15 @@ class Apps {
             nome = n == null ? cn.getPackageName() : n.toString().trim();
             usuario = i.getUser();
         }
+        private long instalado = -1;
+        /** Quando o app foi instalado (para o ponto de "novo"). */
+        long instaladoEm(Context c) {
+            if (instalado < 0) {
+                try { instalado = c.getPackageManager().getPackageInfo(cn.getPackageName(), 0).firstInstallTime; }
+                catch (Exception e) { instalado = 0; }
+            }
+            return instalado;
+        }
         Drawable icone() {
             if (icone == null) { try { icone = info.getBadgedIcon(0); } catch (Exception e) { icone = null; } }
             return icone;

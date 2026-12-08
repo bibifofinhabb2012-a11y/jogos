@@ -48,6 +48,7 @@ class Dados {
     static final int LUGARES_DOCA = 5;
     final String[] doca = {"", "", "", "", ""};
     boolean mostrarNomes = true;
+    int formaIcone = 2;         // 0 como o app desenhou, 1 redondo, 2 quadrado arredondado (1.2)
 
     private final File arquivo;
     private final Deque<String> desfazer = new ArrayDeque<>();
@@ -70,7 +71,7 @@ class Dados {
         try {
             JSONObject o = new JSONObject();
             o.put("versao", 1);
-            o.put("colunas", colunas).put("tamanho", tamanho).put("novosNaTela", novosNaTela).put("mostrarNomes", mostrarNomes);
+            o.put("colunas", colunas).put("tamanho", tamanho).put("novosNaTela", novosNaTela).put("mostrarNomes", mostrarNomes).put("formaIcone", formaIcone);
             JSONArray ts = new JSONArray();
             for (Tela t : telas) {
                 JSONObject jt = new JSONObject().put("nome", t.nome);
@@ -123,6 +124,7 @@ class Dados {
         tamanho = Math.max(0, Math.min(2, o.optInt("tamanho", 1)));
         novosNaTela = o.optBoolean("novosNaTela", false);
         mostrarNomes = o.optBoolean("mostrarNomes", true);
+        formaIcone = Math.max(0, Math.min(2, o.optInt("formaIcone", 2)));
         JSONArray ts = o.optJSONArray("telas");
         if (ts != null) for (int k = 0; k < ts.length(); k++) {
             JSONObject jt = ts.optJSONObject(k);

@@ -16,6 +16,16 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - Doca: 5 lugares fixos acima da barra de baixo, em todas as telas (some em pasta e em Todos os apps). Lugar vazio: "+", tocar abre Todos os apps no modo escolher (`modoGaveta` 2). Ações: trocar o app, mover para a esquerda ou a direita, tirar da doca, informações. Item de tela e de Todos os apps tem "Inserir na doca" (primeiro lugar vazio; cheia, pergunta qual trocar). O mesmo app pode estar na doca e numa tela. Desfazer cobre a doca.
 - Textos: "Inserir" no lugar de "Pôr" (pedido de quem usa).
 
+## Visual e papel de parede (1.2)
+
+- Papel de parede (Opções e IA): `menuPapel`. "Papéis de parede do HyperOS" abre a tela de SET_WALLPAPER do `com.android.thememanager` (ou do `com.miui.miwallpaper`; senão o Temas do começo; senão a lista do Android). Os dois pacotes e a ação estão em `<queries>`. Não dá para copiar os papéis do lançador antigo: o Lançador já mostra o papel do sistema (tema Wallpaper), e a coleção fica no Temas.
+- `conferirPapel` (onResume) compara `WallpaperManager.getWallpaperId(FLAG_SYSTEM)` com `ajustes`/`papelId`: mudou, esquece `papelDesc` e avisa. Quando o próprio Lançador põe o papel, guarda o id novo (não avisa).
+- Descrever o papel escolhido em outro app: `getDrawable()` no Android 13+ só funciona com MANAGE_EXTERNAL_STORAGE (Acesso a todos os arquivos). Está no manifesto e só é pedido em "Ouvir a descrição", com explicação. Sem ela, fica a opção de escolher a foto pelo Lançador.
+- Formato dos ícones (`Dados.formaIcone`: 0 original, 1 redondo, 2 quadrado arredondado, padrão 2): `iconeDe` recorta AdaptiveIconDrawable (camadas com 1/4 de sobra de cada lado) ou põe o ícone antigo sobre fundo claro. Cache `cacheIcones`, limpo no onResume e ao trocar o formato. A pasta segue o formato (círculo com os 4 ícones mais para dentro).
+- Ponto amarelo de "novo" (e ", novo" na descrição): instalado há até 3 dias, depois de `ajustes`/`desde` (primeira vez que a 1.2 rodou), e ainda não aberto pelo Lançador (`ajustes`/`abertos`, marcado em `abrirApp`).
+- Animações (só com `ValueAnimator.areAnimatorsEnabled()`, então somem com Remover animações): troca de tela deslizando, pasta crescendo do ícone, Todos os apps subindo, e `pular` no item que recebe o foco depois de mover, soltar, fechar a pasta ou mexer na doca. Nada muda o foco do leitor.
+- onResume agora sempre redesenha (ícones e pontos de novo).
+
 ## Ações de cada item (TalkBack)
 
 - Parado: Mover (pegar); Mover uma casa para trás / para a frente; uma linha para cima / para baixo (pelas colunas); para o começo / o fim; para outra tela (ou tela nova); Pôr numa pasta (pasta existente ou nova); Tirar da pasta; Renomear e Desfazer a pasta; Tirar da tela; Informações do app; Desinstalar.

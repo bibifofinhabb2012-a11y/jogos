@@ -216,3 +216,10 @@ Pedido: mesmo com a carta enquadrada, a câmera cortava pedaços da carta; mante
 - Tela da carta, bloco "Editar a foto": tamanho da foto, conferir com a IA se a carta está inteira (`Ponte.conferirFoto` → `Gemini.conferirFoto` → `window.fotoConferida`, só com chave), achar e endireitar, usar a foto inteira, margem em volta (0 a 15%), girar, cortar, brilho, contraste e "Desfazer as edições" (volta ao `ajusteTirada`, o jeito que foi tirada). Na câmera sem ajuda, "Guardar e editar a foto" guarda e abre essa tela; Voltar retorna à câmera.
 - Fotos tiradas antes da 1.20 continuam com a original já cortada.
 - Não testado: celular de verdade, os três usos da câmera juntos no Poco e no Moto, memória com fotos de 1600 px em tiragens grandes.
+
+## Versão 1.21 — A foto fica como sai da câmera
+
+Pedido: a câmera do app cortava a faixa preta de baixo (número e nome em branco) de cartas com o desenho num retângulo. Causa: o achador da carta separa a carta do fundo pela cor; com fundo escuro, a faixa preta parece fundo e a "carta" acaba no retângulo do desenho.
+- Padrão agora: a foto fica como saiu (`Sozinha.endireitar = false`, `Ponte.soloEndireitar`, `CFG.endireitarFoto`, caixa `so-endireitar` na tela da câmera). Os cantos achados continuam guardados (`info.inteira` → `ajuste.inteira = true`), e "Achar a carta e endireitar" ou a margem na edição usam eles.
+- Botão `so-app-camera` na tela da câmera e `bd-sequencia` com texto novo: usa o app de câmera do próprio celular (`ACTION_IMAGE_CAPTURE`, `Fotos.daCamera`, que nunca cortou), carta por carta das que não têm foto.
+- Instrução da câmera: fundo de cor bem diferente da borda da carta (borda ou faixa preta: pano claro).

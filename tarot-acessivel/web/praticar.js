@@ -361,7 +361,7 @@ $('bd-add-galeria').onclick = async () => {
 };
 
 // ---------------------------------------------------------------- Câmera na tela
-const INSTRUCAO_SOZINHA = 'Ponha uma carta em pé sobre um pano ou mesa escura e lisa, com o alto da carta para longe de você. Segure o celular em pé, deitado por cima da carta, com a tela para cima, a uns 30 centímetros. Siga os bipes e as falas: o bipe vem do lado para onde mover o celular. Quando a carta estiver toda no quadro, segure parado: o app tira a foto sozinho.';
+const INSTRUCAO_SOZINHA = 'Ponha uma carta em pé sobre um pano ou mesa lisa de cor bem diferente da borda da carta (carta com borda ou faixa preta: use um pano claro), com o alto da carta para longe de você. Segure o celular em pé, deitado por cima da carta, com a tela para cima, a uns 30 centímetros. Siga os bipes e as falas: o bipe vem do lado para onde mover o celular. Quando a carta estiver toda no quadro, segure parado: o app tira a foto sozinho.';
 const INSTRUCAO_VISIVEL = 'A imagem da câmera está no alto da tela. Enquadre a carta dentro da moldura e toque em Fotografar. Tocar na imagem foca naquele ponto. A moldura fica verde quando o app acha a carta inteira.';
 $('bd-sozinha').onclick = () => { SOLO.modo = 'sozinha'; ir('sozinha'); };
 $('bd-visivel').onclick = () => { SOLO.modo = 'visivel'; ir('sozinha'); };

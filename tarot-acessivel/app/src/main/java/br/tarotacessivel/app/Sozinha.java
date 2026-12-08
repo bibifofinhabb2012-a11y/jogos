@@ -331,6 +331,8 @@ class Sozinha {
 
     /** Folga em volta da carta, em fração do tamanho dela, de cada lado (para não cortar nada da carta). */
     static final float FOLGA = 0.035f;
+    /** Desligado (o padrão): a foto fica como saiu da câmera, sem recorte; os cantos achados ficam guardados para editar. */
+    static volatile boolean endireitar = false;
 
     private void fotografar(ImageProxy img, int rot, Achado a, int gw, int gh) {
         Bitmap reserva;
@@ -380,7 +382,7 @@ class Sozinha {
         try {
             File d = arquivo().getParentFile();
             try (OutputStream out = new FileOutputStream(new File(d, "inteira.jpg"))) { b.compress(Bitmap.CompressFormat.JPEG, 93, out); }
-            Bitmap carta = cantos != null ? Fotos.endireitar(b, cantos, FOLGA, Fotos.ORIGINAL) : null;
+            Bitmap carta = cantos != null && endireitar ? Fotos.endireitar(b, cantos, FOLGA, Fotos.ORIGINAL) : null;
             boolean endireitada = carta != null;
             if (carta == null) carta = b;
             try (OutputStream out = new FileOutputStream(arquivo())) { carta.compress(Bitmap.CompressFormat.JPEG, 93, out); }

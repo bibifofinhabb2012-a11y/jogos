@@ -591,7 +591,7 @@
   <div id="bd-meu">
     <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
     <button id="bd-visivel">Fotografar com a câmera na tela (quem enxerga enquadra e toca em Fotografar)</button>
-    <button id="bd-sequencia">Fotografar as cartas sem foto, uma depois da outra</button>
+    <button id="bd-sequencia">Fotografar com o app de câmera do celular (as cartas sem foto, uma depois da outra; a foto fica como sai)</button>
     <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
     <button id="bd-pdf">Trazer as cartas de um arquivo PDF</button>
     <p class="ajuda explica">As fotos escolhidas da galeria entram na ordem do nome do arquivo, que é a ordem em que a câmera tirou. Então fotografe as cartas na mesma ordem da lista abaixo.</p>
@@ -689,11 +689,13 @@
   <h2 tabindex="-1" id="so-titulo">Fotografar sem ajuda</h2>
   <div id="so-visor" class="visor" aria-hidden="true" hidden><div class="moldura" id="so-moldura"></div></div>
   <div id="so-camera" class="painel-camera">
-    <p id="so-instrucao">Ponha uma carta em pé sobre um pano ou mesa escura e lisa, com o alto da carta para longe de você. Segure o celular em pé, deitado por cima da carta, com a tela para cima, a uns 30 centímetros. Siga os bipes e as falas: o bipe vem do lado para onde mover o celular. Quando a carta estiver toda no quadro, segure parado: o app tira a foto sozinho.</p>
+    <p id="so-instrucao">Ponha uma carta em pé sobre um pano ou mesa lisa de cor bem diferente da borda da carta (carta com borda ou faixa preta: use um pano claro), com o alto da carta para longe de você. Segure o celular em pé, deitado por cima da carta, com a tela para cima, a uns 30 centímetros. Siga os bipes e as falas: o bipe vem do lado para onde mover o celular. Quando a carta estiver toda no quadro, segure parado: o app tira a foto sozinho.</p>
     <p id="so-resumo" class="ajuda"></p>
     <button class="principal" id="so-tirar">Tirar a foto agora</button>
     <button id="so-lanterna">Ligar a lanterna</button>
     <label class="marca" id="so-ia-caixa"><input type="checkbox" id="so-ia"> Ler o nome com a IA depois de fotografar</label>
+    <label class="marca"><input type="checkbox" id="so-endireitar"> Recortar e endireitar a carta na foto (desligado: a foto fica como sai da câmera, sem cortar nada)</label>
+    <button id="so-app-camera">Usar o app de câmera do celular (as cartas sem foto, uma depois da outra)</button>
     <label class="marca" id="so-dicas-caixa" hidden><input type="checkbox" id="so-dicas"> Dicas faladas de enquadramento (carta inteira, mais perto...)</label>
   </div>
   <div id="so-confirmar" class="painel-camera" hidden>

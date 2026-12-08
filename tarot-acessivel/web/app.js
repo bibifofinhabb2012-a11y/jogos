@@ -1663,6 +1663,16 @@ $('bd-usar').onclick = () => {
   PREPARAR.baralho();
   falar('Pronto, as próximas tiragens usam este baralho.');
 };
+$('so-endireitar').onchange = () => {
+  CFG.endireitarFoto = $('so-endireitar').checked; salvarCfg();
+  if (A.soloEndireitar) A.soloEndireitar(!!CFG.endireitarFoto);
+  falar(CFG.endireitarFoto ? 'O app vai recortar e endireitar a carta.' : 'A foto vai ficar como sair da câmera, sem recorte.');
+};
+$('so-app-camera').onclick = () => {
+  const b = acharBaralho(baralhoAberto);
+  if (!b || !b.cartas.some((c) => !temFoto(b, c))) { falar('Todas as cartas deste baralho já têm foto. Para trocar uma, abra a carta e toque em Tirar outra foto.', true); return; }
+  $('bd-sequencia').onclick();
+};
 $('bd-sequencia').onclick = () => {
   const b = acharBaralho(baralhoAberto);
   const i = b.cartas.findIndex((c) => !temFoto(b, c));
@@ -1749,6 +1759,8 @@ const SOLO = { modo: 'sozinha', ligada: false, ultimaFala: '', falouEm: 0, estad
 
 $('bd-sozinha').onclick = () => ir('sozinha');
 PREPARAR.sozinha = () => {
+  $('so-endireitar').checked = !!CFG.endireitarFoto;
+  if (A.soloEndireitar) A.soloEndireitar(!!CFG.endireitarFoto);
   $('so-camera').hidden = false; $('so-confirmar').hidden = true;
   SOLO.esperando = false; SOLO.lanterna = false; $('so-lanterna').textContent = 'Ligar a lanterna';
   resumoSolo();
@@ -1879,7 +1891,7 @@ window.soloFoto = (json) => {
     A.lerCarta(CFG.chave, CFG.modelo || 'gemini-4-hydrogen', JSON.stringify(b.cartas.map((c) => c.nome)));
   } else {
     $('so-lido').textContent = 'Foto tirada. Escolha qual carta é, ou escreva o nome.';
-    falar('Foto tirada' + (info.endireitada ? '' : ', mas não achei a borda da carta') + '. Escolha qual carta é na lista, ou escreva o nome.', true);
+    falar('Foto tirada' + (info.endireitada || info.cantos ? '' : ', mas não achei a borda da carta; a foto ficou inteira') + '. Escolha qual carta é na lista, ou escreva o nome.', true);
     setTimeout(() => $('so-lista').focus(), 150);
   }
 };
@@ -2036,7 +2048,7 @@ window.fotoPronta = (baralhoId, cartaId, infoJson, erro) => {
 function guardarInfoDaFoto(b, c, info) {
   if (!b || !c || b.embutido) return;
   let mudou = false;
-  if (info.solo) { c.ajuste = { giro: SOLO.giro || 0, corte: { e: 0, d: 0, c: 0, b: 0 }, folga: info.folga === undefined ? 3.5 : info.folga }; if (info.cantos) c.ajuste.cantos = info.cantos; c.ajusteTirada = JSON.parse(JSON.stringify(c.ajuste)); mudou = true; }
+  if (info.solo) { c.ajuste = { giro: SOLO.giro || 0, corte: { e: 0, d: 0, c: 0, b: 0 }, folga: info.folga === undefined ? 3.5 : info.folga }; if (info.cantos) c.ajuste.cantos = info.cantos; if (info.inteira) c.ajuste.inteira = true; c.ajusteTirada = JSON.parse(JSON.stringify(c.ajuste)); mudou = true; }
   else if (info.cantos && c.ajuste) { c.ajuste.cantos = info.cantos; c.ajuste.auto = false; mudou = true; }
   else if (info.auto === false && c.ajuste) { c.ajuste.auto = false; c.ajuste.inteira = true; mudou = true; }
   if (info.w && info.h) { c.tamanhoFoto = info.w + ' por ' + info.h; mudou = true; }

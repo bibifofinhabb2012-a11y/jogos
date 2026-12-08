@@ -209,7 +209,7 @@ class Fotos {
 
     /**
      * A foto tirada pela câmera do app vira a foto da carta: a original é a foto inteira (cache/solo/inteira.jpg, até
-     * 4000 px), a pronta é a carta endireitada com folga (cache/solo/foto.jpg), girada como a leitura mandou.
+     * 4000 px), a pronta é cache/solo/foto.jpg (a foto como saiu ou, se a pessoa pediu, a carta endireitada com folga), girada como a leitura mandou.
      * A resposta traz os cantos, que a página guarda no ajuste da carta para poder editar depois.
      */
     static void guardarSolo(MainActivity tela, String baralho, String carta, int giro) {
@@ -234,6 +234,7 @@ class Fotos {
                     JSONObject o;
                     try (InputStream in = new FileInputStream(ij)) { o = new JSONObject(new String(Baralhos.ler(in), java.nio.charset.StandardCharsets.UTF_8)); }
                     if (o.has("cantos")) info.put("cantos", o.getJSONArray("cantos"));
+                    if (!o.optBoolean("endireitada")) info.put("inteira", true);
                     info.put("folga", Sozinha.FOLGA * 100);
                 }
                 tela.js("window.fotoPronta && window.fotoPronta(" + JSONObject.quote(baralho) + "," + JSONObject.quote(carta) + "," + JSONObject.quote(info.toString()) + ",'')");

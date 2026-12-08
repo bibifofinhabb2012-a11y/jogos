@@ -4296,7 +4296,7 @@ function narracaoParaMontar(p) {
 let somPara = 'inicio', somFeito = null, somOuvindo = false, somPedido = 0;
 // ---------- webcam do computador ----------
 // O celular manda a imagem pelo Wi-Fi para o programa Cena Falada do Windows, que cria a câmera "Cena Falada".
-let wcConectada = false, wcPc = '', wcEnderecos = [], wcNome = '', wcMedida = null, wcEscura = false, wcLenta = 0;
+let wcConectada = false, wcPc = '', wcEnderecos = [], wcNome = '', wcMedida = null, wcEscura = false, wcLenta = 0, wcRemoto = false;
 if (!CFG.wcQualidade) CFG.wcQualidade = '720';
 if (!CFG.wcEncaixe) CFG.wcEncaixe = 'preencher';
 const WC_JPEG = { '480': 70, '720': 75, '1080': 80 };
@@ -4320,16 +4320,21 @@ function textoEndereco() {
   return 'Endereço deste celular: ' + e + '.';
 }
 function textoWebcam() {
+  if (wcConectada && wcRemoto) return 'Estúdio: o Cena Falada do computador ' + wcPc + ' está comandando a câmera deste celular. Gravar, fotografar e os ajustes são feitos no computador; os vídeos vão para lá sozinhos. Deixe o celular nesta tela, ligado na tomada se puder.';
   if (wcConectada) return 'Conectado ao computador ' + wcPc + '. A imagem está indo. Nos programas de chamada, escolha a câmera Cena Falada.';
   if (!wcEnderecos.length) return textoEndereco();
   return 'Esperando o computador. Abra o programa Cena Falada no Windows: ele procura sozinho e mostra ' + wcNome + '. Se não achar, digite lá o endereço ' + wcEnderecos.join(' ou ') + '.';
 }
 window.webcamEstado = j => {
   if (modoCamera !== 'webcam') return;
-  const antes = wcConectada;
+  const antes = wcConectada, eraRemoto = wcRemoto;
   wcConectada = !!j.conectada; wcPc = j.pc || 'computador'; wcEnderecos = j.enderecos || []; wcNome = j.nome || 'o celular';
+  wcRemoto = !!(j.conectada && j.remoto);
   const t = textoWebcam();
   $('wc-situacao').textContent = t;
+  // o estúdio do computador acabou: a câmera volta a ser a webcam
+  if (eraRemoto && !wcRemoto) { anunciar('O computador soltou a câmera.' + (wcConectada ? '' : ' Esperando o computador.')); if (telaAtual === 'gravar' && modoCamera === 'webcam') setTimeout(() => abrirCam(CFG.frente, CFG.wcQualidade), 800); return; }
+  if (wcRemoto && !eraRemoto) { anunciar('Estúdio do computador ' + wcPc + ' conectado. A câmera agora é comandada pelo computador.'); if (A) A.vibrar('0,60,80,60,80,60'); return; }
   if (wcConectada && !antes) { anunciar('Computador ' + wcPc + ' conectado. A imagem está indo.'); if (A) A.vibrar('0,60,80,60'); }
   else if (!wcConectada && antes) { anunciar('O computador desconectou.'); if (A) A.vibrar('0,400'); }
   else if (!antes && !wcConectada) anunciar(t);

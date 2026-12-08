@@ -32,6 +32,8 @@ public class MainActivity extends ComponentActivity {
     WebView web;
     Gravador gravador;
     Webcam webcam;
+    /** A mesma ponte da página: o Cena Falada do computador chama os métodos da câmera por ela (Webcam, modo estúdio). */
+    Ponte ponte;
     Audio audio;
     AoVivo aoVivo;
     Comentarios comentarios;
@@ -94,7 +96,8 @@ public class MainActivity extends ComponentActivity {
                 return true;
             }
         });
-        web.addJavascriptInterface(new Ponte(this), "Android");
+        ponte = new Ponte(this);
+        web.addJavascriptInterface(ponte, "Android");
         palco.raiz.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
         setContentView(palco.raiz);
         // Android 15 desenha atrás da barra de status e da barra de gestos (o Poco X7 Pro tem o furo da câmera no topo):
@@ -205,6 +208,8 @@ public class MainActivity extends ComponentActivity {
     // ---------- Utilidades ----------
 
     void js(String codigo) {
+        // modo estúdio: os avisos da câmera vão para o computador, não para a página do celular
+        if (webcam != null && webcam.encaminhar(codigo)) return;
         runOnUiThread(() -> { if (web != null) web.evaluateJavascript(codigo, null); });
     }
 

@@ -501,7 +501,7 @@ final class Gravador implements SensorEventListener {
     private void analisar(ImageProxy img) {
         quadros++;
         try {
-            if (modoWebcam) tela.webcam.quadro(img);
+            if (modoWebcam || tela.webcam.remoto()) tela.webcam.quadro(img);
             long agora = System.currentTimeMillis();
             // na webcam o guia olha menos vezes, para sobrar tempo de mandar os quadros
             if (agora - ultimaAnalise < (modoWebcam ? 700 : 400)) return;

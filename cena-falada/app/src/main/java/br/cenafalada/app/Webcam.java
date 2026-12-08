@@ -13,6 +13,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -35,6 +36,13 @@ import java.util.Collections;
  * Cada quadro: 'C' 'F', giro (0 a 3, vezes 90° no sentido do relógio para ficar de pé), opções (bit 0: preencher
  * cortando as bordas; sem ele, imagem inteira com faixas), tamanho do JPEG (4 bytes, big-endian) e o JPEG.
  * A câmera é a do Gravador: ele chama quadro() com cada imagem da análise (YUV).
+ *
+ * Versão 2 (modo estúdio, Linear Video 3.0): o PC manda "CENA-WEBCAM 2 nome". Aí o computador comanda a câmera:
+ * cada linha "R {i, m, a}" chama o método m da Ponte (só os da câmera, em METODOS) com os argumentos a, e a resposta
+ * volta num pacote 'J' {i, r}. Os avisos que a câmera mandaria à página (window.cameraPronta, guia, gravacaoTerminou...)
+ * vão para o computador em pacotes 'J' {f, s} (s = os argumentos, como estavam no JavaScript) e não para a página.
+ * Arquivos gravados: "R {i, m: '_arquivo', a: [caminho]}" → 'A' {i, nome, tamanho}, pedaços 'B', fim 'Z' {i, ok}.
+ * Todo pacote tem 8 bytes de cabeçalho: 'C', tipo, dois bytes livres (giro e opções no 'F'), tamanho (4 bytes, big-endian).
  */
 final class Webcam {
     static final int PORTA = 47820, PORTA_BUSCA = 47821;
@@ -60,7 +68,108 @@ final class Webcam {
     private volatile int enviados, descartados;
     private volatile long bytes;
 
+    // ---------- modo estúdio (versão 2) ----------
+    private volatile boolean remoto;
+    private final Object escrita = new Object();
+    private final java.util.concurrent.ExecutorService chamadas = java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** Métodos da Ponte que o computador pode chamar: só os da câmera, do controle e de apagar o que já foi copiado. */
+    private static final java.util.Set<String> METODOS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "abrirCamera", "fecharCamera", "diagnosticoCamera", "cameraModoNormal", "configurarCamera", "opcoesCamera",
+            "ajustarCamera", "luzDaTela", "gravar", "pausarGravacao", "continuarGravacao", "pararGravacao", "tempoGravado",
+            "tirarFoto", "imagemCamera", "focarEm", "zoomAgora", "capturarControle", "aprenderBotao", "apagarGravacao",
+            "escurecerTela", "vibrar"));
+    /** Avisos da câmera que vão para o computador no modo estúdio. */
+    private static final java.util.Set<String> AVISOS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "cameraPronta", "cameraAviso", "imagemRecusada", "semGuia", "fotoTirada", "gravacaoComecou", "gravacaoTerminou",
+            "guia", "telaApagou", "telaVoltou", "botaoControle", "botaoAprendido"));
+    private static final java.util.regex.Pattern CHAMADA = java.util.regex.Pattern.compile("^window\\.(\\w+) && window\\.\\1\\((.*)\\)$", java.util.regex.Pattern.DOTALL);
+
     Webcam(MainActivity tela) { this.tela = tela; }
+
+    boolean remoto() { return remoto && cliente != null; }
+
+    /** Chamado pelo MainActivity.js: no modo estúdio, aviso da câmera vai para o computador. true = já foi. */
+    boolean encaminhar(String codigo) {
+        if (!remoto()) return false;
+        java.util.regex.Matcher m = CHAMADA.matcher(codigo.trim());
+        if (!m.matches() || !AVISOS.contains(m.group(1))) return false;
+        try { pacote('J', new JSONObject().put("f", m.group(1)).put("s", m.group(2)).toString().getBytes(StandardCharsets.UTF_8)); }
+        catch (Exception e) { /* conexão caiu: o computador some */ }
+        return true;
+    }
+
+    /** Manda um pacote inteiro de uma vez (os quadros, as respostas e os arquivos se revezam sem se misturar). */
+    private void pacote(char tipo, byte[] dados) throws Exception { pacote(tipo, dados, 0, dados.length, 0, 0); }
+    private void pacote(char tipo, byte[] dados, int de, int tam, int b2, int b3) throws Exception {
+        Socket s = cliente;
+        if (s == null) throw new Exception("sem computador");
+        byte[] cab = {'C', (byte) tipo, (byte) b2, (byte) b3, (byte) (tam >>> 24), (byte) (tam >>> 16), (byte) (tam >>> 8), (byte) tam};
+        synchronized (escrita) {
+            OutputStream o = s.getOutputStream();
+            o.write(cab); o.write(dados, de, tam); o.flush();
+        }
+    }
+
+    /** Uma linha "R {...}" do computador: chama a Ponte e devolve a resposta. */
+    private void chamar(String json) {
+        chamadas.execute(() -> {
+            int id = 0;
+            Object r = null;
+            try {
+                JSONObject o = new JSONObject(json);
+                id = o.optInt("i");
+                String m = o.optString("m");
+                JSONArray a = o.optJSONArray("a");
+                if (a == null) a = new JSONArray();
+                if ("_arquivo".equals(m)) { mandarArquivo(id, a.optString(0)); return; }
+                if (!METODOS.contains(m)) throw new Exception("método não permitido: " + m);
+                java.lang.reflect.Method met = null;
+                for (java.lang.reflect.Method x : Ponte.class.getMethods()) if (x.getName().equals(m) && x.getParameterTypes().length == a.length()) met = x;
+                if (met == null) throw new Exception("método desconhecido: " + m);
+                Class<?>[] tipos = met.getParameterTypes();
+                Object[] args = new Object[tipos.length];
+                for (int k = 0; k < tipos.length; k++) {
+                    Class<?> t = tipos[k];
+                    if (t == boolean.class) args[k] = a.optBoolean(k);
+                    else if (t == int.class) args[k] = a.optInt(k);
+                    else if (t == long.class) args[k] = a.optLong(k);
+                    else if (t == float.class) args[k] = (float) a.optDouble(k);
+                    else if (t == double.class) args[k] = a.optDouble(k);
+                    else args[k] = a.isNull(k) ? "" : a.optString(k);
+                }
+                // a webcam (modo antigo) não vale no estúdio: a câmera grava de verdade
+                if ("configurarCamera".equals(m)) { JSONObject c = new JSONObject(String.valueOf(args[0])); c.put("webcam", false); args[0] = c.toString(); }
+                r = met.invoke(tela.ponte, args);
+                JSONObject resp = new JSONObject().put("i", id);
+                if (r != null) resp.put("r", r);
+                pacote('J', resp.toString().getBytes(StandardCharsets.UTF_8));
+            } catch (Throwable e) {
+                Throwable c = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+                try { pacote('J', new JSONObject().put("i", id).put("erro", String.valueOf(c.getMessage())).toString().getBytes(StandardCharsets.UTF_8)); }
+                catch (Exception x) { /* caiu */ }
+            }
+        });
+    }
+
+    /** Manda ao computador um arquivo gravado pelo próprio app (nunca de fora das pastas do app). */
+    private void mandarArquivo(int id, String caminho) {
+        try {
+            File f = new File(caminho).getCanonicalFile();
+            File ext = tela.getExternalFilesDir(null), dentro = tela.getFilesDir();
+            boolean ok = (ext != null && f.getPath().startsWith(ext.getCanonicalPath())) || f.getPath().startsWith(dentro.getCanonicalPath());
+            if (!ok || !f.isFile()) throw new Exception("arquivo fora do app ou sumiu");
+            pacote('A', new JSONObject().put("i", id).put("nome", f.getName()).put("tamanho", f.length()).toString().getBytes(StandardCharsets.UTF_8));
+            byte[] b = new byte[256 * 1024];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                int n;
+                while ((n = in.read(b)) > 0) pacote('B', b, 0, n, 0, 0);
+            }
+            pacote('Z', new JSONObject().put("i", id).put("ok", true).toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            try { pacote('Z', new JSONObject().put("i", id).put("ok", false).put("erro", String.valueOf(e.getMessage())).toString().getBytes(StandardCharsets.UTF_8)); }
+            catch (Exception x) { /* caiu */ }
+        }
+    }
 
     boolean ligada() { return ligada; }
     boolean conectada() { return cliente != null; }
@@ -122,24 +231,34 @@ final class Webcam {
             if (linha == null || !linha.startsWith("CENA-WEBCAM ")) { fechar(s); return; }
             String[] p = linha.split(" ", 3);
             String nome = p.length > 2 ? p[2].trim() : "computador";
+            boolean v2 = p.length > 1 && p[1].trim().equals("2");
             OutputStream o = s.getOutputStream();
-            o.write(("CENA-OK 1 " + nomeDoCelular() + "\n").getBytes(StandardCharsets.UTF_8));
+            o.write(("CENA-OK " + (v2 ? 2 : 1) + " " + nomeDoCelular() + "\n").getBytes(StandardCharsets.UTF_8));
             o.flush();
             // um computador por vez: o novo toma o lugar
             Socket antigo = cliente;
-            cliente = s; nomePc = nome;
+            boolean eraRemoto = remoto;
+            cliente = s; nomePc = nome; remoto = v2;
             if (antigo != null) fechar(antigo);
+            if (eraRemoto && !v2) tela.gravador.fechar();
             enviados = 0; descartados = 0; bytes = 0;
             estado();
             s.setSoTimeout(0);
-            // o PC só fala para manter a conexão; fim da leitura = desconectou
-            while (r.readLine() != null) { /* nada */ }
+            // v1: o PC só fala para manter a conexão. v2: também manda os comandos ("R {...}"). Fim da leitura = desconectou.
+            String l;
+            while ((l = r.readLine()) != null) { if (v2 && l.startsWith("R ")) chamar(l.substring(2)); }
         } catch (Exception e) {
             // caiu
         }
         boolean eraEste = cliente == s;
         fechar(s);
-        if (eraEste) { cliente = null; estado(); }
+        if (eraEste) {
+            boolean eraRemoto = remoto;
+            cliente = null; remoto = false;
+            // o computador saiu no meio: para a gravação (o arquivo fica no celular) e devolve a câmera à página
+            if (eraRemoto) tela.gravador.fechar();
+            estado();
+        }
     }
 
     private void responderBusca() {
@@ -169,11 +288,19 @@ final class Webcam {
             if (enviando) { descartados++; return; } // ainda mandando o anterior: a rede não deu conta, pula este
         }
         try {
-            if (img.getFormat() != ImageFormat.YUV_420_888) return;
+            if (img.getFormat() != ImageFormat.YUV_420_888) {
+                // estúdio com a análise em RGBA (câmera de gravar no modo normal): passa por Bitmap, até 960 px
+                android.graphics.Bitmap b = img.toBitmap();
+                float esc = Math.min(1f, 960f / Math.max(b.getWidth(), b.getHeight()));
+                if (esc < 1f) b = android.graphics.Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * esc), Math.round(b.getHeight() * esc), true);
+                jpg.reset();
+                b.compress(android.graphics.Bitmap.CompressFormat.JPEG, qualidade, jpg);
+            } else {
             int w = img.getWidth() & ~1, h = img.getHeight() & ~1;
             byte[] d = paraNv21(img, w, h);
             jpg.reset();
             new YuvImage(d, ImageFormat.NV21, w, h, null).compressToJpeg(new Rect(0, 0, w, h), qualidade, jpg);
+            }
             int giro = ((img.getImageInfo().getRotationDegrees() % 360) + 360) % 360 / 90;
             synchronized (vez) {
                 if (pendente == null || pendente.length < jpg.size()) pendente = new byte[jpg.size() + 32 * 1024];
@@ -217,7 +344,6 @@ final class Webcam {
 
     private void enviar() {
         byte[] meu = new byte[0];
-        byte[] cab = new byte[8];
         while (ligada) {
             int tam, giro;
             synchronized (vez) {
@@ -235,10 +361,7 @@ final class Webcam {
             Socket s = cliente;
             if (s == null) continue;
             try {
-                cab[0] = 'C'; cab[1] = 'F'; cab[2] = (byte) giro; cab[3] = (byte) (preencher ? 1 : 0);
-                cab[4] = (byte) (tam >>> 24); cab[5] = (byte) (tam >>> 16); cab[6] = (byte) (tam >>> 8); cab[7] = (byte) tam;
-                OutputStream o = s.getOutputStream();
-                o.write(cab); o.write(meu, 0, tam); o.flush();
+                pacote('F', meu, 0, tam, giro, remoto ? 0 : (preencher ? 1 : 0));
                 enviados++; bytes += tam + 8;
             } catch (Exception e) {
                 if (cliente == s) { cliente = null; fechar(s); estado(); }
@@ -262,7 +385,7 @@ final class Webcam {
 
     private void estado() {
         try {
-            JSONObject j = new JSONObject().put("ligada", ligada).put("conectada", cliente != null).put("pc", nomePc)
+            JSONObject j = new JSONObject().put("ligada", ligada).put("conectada", cliente != null).put("pc", nomePc).put("remoto", remoto())
                     .put("enderecos", enderecos()).put("porta", porta).put("nome", nomeDoCelular());
             tela.js("window.webcamEstado && window.webcamEstado(" + j + ")");
         } catch (Exception e) { /* nada */ }

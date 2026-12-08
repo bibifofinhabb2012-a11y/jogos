@@ -84,7 +84,16 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
   - O fluxo do APK escreve `downloads/cena-falada.json` com `novidades` = `cena-falada/novidades.txt`: troque esse texto a cada versão (é o que o app fala).
   - A 2.6 não tem atualização: a 2.7 é instalada à mão uma vez.
 
+- Versão 2.8, o que veio do Ânima e ajustes para o Poco X7 Pro (HyperOS, Android 15, 120 Hz, AMOLED, furo da câmera no topo).
+  - `#status` sem `role="status"` (o TalkBack dizia "status" depois de cada aviso): só `aria-live="polite"` e `aria-atomic`, e o texto some 2,5 s + 60 ms por letra depois. Quem enxerga vê o aviso em `#aviso-visivel` (faixa embaixo, `aria-hidden`, sem toque).
+  - Configurações: "Obter a chave do Gemini" (aistudio.google.com/apikey), do Pixabay (pixabay.com/api/docs/) e do Pexels (pexels.com/api/), por `abrirSite` (a WebView manda endereço de fora para o navegador).
+  - Android 15 (targetSdk 35) desenha de ponta a ponta: `palco.raiz` recebe como espaço interno as barras do sistema, o recorte da câmera e o teclado (`setOnApplyWindowInsetsListener`); o quadro de imagem e a página ficam na área livre. Ícones das barras escuros no tema claro (`Ponte.barrasClaras`).
+  - Bateria (`CFG.economia`, ligado de fábrica): `Ponte.telaEconomica` pede o modo de 60 Hz com a mesma resolução e, no Android 14+, o teto `preferredMaxDisplayRefreshRate` por reflexão (igual ao Ânima 1.17). `body.economia` tira as transições.
+  - Visual: cabeçalho do início com o nome e o lema, botões com degradê suave e cantos maiores, os grandes com faixa na cor de destaque, seções separadas por linha; tema "profunda" (preto puro).
+
 ## Não testado em aparelho (conferir no uso)
+
+- 2.8: margens das barras no Poco (topo e barra de gestos), quadro de imagem alinhado com a página depois das margens, teclado não cobrindo campos, se o HyperOS respeita os 60 Hz.
 
 - 2.7: atualização de ponta a ponta (só dá para testar quando sair a 2.8): pergunta na primeira vez, depois sem pergunta, notificação, fala das novidades ao abrir.
 

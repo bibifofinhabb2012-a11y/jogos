@@ -1,1 +1,1 @@
-O app agora se chama Linear Video e se atualiza sozinho: procura uma vez por dia, baixa no Wi-Fi e instala quando você está no início. Dá para mudar em Configurações, Atualizações.
+O leitor de tela não diz mais "status" depois dos avisos. Em Configurações, botões para obter a chave do Gemini, do Pixabay e do Pexels. Visual novo, tema Noite profunda, economia de bateria com a tela a 60 quadros por segundo e a tela inteira certa no Android 15, sem ficar embaixo da barra de cima.

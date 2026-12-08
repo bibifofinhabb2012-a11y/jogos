@@ -365,6 +365,8 @@ public class Ponte {
     }
 
     @JavascriptInterface public boolean leitorDeTela() { return tela.leitorDeTela(); }
+    @JavascriptInterface public void barrasClaras(boolean fundoClaro) { tela.barrasClaras(fundoClaro); }
+    @JavascriptInterface public void telaEconomica(boolean sim) { tela.telaEconomica(sim); }
 
     /** Imagem da câmera na tela ligada ou não (religa a câmera se estiver aberta e sem gravar). */
     @JavascriptInterface public void imagemCamera(boolean sim) { tela.runOnUiThread(() -> tela.gravador.imagem(sim)); }

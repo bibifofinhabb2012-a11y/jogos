@@ -81,10 +81,37 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
 #cl-linha input[type=range] { width: 100%; min-height: 40px; margin: 0 0 4px; accent-color: var(--destaque); }
 #cl-linha .rotulo { display: flex; justify-content: space-between; font-size: 0.95rem; color: var(--suave); margin-top: 2px; }
 .barra-botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0 8px; }
+
+/* ---- 2.8: visual mais agradável (Poco X7 Pro: tela alta, AMOLED) ---- */
+:root { --fundo: #0e1118; --botao: #1c2232; --botao2: #232b40; --borda: #36415f; --campo: #161b28; --sombra: 0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 6px rgba(0,0,0,0.35); }
+:root[data-tema="profunda"] { --fundo: #000000; --texto: #ededed; --suave: #a9aebd; --botao: #0d0f15; --botao2: #12151d; --borda: #2b3246; --destaque: #ffc43d; --vermelho: #6e1b24; --campo: #07080c; --sombra: none; }
+:root[data-tema="claro"] { --botao2: #f1efe9; --sombra: 0 1px 3px rgba(0,0,0,0.12); }
+:root[data-tema="contraste"] { --botao2: #000000; --sombra: none; }
+button { background: linear-gradient(180deg, var(--botao2), var(--botao)); box-shadow: var(--sombra); border-radius: 14px; transition: filter 0.12s, transform 0.12s; }
+button:active { transform: scale(0.99); }
+button.grande { min-height: 76px; border-left: 5px solid var(--destaque); padding-left: 16px; }
+button.vermelho { background: var(--vermelho); }
+select, input[type=text], input[type=password] { border-radius: 12px; }
+label.marcar { border-radius: 14px; background: var(--botao); }
+h2 { letter-spacing: 0.02em; padding-top: 10px; border-top: 1px solid var(--borda); }
+.tela > h1 + h2, header + h2 { border-top: none; }
+header.marca { margin: 6px 0 14px; padding: 18px 16px 16px; border-radius: 18px; background: linear-gradient(135deg, #2a1f4f 0%, #14324a 55%, #10131c 100%); border: 1px solid var(--borda); }
+:root[data-tema="claro"] header.marca { background: linear-gradient(135deg, #ffe7a8, #d9ecff); }
+:root[data-tema="contraste"] header.marca, :root[data-tema="profunda"] header.marca { background: #000; }
+header.marca h1 { margin: 0; font-size: 1.9rem; letter-spacing: 0.01em; }
+header.marca h1::after { content: ""; display: block; width: 56px; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--destaque); }
+header.marca .lema { margin: 8px 0 0; color: var(--suave); }
+#aviso-visivel { position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 6; max-width: 38rem; margin: 0 auto; padding: 12px 16px; border-radius: 14px;
+  background: rgba(20, 24, 36, 0.96); color: #fff; border: 1px solid var(--borda); box-shadow: 0 6px 20px rgba(0,0,0,0.45); font-size: 1rem; line-height: 1.35; pointer-events: none; }
+:root[data-tema="claro"] #aviso-visivel { background: rgba(30, 30, 30, 0.94); }
+:root[data-tema="contraste"] #aviso-visivel { background: #000; border: 2px solid #ff0; }
+main { padding-bottom: 96px; }
+body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transition: none; }
 </style>
 </head>
 <body>
-<div id="status" role="status" aria-live="polite"></div>
+<div id="status" aria-live="polite" aria-atomic="true"></div>
+<div id="aviso-visivel" aria-hidden="true" hidden></div>
 <div id="luz-tela" aria-hidden="true" hidden></div>
 <div id="palco" aria-hidden="true" hidden>
   <div id="pl-quadro" hidden><div id="pl-terco"></div><div id="pl-mira"></div><div id="pl-rosto" hidden></div></div>
@@ -97,7 +124,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
 
 <!-- ============ INÍCIO ============ -->
 <section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
-  <h1 id="t-inicio" tabindex="-1">Linear Video</h1>
+  <header class="marca"><h1 id="t-inicio" tabindex="-1">Linear Video</h1><p class="lema">Gravar, editar e mandar vídeos</p></header>
   <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
   <button class="grande" id="b-fotos-novo">Tirar fotos</button>
   <button class="grande" id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
@@ -921,7 +948,8 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <label for="cf-chave">Chave do Gemini</label>
   <input type="password" id="cf-chave" autocomplete="off">
   <button id="b-colar-chave">Colar a chave</button>
-  <p class="ajuda">A chave é a mesma do Estúdio Subliminal; dá para criar grátis no Google AI Studio. Ela fica só neste celular e vai direto para o Google.</p>
+  <button id="b-obter-chave">Obter a chave do Gemini (abre o site do Google)</button>
+  <p class="ajuda">A chave é grátis: toque em Obter a chave, entre com a conta do Google e toque em criar chave. Copie, volte ao app e toque em Colar a chave. Ela fica só neste celular e vai direto para o Google.</p>
   <label for="cf-modelo">Modelo</label>
   <select id="cf-modelo">
     <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (padrão, grátis)</option>
@@ -940,10 +968,12 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
   <label for="cf-pixabay">Chave do Pixabay</label>
   <input type="password" id="cf-pixabay" autocomplete="off">
   <button id="b-colar-pixabay">Colar a chave do Pixabay</button>
+  <button id="b-obter-pixabay">Obter a chave do Pixabay (abre o site)</button>
   <p class="ajuda">Crie uma conta grátis em pixabay.com, e a chave aparece na página pixabay.com/api/docs, na parte "Parameters", depois de entrar na conta.</p>
   <label for="cf-pexels">Chave do Pexels</label>
   <input type="password" id="cf-pexels" autocomplete="off">
   <button id="b-colar-pexels">Colar a chave do Pexels</button>
+  <button id="b-obter-pexels">Obter a chave do Pexels (abre o site)</button>
   <p class="ajuda">Crie uma conta grátis em pexels.com e peça a chave em pexels.com/api. As chaves ficam só neste celular.</p>
   <h2>Gravação</h2>
   <label for="cf-qualidade">Qualidade da gravação</label>
@@ -966,6 +996,7 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
     <option value="escuro">Escuro (padrão)</option>
     <option value="claro">Claro</option>
     <option value="contraste">Alto contraste: preto, branco e amarelo</option>
+    <option value="profunda">Noite profunda: preto puro (gasta menos bateria em tela AMOLED)</option>
   </select>
   <label for="cf-letra">Tamanho da letra (soma com o tamanho escolhido no Android)</label>
   <select id="cf-letra">
@@ -981,6 +1012,9 @@ html.com-palco .tela > h1 { font-size: 1.2rem; margin: 4px 0 6px; }
     <option value="sim">Mostrar (o leitor de tela não lê)</option>
     <option value="nao">Não mostrar</option>
   </select>
+  <h2>Bateria</h2>
+  <label class="marcar"><input type="checkbox" id="cf-economia"> Economizar bateria: tela a 60 quadros por segundo</label>
+  <p class="ajuda">Celulares como o Poco X7 Pro mostram a tela a 120 quadros por segundo, o que gasta mais e esquenta. Com isto ligado, o app pede 60. Não muda os vídeos: a gravação continua com a qualidade escolhida.</p>
   <h2>Atualizações</h2>
   <p id="at-estado" class="ajuda" aria-live="polite"></p>
   <label for="cf-atualizar">Versões novas</label>
@@ -1064,11 +1098,22 @@ const A = temAndroid ? window.Android : null;
 
 // ---------- falar ----------
 let ultimoAnuncio = 0;
+// Sem role="status": com ele o TalkBack dizia a palavra "status" depois de cada aviso (2.8, como no Ânima 1.12).
+// O texto some depois de lido, para não ser achado ao passar o dedo; quem enxerga vê o aviso numa faixa embaixo.
+let relogioAnuncio = 0, relogioAviso = 0;
 function anunciar(t) {
   const s = $('status');
   // muda o texto mesmo se for igual, para o leitor de tela falar de novo
   s.textContent = '';
   setTimeout(() => { s.textContent = t; }, 50);
+  clearTimeout(relogioAnuncio);
+  relogioAnuncio = setTimeout(() => { s.textContent = ''; }, 2500 + String(t).length * 60);
+  const v = $('aviso-visivel');
+  if (v && t) {
+    v.textContent = t; v.hidden = false;
+    clearTimeout(relogioAviso);
+    relogioAviso = setTimeout(() => { v.hidden = true; }, Math.min(9000, 3500 + String(t).length * 45));
+  }
   ultimoAnuncio = Date.now();
 }
 function falarTempo(ms) {
@@ -2560,6 +2605,13 @@ $('b-colar-chave').onclick = () => {
   if (!t) { anunciar('A área de transferência está vazia.'); return; }
   CFG.chave = t; CFG.descricao = 'ia'; salvar(); desenharConfig(); anunciar('Chave colada e guardada. A descrição passa a usar IA.');
 };
+function abrirSite(url, nome) {
+  anunciar('Abrindo ' + nome + ' no navegador. Depois de copiar a chave, volte ao Linear Video e toque em Colar.');
+  setTimeout(() => { location.href = url; }, 900);
+}
+$('b-obter-chave').onclick = () => abrirSite('https://aistudio.google.com/apikey', 'o site do Google AI Studio');
+$('b-obter-pixabay').onclick = () => abrirSite('https://pixabay.com/api/docs/', 'o site do Pixabay');
+$('b-obter-pexels').onclick = () => abrirSite('https://www.pexels.com/api/', 'o site do Pexels');
 $('cf-modelo').onchange = () => { CFG.modelo = $('cf-modelo').value; salvar(); };
 $('cf-modelo-imagem').onchange = () => { CFG.modeloImagem = $('cf-modelo-imagem').value; salvar(); };
 for (const [campo, nome] of [['pixabay', 'Pixabay'], ['pexels', 'Pexels']]) {
@@ -3564,9 +3616,11 @@ if (CFG.explicacoes === undefined) CFG.explicacoes = leitorLigado ? 'sim' : 'nao
 if (CFG.tema === undefined) CFG.tema = 'escuro';
 if (CFG.letra === undefined) CFG.letra = '1';
 if (CFG.icones === undefined) CFG.icones = 'sim';
+if (CFG.economia === undefined) CFG.economia = true;
 // sem leitor de tela, o guia padrão passa a ser o desenhado na tela (quem já escolheu outro fica com o seu)
 if (!CFG.migrouVisual) { CFG.migrouVisual = true; if (!leitorLigado && !CFG.guiaEscolhido) { CFG.guiaGravando = 'tela'; CFG.liveGuia = 'tela'; CFG.guiaAntes = 'pedido'; } }
 const ICONES = {
+  'b-slides-novo': '🎙', 'b-som-novo': '🎵', 'b-obter-chave': '🔑', 'b-obter-pixabay': '🔑', 'b-obter-pexels': '🔑', 'b-atualizar': '⬇', 'at-procurar': '🔄',
   'b-gravar-novo': '⏺', 'b-importar-novo': '🖼', 'b-live-abrir': '📡', 'b-webcam-novo': '💻', 'b-wc-endereco': '📶', 'b-config': '⚙', 'b-ajuda': '❓',
   'b-gravar': '⏺', 'b-pausar': '⏸', 'b-enquadramento': '🎯', 'b-descrever-camera': '👁', 'b-tempo-gravado': '⏱', 'b-trocar-camera': '🔄', 'b-ajustes-gravar': '⚙',
   'b-img-gravar': '⛶', 'b-img-live': '⛶', 'b-img-clipe': '⛶', 'b-live': '🔴', 'b-live-camera': '🔄', 'b-ajustes-live': '⚙', 'b-live-descrever': '👁', 'b-live-enquadramento': '🎯',
@@ -3590,6 +3644,9 @@ function aplicarAparencia() {
   document.body.classList.toggle('palco-grande', !!CFG.palcoGrande);
   for (const id of ['b-img-gravar', 'b-img-live', 'b-img-clipe']) $(id).textContent = CFG.palcoGrande ? 'Imagem menor' : 'Imagem maior';
   if (A && A.corDeFundo) A.corDeFundo(getComputedStyle(document.documentElement).getPropertyValue('--fundo').trim() || '#10131c');
+  if (A && A.barrasClaras) A.barrasClaras(CFG.tema === 'claro');
+  if (A && A.telaEconomica) A.telaEconomica(CFG.economia !== false);
+  document.body.classList.toggle('economia', CFG.economia !== false);
   atualizarPalco();
 }
 
@@ -3818,6 +3875,7 @@ setInterval(() => {
 function desenharAparencia() {
   $('cf-imagem').value = CFG.imagem; $('cf-tema').value = CFG.tema; $('cf-letra').value = CFG.letra;
   $('cf-explicacoes').value = CFG.explicacoes; $('cf-icones').value = CFG.icones;
+  $('cf-economia').checked = CFG.economia !== false;
 }
 $('cf-imagem').onchange = () => {
   CFG.imagem = $('cf-imagem').value; salvar(); imagemRecusada = false;
@@ -3825,6 +3883,7 @@ $('cf-imagem').onchange = () => {
   aplicarAparencia();
   anunciar(CFG.imagem === 'sim' ? 'Imagem ligada: aparece na câmera, nos clipes e na live.' : 'Imagem desligada.');
 };
+$('cf-economia').onchange = () => { CFG.economia = $('cf-economia').checked; salvar(); aplicarAparencia(); anunciar(CFG.economia ? 'Economia ligada: tela a 60 quadros por segundo.' : 'Economia desligada: a tela usa o máximo do celular.'); };
 $('cf-tema').onchange = () => { CFG.tema = $('cf-tema').value; salvar(); aplicarAparencia(); anunciar('Cores trocadas.'); };
 $('cf-letra').onchange = () => { CFG.letra = $('cf-letra').value; salvar(); aplicarAparencia(); anunciar('Letra ' + textoDe('cf-letra').toLowerCase() + '.'); };
 $('cf-explicacoes').onchange = () => { CFG.explicacoes = $('cf-explicacoes').value; salvar(); aplicarAparencia(); anunciar(CFG.explicacoes === 'sim' ? 'Explicações aparecendo.' : 'Explicações escondidas.'); };

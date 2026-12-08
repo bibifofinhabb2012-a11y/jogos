@@ -72,7 +72,8 @@ const ICONES = {
   som: '<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   microfone: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   mais: '<path d="M12 5v14M5 12h14"/>',
-  voltar: '<path d="M15 5l-7 7 7 7"/>'
+  voltar: '<path d="M15 5l-7 7 7 7"/>',
+  seta: '<path d="M12 3v13M6 10l6 6 6-6M4 21h16"/>'
 };
 (function estiloDosIcones() {
   const css = Object.entries(ICONES).map(([n, d]) => {

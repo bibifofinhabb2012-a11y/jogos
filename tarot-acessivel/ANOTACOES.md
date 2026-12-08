@@ -35,7 +35,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 13, versão 1.12).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 14, versão 1.13).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`: o próprio fluxo põe lá (só com o certificado de sempre), na branch onde rodou.
 
 ## Não testado em aparelho
@@ -131,4 +131,12 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - Testado num POCO X7 Pro: gestos e câmera funcionaram; TalkBack dizia o aviso e a palavra "status" no fim de cada tela, e o celular esquentava um pouco.
 - **Avisos**: `#avisos` virou só a faixa visível (`aria-hidden`). O leitor de tela ouve `#fala` (aria-live polite) e `#alerta` (assertive), escondidos e sem `role` (era `status` e `alert`, que o TalkBack anuncia). Os dois se esvaziam 2,5 s + 60 ms por letra depois, para não serem achados ao passar o dedo.
 - **Calor**: das 70 estrelas do fundo só 1 em 6 pisca (`i.pisca`); o brilho do botão principal anda com `transform` (antes `left`, que redesenhava a tela a cada quadro) e passa a cada 9 s; a WebView pausa (`web.onPause`) com o app escondido; o acelerômetro lê a 200 por segundo no embaralhar (era o máximo do sensor) e em `SENSOR_DELAY_UI` na mesa.
+
+## Versão 1.13 — Atualizar pelo próprio app
+
+- O fluxo do APK, além de `downloads/tarot-acessivel.apk`, escreve `downloads/tarot-acessivel.json` (`versionCode`, `versionName`, `tamanho`, `sha256`) no mesmo commit. Vale o da `main` do repositório público (`raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/`): só há versão nova para o app depois de juntar na main.
+- `Atualizar.java`: `verificar()` lê o json e compara com o `versionCode` instalado; `baixar()` pede uma vez a permissão de instalar apps (`REQUEST_INSTALL_PACKAGES`, abre o Ajuste do Android), baixa para o cache, confere tamanho, sha256 e se a assinatura é a mesma do app instalado, e abre o instalador do Android (`ACTION_VIEW` com o FileProvider), que pergunta se quer atualizar. Os dados ficam.
+- Página: `web/atualizar.js`. Ajustes, "Atualização do app": Procurar atualização, Baixar e instalar, e "Avisar ao abrir" (padrão ligado: procura calado 6 s depois de abrir, no máximo uma vez a cada 20 h, e mostra no início o botão "Atualizar o Ânima para a versão X").
+- Até a 1.12 o app não tem o botão: a 1.13 ainda se instala pelo link. A primeira atualização pelo botão será da 1.13 para a seguinte.
+- Compilada a pedido ("compile e junta na main e copie no eliphas app").
 

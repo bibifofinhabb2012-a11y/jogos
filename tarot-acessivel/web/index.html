@@ -145,6 +145,7 @@
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
   <p id="inicio-baralho" class="ajuda"></p>
   <button class="principal" id="b-nova" data-icone="cartas">Nova tiragem</button>
+  <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
   <button id="b-historico" data-icone="livro">Tiragens guardadas</button>
   <button id="b-materiais" data-icone="pergaminho">Material em PDF para o cliente</button>
@@ -663,6 +664,11 @@
   <input type="text" id="cf-chave" autocomplete="off" spellcheck="false">
   <button id="cf-colar">Colar a chave copiada</button>
   <button id="cf-obter-chave" data-icone="link">Obter a chave ID da IA (abre o Google AI Studio no navegador)</button>
+  <h3>Atualização do app</h3>
+  <p id="at-estado" class="ajuda"></p>
+  <button id="at-procurar">Procurar atualização</button>
+  <button id="at-baixar" class="principal" data-icone="seta" hidden>Baixar e instalar</button>
+  <label class="marca"><input type="checkbox" id="at-avisar"> Avisar ao abrir o app quando houver versão nova (procura uma vez por dia)</label>
   <label for="cf-modelo">Modelo</label>
   <select id="cf-modelo">
     <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (padrão, grátis)</option>
@@ -798,5 +804,6 @@
 <script src="material.js"></script>
 <script src="anima.js"></script>
 <script src="praticar.js"></script>
+<script src="atualizar.js"></script>
 </body>
 </html>

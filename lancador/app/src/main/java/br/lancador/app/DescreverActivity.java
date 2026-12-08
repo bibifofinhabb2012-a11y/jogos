@@ -34,7 +34,7 @@ public class DescreverActivity extends Activity {
         String acao = i.getAction();
         if (IA.chave(this).isEmpty()) {
             new AlertDialog.Builder(this).setTitle("Falta a chave do Gemini")
-                    .setMessage("Para a IA funcionar, abra o Lançador Acessível, toque em IA e depois em Chave do Gemini. A chave é grátis.")
+                    .setMessage("Para a IA funcionar, abra o Lançador Acessível, toque em IA e depois em Inserir a chave do Gemini. A chave é grátis.")
                     .setPositiveButton("Fechar", null).setOnDismissListener(x -> finish()).show();
             return;
         }

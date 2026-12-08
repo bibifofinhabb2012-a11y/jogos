@@ -76,10 +76,39 @@ class IA {
         return Bitmap.createScaledBitmap(b, Math.max(1, Math.round(w * esc)), Math.max(1, Math.round(h * esc)), true);
     }
 
-    /** partes: String (texto) ou Bitmap (vai como JPEG). Chamar fora da linha principal. */
+    /** Erro que vale tentar de novo, ou com outro modelo (Gemini sobrecarregado, fora do ar, limite do modelo). */
+    static class Passageiro extends Exception { final int cod; Passageiro(int cod, String m) { super(m); this.cod = cod; } }
+
+    /**
+     * partes: String (texto) ou Bitmap (vai como JPEG). Chamar fora da linha principal.
+     * Erro 503 (o Gemini sobrecarregado, comum no plano grátis), 500, 504 e 429: espera e tenta de novo;
+     * se o modelo escolhido continuar sem responder, tenta os outros modelos da lista (cada um tem fila e limite próprios).
+     */
     static String gemini(Context c, List<Object> partes, String instrucoes) throws Exception {
         String chave = chave(c), modelo = modelo(c);
-        if (chave.isEmpty()) throw new Exception("Falta a chave do Gemini. No lançador: botão IA, Chave do Gemini.");
+        if (chave.isEmpty()) throw new Exception("Falta a chave do Gemini. No lançador: botão IA, Inserir a chave do Gemini.");
+        JSONObject corpo = corpo(partes, instrucoes);
+        java.util.List<String> fila = new java.util.ArrayList<>();
+        fila.add(modelo.trim());
+        for (String m : MODELOS) if (!fila.contains(m)) fila.add(m);
+        Passageiro ultimo = null;
+        for (int k = 0; k < fila.size(); k++) {
+            for (int t = 0; t < (k == 0 ? 3 : 2); t++) {
+                try { return pedir(chave, fila.get(k), corpo); }
+                catch (Passageiro e) {
+                    ultimo = e;
+                    if (e.cod == 404 || e.cod == 429) break; // este modelo não serve agora: vai para o próximo
+                    Thread.sleep(t == 0 ? 1500 : 4000);
+                }
+            }
+        }
+        if (ultimo != null && ultimo.cod == 429) throw new Exception("O Gemini pediu para esperar (limite do plano grátis, em todos os modelos). Tente daqui a um minuto.");
+        if (ultimo != null && ultimo.cod == 404) throw new Exception("Nenhum modelo do Gemini foi encontrado. Confira o modelo em IA, Chave e modelo do Gemini.");
+        throw new Exception("O Gemini está sobrecarregado agora (erro " + (ultimo == null ? 503 : ultimo.cod) + ", do lado da Google, não da sua chave). "
+                + "Tentei de novo e com os outros modelos. Espere alguns minutos e tente outra vez.");
+    }
+
+    private static JSONObject corpo(List<Object> partes, String instrucoes) throws Exception {
         JSONArray ps = new JSONArray();
         for (Object o : partes) {
             if (o instanceof Bitmap) {
@@ -89,9 +118,12 @@ class IA {
                         .put("data", Base64.encodeToString(jpg.toByteArray(), Base64.NO_WRAP))));
             } else ps.put(new JSONObject().put("text", String.valueOf(o)));
         }
-        JSONObject corpo = new JSONObject()
+        return new JSONObject()
                 .put("system_instruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", instrucoes))))
                 .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", ps)));
+    }
+
+    private static String pedir(String chave, String modelo, JSONObject corpo) throws Exception {
         String end = "https://generativelanguage.googleapis.com/v1beta/models/" + modelo.trim() + ":generateContent";
         HttpURLConnection h = (HttpURLConnection) new URL(end).openConnection();
         h.setRequestMethod("POST");
@@ -106,9 +138,9 @@ class IA {
         catch (java.net.UnknownHostException e) { throw new Exception("Sem internet."); }
         String resp = ler(cod >= 400 ? h.getErrorStream() : h.getInputStream());
         h.disconnect();
-        if (cod == 429) throw new Exception("O Gemini pediu para esperar (limite do plano grátis). Tente daqui a um minuto.");
+        if (cod == 429 || cod == 404 || cod == 500 || cod == 502 || cod == 503 || cod == 504) throw new Passageiro(cod, mensagem(resp));
         if (cod == 400 && resp.contains("API_KEY_INVALID")) throw new Exception("A chave do Gemini não é válida. Confira se colou a chave inteira.");
-        if (cod == 404) throw new Exception("O modelo " + modelo + " não foi encontrado. Troque o modelo em IA, Modelo.");
+        if (cod == 403) throw new Exception("O Gemini recusou a chave (erro 403): " + mensagem(resp));
         if (cod >= 400) throw new Exception("O Gemini respondeu com erro " + cod + ": " + mensagem(resp));
         JSONObject r = new JSONObject(resp);
         JSONArray cand = r.optJSONArray("candidates");

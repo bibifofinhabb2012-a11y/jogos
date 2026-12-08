@@ -1,8 +1,8 @@
 {
- "versionCode": 4,
- "versionName": "1.24.4",
+ "versionCode": 6,
+ "versionName": "1.25.6",
  "url": "https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/anima-pc/Anima-instalar.exe",
- "sha256": "ebe88cee6db36390d5083a81079f8dfdeb387d38d2c15fa0842e3f6b5e43e5d8",
- "tamanho": 117214915,
- "novidades": "Ânima 1.24: as falas vão direto para o NVDA (corte, monte travado, cartas). Segundo baralho na mesa, para tirar uma carta de conselho, que aparece junto na imagem, no link e no PDF. Sincronizar os baralhos (em Baralhos) e os perfis (nos Ajustes) com o celular. O celular acompanha cada passo: depois de travar, o foco vai para Ir para a mesa."
+ "sha256": "4fb6fb6b52880b00e831364297b85600158c7db4741c5d7efa4966ffffca3836",
+ "tamanho": 117217750,
+ "novidades": "Ânima 1.25: o antigo segundo baralho virou Clarificação. Dá para adicionar vários baralhos e tirar quantas cartas quiser de cada um. Com a tiragem completa, o gesto de tirar tira do baralho de clarificação embaralhado. Balançar o celular por 4 segundos na mesa pergunta se recomeça a tiragem, e a pergunta também aparece quando todas as cartas voltam para os montes. Na tiragem livre, o padrão agora é sem número fixo: tire quantas cartas quiser, até acabar o baralho."
 }

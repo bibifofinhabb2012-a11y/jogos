@@ -27,6 +27,12 @@ class Ponte {
         try { return tela.getPackageManager().getPackageInfo(tela.getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
     }
 
+    // ---------- Atualizar o app ----------
+
+    @JavascriptInterface public int versaoNumero() { return tela.atualizar.versaoInstalada(); }
+    @JavascriptInterface public void atualizacaoVerificar() { tela.atualizar.verificar(); }
+    @JavascriptInterface public void atualizacaoBaixar() { tela.atualizar.baixar(); }
+
     // ---------- Baralhos ----------
 
     @JavascriptInterface public String listarBaralhos() { return tela.baralhos.listar(); }

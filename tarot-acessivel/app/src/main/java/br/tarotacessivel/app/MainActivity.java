@@ -45,6 +45,7 @@ public class MainActivity extends ComponentActivity {
     Baralhos baralhos;
     Sozinha sozinha;
     Perfis perfis;
+    Atualizar atualizar;
     private Runnable depoisDaPermissao, semPermissao;
     private String permissaoPedida = "";
 
@@ -70,6 +71,7 @@ public class MainActivity extends ComponentActivity {
         sacudir = new Sacudir(this);
         baralhos = new Baralhos(this);
         sozinha = new Sozinha(this);
+        atualizar = new Atualizar(this);
 
         web = new WebView(this);
         WebSettings ws = web.getSettings();

@@ -97,7 +97,7 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 
 - 2.7: atualização de ponta a ponta (só dá para testar quando sair a 2.8): pergunta na primeira vez, depois sem pergunta, notificação, fala das novidades ao abrir.
 
-- 2.6: tudo da webcam. A ponte não rodou em Windows aqui (o Wine não abre nesta máquina): conferir instalação (UAC com NVDA, regsvr32), câmera aparecendo no Zoom e no Meet, busca na rede (firewall, roteador que isola aparelhos), quadros por segundo no G84 a 720p e 1080p, giro com o celular deitado e em pé, cores (NV21), queda e volta do Wi-Fi.
+- 2.6: webcam. **Testado por ela em 8/12/2026**: PC com Ryzen 5 2600, 16 GB de RAM HyperX e Radeon RX 580 8 GB (Windows), com o Poco X7 Pro: instalou, funcionou normalmente e achou o celular na rede sozinho. Ainda não conferido: câmera em cada programa (Zoom, Meet, Teams, Discord, OBS, WhatsApp), quadros por segundo a 720p e 1080p, giro com o celular deitado e em pé, cores (NV21), queda e volta do Wi-Fi, e o Moto G84 como webcam.
 
 - 2.5: gravação de voz (nível, pausa, corte do fim), posição do MediaPlayer na marcação (atraso real do toque), som tirado de vídeos com áudio estranho (AMR, Opus, vários canais), narração + música + transição na exportação, estilos em foto de 50 MP (memória e tempo), ISO/obturador/foco manual em cada aparelho (muitos só fingem aceitar), moldura da instantânea com o corte do editor.
 

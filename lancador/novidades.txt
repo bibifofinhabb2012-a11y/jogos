@@ -1,0 +1,1 @@
+Primeira versão do Lançador Acessível: telas, pastas e Todos os apps, com ações do TalkBack para mover, pegar e soltar.

@@ -1,0 +1,81 @@
+name: Gerar APK do Lançador Acessível
+
+on:
+  push:
+    paths:
+      - 'lancador/**'
+      - '.github/workflows/lancador-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    # para pôr o APK em downloads/ (link direto)
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: lancador
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # mesma frase, mesma chave: as versões novas instalam por cima, sem apagar contatos
+      - name: Chave de assinatura fixa
+        env:
+          VOZ_FRASE: ${{ secrets.VOZ_FRASE }}
+        run: |
+          if [ -n "$VOZ_FRASE" ]; then
+            pip install -q cryptography==43.0.3
+            senha=$(openssl rand -hex 16)
+            echo "::add-mask::$senha"
+            python3 ferramentas/chave_assinatura.py "$RUNNER_TEMP/lancador.p12" "$senha" | tee chave.txt
+            echo "LANCADOR_CHAVE=$RUNNER_TEMP/lancador.p12" >> "$GITHUB_ENV"
+            echo "LANCADOR_CHAVE_SENHA=$senha" >> "$GITHUB_ENV"
+          else
+            echo "Sem o segredo VOZ_FRASE: assinado com a chave de depuração (não instala por cima)." | tee chave.txt
+          fi
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk lancador.apk && rm -f "$RUNNER_TEMP/lancador.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lancador-apk
+          path: |
+            lancador/lancador.apk
+            lancador/chave.txt
+      # link direto: só o APK com a chave fixa de sempre vai para downloads/ (o outro não instala por cima)
+      - name: Pôr o APK em downloads/
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          # app novo: na primeira compilação ainda não há certificado conhecido; vale qualquer chave fixa (não a de depuração).
+          # Depois da primeira, ponha aqui a impressão digital de chave.txt, como nos outros apps.
+          if ! grep -q "Impressão digital SHA-256 do certificado" chave.txt; then
+            echo "::warning::Chave de depuração: o APK não vai para downloads/."
+            exit 0
+          fi
+          grep -o "certificado: [0-9a-f]*" chave.txt
+          cp lancador.apk "$RUNNER_TEMP/lancador.apk"
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp "$RUNNER_TEMP/lancador.apk" downloads/lancador.apk
+            versao=$(grep -oP "versionName '\K[^']+" lancador/app/build.gradle)
+            codigo=$(grep -oP "versionCode \K[0-9]+" lancador/app/build.gradle)
+            # o app lê este json para se atualizar sozinho (Atualizar.java); novidades.txt vira a fala das novidades;
+            # atualizacao.json (opcional) acrescenta "apk" e "proximo" para mudar o caminho da atualização
+            python3 -c 'import json,os,sys,hashlib; a="downloads/lancador.apk"; n=open("lancador/novidades.txt",encoding="utf-8").read().strip() if os.path.exists("lancador/novidades.txt") else ""; x=json.load(open("lancador/atualizacao.json",encoding="utf-8")) if os.path.exists("lancador/atualizacao.json") else {}; d={k:v for k,v in x.items() if k in ("apk","proximo") and isinstance(v,str) and v.startswith("https://")}; d.update({"versionCode":int(sys.argv[1]),"versionName":sys.argv[2],"tamanho":os.path.getsize(a),"sha256":hashlib.sha256(open(a,"rb").read()).hexdigest(),"novidades":n}); print(json.dumps(d,ensure_ascii=False))' "$codigo" "$versao" > downloads/lancador.json
+            if git diff --quiet -- downloads/lancador.apk downloads/lancador.json && [ -z "$(git status --porcelain downloads/lancador.json)" ]; then echo "O APK em downloads/ já é este."; exit 0; fi
+            git add downloads/lancador.apk downloads/lancador.json
+            git commit -q -m "Lançador Acessível $versao: APK"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

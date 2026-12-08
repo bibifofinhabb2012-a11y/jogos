@@ -735,6 +735,12 @@
     <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (grátis, mais simples)</option>
     <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
   </select>
+  <h3>Cópia de segurança</h3>
+  <p class="ajuda explica">Um arquivo só com tudo o que é seu: os baralhos com as fotos, os perfis com as artes e os sons, as tiragens guardadas, os materiais em PDF e os ajustes. Guarde no Google Drive ou mande para você mesmo, para trocar de celular ou não perder nada. A chave do Gemini não vai junto, por segurança. Restaurar troca tudo o que está neste celular pelo que está na cópia.</p>
+  <p id="cs-estado" class="ajuda"></p>
+  <button id="cs-guardar">Guardar cópia de segurança na pasta Download</button>
+  <button id="cs-mandar">Mandar cópia de segurança (Google Drive, WhatsApp, e-mail)</button>
+  <button id="cs-restaurar">Restaurar uma cópia de segurança</button>
   <h3>Bateria</h3>
   <label class="marca"><input type="checkbox" id="cf-economia"> Economizar bateria</label>
   <p class="ajuda explica">Com a economia ligada, a tela fica a 60 quadros por segundo em vez de 120, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada com o consulente fica mais leve. Os sons, os gestos e as animações do baralho continuam.</p>
@@ -844,6 +850,8 @@
   <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
   <h3>Link da mesa para o consulente</h3>
   <p>Na mesa, Criar e mandar o link da mesa para o consulente abre o compartilhar com um link. O consulente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do consulente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
+  <h3>Cópia de segurança</h3>
+  <p>Nos Ajustes, Cópia de segurança: Guardar na pasta Download ou Mandar (para o Google Drive, o WhatsApp ou o e-mail) faz um arquivo .zip com tudo o que é seu: baralhos com as fotos, perfis com artes e sons, tiragens guardadas, materiais em PDF e ajustes. A chave do Gemini não vai junto. No celular novo, instale o Ânima, vá em Ajustes, Restaurar uma cópia de segurança, e escolha o arquivo. Restaurar troca tudo o que está no celular pelo que está na cópia, e o app abre de novo.</p>
   <h3>Bateria e tela limpa</h3>
   <p>Nos Ajustes, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, cada explicação fica guardada num botão Explicação, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
@@ -888,5 +896,6 @@
 <script src="atualizar.js"></script>
 <script src="ajuda.js"></script>
 <script src="economia.js"></script>
+<script src="copia.js"></script>
 </body>
 </html>

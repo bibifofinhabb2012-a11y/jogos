@@ -35,7 +35,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 17, versão 1.16).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 18, versão 1.17).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`: o próprio fluxo põe lá (só com o certificado de sempre), na branch onde rodou.
 
 ## Não testado em aparelho
@@ -170,3 +170,10 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 - Tema novo **Noite profunda** (fundo preto puro: em tela AMOLED, preto gasta quase nada).
 - Ajustes: a parte "Atualização do app" estava entre a chave do Gemini e o "Modelo" do Gemini; foi para depois do Modelo.
 - Testada no Poco X7 Pro (dezembro de 2026): sem problemas. Ainda em aberto: se o HyperOS respeita o pedido de 60 Hz (se não, o laço do monte já limita); se as batidinhas a 200 leituras por segundo podem baixar (não mexi, para não perder precisão sem testar).
+
+## Versão 1.17 — Cópia de segurança, batidinhas com sensibilidade alta e teto de 60 Hz
+
+- Pedido: cópia de segurança; "com a sensibilidade alta, as duas batidinhas para cortar ficam mais difíceis"; "pode limitar a tela a 60". Ainda não compilada (esperando "compile").
+- **Cópia de segurança** (`Copia.java`, `web/copia.js`; Ajustes, Cópia de segurança): Guardar (pasta Download) ou Mandar (compartilhar). O .zip tem `copia-anima.json` (marca: formato 1, versionCode, data), `ajustes.json` (todo o localStorage, sem `chave` dos `tarot.cfg*`), `baralhos/ID/*` (inclusive as `-orig.jpg`) e `perfis/ID/*`. Restaurar: pergunta antes, abre o seletor de arquivos (`RESTAURAR = 6`), desempacota em `files/restaurando-*` aceitando só nomes conhecidos (sem sair das pastas), confere a marca e o json, troca `files/baralhos` e `files/perfis` (a antiga só é apagada depois), guarda os ajustes em `cache/copia/ajustes.json`; a página lê por `Ponte.copiaAjustes()` (o arquivo some depois de lido), limpa o localStorage, grava o da cópia, mantém a chave do Gemini deste celular e a data da última cópia, e recarrega. Uma cópia aberta por "Abrir um baralho recebido" diz para usar Restaurar.
+- **Batidinhas com sensibilidade alta** (`Sacudir.batidas`): o "celular quieto" exigido antes da primeira batida era `limiar × 0,35`, e o limiar cai com a sensibilidade (1,8 m/s² com 100); com 100, o próprio tremor da mão deixava de ser quieto e a primeira batida não valia. Agora o quieto tem piso de 1,15 (o mesmo da sensibilidade 50) e precisa de 250 ms (era 300). E só um embaralhar de verdade (`mexendo`) anula as batidas; antes, qualquer tranco acima de metade do limiar do embaralhar também anulava (com sensibilidade alta, a própria batida).
+- **Teto de 60 Hz**: além do modo de tela de 60 Hz, no Android 14+ `preferredMaxDisplayRefreshRate = 60` (o HyperOS sobe a frequência ao tocar na tela).

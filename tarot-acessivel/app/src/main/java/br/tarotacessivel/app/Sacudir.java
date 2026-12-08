@@ -214,17 +214,22 @@ class Sacudir implements SensorEventListener {
         if (!temUltimo) return;
         float limiar = (float) (6 * Math.pow(0.3, u(sens)));
         float dz = Math.abs(z - uz), dxy = Math.max(Math.abs(x - ux), Math.abs(y - uy));
-        boolean balancando = agora - ultimoMovimento < 400 || mexendo;
-        if (dz < limiar * 0.35f && dxy < limiar * 0.35f) { if (calmoDesde == 0) calmoDesde = agora; }
+        // Só um embaralhar de verdade (idas e voltas) anula as batidas. Até a 1.16, qualquer tranco acima da metade do
+        // limiar do embaralhar contava, e a própria batida, com sensibilidade alta, virava "balançando".
+        boolean balancando = mexendo;
+        // "Quieto" não depende da sensibilidade (até a 1.16 dependia: com sensibilidade alta, o tremor da mão já
+        // deixava de ser quieto, a primeira batida não valia e o corte ficava mais difícil em vez de mais fácil).
+        float quieto = Math.max(limiar * 0.35f, 1.15f);
+        if (dz < quieto && dxy < quieto) { if (calmoDesde == 0) calmoDesde = agora; }
         boolean batida = dz >= limiar && dz > dxy * 1.6f;
-        if (!batida) { if (dz >= limiar * 0.35f || dxy >= limiar * 0.35f) { if (agora - ultimaBatidaZ > 80) calmoDesde = 0; } return; }
+        if (!batida) { if (dz >= quieto || dxy >= quieto) { if (agora - ultimaBatidaZ > 80) calmoDesde = 0; } return; }
         if (agora - ultimaBatidaZ < 90) return; // a mesma batida ainda tremendo
         long antes = ultimaBatidaZ;
         ultimaBatidaZ = agora;
         if (balancando || agora - ultimoGesto < 1200) { batidasContadas = 0; return; }
         if (batidasContadas == 0 || agora - antes > 600) {
             // a primeira só vale com o celular quieto antes
-            boolean estavaCalmo = calmoDesde != 0 && agora - calmoDesde >= 300;
+            boolean estavaCalmo = calmoDesde != 0 && agora - calmoDesde >= 250;
             batidasContadas = estavaCalmo ? 1 : 0;
             primeiraBatida = agora;
             return;

@@ -47,7 +47,7 @@ public class ChegouActivity extends TelaBase {
 
     private void resumir() {
         if (resumindo) return;
-        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA: Configurações, Funções de IA."); return; }
+        if (!IA.temTexto(this)) { falar("Falta a chave da IA: Configurações, Funções de IA."); return; }
         resumindo = true;
         resumo = "A IA está resumindo…";
         desenhar();
@@ -71,11 +71,12 @@ public class ChegouActivity extends TelaBase {
     @Override protected void onResume() {
         super.onResume();
         Avisos.aoMudarLista = mudou;
+        Transcricoes.aoChegar = () -> falar("Chegou a transcrição de um áudio. Para ver, toque em Atualizar.");
         desenhar();
         if (resumo == null && Avisos.permitido(this) && (getIntent().getBooleanExtra("resumir", false) || ModoIA.ligado(this, ModoIA.RESUMO)) && !filtradas().isEmpty()) resumir();
     }
 
-    @Override protected void onPause() { super.onPause(); if (Avisos.aoMudarLista == mudou) Avisos.aoMudarLista = null; }
+    @Override protected void onPause() { super.onPause(); if (Avisos.aoMudarLista == mudou) Avisos.aoMudarLista = null; Transcricoes.aoChegar = null; }
 
     private int vistas = -1;
     /** Chegou ou saiu notificação com a lista aberta: avisa, sem redesenhar (o foco do leitor de tela não pula). */
@@ -114,8 +115,23 @@ public class ChegouActivity extends TelaBase {
         titulo.setContentDescription(titulo.getText() + ", " + (l.isEmpty() ? "nada" : l.size() == 1 ? "1 notificação" : l.size() + " notificações"));
         if (l.isEmpty()) { texto("Nenhuma notificação agora."); return; }
         vistaResumo = null;
+        // 1.5: áudios do WhatsApp transcritos nas últimas 24 horas
+        List<org.json.JSONObject> tr = new ArrayList<>();
+        for (org.json.JSONObject o : Transcricoes.lista(this)) if (System.currentTimeMillis() - o.optLong("quando") < 86400000L && tr.size() < 5) tr.add(o);
+        if (!tr.isEmpty()) {
+            cabecalho("Áudios transcritos");
+            for (org.json.JSONObject o : tr) {
+                String quando = DateUtils.getRelativeTimeSpanString(o.optLong("quando"), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString();
+                String t = "Áudio" + (o.optString("quem").isEmpty() ? "" : " de " + o.optString("quem")) + ", " + quando + ": " + o.optString("texto");
+                List<Object[]> as = new ArrayList<>();
+                as.add(acao("Copiar o texto", () -> { ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Áudio", o.optString("texto"))); falar("Copiado."); }));
+                as.add(acao("Todos os áudios transcritos", () -> startActivity(new Intent(this, AudiosActivity.class))));
+                linha(t, null, () -> Respostas.mostrarTexto(this, "Áudio" + (o.optString("quem").isEmpty() ? "" : " de " + o.optString("quem")), o.optString("texto"), null), as);
+            }
+            cabecalho("Notificações");
+        }
         if (resumo != null) { cabecalho("Resumo da IA"); vistaResumo = texto(resumo); cabecalho("Todas"); }
-        else if (!IA.chave(this).isEmpty()) linha("Resumir com a IA", null, this::resumir, null);
+        else if (IA.temTexto(this)) linha("Resumir com a IA", null, this::resumir, null);
         for (StatusBarNotification s : l) {
             String app = nomeDoApp(s.getPackageName());
             String[] tt = textos(s);

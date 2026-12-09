@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.5: Lançador como app de assistente (segurar o botão de ligar abre o Falar com o Lançador) -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="br.lancador.app.Assistente$Sessoes"
+    android:recognitionService="br.lancador.app.Assistente$Ouvinte"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false" />

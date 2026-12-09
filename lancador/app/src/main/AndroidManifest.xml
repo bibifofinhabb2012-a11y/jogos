@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- abrir a tela de desinstalar de um app (ação Desinstalar) -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -33,6 +34,25 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- 1.4: Falar com o Lançador põe alarmes e timers -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- 1.5: câmera ao vivo; Lugares, bússola e rotinas de chegar e sair; rotinas de fone Bluetooth e de chamada;
+         anunciar quem liga; rotinas de hora (despertador) e depois de ligar o celular; bateria (uso dos apps) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- 1.6: conversa ao vivo com a assistente (microfone e viva-voz) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- ver os apps que têm ícone (Android 11 ou mais novo esconde os outros apps sem isso) -->
     <queries>
@@ -60,6 +80,8 @@
         <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="*/*" /></intent>
         <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="*/*" /></intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <!-- 1.6: vozes instaladas no Android (para a voz da assistente) -->
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
     <application
@@ -142,6 +164,100 @@
         <activity android:name=".OrganizarActivity" android:exported="false" android:label="Organizar as telas"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+
+        <!-- 1.5: telas novas -->
+        <activity android:name=".AudiosActivity" android:exported="false" android:label="Áudios transcritos"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".MemoriaActivity" android:exported="false" android:label="Memória"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".RotinasActivity" android:exported="false" android:label="Rotinas"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".CameraActivity" android:exported="false" android:label="Câmera"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:screenOrientation="portrait"
+            android:configChanges="screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".BussolaActivity" android:exported="false" android:label="Bússola"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:screenOrientation="portrait"
+            android:configChanges="screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".LugaresActivity" android:exported="false" android:label="Lugares"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".RelatorioActivity" android:exported="false" android:label="Bateria e espaço"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".ConfirmarActivity" android:exported="false" android:label="Confirmar"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:taskAffinity="" android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+
+        <!-- 1.6: "quer responder?" e conversa ao vivo -->
+        <activity android:name=".ResponderActivity" android:exported="false" android:label="Responder"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:taskAffinity="" android:excludeFromRecents="true" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".ConversaActivity" android:exported="false" android:label="Conversa"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:taskAffinity="" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <receiver android:name=".Perguntador$Acao" android:exported="false" />
+
+        <!-- 1.5: o Ajudante (serviço de acessibilidade) -->
+        <service
+            android:name=".Ajudante"
+            android:exported="true"
+            android:label="Ajudante do Lançador"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/ajudante" />
+        </service>
+
+        <!-- 1.5: Lançador como assistente do Android -->
+        <service
+            android:name=".Assistente"
+            android:exported="true"
+            android:label="Lançador Acessível"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/assistente" />
+        </service>
+        <service
+            android:name=".Assistente$Sessoes"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <service
+            android:name=".Assistente$Ouvinte"
+            android:exported="true"
+            android:label="Lançador Acessível">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+            <meta-data android:name="android.speech" android:resource="@xml/ouvinte" />
+        </service>
+
+        <!-- 1.5: bloco "Falar com o Lançador" nos ajustes rápidos -->
+        <service
+            android:name=".BlocoFalar"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Falar com o Lançador"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- 1.5: rotinas de hora e de lugar; depois de ligar o celular, programa tudo de novo -->
+        <receiver android:name=".Gatilhos$Alarme" android:exported="false" />
+        <receiver android:name=".Gatilhos$Perto" android:exported="false" />
+        <receiver android:name=".Gatilhos$Ligou" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- 1.3: números nos ícones e O que chegou -->
         <service

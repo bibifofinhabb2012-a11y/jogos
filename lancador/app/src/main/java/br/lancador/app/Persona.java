@@ -1,0 +1,67 @@
+package br.lancador.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/**
+ * A assistente (1.6): nome, jeito de falar, como chamar a pessoa e voz. A pessoa escolhe tudo em Configurações,
+ * Assistente. O nome e o jeito vão junto com os pedidos à IA que falam com a pessoa (Falar com o Lançador, conversa
+ * ao vivo, "quer responder?").
+ */
+final class Persona {
+    private Persona() {}
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("persona", Context.MODE_PRIVATE); }
+
+    static final String[] JEITOS = {"carinhoso", "divertido", "direto", "calmo", "livre"};
+    static final String[] NOMES_JEITOS = {"Carinhoso e acolhedor, como amizade próxima", "Divertido e bem-humorado", "Direto e objetivo",
+            "Calmo e paciente", "Do meu jeito (eu escrevo)"};
+    private static final String[] INSTR_JEITOS = {
+            "Fale com carinho e acolhimento, como uma amizade próxima: calor humano, interesse de verdade, humor leve quando cabe.",
+            "Fale de um jeito divertido e espontâneo, com bom humor e brincadeiras leves, sem exagerar e sem atrapalhar o que precisa ser feito.",
+            "Fale de um jeito direto e objetivo, educado, em frases curtas, sem rodeios.",
+            "Fale de um jeito calmo, sereno e paciente, sem pressa, transmitindo tranquilidade.",
+            ""};
+
+    /** Vozes: o leitor de tela (TalkBack fala), uma voz instalada no Android, as vozes do Gemini, uma voz do ElevenLabs (pode ser clonada). */
+    static final String[] VOZES = {"leitor", "sistema", "gemini", "eleven"};
+    static final String[] NOMES_VOZES = {"A do leitor de tela (como antes)", "Uma voz instalada no Android", "Voz natural do Gemini (usa a sua chave)",
+            "ElevenLabs: vozes e voz clonada (chave própria)"};
+    /** Vozes prontas do Gemini (as mesmas da conversa ao vivo). */
+    static final String[] VOZES_GEMINI = {"Aoede", "Kore", "Leda", "Zephyr", "Callirrhoe", "Autonoe", "Despina", "Erinome", "Laomedeia", "Sulafat",
+            "Vindemiatrix", "Achernar", "Puck", "Charon", "Fenrir", "Orus", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Algenib", "Rasalgethi",
+            "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Sadachbia", "Sadaltager"};
+    static final String[] DESCRICAO_GEMINI = {"leve e brilhante", "firme", "jovem", "clara", "tranquila", "suave", "macia", "nítida", "animada", "acolhedora",
+            "gentil", "delicada", "alegre", "informativa", "empolgada", "firme e grave", "sussurrada", "clara e grave", "descontraída", "macia e grave",
+            "rouca", "informativa", "firme", "equilibrada", "madura", "simpática", "amigável", "casual", "conhecedora", "grave e calma"};
+
+    static String nome(Context c) { String n = prefs(c).getString("nome", "").trim(); return n.isEmpty() ? "Lançador" : n; }
+    static boolean temNome(Context c) { return !prefs(c).getString("nome", "").trim().isEmpty(); }
+    static String jeito(Context c) { return prefs(c).getString("jeito", "carinhoso"); }
+    static String chamarDe(Context c) { return prefs(c).getString("chamar_de", "").trim(); }
+    static String voz(Context c) { return prefs(c).getString("voz", "leitor"); }
+    static boolean vozPropria(Context c) { return !voz(c).equals("leitor"); }
+    static String vozGemini(Context c) { return prefs(c).getString("voz_gemini", "Aoede"); }
+    /** Segurar o volume, o botão de ligar e o bloco abrem: "comando" (Falar com o Lançador) ou "conversa" (ao vivo). */
+    static String atalho(Context c) { return prefs(c).getString("atalho", "comando"); }
+    static Class<?> telaDoAtalho(Context c) { return atalho(c).equals("conversa") && !IA.chaveGemini(c).isEmpty() ? ConversaActivity.class : ComandoActivity.class; }
+    static boolean somAntes(Context c) { return prefs(c).getBoolean("som_antes", true); }
+
+    static int indice(String[] l, String v) { for (int k = 0; k < l.length; k++) if (l[k].equals(v)) return k; return 0; }
+
+    /** O jeito da assistente, para pôr nas instruções da IA. */
+    static String instrucao(Context c) {
+        StringBuilder s = new StringBuilder("Você se chama ").append(nome(c))
+                .append(" e é a assistente pessoal de uma pessoa cega que usa leitor de tela, dentro do Lançador Acessível, no celular dela. ");
+        int k = indice(JEITOS, jeito(c));
+        if (JEITOS[k].equals("livre")) {
+            String l = prefs(c).getString("jeito_livre", "").trim();
+            if (!l.isEmpty()) s.append("Seu jeito, como a pessoa pediu: ").append(l).append(' ');
+        } else s.append(INSTR_JEITOS[k]).append(' ');
+        String ch = chamarDe(c);
+        if (!ch.isEmpty()) s.append("Chame a pessoa de ").append(ch).append(" de vez em quando, com naturalidade. ");
+        s.append("Fale português do Brasil como numa conversa entre pessoas, natural e humano, sem markdown e sem listas. "
+                + "Você lembra do que a pessoa contou (memória abaixo, quando houver). Não suponha o gênero da pessoa.");
+        return s.toString();
+    }
+}

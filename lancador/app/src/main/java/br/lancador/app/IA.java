@@ -56,13 +56,26 @@ class IA {
     static String modeloGroq(Context c) { return prefs(c).getString("modelo_groq", GROQ_TEXTO[0]); }
     static String modeloGroqVisao(Context c) { return prefs(c).getString("modelo_groq_visao", GROQ_VISAO[0]); }
     /** A chave do serviço escolhido (o que vale para "tem IA?"). */
+    /** Tem alguma IA para texto (chave ou modelo local)? */
+    static boolean temTexto(Context c) { return !chave(c).isEmpty() || IaLocal.temModelo(c); }
     static String chave(Context c) { return eGroq(c) ? chaveGroq(c) : chaveGemini(c); }
     static String chaveGemini(Context c) { return prefs(c).getString("chave", "").trim(); }
     static String nomeServico(Context c) { return eGroq(c) ? "Groq" : "Gemini"; }
 
     /** Pergunta ao serviço escolhido. partes: String, Bitmap ou Dado (áudio). Chamar fora da linha principal. */
     static String perguntar(Context c, List<Object> partes, String instrucoes) throws Exception {
-        return eGroq(c) ? groq(c, partes, instrucoes) : gemini(c, partes, instrucoes);
+        // 1.5: IA local no celular (só texto), sem internet ou quando a pessoa escolhe "sempre"
+        if (IaLocal.deveUsar(c, partes)) return IaLocal.perguntar(c, partes, instrucoes);
+        try {
+            return eGroq(c) ? groq(c, partes, instrucoes) : gemini(c, partes, instrucoes);
+        } catch (Exception e) {
+            // a internet caiu no meio: tenta o modelo local, se tiver
+            boolean soTexto = true;
+            for (Object o : partes) if (!(o instanceof String)) soTexto = false;
+            if (soTexto && IaLocal.temModelo(c) && !"nunca".equals(IaLocal.uso(c)) && (e instanceof java.io.IOException || IaLocal.semInternet(c)))
+                return IaLocal.perguntar(c, partes, instrucoes);
+            throw e;
+        }
     }
 
     /** Bytes com tipo (áudio para transcrever). */

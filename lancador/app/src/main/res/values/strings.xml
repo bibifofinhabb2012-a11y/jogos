@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Lançador Acessível</string>
+    <string name="ajudante_resumo">Segurar o volume para baixo: Falar com o Lançador. Segurar o volume para cima: o que tem na tela. Dá nome a botões sem nome e faz as rotinas e as tarefas.</string>
+    <string name="ajudante_descricao">O Ajudante do Lançador trabalha junto com o TalkBack, sem tomar o lugar dele. Segurar o volume para baixo abre o Falar com o Lançador de qualquer app; segurar o volume para cima descreve a tela com a IA (um toque curto continua mudando o volume). Se você ligar, quando o leitor parar num botão sem nome, a IA olha o desenho e fala o que ele parece fazer. Ele também lê a tela para o agente fazer tarefas nos apps por você (sempre pedindo confirmação antes de enviar, pagar ou apagar) e mantém as rotinas funcionando. Nada é enviado sem você pedir: a tela só vai para a IA quando você usa uma dessas funções.</string>
 </resources>

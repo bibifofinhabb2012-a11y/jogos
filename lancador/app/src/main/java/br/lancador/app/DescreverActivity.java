@@ -22,6 +22,8 @@ import android.os.Looper;
  */
 public class DescreverActivity extends Activity {
     static final String DESCREVER_TELA = "br.lancador.app.DESCREVER_TELA", LER_TELA = "br.lancador.app.LER_TELA";
+    /** 1.5: a foto e a árvore já vieram do Ajudante (sem pedir a captura). */
+    static final String DESCREVER_TELA_PRONTA = "br.lancador.app.DESCREVER_TELA_PRONTA", LER_TELA_PRONTA = "br.lancador.app.LER_TELA_PRONTA";
     private static final int PEDIR_CAPTURA = 1;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean lerTexto;
@@ -35,7 +37,7 @@ public class DescreverActivity extends Activity {
         boolean audio = Intent.ACTION_SEND.equals(acao) && i.getType() != null && i.getType().startsWith("audio/");
         if (audio ? IA.chaveGroq(this).isEmpty() && IA.chaveGemini(this).isEmpty() : IA.chave(this).isEmpty()) {
             new AlertDialog.Builder(this).setTitle("Falta a chave da IA")
-                    .setMessage("Para a IA funcionar, abra o Lançador Acessível, toque em IA e depois em Escolher o serviço e inserir a chave da IA (Groq ou Gemini). Os dois têm uso grátis.")
+                    .setMessage("Para a IA funcionar, abra o Lançador Acessível: Configurações, Funções de IA, Serviço e chave (Groq ou Gemini). Os dois têm uso grátis.")
                     .setPositiveButton("Fechar", null).setOnDismissListener(x -> finish()).show();
             return;
         }
@@ -73,6 +75,28 @@ public class DescreverActivity extends Activity {
             if (texto == null || texto.trim().isEmpty()) { finish(); return; }
             Respostas.perguntar(this, "Sobre o texto", null, IA.PERGUNTAR,
                     "Explique este texto em palavras simples e diga o mais importante primeiro:\n\n" + texto, this::finish);
+            return;
+        }
+        if (DESCREVER_TELA_PRONTA.equals(acao) || LER_TELA_PRONTA.equals(acao)) {
+            boolean ler = LER_TELA_PRONTA.equals(acao);
+            Bitmap img = Ajudante.TelaGuardada.foto == null ? null : IA.reduzir(Ajudante.TelaGuardada.foto, 1600);
+            String arvore = Ajudante.TelaGuardada.arvore == null ? "" : Ajudante.TelaGuardada.arvore;
+            Ajudante.TelaGuardada.foto = null;
+            String pedido = ler ? "Leia todo o texto desta tela de celular, em ordem."
+                    : "Esta é a tela do celular agora (ignore a barra de status). Diga primeiro em que app e em que parte do app a pessoa está, "
+                    + "depois o que está na tela e o que dá para fazer, com o nome dos botões como o leitor de tela fala. "
+                    + "Se houver botões sem nome, diga onde estão e o que parecem fazer.\n\nElementos que o leitor de tela vê:\n" + arvore;
+            if (img == null && arvore.isEmpty()) { erro("Não consegui ler a tela."); return; }
+            Respostas.perguntar(this, ler ? "Texto da tela" : "O que tem na tela", img, ler ? IA.LER_TEXTO : IA.DESCREVER, pedido, this::finish);
+            return;
+        }
+        if ((DESCREVER_TELA.equals(acao) || LER_TELA.equals(acao)) && Ajudante.ativo != null && Build.VERSION.SDK_INT >= 30) {
+            // com o Ajudante ligado, nada de "Iniciar agora": esta janela sai e ele tira a foto da tela de baixo
+            boolean ler = LER_TELA.equals(acao);
+            Ajudante a = Ajudante.ativo;
+            finish();
+            overridePendingTransition(0, 0);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> a.descreverTela(ler), 450);
             return;
         }
         if (DESCREVER_TELA.equals(acao) || LER_TELA.equals(acao)) {

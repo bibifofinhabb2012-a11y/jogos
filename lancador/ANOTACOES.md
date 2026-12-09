@@ -71,7 +71,7 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
   - Espera 7 s sem mensagem nova antes de responder e mais um tempo de digitação (até 6 s). Registro dos últimos 100 atendimentos. "Testar uma mensagem" mostra o que sairia sem mandar. A cópia de segurança leva os ajustes (`atendimento`).
   - Avisos: quando o Atendimento cuida da notificação, o Anuncios e o Perguntador ficam quietos.
   - Limites: a ação de resposta de cada conversa fica na memória (`respostas`); se o Lançador for fechado pelo sistema entre o pedido de horário e a confirmação, a confirmação não sai e a tela avisa para mandar pelo WhatsApp. Áudio e foto do cliente chegam como "Áudio" e "Foto": a IA só vê isso (a transcrição dos áudios não entra ainda).
-- **Atendimento do Mago no Termux**: o programa da branch `atendimento-mago` também roda no próprio celular, pelo Termux. Instalador em `atendimento-mago/instalador/termux.sh` (na branch `atendimento-mago`); passo a passo no LEIAME de lá.
+- **Atendimento do Mago no Termux**: o programa da branch `atendimento-mago` também roda no próprio celular, pelo Termux. Instalador em `atendimento-mago-celular/termux.sh` (nesta branch; baixa o programa da branch `atendimento-mago`); passo a passo em `atendimento-mago-celular/LEIAME.md`. Testado aqui com `MAGO_TESTE=1` (Linux simulando o Termux).
 
 ## Novidades da 1.6 (assistente com nome, voz e conversa)
 

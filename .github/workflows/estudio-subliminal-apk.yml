@@ -21,16 +21,39 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # mesma frase, mesma chave: as versões novas instalam por cima, sem apagar os projetos
+      - name: Chave de assinatura fixa
+        env:
+          VOZ_FRASE: ${{ secrets.VOZ_FRASE }}
+        run: |
+          if [ -n "$VOZ_FRASE" ]; then
+            pip install -q cryptography==43.0.3
+            senha=$(openssl rand -hex 16)
+            echo "::add-mask::$senha"
+            python3 ferramentas/chave_assinatura.py "$RUNNER_TEMP/estudio.p12" "$senha" | tee chave.txt
+            echo "ESTUDIO_CHAVE=$RUNNER_TEMP/estudio.p12" >> "$GITHUB_ENV"
+            echo "ESTUDIO_CHAVE_SENHA=$senha" >> "$GITHUB_ENV"
+          else
+            echo "Sem o segredo VOZ_FRASE: assinado com a chave de depuração (não instala por cima)." | tee chave.txt
+          fi
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew assembleRelease
-      - run: cp app/build/outputs/apk/release/app-release.apk estudio-subliminal.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk estudio-subliminal.apk && rm -f "$RUNNER_TEMP/estudio.p12"
+
       - uses: actions/upload-artifact@v4
         with:
           name: estudio-subliminal-apk
-          path: estudio-subliminal/estudio-subliminal.apk
+          path: |
+            estudio-subliminal/estudio-subliminal.apk
+            estudio-subliminal/chave.txt
       - name: Pôr o APK em downloads/
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
+          if grep -q "depuração" chave.txt; then echo "::warning::Sem a chave fixa: o APK não vai para downloads/."; exit 0; fi
+          cat chave.txt
           cp estudio-subliminal.apk "$RUNNER_TEMP/estudio-subliminal.apk"
           cd ..
           git config user.name "github-actions[bot]"

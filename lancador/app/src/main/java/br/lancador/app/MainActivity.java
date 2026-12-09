@@ -272,7 +272,8 @@ public class MainActivity extends Activity {
         hora.setTextColor(Color.WHITE);
         hora.setTextSize(TypedValue.COMPLEX_UNIT_SP, 54);
         hora.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
-        hora.setShadowLayer(8, 0, 2, 0x99000000);
+        hora.setShadowLayer(12, 0, 3, 0xAA000000);
+        hora.setLetterSpacing(-0.02f);
         hora.setIncludeFontPadding(false);
         android.widget.TextClock data = new android.widget.TextClock(this);
         dataTopo = data;
@@ -280,6 +281,7 @@ public class MainActivity extends Activity {
         data.setFormat12Hour("EEEE, d 'de' MMMM");
         data.setTextColor(0xFFE6E9F2);
         data.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        data.setLetterSpacing(0.03f);
         data.setShadowLayer(6, 0, 1, 0x99000000);
         topo.addView(hora);
         topo.addView(data);
@@ -333,6 +335,7 @@ public class MainActivity extends Activity {
         pontos.setTextColor(0xFFFFC43D);
         pontos.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         pontos.setLetterSpacing(0.25f);
+        pontos.setPadding(dp(10), dp(3), dp(10), dp(3));
         pontos.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); // o título já diz qual tela
         linhaTitulo.addView(pontos);
         topo.addView(linhaTitulo);
@@ -366,7 +369,7 @@ public class MainActivity extends Activity {
         conteudo = new LinearLayout(this);
         conteudo.setOrientation(LinearLayout.VERTICAL);
         conteudo.setPadding(dp(6), dp(10), dp(6), dp(10));
-        conteudo.setBackground(redondo(Visual.fundoCartao(this), dp(26)));
+        conteudo.setBackground(Visual.vidro(Visual.fundoCartao(this), dp(26), dp(1)));
         cartao.addView(conteudo, new LinearLayout.LayoutParams(-1, -2));
         rolagem.addView(cartao, new FrameLayout.LayoutParams(-1, -2));
         col.addView(rolagem, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -379,7 +382,7 @@ public class MainActivity extends Activity {
         // doca: 5 apps fixos, os mesmos em todas as telas
         doca = new LinearLayout(this);
         doca.setOrientation(LinearLayout.HORIZONTAL);
-        doca.setBackground(redondo(Visual.fundoDoca(this, 0xB0141A2C), dp(26)));
+        doca.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xB0141A2C), dp(26), dp(1)));
         doca.setPadding(dp(4), dp(4), dp(4), dp(4));
         LinearLayout.LayoutParams lpDoca = new LinearLayout.LayoutParams(-1, -2);
         lpDoca.setMargins(dp(10), dp(4), dp(10), 0);
@@ -388,7 +391,7 @@ public class MainActivity extends Activity {
         // barra de baixo: uma pílula de vidro
         barraBaixo = new LinearLayout(this);
         barraBaixo.setOrientation(LinearLayout.HORIZONTAL);
-        barraBaixo.setBackground(redondo(Visual.fundoDoca(this, 0xD0141A2C), dp(28)));
+        barraBaixo.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xD0141A2C), dp(28), dp(1)));
         barraBaixo.setPadding(dp(6), dp(6), dp(6), dp(6));
         LinearLayout.LayoutParams lpBaixo = new LinearLayout.LayoutParams(-1, -2);
         lpBaixo.setMargins(dp(10), dp(4), dp(10), dp(10));
@@ -415,7 +418,7 @@ public class MainActivity extends Activity {
         android.graphics.drawable.StateListDrawable st = new android.graphics.drawable.StateListDrawable();
         st.addState(new int[]{android.R.attr.state_pressed}, redondo(0x66FFFFFF, dp(20)));
         st.addState(new int[]{android.R.attr.state_focused}, contorno(0x33FFFFFF, Visual.corFoco(this), dp(20)));
-        st.addState(new int[]{}, redondo(0x26FFFFFF, dp(20)));
+        st.addState(new int[]{}, Visual.vidro(0x22FFFFFF, dp(20), dp(1)));
         b.setBackground(st);
         b.setStateListAnimator(null);
         b.setMinHeight(dp(52));
@@ -508,6 +511,7 @@ public class MainActivity extends Activity {
         StringBuilder pt = new StringBuilder();
         for (int k = 0; k < d.telas.size() && d.telas.size() > 1; k++) pt.append(k == telaAtual ? "●" : "○");
         pontos.setText(pt.toString());
+        pontos.setBackground(pt.length() > 0 ? redondo(0x55000000, dp(12)) : null);
         botaoDeAtualizar();
     }
 
@@ -1914,8 +1918,9 @@ public class MainActivity extends Activity {
             op.add(new Object[]{"Desfazer a pasta", (Runnable) () -> desfazerPasta(p)});
             return op;
         }
-        op.add(new Object[]{telaAtual < d.telas.size() - 1 ? "Próxima tela" : "Funções de IA (depois da última tela)", (Runnable) () -> deslizarPara(telaAtual + 1)});
-        op.add(new Object[]{telaAtual > 0 ? "Tela anterior" : "O que chegou (antes da primeira tela)", (Runnable) () -> deslizarPara(telaAtual - 1)});
+        // 1.9.1: nas pontas, Próxima e Anterior repetiam "Funções de IA" e "O que chegou", que já estão logo abaixo
+        if (telaAtual < d.telas.size() - 1) op.add(new Object[]{"Próxima tela", (Runnable) () -> deslizarPara(telaAtual + 1)});
+        if (telaAtual > 0) op.add(new Object[]{"Tela anterior", (Runnable) () -> deslizarPara(telaAtual - 1)});
         op.add(new Object[]{"Todos os apps", (Runnable) () -> abrirGaveta(0)});
         op.add(new Object[]{"Falar com o Lançador", (Runnable) () -> startActivity(new Intent(this, ComandoActivity.class))});
         int n = Avisos.total();
@@ -2528,9 +2533,9 @@ public class MainActivity extends Activity {
         hora.setTextSize(TypedValue.COMPLEX_UNIT_SP, rel == 1 ? 30 : 54);
         dataTopo.setVisibility(rel == 2 ? View.GONE : View.VISIBLE);
         coluna.setBackgroundColor(Visual.escurecer(this));
-        conteudo.setBackground(redondo(Visual.fundoCartao(this), dp(26)));
-        doca.setBackground(redondo(Visual.fundoDoca(this, 0xB0141A2C), dp(26)));
-        barraBaixo.setBackground(redondo(Visual.fundoDoca(this, 0xD0141A2C), dp(28)));
+        conteudo.setBackground(Visual.vidro(Visual.fundoCartao(this), dp(26), dp(1)));
+        doca.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xB0141A2C), dp(26), dp(1)));
+        barraBaixo.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xD0141A2C), dp(28), dp(1)));
         barraAtalhos.setVisibility(Visual.botoesFixos(this) ? View.VISIBLE : View.GONE);
         titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * Visual.escalaLetra(this));
         textoChegou();

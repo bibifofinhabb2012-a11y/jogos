@@ -332,8 +332,8 @@ public class ConfigActivity extends TelaBase {
 
     // ---------------------------------------------------------------- 1.5: Ajudante e atalhos
 
-    private static final float[] VELOCIDADES = {0.8f, 1.0f, 1.2f, 1.5f, 1.8f, 2.2f};
-    private static final String[] NOMES_VELOCIDADE = {"Devagar", "Normal", "Um pouco rápida", "Rápida", "Muito rápida", "Bem rápida"};
+    private static final float[] VELOCIDADES = {0.8f, 1.0f, 1.2f, 1.5f, 1.8f, 2.2f, 2.8f, 3.5f};
+    private static final String[] NOMES_VELOCIDADE = {"Devagar", "Normal", "Um pouco rápida", "Rápida", "Muito rápida", "Bem rápida", "Rapidíssima (bom para o Eloquence)", "A mais rápida"};
 
     /** 1.8: descobre se as teclas de volume chegam ao Ajudante (com o TalkBack, no HyperOS, podem não chegar). */
     private void testarVolume() {

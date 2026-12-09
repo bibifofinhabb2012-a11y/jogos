@@ -171,4 +171,19 @@ class Visual {
         for (int k = 0; k < nomes.length; k++) r.add(nomes[k] + (k == atual ? " (agora)" : ""));
         return r;
     }
+
+    /** 1.9.1: vidro com brilho em cima e um fio claro na borda (só aparência; o leitor de tela não vê). */
+    static android.graphics.drawable.GradientDrawable vidro(int cor, int raio, int borda) {
+        int a = (cor >>> 24);
+        android.graphics.drawable.GradientDrawable g;
+        if (a == 0) { g = new android.graphics.drawable.GradientDrawable(); g.setColor(0); }
+        else {
+            int r = (cor >> 16) & 255, gr = (cor >> 8) & 255, b = cor & 255;
+            int claro = (Math.min(255, a + 24) << 24) | (Math.min(255, r + 28) << 16) | (Math.min(255, gr + 28) << 8) | Math.min(255, b + 36);
+            g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{claro, cor});
+            if (borda > 0) g.setStroke(borda, 0x30FFFFFF);
+        }
+        g.setCornerRadius(raio);
+        return g;
+    }
 }

@@ -314,6 +314,13 @@ public class Ajudante extends AccessibilityService {
 
     static boolean semNome(AccessibilityNodeInfo n) {
         if (!(n.isClickable() || n.isLongClickable())) return false;
+        // 1.9.1: campos de edição não são botões. O leitor já diz "campo de edição" e o rótulo dele fica em outro lugar
+        // da tela; a IA só adivinhava ("parece um campo de telefone") e atrapalhava.
+        if (n.isEditable()) return false;
+        CharSequence cls = n.getClassName();
+        if (cls != null && (cls.toString().contains("EditText") || cls.toString().contains("AutoComplete") || cls.toString().contains("SearchView"))) return false;
+        if (n.getLabeledBy() != null) return false;
+        if (n.getInputType() != 0) return false;
         if (temTexto(n)) return false;
         for (int k = 0; k < n.getChildCount(); k++) { AccessibilityNodeInfo f = n.getChild(k); if (f != null && temTexto(f)) return false; }
         return true;

@@ -66,6 +66,10 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - `Voz.tocar`: escreve antes de dar play; no fim natural usa `stop()` (toca o que falta, inclusive o silêncio, em vez de cortar com `flush`) e espera 150 ms a mais.
 - Conversa ao vivo: quando não chega pedaço em 80 ms, o som desce do último valor até zero em 10 ms e vem 100 ms de silêncio; o pedaço seguinte sobe em 5 ms. Tirado o silêncio de 200 ms que entrava direto depois da fala (o degrau dele estalava).
 - Se ainda chiar: pedir para a pessoa dizer se é na voz do Gemini, do ElevenLabs ou na conversa ao vivo, e se é com fone ou no alto-falante.
+- Visual (uma pessoa que enxerga achou "simples demais"): `Visual.vidro(cor, raio, borda)` faz degradê de cima mais claro com fio branco fraco; usado no cartão, doca, barra de baixo, botões da tela inicial, linhas e botões da `TelaBase`. `TelaBase` tem fundo em degradê azul-noite→roxo, barra de baixo arredondada em cima, e os cabeçalhos ganham um traço na cor do foco (desenho composto, o TalkBack não lê). Pontinhos das telas numa pílula escura. Fundo de tela e de bloqueio vieram do lançador antigo da pessoa, não são nossos.
+- Título da tela: as ações "Próxima tela" e "Tela anterior" só aparecem quando há tela para ir; nas pontas elas repetiam "O que chegou" e "Funções de IA", que já estão na lista.
+- Ajudante (`semNome`): campos de edição (editáveis, EditText, AutoComplete, SearchView, com `labeledBy` ou `inputType`) não recebem mais nome da IA; ela dizia coisas como "parece ser um campo para colocar o telefone", e isso saía na voz do TalkBack.
+- Velocidade da voz do Lançador (fala do sistema): mais duas opções, 2,8 ("Rapidíssima, bom para o Eloquence") e 3,5.
 
 ## Novidades da 1.9 (apps que complementam e ligação com o Atendente)
 

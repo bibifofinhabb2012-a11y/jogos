@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Janela de resposta da IA: "Pensando…" enquanto o Gemini responde, depois o texto (o leitor de tela lê, e dá para
+ * Janela de resposta da IA: "Pensando…" enquanto a IA (Gemini ou Groq) responde, depois o texto (o leitor de tela lê, e dá para
  * passar linha por linha), com Copiar, Perguntar mais (sobre a mesma imagem, lembrando a conversa) e Fechar.
  * Serve para o lançador, para o "Descrever com o Lançador" (compartilhar) e para "Descrever a tela".
  */
@@ -33,6 +33,13 @@ class Respostas {
         List<String> conversa = new ArrayList<>();
         conversa.add("Pedido: " + pedido);
         rodar(a, titulo, imagem, instrucoes, conversa, aoFechar);
+    }
+
+    /** Mostra um texto pronto (como a transcrição de um áudio); Perguntar mais conversa com a IA sobre ele. */
+    static void mostrarTexto(Activity a, String titulo, String texto, AoFechar aoFechar) {
+        List<String> conversa = new ArrayList<>();
+        conversa.add(titulo + ": " + texto);
+        mostrar(a, titulo, texto, null, IA.PERGUNTAR, conversa, aoFechar);
     }
 
     private static int dp(Context c, float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics())); }
@@ -55,7 +62,7 @@ class Respostas {
                 List<Object> partes = new ArrayList<>();
                 if (imagem != null) partes.add(IA.reduzir(imagem, 1280));
                 partes.add(String.join("\n\n", conversa));
-                texto = IA.gemini(a, partes, instrucoes);
+                texto = IA.perguntar(a, partes, instrucoes);
             } catch (Exception e) { texto = null; erro = e.getMessage(); }
             final String t = texto, er = erro;
             H.post(() -> {

@@ -1,0 +1,173 @@
+package br.lancador.app;
+
+import android.app.Activity;
+import android.app.WallpaperManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.accessibility.AccessibilityManager;
+
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserFactory;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Aparência (1.3), nas preferências "visual": relógio, doca, cartão dos ícones, escurecer o papel, animações,
+ * cor do contorno de foco, tamanho das letras, contador nos ícones e pacote de ícones (os mesmos dos lançadores
+ * Nova, ADW e outros: o app do pacote traz um appfilter.xml que diz qual desenho usar para cada app).
+ * Também põe a imagem escolhida como papel da tela de bloqueio.
+ */
+class Visual {
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("visual", Context.MODE_PRIVATE); }
+
+    static final String[] NOMES_LETRA = {"Pequena", "Normal", "Grande", "Muito grande"};
+    static final float[] ESCALAS = {0.88f, 1f, 1.18f, 1.38f};
+    static float escalaLetra(Context c) { return ESCALAS[Math.max(0, Math.min(3, prefs(c).getInt("letra", 1)))]; }
+
+    static final String[] NOMES_COR = {"Amarelo", "Branco", "Ciano", "Verde", "Rosa", "Laranja", "Lilás"};
+    static final int[] CORES = {0xFFFFC43D, 0xFFFFFFFF, 0xFF4DD8FF, 0xFF6BEA7A, 0xFFFF6FB5, 0xFFFF9A3D, 0xFFB79CFF};
+    static int corFoco(Context c) { return CORES[Math.max(0, Math.min(CORES.length - 1, prefs(c).getInt("corFoco", 0)))]; }
+
+    static final String[] NOMES_RELOGIO = {"Grande", "Pequeno", "Escondido"};
+    static int relogio(Context c) { return prefs(c).getInt("relogio", 0); }
+
+    static final String[] NOMES_DOCA = {"Vidro escuro", "Vidro claro", "Transparente (sem fundo)", "Cor sólida"};
+    static int docaEstilo(Context c) { return prefs(c).getInt("doca", 0); }
+    static final String[] NOMES_COR_DOCA = {"Azul-noite", "Preto", "Roxo", "Verde-escuro", "Vinho", "Cinza"};
+    static final int[] CORES_DOCA = {0xFF1B2A4A, 0xFF000000, 0xFF3B1E5E, 0xFF12402E, 0xFF5A1A2A, 0xFF3A3F4A};
+    static int docaCor(Context c) { return CORES_DOCA[Math.max(0, Math.min(CORES_DOCA.length - 1, prefs(c).getInt("docaCor", 0)))]; }
+    /** Fundo da doca e da barra de baixo, conforme o estilo. */
+    static int fundoDoca(Context c, int padrao) {
+        switch (docaEstilo(c)) {
+            case 1: return 0x80E8ECF8;
+            case 2: return 0x00000000;
+            case 3: return docaCor(c);
+            default: return padrao;
+        }
+    }
+
+    static final String[] NOMES_CARTAO = {"Sem fundo", "Leve", "Médio (padrão)", "Forte", "Quase sólido"};
+    static final int[] ALFA_CARTAO = {0x00, 0x22, 0x38, 0x70, 0xD0};
+    static int fundoCartao(Context c) { return (ALFA_CARTAO[Math.max(0, Math.min(4, prefs(c).getInt("cartao", 2)))] << 24) | 0x101830; }
+
+    static final String[] NOMES_ESCURO = {"Não escurecer", "Escurecer um pouco", "Escurecer bastante"};
+    static int escurecer(Context c) { return new int[]{0, 0x55000000, 0x99000000}[Math.max(0, Math.min(2, prefs(c).getInt("escuro", 0)))]; }
+
+    static final String[] NOMES_ANIMACAO = {"Nenhuma", "Pulinho (padrão)", "Aparecer devagar", "Deslizar ao trocar de tela"};
+    static int animacao(Context c) { return prefs(c).getInt("animacao", 1); }
+    static final String[] NOMES_VELOCIDADE = {"Rápida", "Normal", "Lenta"};
+    static float velocidade(Context c) { return new float[]{0.6f, 1f, 1.6f}[Math.max(0, Math.min(2, prefs(c).getInt("velocidade", 1)))]; }
+
+    static boolean contador(Context c) { return prefs(c).getBoolean("contador", true); }
+    static boolean barraAtalhos(Context c) { return prefs(c).getBoolean("atalhos", true); }
+
+    // ---------------------------------------------------------------- Papel da tela de bloqueio
+
+    static void papelDeBloqueio(Activity a, Uri u) {
+        new Thread(() -> {
+            String msg;
+            try (InputStream in = a.getContentResolver().openInputStream(u)) {
+                WallpaperManager.getInstance(a).setStream(in, null, true, WallpaperManager.FLAG_LOCK);
+                msg = "Papel da tela de bloqueio trocado.";
+            } catch (Exception e) { msg = "Não consegui trocar o papel da tela de bloqueio: " + e.getMessage(); }
+            String m = msg;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                a.getWindow().getDecorView().announceForAccessibility(m);
+                AccessibilityManager am = (AccessibilityManager) a.getSystemService(Context.ACCESSIBILITY_SERVICE);
+                if (am == null || !am.isEnabled()) android.widget.Toast.makeText(a, m, android.widget.Toast.LENGTH_LONG).show();
+            });
+        }).start();
+    }
+
+    // ---------------------------------------------------------------- Pacote de ícones
+
+    private static final String[] TEMAS = {"org.adw.launcher.THEMES", "com.novalauncher.THEME", "com.teslacoilsw.launcher.THEME",
+            "com.gau.go.launcherex.theme", "com.dlto.atom.launcher.THEME", "com.anddoes.launcher.THEME"};
+
+    /** Pacotes de ícones instalados: pacote → nome. */
+    static Map<String, String> pacotes(Context c) {
+        Map<String, String> r = new LinkedHashMap<>();
+        PackageManager pm = c.getPackageManager();
+        for (String t : TEMAS) {
+            List<ResolveInfo> l;
+            try { l = pm.queryIntentActivities(new Intent(t), PackageManager.GET_META_DATA); } catch (Exception e) { continue; }
+            for (ResolveInfo ri : l) {
+                String p = ri.activityInfo.packageName;
+                if (!r.containsKey(p)) r.put(p, String.valueOf(ri.loadLabel(pm)));
+            }
+        }
+        return r;
+    }
+
+    static String pacoteEscolhido(Context c) { return prefs(c).getString("pacoteIcones", ""); }
+
+    private static String carregado = null;
+    private static Resources recursos;
+    private static final Map<String, String> mapa = new HashMap<>();
+    private static final Map<String, Integer> ids = new HashMap<>();
+
+    /** O desenho do pacote escolhido para este app, ou null (fica o ícone do próprio app). */
+    static synchronized Drawable iconeDoPacote(Context c, ComponentName cn) {
+        String p = pacoteEscolhido(c);
+        if (p.isEmpty()) return null;
+        if (!p.equals(carregado)) carregar(c, p);
+        if (recursos == null) return null;
+        String nome = mapa.get(cn.getPackageName() + "/" + cn.getClassName());
+        if (nome == null) return null;
+        Integer id = ids.get(nome);
+        if (id == null) { id = recursos.getIdentifier(nome, "drawable", p); ids.put(nome, id); }
+        if (id == 0) return null;
+        try { return recursos.getDrawable(id, null); } catch (Exception e) { return null; }
+    }
+
+    private static void carregar(Context c, String p) {
+        carregado = p;
+        recursos = null;
+        mapa.clear();
+        ids.clear();
+        try {
+            Resources res = c.getPackageManager().getResourcesForApplication(p);
+            XmlPullParser x;
+            InputStream in = null;
+            int id = res.getIdentifier("appfilter", "xml", p);
+            if (id != 0) x = res.getXml(id);
+            else {
+                in = c.createPackageContext(p, 0).getAssets().open("appfilter.xml");
+                x = XmlPullParserFactory.newInstance().newPullParser();
+                x.setInput(in, "UTF-8");
+            }
+            int e;
+            while ((e = x.next()) != XmlPullParser.END_DOCUMENT) {
+                if (e != XmlPullParser.START_TAG || !"item".equals(x.getName())) continue;
+                String comp = x.getAttributeValue(null, "component"), des = x.getAttributeValue(null, "drawable");
+                if (comp == null || des == null || !comp.startsWith("ComponentInfo{")) continue;
+                String k = comp.substring(14, comp.length() - (comp.endsWith("}") ? 1 : 0));
+                int barra = k.indexOf('/');
+                if (barra > 0 && barra + 1 < k.length() && k.charAt(barra + 1) == '.') k = k.substring(0, barra + 1) + k.substring(0, barra) + k.substring(barra + 1);
+                mapa.put(k, des);
+            }
+            if (in != null) in.close();
+            recursos = res;
+        } catch (Exception ex) { recursos = null; }
+    }
+
+    static List<String> listaDeNomes(String[] nomes, int atual) {
+        List<String> r = new ArrayList<>();
+        for (int k = 0; k < nomes.length; k++) r.add(nomes[k] + (k == atual ? " (agora)" : ""));
+        return r;
+    }
+}

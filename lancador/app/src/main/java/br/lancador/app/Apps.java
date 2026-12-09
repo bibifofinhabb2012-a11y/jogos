@@ -140,4 +140,45 @@ class Apps {
             ctx.startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.cn.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) { informacoes(comp); }
     }
+
+    // ---------------------------------------------------------------- Atalhos dos apps (1.3)
+
+    private final Map<String, List<android.content.pm.ShortcutInfo>> atalhos = new HashMap<>();
+    private final Map<String, Long> atalhosEm = new HashMap<>();
+
+    /** O Android só mostra atalhos de apps ao lançador que está como tela inicial. */
+    boolean podeAtalhos() {
+        try { return la.hasShortcutHostPermission(); } catch (Exception e) { return false; }
+    }
+
+    /** Atalhos do app (Nova conversa, Câmera de selfie...), os mesmos de segurar o ícone em outros lançadores. Guardados 1 minuto. */
+    List<android.content.pm.ShortcutInfo> atalhos(String comp) {
+        App a = app(comp);
+        if (a == null || !podeAtalhos()) return new ArrayList<>();
+        Long em = atalhosEm.get(comp);
+        if (em != null && System.currentTimeMillis() - em < 60000) return atalhos.get(comp);
+        List<android.content.pm.ShortcutInfo> r = new ArrayList<>();
+        try {
+            LauncherApps.ShortcutQuery q = new LauncherApps.ShortcutQuery();
+            q.setPackage(a.cn.getPackageName());
+            q.setActivity(a.cn);
+            q.setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC | LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST | LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED);
+            List<android.content.pm.ShortcutInfo> l = la.getShortcuts(q, a.usuario);
+            if (l != null) for (android.content.pm.ShortcutInfo si : l) if (si.isEnabled()) r.add(si);
+            r.sort((x, y) -> Integer.compare(x.isDynamic() ? x.getRank() : x.getRank() - 1000, y.isDynamic() ? y.getRank() : y.getRank() - 1000));
+        } catch (Exception e) { /* sem permissão ou app sem atalhos */ }
+        atalhos.put(comp, r);
+        atalhosEm.put(comp, System.currentTimeMillis());
+        return r;
+    }
+
+    static String nomeDoAtalho(android.content.pm.ShortcutInfo si) {
+        CharSequence n = si.getLongLabel();
+        if (n == null || n.length() == 0) n = si.getShortLabel();
+        return n == null ? si.getId() : n.toString();
+    }
+
+    boolean abrirAtalho(android.content.pm.ShortcutInfo si) {
+        try { la.startShortcut(si, null, null); return true; } catch (Exception e) { return false; }
+    }
 }

@@ -32,14 +32,30 @@ public class DescreverActivity extends Activity {
         if (b != null) return; // girou a tela: o diálogo já foi
         Intent i = getIntent();
         String acao = i.getAction();
-        if (IA.chave(this).isEmpty()) {
-            new AlertDialog.Builder(this).setTitle("Falta a chave do Gemini")
-                    .setMessage("Para a IA funcionar, abra o Lançador Acessível, toque em IA e depois em Inserir a chave do Gemini. A chave é grátis.")
+        boolean audio = Intent.ACTION_SEND.equals(acao) && i.getType() != null && i.getType().startsWith("audio/");
+        if (audio ? IA.chaveGroq(this).isEmpty() && IA.chaveGemini(this).isEmpty() : IA.chave(this).isEmpty()) {
+            new AlertDialog.Builder(this).setTitle("Falta a chave da IA")
+                    .setMessage("Para a IA funcionar, abra o Lançador Acessível, toque em IA e depois em Escolher o serviço e inserir a chave da IA (Groq ou Gemini). Os dois têm uso grátis.")
                     .setPositiveButton("Fechar", null).setOnDismissListener(x -> finish()).show();
             return;
         }
         if (Intent.ACTION_SEND.equals(acao)) {
             String tipo = i.getType() == null ? "" : i.getType();
+            if (audio) {
+                Uri u = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : i.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (u == null) { finish(); return; }
+                String mime = getContentResolver().getType(u);
+                getWindow().getDecorView().postDelayed(() -> getWindow().getDecorView().announceForAccessibility("Transcrevendo o áudio…"), 300);
+                new Thread(() -> {
+                    try {
+                        String t = IA.transcrever(this, u, mime != null ? mime : tipo);
+                        h.post(() -> Respostas.mostrarTexto(this, "Transcrição do áudio", t, this::finish));
+                    } catch (Exception e) {
+                        h.post(() -> erro("Não consegui transcrever: " + e.getMessage()));
+                    }
+                }).start();
+                return;
+            }
             if (tipo.startsWith("image/")) {
                 Uri u = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : i.getParcelableExtra(Intent.EXTRA_STREAM);
                 if (u == null) { finish(); return; }

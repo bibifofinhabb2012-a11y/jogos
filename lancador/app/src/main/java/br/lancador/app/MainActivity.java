@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -66,7 +67,8 @@ public class MainActivity extends Activity {
             A_TIRAR_TELA = 0x7e000010, A_SOLTAR_ANTES = 0x7e000011, A_SOLTAR_DEPOIS = 0x7e000012, A_JUNTAR = 0x7e000013,
             A_CANCELAR = 0x7e000014, A_POR_NESTA_TELA = 0x7e000015, A_IR_ATE = 0x7e000016, A_ABRIR = 0x7e000017,
             A_TELA_PROXIMA = 0x7e000018, A_TELA_ANTERIOR = 0x7e000019, A_SOLTAR_FIM = 0x7e00001a,
-            A_DOCA = 0x7e00001b, A_DOCA_TROCAR = 0x7e00001c, A_DOCA_ESQ = 0x7e00001d, A_DOCA_DIR = 0x7e00001e, A_DOCA_TIRAR = 0x7e00001f;
+            A_DOCA = 0x7e00001b, A_DOCA_TROCAR = 0x7e00001c, A_DOCA_ESQ = 0x7e00001d, A_DOCA_DIR = 0x7e00001e, A_DOCA_TIRAR = 0x7e00001f,
+            A_ATALHOS = 0x7e000020, A_NOTIFS = 0x7e000021, A_ATALHO = 0x7e000100; // A_ATALHO + k: atalho k do app (1.3)
 
     private Dados d;
     private Apps apps;
@@ -92,6 +94,11 @@ public class MainActivity extends Activity {
     private String compFocarDepois = null;
     private TextView pontos;
     private LinearLayout cartao;
+    // 1.3: relógio, widgets de texto, barra de atalhos (Procurar, Central, O que chegou, Arquivos), fundo escurecido
+    private android.widget.TextClock hora, dataTopo;
+    private LinearLayout coluna, caixaWidgets, barraAtalhos;
+    private TextView wBateria, wTempo, wAgenda;
+    private Button botaoChegou;
 
     // Todos os apps (1.1): 0 normal; 1 marcar vários para inserir numa tela; 2 escolher o app de um lugar da doca
     private int modoGaveta = 0, lugarDoca = 0;
@@ -109,7 +116,7 @@ public class MainActivity extends Activity {
     private boolean baixada = false, baixandoAt = false, tentouInstalar = false, falarAt = false;
 
     // pedidos a outros apps (galeria, câmera, voz)
-    private static final int P_FOTO_DESCREVER = 11, P_FOTO_LER = 12, P_CAMERA = 13, P_VOZ = 14, P_PAPEL = 15;
+    private static final int P_FOTO_DESCREVER = 11, P_FOTO_LER = 12, P_CAMERA = 13, P_VOZ = 14, P_PAPEL = 15, P_AUDIO = 16, P_BACKUP_SALVAR = 17, P_BACKUP_ABRIR = 18, P_PAPEL_BLOQUEIO = 19, P_PERM_WIDGETS = 20;
 
     // ---------------------------------------------------------------- Início
 
@@ -134,6 +141,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { /* nada */ }
         }
         if (!aj.getBoolean("perguntouEsvaziar", false)) h.postDelayed(this::perguntarEsvaziar, fim.isEmpty() ? 900 : 6000);
+        if (aj.getBoolean("restaurou", false)) { aj.edit().remove("restaurou").apply(); h.postDelayed(() -> falar("Cópia restaurada: telas, doca e ajustes."), 900); }
     }
 
     @Override
@@ -152,13 +160,23 @@ public class MainActivity extends Activity {
         desenhar(); // os pontos de "novo" e os ícones podem ter mudado
         conferirPapel();
         procurarSeFaz();
+        Avisos.aoMudar = this::atualizarContagens;
+        atualizarWidgets();
+        IntentFilter fb = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(ouvirBateria, fb, Context.RECEIVER_EXPORTED); else registerReceiver(ouvirBateria, fb);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         h.removeCallbacks(talvezInstalar);
+        if (Avisos.aoMudar != null) Avisos.aoMudar = null;
+        try { unregisterReceiver(ouvirBateria); } catch (Exception e) { /* nada */ }
     }
+
+    private final android.content.BroadcastReceiver ouvirBateria = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { if (wBateria != null && wBateria.getVisibility() == View.VISIBLE) wBateria.setText(Widgets.bateria(c, false)); }
+    };
 
     /** Apps removidos saem; apps novos entram na última tela só se a pessoa ligou isso. Na primeira vez, uma tela vazia. */
     private boolean sincronizar() {
@@ -196,6 +214,7 @@ public class MainActivity extends Activity {
         raiz = new Raiz(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        coluna = col;
         raiz.addView(col, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout topo = new LinearLayout(this);
@@ -203,7 +222,7 @@ public class MainActivity extends Activity {
         topo.setBackground(degrade(0xCC0B0F1C, 0x000B0F1C, true));
         topo.setPadding(dp(20), dp(14), dp(20), dp(10));
         // relógio e data (o leitor de tela lê a hora e a data juntas)
-        android.widget.TextClock hora = new android.widget.TextClock(this);
+        hora = new android.widget.TextClock(this);
         hora.setFormat24Hour("HH:mm");
         hora.setFormat12Hour("h:mm");
         hora.setTextColor(Color.WHITE);
@@ -212,6 +231,7 @@ public class MainActivity extends Activity {
         hora.setShadowLayer(8, 0, 2, 0x99000000);
         hora.setIncludeFontPadding(false);
         android.widget.TextClock data = new android.widget.TextClock(this);
+        dataTopo = data;
         data.setFormat24Hour("EEEE, d 'de' MMMM");
         data.setFormat12Hour("EEEE, d 'de' MMMM");
         data.setTextColor(0xFFE6E9F2);
@@ -219,6 +239,23 @@ public class MainActivity extends Activity {
         data.setShadowLayer(6, 0, 1, 0x99000000);
         topo.addView(hora);
         topo.addView(data);
+        // widgets de texto (1.3): bateria, tempo, agenda; cada um é lido pelo leitor de tela
+        caixaWidgets = new LinearLayout(this);
+        caixaWidgets.setOrientation(LinearLayout.VERTICAL);
+        wBateria = textoWidget(() -> startActivity(new Intent(this, CentralActivity.class)));
+        wTempo = textoWidget(this::verTempo);
+        wAgenda = textoWidget(this::abrirAgenda);
+        topo.addView(caixaWidgets);
+        // barra de atalhos (1.3): Procurar, Central de controle, O que chegou, Arquivos
+        barraAtalhos = new LinearLayout(this);
+        barraAtalhos.setOrientation(LinearLayout.HORIZONTAL);
+        barraAtalhos.setPadding(0, dp(8), 0, 0);
+        naBarra(barraAtalhos, botaoAtalho("⌕", "Procurar", "Procurar apps, contatos, arquivos e ajustes", () -> startActivity(new Intent(this, BuscaActivity.class))));
+        naBarra(barraAtalhos, botaoAtalho("◎", "Central", "Central de controle: Wi-Fi, Bluetooth, lanterna, brilho, volume", () -> startActivity(new Intent(this, CentralActivity.class))));
+        botaoChegou = botaoAtalho("✉", "Chegou", "O que chegou: notificações", () -> startActivity(new Intent(this, ChegouActivity.class)));
+        naBarra(barraAtalhos, botaoChegou);
+        naBarra(barraAtalhos, botaoAtalho("▤", "Arquivos", "Arquivos e conectar ao computador", () -> startActivity(new Intent(this, ArquivosActivity.class))));
+        topo.addView(barraAtalhos);
         LinearLayout linhaTitulo = new LinearLayout(this);
         linhaTitulo.setOrientation(LinearLayout.HORIZONTAL);
         linhaTitulo.setGravity(Gravity.CENTER_VERTICAL);
@@ -285,7 +322,7 @@ public class MainActivity extends Activity {
         conteudo = new LinearLayout(this);
         conteudo.setOrientation(LinearLayout.VERTICAL);
         conteudo.setPadding(dp(6), dp(10), dp(6), dp(10));
-        conteudo.setBackground(redondo(0x38101830, dp(26)));
+        conteudo.setBackground(redondo(Visual.fundoCartao(this), dp(26)));
         cartao.addView(conteudo, new LinearLayout.LayoutParams(-1, -2));
         rolagem.addView(cartao, new FrameLayout.LayoutParams(-1, -2));
         col.addView(rolagem, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -298,7 +335,7 @@ public class MainActivity extends Activity {
         // doca: 5 apps fixos, os mesmos em todas as telas
         doca = new LinearLayout(this);
         doca.setOrientation(LinearLayout.HORIZONTAL);
-        doca.setBackground(redondo(0xB0141A2C, dp(26)));
+        doca.setBackground(redondo(Visual.fundoDoca(this, 0xB0141A2C), dp(26)));
         doca.setPadding(dp(4), dp(4), dp(4), dp(4));
         LinearLayout.LayoutParams lpDoca = new LinearLayout.LayoutParams(-1, -2);
         lpDoca.setMargins(dp(10), dp(4), dp(10), 0);
@@ -307,13 +344,14 @@ public class MainActivity extends Activity {
         // barra de baixo: uma pílula de vidro
         barraBaixo = new LinearLayout(this);
         barraBaixo.setOrientation(LinearLayout.HORIZONTAL);
-        barraBaixo.setBackground(redondo(0xD0141A2C, dp(28)));
+        barraBaixo.setBackground(redondo(Visual.fundoDoca(this, 0xD0141A2C), dp(28)));
         barraBaixo.setPadding(dp(6), dp(6), dp(6), dp(6));
         LinearLayout.LayoutParams lpBaixo = new LinearLayout.LayoutParams(-1, -2);
         lpBaixo.setMargins(dp(10), dp(4), dp(10), dp(10));
         col.addView(barraBaixo, lpBaixo);
 
         setContentView(raiz);
+        aplicarVisual(false);
         // Android 15 ou mais novo: o app vai até as bordas; a área livre fica entre as barras do sistema
         if (Build.VERSION.SDK_INT >= 35) {
             raiz.setOnApplyWindowInsetsListener((v, ins) -> {
@@ -332,7 +370,7 @@ public class MainActivity extends Activity {
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         android.graphics.drawable.StateListDrawable st = new android.graphics.drawable.StateListDrawable();
         st.addState(new int[]{android.R.attr.state_pressed}, redondo(0x66FFFFFF, dp(20)));
-        st.addState(new int[]{android.R.attr.state_focused}, contorno(0x33FFFFFF, 0xFFFFC43D, dp(20)));
+        st.addState(new int[]{android.R.attr.state_focused}, contorno(0x33FFFFFF, Visual.corFoco(this), dp(20)));
         st.addState(new int[]{}, redondo(0x26FFFFFF, dp(20)));
         b.setBackground(st);
         b.setStateListAnimator(null);
@@ -376,7 +414,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- Desenhar
 
     private int tamIcone() { return dp(new int[]{40, 52, 64}[d.tamanho]); }
-    private float tamLetra() { return new float[]{12f, 14f, 16f}[d.tamanho]; }
+    private float tamLetra() { return new float[]{12f, 14f, 16f}[d.tamanho] * Visual.escalaLetra(this); }
 
     private void desenhar() {
         vistas.clear();
@@ -587,7 +625,14 @@ public class MainActivity extends Activity {
                 for (int k = 0; k < n; k++) s.append(k > 0 ? ", " : "").append(apps.nome(it.apps.get(k).comp));
                 if (it.apps.size() > n) s.append(" e mais");
             }
-        } else s.append(apps.nome(it.comp)).append(eNovo(it.comp) ? ", novo" : "");
+            int nn = 0;
+            for (Dados.Item x : it.apps) nn += notificacoes(x.comp);
+            if (nn > 0) s.append(". ").append(textoNotificacoes(nn));
+        } else {
+            s.append(apps.nome(it.comp)).append(eNovo(it.comp) ? ", novo" : "");
+            int nn = notificacoes(it.comp);
+            if (nn > 0) s.append(", ").append(textoNotificacoes(nn));
+        }
         s.append(". ").append(pos + 1).append(" de ").append(lista.size());
         return s.toString();
     }
@@ -617,6 +662,7 @@ public class MainActivity extends Activity {
         fundo.setColor(it == pegado ? 0x66FFC43D : Color.TRANSPARENT);
         if (it == pegado) fundo.setStroke(dp(2), 0xFFFFC43D);
         v.setBackground(fundo);
+        v.setOnFocusChangeListener((x, f) -> { if (it != pegado) { fundo.setStroke(f ? dp(2) : 0, Visual.corFoco(this)); x.invalidate(); } });
         v.setOnClickListener(x -> tocou(it, lista, naPasta, x));
         v.setOnLongClickListener(x -> {
             if (leitorLigado()) { menuDoItem(it, lista, naPasta); return true; }
@@ -679,6 +725,13 @@ public class MainActivity extends Activity {
         if (pos > 0) r.add(new Object[]{A_COMECO, naPasta ? "Mover para o começo da pasta" : "Mover para o começo da tela"});
         if (pos < n - 1) r.add(new Object[]{A_FIM, naPasta ? "Mover para o fim da pasta" : "Mover para o fim da tela"});
         if (!naPasta) r.add(new Object[]{A_OUTRA_TELA, "Mover para outra tela"});
+        if (!it.ePasta()) {
+            // atalhos do app (1.3): os 4 primeiros direto como ações; todos em "Atalhos do app"
+            List<android.content.pm.ShortcutInfo> at = apps.atalhos(it.comp);
+            for (int k = 0; k < Math.min(4, at.size()); k++) r.add(new Object[]{A_ATALHO + k, "Atalho: " + Apps.nomeDoAtalho(at.get(k))});
+            if (at.size() > 4) r.add(new Object[]{A_ATALHOS, "Todos os atalhos do app (" + at.size() + ")"});
+            if (notificacoes(it.comp) > 0) r.add(new Object[]{A_NOTIFS, "Ver as notificações do app"});
+        }
         if (it.ePasta()) {
             r.add(new Object[]{A_RENOMEAR, "Renomear a pasta"});
             r.add(new Object[]{A_DESFAZER_PASTA, "Desfazer a pasta"});
@@ -747,6 +800,14 @@ public class MainActivity extends Activity {
             case A_SOLTAR_ANTES: soltar(lista, lista.indexOf(it)); return true;
             case A_SOLTAR_DEPOIS: soltar(lista, lista.indexOf(it) + 1); return true;
             case A_JUNTAR: juntar(it, lista); return true;
+            case A_ATALHOS: menuAtalhos(it.comp); return true;
+            case A_NOTIFS: startActivity(new Intent(this, ChegouActivity.class).putExtra("pacote", apps.app(it.comp) == null ? "" : apps.app(it.comp).cn.getPackageName())); return true;
+        }
+        if (acao >= A_ATALHO && acao < A_ATALHO + 4 && !it.ePasta()) {
+            List<android.content.pm.ShortcutInfo> at = apps.atalhos(it.comp);
+            int k = acao - A_ATALHO;
+            if (k < at.size() && !apps.abrirAtalho(at.get(k))) falar("Não consegui abrir o atalho.");
+            return true;
         }
         return false;
     }
@@ -1010,10 +1071,13 @@ public class MainActivity extends Activity {
         pastaAberta = null;
         desenhar();
         rolagem.scrollTo(0, 0);
-        if (!arrastando && animar()) {
-            conteudo.setAlpha(0.15f);
-            conteudo.setTranslationX(lado * Math.max(dp(60), conteudo.getWidth() * 0.35f));
-            conteudo.animate().alpha(1f).translationX(0).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        int tipoAn = Visual.animacao(this);
+        if (!arrastando && animar() && tipoAn != 0) {
+            float longe = tipoAn == 3 ? conteudo.getWidth() * 0.9f : tipoAn == 2 ? 0 : Math.max(dp(60), conteudo.getWidth() * 0.35f);
+            conteudo.setAlpha(tipoAn == 3 ? 0.6f : 0.15f);
+            conteudo.setTranslationX(lado * longe);
+            conteudo.animate().alpha(1f).translationX(0).setDuration(Math.round((tipoAn == 3 ? 340 : 260) * Visual.velocidade(this)))
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         }
         Dados.Tela t = d.telas.get(k);
         falar(d.nomeDaTela(k) + " de " + d.telas.size() + ", " + quantos(t.itens.size()) + (pegado != null ? ". Ainda movendo " + nomeDe(pegado) + "." : ""));
@@ -1303,11 +1367,10 @@ public class MainActivity extends Activity {
             else { v.setText("+"); v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26); v.setTextColor(0xB0FFFFFF); }
             android.graphics.drawable.StateListDrawable st = new android.graphics.drawable.StateListDrawable();
             st.addState(new int[]{android.R.attr.state_pressed}, redondo(0x55FFFFFF, dp(18)));
-            st.addState(new int[]{android.R.attr.state_focused}, contorno(0x22FFFFFF, 0xFFFFC43D, dp(18)));
+            st.addState(new int[]{android.R.attr.state_focused}, contorno(0x22FFFFFF, Visual.corFoco(this), dp(18)));
             st.addState(new int[]{}, a == null ? contorno(0x10FFFFFF, 0x40FFFFFF, dp(18)) : redondo(Color.TRANSPARENT, dp(18)));
             v.setBackground(st);
-            v.setContentDescription(a != null ? a.nome + (eNovo(a.comp) ? ", novo" : "") + ", na doca, " + (k + 1) + " de " + Dados.LUGARES_DOCA
-                    : "Lugar " + (k + 1) + " da doca, vazio");
+            v.setContentDescription(descDoca(k));
             v.setFocusable(true);
             v.setClickable(true);
             v.setOnClickListener(x -> {
@@ -1341,6 +1404,14 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String descDoca(int k) {
+        String comp = d.doca[k];
+        Apps.App a = comp.isEmpty() ? null : apps.app(comp);
+        if (a == null) return "Lugar " + (k + 1) + " da doca, vazio";
+        int nn = notificacoes(a.comp);
+        return a.nome + (eNovo(a.comp) ? ", novo" : "") + (nn > 0 ? ", " + textoNotificacoes(nn) : "") + ", na doca, " + (k + 1) + " de " + Dados.LUGARES_DOCA;
+    }
+
     private List<Object[]> acoesDoca(int k) {
         List<Object[]> r = new ArrayList<>();
         boolean cheio = !d.doca[k].isEmpty();
@@ -1348,6 +1419,9 @@ public class MainActivity extends Activity {
         if (cheio && k > 0) r.add(new Object[]{A_DOCA_ESQ, "Mover para a esquerda"});
         if (cheio && k < Dados.LUGARES_DOCA - 1) r.add(new Object[]{A_DOCA_DIR, "Mover para a direita"});
         if (cheio) {
+            List<android.content.pm.ShortcutInfo> at = apps.atalhos(d.doca[k]);
+            for (int m = 0; m < Math.min(4, at.size()); m++) r.add(new Object[]{A_ATALHO + m, "Atalho: " + Apps.nomeDoAtalho(at.get(m))});
+            if (at.size() > 4) r.add(new Object[]{A_ATALHOS, "Todos os atalhos do app (" + at.size() + ")"});
             r.add(new Object[]{A_DOCA_TIRAR, "Tirar da doca"});
             r.add(new Object[]{A_INFO, "Informações do app"});
         }
@@ -1388,6 +1462,13 @@ public class MainActivity extends Activity {
                 falar(apps.nome(c) + " saiu da doca.");
                 break;
             case A_INFO: apps.informacoes(c); break;
+            case A_ATALHOS: menuAtalhos(c); break;
+            default:
+                if (acao >= A_ATALHO && acao < A_ATALHO + 4) {
+                    List<android.content.pm.ShortcutInfo> at = apps.atalhos(c);
+                    int m = acao - A_ATALHO;
+                    if (m < at.size() && !apps.abrirAtalho(at.get(m))) falar("Não consegui abrir o atalho.");
+                }
         }
     }
 
@@ -1439,54 +1520,117 @@ public class MainActivity extends Activity {
     private void menuIA() {
         boolean temChave = !IA.chave(this).isEmpty();
         List<Object[]> op = new ArrayList<>();
-        if (!temChave) op.add(new Object[]{"Inserir a chave do Gemini (precisa para a IA; é grátis)", (Runnable) this::menuChave});
+        if (!temChave) op.add(new Object[]{"Escolher o serviço e inserir a chave da IA (Groq ou Gemini)", (Runnable) this::menuChave});
         op.add(new Object[]{"Descrever a tela de qualquer app: como fazer", (Runnable) this::ajudaTela});
         op.add(new Object[]{"Descrever uma foto da galeria", (Runnable) () -> escolherImagem(P_FOTO_DESCREVER)});
         op.add(new Object[]{"Tirar uma foto e descrever", (Runnable) this::tirarFoto});
         op.add(new Object[]{"Ler o texto de uma foto", (Runnable) () -> escolherImagem(P_FOTO_LER)});
+        op.add(new Object[]{"Transcrever um áudio (mensagem de voz, gravação)", (Runnable) this::escolherAudio});
         op.add(new Object[]{"Perguntar à IA, escrevendo", (Runnable) this::perguntarEscrevendo});
         op.add(new Object[]{"Perguntar à IA, falando", (Runnable) this::perguntarFalando});
         op.add(new Object[]{"Abrir o assistente do celular", (Runnable) this::abrirAssistente});
         op.add(new Object[]{"Abrir o Google Lens (pesquisar pela câmera)", (Runnable) this::abrirLens});
         op.add(new Object[]{"Papel de parede: trocar e ouvir a descrição", (Runnable) this::menuPapel});
-        if (temChave) op.add(new Object[]{"Chave e modelo do Gemini", (Runnable) this::menuChave});
+        if (temChave) op.add(new Object[]{"Serviço, chave e modelo da IA (agora: " + IA.nomeServico(this) + ")", (Runnable) this::menuChave});
         String[] nomes = new String[op.size()];
         for (int k = 0; k < nomes.length; k++) nomes[k] = (String) op.get(k)[0];
         new AlertDialog.Builder(this).setTitle("Inteligência artificial").setItems(nomes, (x, k) -> ((Runnable) op.get(k)[1]).run())
                 .setNegativeButton("Fechar", null).show();
     }
 
+    private void escolherAudio() {
+        if (IA.chaveGroq(this).isEmpty() && IA.chaveGemini(this).isEmpty()) { precisaChave(); return; }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+        try { startActivityForResult(i, P_AUDIO); } catch (Exception e) { falar("Não achei onde escolher o áudio."); }
+        falar("Dica: no WhatsApp, segure a mensagem de voz, toque em Compartilhar e escolha Transcrever com o Lançador.");
+    }
+
+    void transcreverAudio(android.net.Uri u, String mime) {
+        falar("Transcrevendo o áudio…");
+        new Thread(() -> {
+            try {
+                String t = IA.transcrever(this, u, mime);
+                h.post(() -> Respostas.mostrarTexto(this, "Transcrição do áudio", t, null));
+            } catch (Exception e) {
+                h.post(() -> falar("Não consegui transcrever: " + e.getMessage()));
+            }
+        }).start();
+    }
+
     private boolean precisaChave() {
         if (!IA.chave(this).isEmpty()) return false;
-        new AlertDialog.Builder(this).setTitle("Falta a chave do Gemini")
-                .setMessage("A IA usa o Gemini, da Google, com uma chave sua. É grátis: toque em Obter a chave, entre com a conta do Google, crie a chave, copie e volte para colar.")
-                .setPositiveButton("Inserir a chave", (x, k) -> menuChave()).setNegativeButton("Cancelar", null).show();
+        new AlertDialog.Builder(this).setTitle("Falta a chave da IA")
+                .setMessage("A IA usa um serviço com uma chave sua: o Groq (muito rápido, transcreve áudio) ou o Gemini, da Google. Os dois têm uso grátis. Toque em Escolher, depois em Obter a chave, crie a chave no site, copie e volte para colar.")
+                .setPositiveButton("Escolher", (x, k) -> menuChave()).setNegativeButton("Cancelar", null).show();
         return true;
     }
 
     private void menuChave() {
-        String[] nomes = {"Obter a chave do Gemini (abre o site do Google)", "Colar a chave copiada", "Modelo: " + nomeModelo(), "Apagar a chave"};
-        new AlertDialog.Builder(this).setTitle(IA.chave(this).isEmpty() ? "Chave do Gemini: nenhuma" : "Chave do Gemini: guardada").setItems(nomes, (x, k) -> {
+        boolean groq = IA.eGroq(this);
+        String chaveAtual = groq ? IA.chaveGroq(this) : IA.chaveGemini(this);
+        String[] nomes = {
+                "Serviço: " + IA.nomeServico(this) + ". Trocar para " + (groq ? "Gemini" : "Groq"),
+                "Obter a chave do " + IA.nomeServico(this) + " (abre o site)",
+                "Colar a chave copiada",
+                groq ? "Modelo de texto: " + IA.modeloGroq(this) : "Modelo: " + nomeModelo(),
+                groq ? "Modelo de imagem: " + IA.modeloGroqVisao(this) : "Sobre o Gemini",
+                "Apagar a chave do " + IA.nomeServico(this)};
+        new AlertDialog.Builder(this).setTitle("IA: " + IA.nomeServico(this) + (chaveAtual.isEmpty() ? ", sem chave" : ", chave guardada")).setItems(nomes, (x, k) -> {
             if (k == 0) {
-                falar("Abrindo o site do Google AI Studio. Depois de copiar a chave, volte e toque em Colar a chave.");
-                h.postDelayed(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://aistudio.google.com/apikey"))); } catch (Exception e) { falar("Não achei um navegador."); } }, 800);
+                IA.prefs(this).edit().putString("provedor", groq ? "gemini" : "groq").apply();
+                boolean sem = IA.chave(this).isEmpty();
+                falar("Agora a IA usa o " + IA.nomeServico(this) + "." + (sem ? " Falta a chave dele." : ""));
+                h.postDelayed(this::menuChave, 600);
             } else if (k == 1) {
+                String site = groq ? "https://console.groq.com/keys" : "https://aistudio.google.com/apikey";
+                falar("Abrindo o site. Depois de copiar a chave, volte e toque em Colar a chave.");
+                h.postDelayed(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(site))); } catch (Exception e) { falar("Não achei um navegador."); } }, 800);
+            } else if (k == 2) {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 CharSequence t = cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0 ? cm.getPrimaryClip().getItemAt(0).coerceToText(this) : null;
                 String c = t == null ? "" : t.toString().trim();
                 if (c.length() < 20 || c.contains(" ")) { falar("A área de transferência não tem uma chave. Copie a chave no site e tente de novo."); return; }
-                IA.prefs(this).edit().putString("chave", c).apply();
-                falar("Chave guardada. A IA está pronta.");
-            } else if (k == 2) {
-                new AlertDialog.Builder(this).setTitle("Modelo do Gemini").setItems(IA.NOMES_MODELOS, (y, j) -> {
-                    IA.prefs(this).edit().putString("modelo", IA.MODELOS[j]).apply();
-                    falar("Modelo: " + IA.NOMES_MODELOS[j] + ".");
-                }).show();
+                if (c.startsWith("gsk_") && !groq) { IA.prefs(this).edit().putString("provedor", "groq").apply(); }
+                else if (c.startsWith("AIza") && groq) { IA.prefs(this).edit().putString("provedor", "gemini").apply(); }
+                IA.prefs(this).edit().putString(IA.eGroq(this) ? "chave_groq" : "chave", c).apply();
+                falar("Chave do " + IA.nomeServico(this) + " guardada. A IA está pronta.");
+            } else if (k == 3) {
+                if (!groq) {
+                    new AlertDialog.Builder(this).setTitle("Modelo do Gemini").setItems(IA.NOMES_MODELOS, (y, j) -> {
+                        IA.prefs(this).edit().putString("modelo", IA.MODELOS[j]).apply();
+                        falar("Modelo: " + IA.NOMES_MODELOS[j] + ".");
+                    }).show();
+                } else escolherModeloGroq("modelo_groq", "Modelo de texto do Groq", IA.GROQ_TEXTO);
+            } else if (k == 4) {
+                if (groq) escolherModeloGroq("modelo_groq_visao", "Modelo de imagem do Groq", IA.GROQ_VISAO);
+                else new AlertDialog.Builder(this).setTitle("Gemini").setMessage("O Gemini é da Google e tem uso grátis com limite por dia. O Groq é mais rápido e também transcreve áudio com o Whisper.").setPositiveButton("Fechar", null).show();
             } else {
-                IA.prefs(this).edit().remove("chave").apply();
+                IA.prefs(this).edit().remove(groq ? "chave_groq" : "chave").apply();
                 falar("Chave apagada.");
             }
         }).setNegativeButton("Fechar", null).show();
+    }
+
+    /** Lista os modelos que a chave do Groq pode usar (vem do próprio Groq); sem internet, os conhecidos. */
+    private void escolherModeloGroq(String pref, String titulo, String[] conhecidos) {
+        falar("Buscando os modelos…");
+        new Thread(() -> {
+            List<String> l;
+            try { l = IA.modelosDoGroq(this); } catch (Exception e) { l = new ArrayList<>(); }
+            if (l.isEmpty()) l = new ArrayList<>(java.util.Arrays.asList(conhecidos));
+            else {
+                // os recomendados primeiro
+                List<String> r = new ArrayList<>();
+                for (String c : conhecidos) if (l.contains(c)) r.add(c);
+                for (String c : l) if (!r.contains(c) && !c.contains("whisper") && !c.contains("guard") && !c.contains("tts")) r.add(c);
+                l = r;
+            }
+            List<String> fin = l;
+            h.post(() -> new AlertDialog.Builder(this).setTitle(titulo).setItems(fin.toArray(new String[0]), (y, j) -> {
+                IA.prefs(this).edit().putString(pref, fin.get(j)).apply();
+                falar("Modelo: " + fin.get(j) + ".");
+            }).setNegativeButton("Cancelar", null).show());
+        }).start();
     }
 
     private String nomeModelo() {
@@ -1601,7 +1745,7 @@ public class MainActivity extends Activity {
                 List<Object> partes = new ArrayList<>();
                 partes.add(img);
                 partes.add("Descreva este papel de parede.");
-                String t = IA.gemini(this, partes, IA.PAPEL);
+                String t = IA.perguntar(this, partes, IA.PAPEL);
                 aj.edit().putString("papelDesc", t).apply();
                 h.post(() -> new AlertDialog.Builder(this).setTitle("Seu papel de parede").setMessage(t).setPositiveButton("Fechar", null).show());
             } catch (Exception e) {
@@ -1702,7 +1846,7 @@ public class MainActivity extends Activity {
                 h.post(() -> {
                     if (er != null) { falar("Não consegui inserir o papel de parede: " + er); return; }
                     aj.edit().remove("papelDesc").apply();
-                    if (IA.chave(this).isEmpty()) { falar("Papel de parede trocado. Com a chave do Gemini, eu também descrevo."); return; }
+                    if (IA.chave(this).isEmpty()) { falar("Papel de parede trocado. Com a chave da IA, eu também descrevo."); return; }
                     descreverPapel(im);
                 });
             }).start();
@@ -1716,7 +1860,7 @@ public class MainActivity extends Activity {
                 List<Object> partes = new ArrayList<>();
                 partes.add(img);
                 partes.add("Descreva este papel de parede.");
-                String t = IA.gemini(this, partes, IA.PAPEL);
+                String t = IA.perguntar(this, partes, IA.PAPEL);
                 aj.edit().putString("papelDesc", t).apply();
                 h.post(() -> new AlertDialog.Builder(this).setTitle("Seu papel de parede").setMessage(t).setPositiveButton("Fechar", null).show());
             } catch (Exception e) {
@@ -1739,6 +1883,10 @@ public class MainActivity extends Activity {
         android.net.Uri u = pedido == P_CAMERA ? Arquivos.uriDaFoto() : dados == null ? null : dados.getData();
         if (u == null) return;
         if (pedido == P_PAPEL) { usarPapel(u); return; }
+        if (pedido == P_PAPEL_BLOQUEIO) { Visual.papelDeBloqueio(this, u); return; }
+        if (pedido == P_AUDIO) { transcreverAudio(u, getContentResolver().getType(u)); return; }
+        if (pedido == P_BACKUP_SALVAR) { Copia.salvar(this, u, d.json()); return; }
+        if (pedido == P_BACKUP_ABRIR) { Copia.abrir(this, u); return; }
         new Thread(() -> {
             try {
                 Bitmap img = IA.imagem(this, u, 1600);
@@ -1886,18 +2034,15 @@ public class MainActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle("Esvaziar todas as telas?")
                         .setMessage("Fica uma tela vazia, e você insere os apps de novo. A doca não muda. Os apps continuam em Todos os apps, e dá para voltar com Desfazer a última mudança.")
                         .setPositiveButton("Esvaziar", (x, k) -> esvaziarTelas()).setNegativeButton("Cancelar", null).show()});
-        op.add(new Object[]{"Colunas: " + d.colunas, (Runnable) () -> escolherNumero()});
-        op.add(new Object[]{"Tamanho dos ícones: " + new String[]{"pequeno", "normal", "grande"}[d.tamanho], (Runnable) () ->
-                new AlertDialog.Builder(this).setTitle("Tamanho dos ícones").setItems(new String[]{"Pequeno", "Normal", "Grande"}, (x, k) -> { d.tamanho = k; d.salvar(); desenhar(); }).show()});
-        op.add(new Object[]{d.mostrarNomes ? "Esconder os nomes embaixo dos ícones" : "Mostrar os nomes embaixo dos ícones", (Runnable) () -> {
-            d.mostrarNomes = !d.mostrarNomes; d.salvar(); desenhar(); falar(d.mostrarNomes ? "Nomes aparecendo." : "Só os ícones. O leitor de tela continua falando os nomes."); }});
         op.add(new Object[]{d.novosNaTela ? "Apps instalados: hoje vão para a última tela. Trocar para não inserir" : "Apps instalados: hoje ficam só em Todos os apps. Trocar para inserir na última tela", (Runnable) () -> {
             d.novosNaTela = !d.novosNaTela; d.salvar(); falar(d.novosNaTela ? "Apps novos vão para a última tela." : "Apps novos ficam só em Todos os apps."); }});
-        op.add(new Object[]{"Papel de parede", (Runnable) this::menuPapel});
-        op.add(new Object[]{"Formato dos ícones: " + new String[]{"como cada app desenhou", "redondo", "quadrado arredondado"}[d.formaIcone], (Runnable) () ->
-                new AlertDialog.Builder(this).setTitle("Formato dos ícones").setItems(new String[]{"Como cada app desenhou", "Redondo", "Quadrado arredondado"}, (x, k) -> {
-                    d.formaIcone = k; d.salvar(); cacheIcones.clear(); desenhar();
-                    falar(k == 0 ? "Ícones como cada app desenhou." : k == 1 ? "Ícones redondos." : "Ícones quadrados arredondados."); }).show()});
+        op.add(new Object[]{"Aparência: papel de parede e de bloqueio, ícones, pacote de ícones, doca, relógio, animações, cores, letras", (Runnable) this::menuVisual});
+        op.add(new Object[]{"Widgets da tela inicial (bateria, tempo, agenda)", (Runnable) this::menuWidgets});
+        op.add(new Object[]{"Procurar (apps, contatos, arquivos, ajustes)", (Runnable) () -> startActivity(new Intent(this, BuscaActivity.class))});
+        op.add(new Object[]{"Central de controle", (Runnable) () -> startActivity(new Intent(this, CentralActivity.class))});
+        op.add(new Object[]{"O que chegou (notificações)", (Runnable) () -> startActivity(new Intent(this, ChegouActivity.class))});
+        op.add(new Object[]{"Arquivos e conectar ao computador", (Runnable) () -> startActivity(new Intent(this, ArquivosActivity.class))});
+        op.add(new Object[]{"Cópia de segurança: guardar e restaurar", (Runnable) this::menuCopia});
         op.add(new Object[]{"Atualizações" + (nova != null ? ": há a versão " + nova.optString("versionName") : ""), (Runnable) this::menuAtualizacoes});
         op.add(new Object[]{"Tornar este o lançador do celular", (Runnable) this::virarPadrao});
         op.add(new Object[]{"Como usar", (Runnable) this::ajuda});
@@ -2049,8 +2194,12 @@ public class MainActivity extends Activity {
     /** O item que acabou de mudar de lugar (ou a pasta fechada) dá um pulinho. */
     private void pular(View v) {
         if (!animar() || v == null) return;
+        int tipo = Visual.animacao(this);
+        long dur = Math.round(320 * Visual.velocidade(this));
+        if (tipo == 0) return;
+        if (tipo == 2) { v.setAlpha(0.2f); v.animate().alpha(1f).setDuration(dur).start(); return; }
         v.setScaleX(1.18f); v.setScaleY(1.18f);
-        v.animate().scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(2.5f)).start();
+        v.animate().scaleX(1f).scaleY(1f).setDuration(dur).setInterpolator(new android.view.animation.OvershootInterpolator(2.5f)).start();
     }
 
     private boolean abrirApp(String comp, Rect r) {
@@ -2086,15 +2235,20 @@ public class MainActivity extends Activity {
      */
     private Drawable iconeDe(Apps.App a, int t, boolean ponto) {
         boolean novo = ponto && eNovo(a.comp);
-        String chave = a.comp + "|" + d.formaIcone + "|" + t + "|" + novo;
+        int nn = ponto && Visual.contador(this) ? notificacoes(a.comp) : 0;
+        String pacote = Visual.pacoteEscolhido(this);
+        String chave = a.comp + "|" + d.formaIcone + "|" + t + "|" + novo + "|" + nn + "|" + pacote;
         Drawable pronto = cacheIcones.get(chave);
         if (pronto != null) return pronto;
-        Drawable ic = a.icone();
+        Drawable ic = pacote.isEmpty() ? null : Visual.iconeDoPacote(this, a.cn);
+        boolean doPacote = ic != null;
+        if (ic == null) ic = a.icone();
         if (ic == null) return null;
         Drawable copia = ic.getConstantState() != null ? ic.getConstantState().newDrawable(getResources()).mutate() : ic;
         Bitmap b = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        if (d.formaIcone == 0) {
+        if (d.formaIcone == 0 || doPacote) {
+            // ícone de pacote já vem com o formato do pacote
             copia.setBounds(0, 0, t, t);
             copia.draw(c);
         } else {
@@ -2126,6 +2280,23 @@ public class MainActivity extends Activity {
             p.setColor(0xFFFFC43D);
             c.drawCircle(cx, cy, raio, p);
         }
+        if (nn > 0) {
+            // contador de notificações (1.3): bolinha vermelha com o número, no canto de cima
+            String num = nn > 99 ? "99+" : String.valueOf(nn);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setTextSize(Math.max(dp(9), t * 0.26f));
+            p.setFakeBoldText(true);
+            float raio = Math.max(p.getTextSize() * 0.75f, t * 0.17f);
+            float larg = Math.max(raio * 2, p.measureText(num) + raio);
+            RectF r = new RectF(t - larg - 1, 1, t - 1, raio * 2 + 1);
+            p.setColor(0xFF0B0F1C);
+            c.drawRoundRect(new RectF(r.left - 2, r.top - 1, r.right + 1, r.bottom + 2), raio + 2, raio + 2, p);
+            p.setColor(0xFFE5303E);
+            c.drawRoundRect(r, raio, raio, p);
+            p.setColor(Color.WHITE);
+            p.setTextAlign(Paint.Align.CENTER);
+            c.drawText(num, r.centerX(), r.centerY() - (p.descent() + p.ascent()) / 2, p);
+        }
         pronto = new BitmapDrawable(getResources(), b);
         cacheIcones.put(chave, pronto);
         return pronto;
@@ -2155,6 +2326,286 @@ public class MainActivity extends Activity {
             dd.draw(c);
         }
         return new BitmapDrawable(getResources(), b);
+    }
+
+    // ---------------------------------------------------------------- Notificações nos ícones (1.3)
+
+    private int notificacoes(String comp) {
+        Apps.App a = apps.app(comp);
+        return a == null ? 0 : Avisos.quantas(a.cn.getPackageName());
+    }
+
+    private String textoNotificacoes(int n) { return n == 1 ? "1 notificação nova" : n + " notificações novas"; }
+
+    /** As notificações mudaram: troca só os números e o que o leitor fala, sem redesenhar (o foco fica onde está). */
+    private void atualizarContagens() {
+        for (Map.Entry<Dados.Item, View> e : vistas.entrySet()) {
+            Dados.Item it = e.getKey();
+            List<Dados.Item> l = pastaAberta != null && pastaAberta.apps.contains(it) ? pastaAberta.apps : d.listaDe(it);
+            if (l == null || !(e.getValue() instanceof TextView)) continue;
+            TextView v = (TextView) e.getValue();
+            v.setContentDescription(descricao(it, l, l.indexOf(it)));
+            Drawable ic = it.ePasta() ? iconeDaPasta(it) : apps.app(it.comp) != null ? iconeDe(apps.app(it.comp), tamIcone(), true) : null;
+            if (ic != null) { ic.setBounds(0, 0, tamIcone(), tamIcone()); v.setCompoundDrawables(null, ic, null, null); }
+        }
+        for (int k = 0; k < Dados.LUGARES_DOCA; k++) {
+            View v = vistasDoca[k];
+            if (!(v instanceof TextView) || v.getParent() == null) continue;
+            v.setContentDescription(descDoca(k));
+            Apps.App a = d.doca[k].isEmpty() ? null : apps.app(d.doca[k]);
+            int t = Math.min(tamIcone(), dp(52));
+            Drawable ic = a != null ? iconeDe(a, t, true) : null;
+            if (ic != null) { ic.setBounds(0, 0, t, t); ((TextView) v).setCompoundDrawables(null, ic, null, null); }
+        }
+        textoChegou();
+    }
+
+    private void textoChegou() {
+        if (botaoChegou == null) return;
+        int n = Avisos.total();
+        botaoChegou.setText("✉\n" + (n > 0 ? "Chegou " + (n > 99 ? "99+" : n) : "Chegou"));
+        botaoChegou.setContentDescription("O que chegou" + (n > 0 ? ", " + textoNotificacoes(n) : Avisos.permitido(this) ? ", nada novo" : ""));
+    }
+
+    // ---------------------------------------------------------------- Atalhos dos apps (1.3)
+
+    private void menuAtalhos(String comp) {
+        List<android.content.pm.ShortcutInfo> at = apps.atalhos(comp);
+        if (at.isEmpty()) {
+            falar(apps.podeAtalhos() ? apps.nome(comp) + " não tem atalhos." : "Os atalhos só aparecem com o Lançador como tela inicial do celular.");
+            return;
+        }
+        String[] nomes = new String[at.size()];
+        for (int k = 0; k < nomes.length; k++) nomes[k] = Apps.nomeDoAtalho(at.get(k));
+        new AlertDialog.Builder(this).setTitle("Atalhos de " + apps.nome(comp)).setItems(nomes, (x, k) -> {
+            if (!apps.abrirAtalho(at.get(k))) falar("Não consegui abrir o atalho.");
+        }).setNegativeButton("Fechar", null).show();
+    }
+
+    // ---------------------------------------------------------------- Barra de atalhos e widgets (1.3)
+
+    private Button botaoAtalho(String desenho, String curto, String completo, Runnable ao) {
+        Button b = botaoDoca(desenho, curto, completo, v -> ao.run());
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12 * Visual.escalaLetra(this));
+        b.setMinHeight(dp(48));
+        b.setMinimumHeight(dp(48));
+        return b;
+    }
+
+    private TextView textoWidget(Runnable ao) {
+        TextView v = new TextView(this);
+        v.setTextColor(0xFFE6E9F2);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14 * Visual.escalaLetra(this));
+        v.setShadowLayer(6, 0, 1, 0x99000000);
+        v.setPadding(0, dp(4), 0, dp(2));
+        v.setFocusable(true);
+        v.setClickable(true);
+        v.setOnClickListener(x -> ao.run());
+        v.setVisibility(View.GONE);
+        caixaWidgets.addView(v);
+        return v;
+    }
+
+    /** Aplica a aparência escolhida (Opções, Aparência). Com tudo, também redesenha os itens. */
+    private void aplicarVisual(boolean tudo) {
+        int rel = Visual.relogio(this);
+        hora.setVisibility(rel == 2 ? View.GONE : View.VISIBLE);
+        hora.setTextSize(TypedValue.COMPLEX_UNIT_SP, rel == 1 ? 30 : 54);
+        dataTopo.setVisibility(rel == 2 ? View.GONE : View.VISIBLE);
+        coluna.setBackgroundColor(Visual.escurecer(this));
+        conteudo.setBackground(redondo(Visual.fundoCartao(this), dp(26)));
+        doca.setBackground(redondo(Visual.fundoDoca(this, 0xB0141A2C), dp(26)));
+        barraBaixo.setBackground(redondo(Visual.fundoDoca(this, 0xD0141A2C), dp(28)));
+        barraAtalhos.setVisibility(Visual.barraAtalhos(this) ? View.VISIBLE : View.GONE);
+        titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * Visual.escalaLetra(this));
+        textoChegou();
+        if (tudo) { cacheIcones.clear(); desenhar(); }
+    }
+
+    private void atualizarWidgets() {
+        if (wBateria == null) return;
+        boolean b = Widgets.ligado(this, "bateria"), t = Widgets.ligado(this, "tempo"), a = Widgets.ligado(this, "agenda");
+        wBateria.setVisibility(b ? View.VISIBLE : View.GONE);
+        wTempo.setVisibility(t ? View.VISIBLE : View.GONE);
+        wAgenda.setVisibility(a ? View.VISIBLE : View.GONE);
+        if (b) wBateria.setText(Widgets.bateria(this, false));
+        if (a) new Thread(() -> { String s2 = Widgets.agenda(this); h.post(() -> wAgenda.setText(s2)); }).start();
+        if (t) {
+            String g = Widgets.tempoGuardado(this);
+            wTempo.setText(g.isEmpty() ? "Tempo: buscando…" : g);
+            if (Widgets.tempoVelho(this)) new Thread(() -> {
+                String r;
+                try { r = Widgets.baixarTempo(this); } catch (Exception e) { r = g.isEmpty() ? "Tempo: " + e.getMessage() : g; }
+                String fr = r;
+                h.post(() -> wTempo.setText(fr));
+            }).start();
+        }
+    }
+
+    private void verTempo() {
+        String p = Widgets.previsaoGuardada(this);
+        new AlertDialog.Builder(this).setTitle("Previsão do tempo").setMessage(p.isEmpty() ? "Ainda sem previsão. Toque em Atualizar." : p)
+                .setPositiveButton("Fechar", null)
+                .setNeutralButton("Atualizar", (x, k) -> {
+                    falar("Buscando o tempo…");
+                    new Thread(() -> {
+                        String r;
+                        try { r = Widgets.baixarTempo(this); } catch (Exception e) { r = "Não consegui: " + e.getMessage(); }
+                        String fr = r;
+                        h.post(() -> { if (!fr.startsWith("Não")) wTempo.setText(fr); falar(fr); });
+                    }).start();
+                }).show();
+    }
+
+    private void abrirAgenda() {
+        if (!Widgets.temAgenda(this)) { requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, P_PERM_WIDGETS); return; }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.provider.CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build())); }
+        catch (Exception e) { falar("Não achei o app de agenda."); }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int pedido, String[] p, int[] r) {
+        super.onRequestPermissionsResult(pedido, p, r);
+        if (pedido == P_PERM_WIDGETS) atualizarWidgets();
+    }
+
+    private void menuWidgets() {
+        List<Object[]> op = new ArrayList<>();
+        boolean b = Widgets.ligado(this, "bateria"), t = Widgets.ligado(this, "tempo"), a = Widgets.ligado(this, "agenda");
+        op.add(new Object[]{(b ? "Bateria: aparecendo. Esconder" : "Bateria: escondida. Mostrar"), (Runnable) () -> trocarWidget("bateria", !b)});
+        op.add(new Object[]{(t ? "Tempo: aparecendo. Esconder" : "Tempo: escondido. Mostrar"), (Runnable) () -> {
+            trocarWidget("tempo", !t);
+            if (!t && Widgets.prefs(this).getString("cidade", "").isEmpty() && !Widgets.temLocalizacao(this))
+                requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, P_PERM_WIDGETS);
+        }});
+        String cid = Widgets.prefs(this).getString("cidade", "");
+        op.add(new Object[]{"Lugar do tempo: " + (cid.isEmpty() ? "pela localização do celular" : cid) + ". Trocar", (Runnable) () ->
+                pedirTexto("Cidade do tempo (vazio: pela localização)", cid, nome -> {
+                    Widgets.prefs(this).edit().putString("cidade", nome).putLong("tempoEm", 0).apply();
+                    if (nome.isEmpty() && !Widgets.temLocalizacao(this)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, P_PERM_WIDGETS);
+                    atualizarWidgets();
+                    falar(nome.isEmpty() ? "Tempo pela localização." : "Tempo de " + nome + ".");
+                }, true)});
+        op.add(new Object[]{(a ? "Agenda: aparecendo. Esconder" : "Agenda: escondida. Mostrar"), (Runnable) () -> {
+            trocarWidget("agenda", !a);
+            if (!a && !Widgets.temAgenda(this)) requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, P_PERM_WIDGETS);
+        }});
+        mostrarMenu("Widgets da tela inicial", op);
+    }
+
+    private void trocarWidget(String qual, boolean liga) {
+        Widgets.prefs(this).edit().putBoolean(qual, liga).apply();
+        atualizarWidgets();
+        falar(liga ? "Aparecendo embaixo da data." : "Escondido.");
+    }
+
+    private void mostrarMenu(String titulo, List<Object[]> op) {
+        String[] nomes = new String[op.size()];
+        for (int k = 0; k < nomes.length; k++) nomes[k] = (String) op.get(k)[0];
+        new AlertDialog.Builder(this).setTitle(titulo).setItems(nomes, (x, k) -> ((Runnable) op.get(k)[1]).run())
+                .setNegativeButton("Fechar", null).show();
+    }
+
+    /** Escolha numa lista, com "(agora)" na opção atual. */
+    private void escolher(String titulo, String[] nomes, int atual, java.util.function.IntConsumer ao) {
+        new AlertDialog.Builder(this).setTitle(titulo).setItems(Visual.listaDeNomes(nomes, atual).toArray(new String[0]), (x, k) -> ao.accept(k))
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void visualInt(String chave, int v, String fala) {
+        Visual.prefs(this).edit().putInt(chave, v).apply();
+        aplicarVisual(true);
+        falar(fala);
+    }
+
+    // ---------------------------------------------------------------- Aparência (1.3)
+
+    private void menuVisual() {
+        android.content.SharedPreferences vp = Visual.prefs(this);
+        List<Object[]> op = new ArrayList<>();
+        op.add(new Object[]{"Papel de parede da tela inicial", (Runnable) this::menuPapel});
+        op.add(new Object[]{"Papel da tela de bloqueio (uma foto da galeria)", (Runnable) () -> escolherImagem(P_PAPEL_BLOQUEIO)});
+        boolean escuroLig = vp.getInt("escuro", 0) == 2 && vp.getInt("cartao", 2) >= 3;
+        op.add(new Object[]{escuroLig ? "Modo escuro: ligado. Desligar" : "Modo escuro: desligado. Ligar (papel escurecido, cartão e doca escuros)", (Runnable) () -> {
+            vp.edit().putInt("escuro", escuroLig ? 0 : 2).putInt("cartao", escuroLig ? 2 : 3).putInt("doca", 0).apply();
+            aplicarVisual(true);
+            falar(escuroLig ? "Modo escuro desligado." : "Modo escuro ligado.");
+        }});
+        op.add(new Object[]{"Escurecer o papel de parede: " + Visual.NOMES_ESCURO[vp.getInt("escuro", 0)], (Runnable) () ->
+                escolher("Escurecer o papel", Visual.NOMES_ESCURO, vp.getInt("escuro", 0), k -> visualInt("escuro", k, Visual.NOMES_ESCURO[k] + "."))});
+        op.add(new Object[]{"Fundo do cartão dos ícones: " + Visual.NOMES_CARTAO[vp.getInt("cartao", 2)], (Runnable) () ->
+                escolher("Fundo do cartão", Visual.NOMES_CARTAO, vp.getInt("cartao", 2), k -> visualInt("cartao", k, "Fundo do cartão: " + Visual.NOMES_CARTAO[k] + "."))});
+        op.add(new Object[]{"Tamanho dos ícones: " + new String[]{"pequeno", "normal", "grande"}[d.tamanho], (Runnable) () ->
+                escolher("Tamanho dos ícones", new String[]{"Pequeno", "Normal", "Grande"}, d.tamanho, k -> { d.tamanho = k; d.salvar(); aplicarVisual(true); falar("Ícones " + new String[]{"pequenos", "normais", "grandes"}[k] + "."); })});
+        op.add(new Object[]{"Formato dos ícones: " + new String[]{"como cada app desenhou", "redondo", "quadrado arredondado"}[d.formaIcone], (Runnable) () ->
+                escolher("Formato dos ícones", new String[]{"Como cada app desenhou", "Redondo", "Quadrado arredondado"}, d.formaIcone, k -> {
+                    d.formaIcone = k; d.salvar(); aplicarVisual(true);
+                    falar(k == 0 ? "Ícones como cada app desenhou." : k == 1 ? "Ícones redondos." : "Ícones quadrados arredondados."); })});
+        String pac = Visual.pacoteEscolhido(this);
+        java.util.Map<String, String> pacs = Visual.pacotes(this);
+        op.add(new Object[]{"Pacote de ícones: " + (pac.isEmpty() ? "nenhum (os ícones dos apps)" : pacs.containsKey(pac) ? pacs.get(pac) : pac), (Runnable) () -> {
+            List<String> ids = new ArrayList<>(pacs.keySet());
+            List<String> nomes = new ArrayList<>();
+            nomes.add("Nenhum: os ícones dos próprios apps");
+            for (String id : ids) nomes.add(pacs.get(id));
+            nomes.add("Procurar pacotes de ícones na Play Store");
+            new AlertDialog.Builder(this).setTitle("Pacote de ícones").setItems(nomes.toArray(new String[0]), (x, k) -> {
+                if (k == nomes.size() - 1) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=icon%20pack&c=apps"))); } catch (Exception e) { falar("Não achei a Play Store."); }
+                    return;
+                }
+                Visual.prefs(this).edit().putString("pacoteIcones", k == 0 ? "" : ids.get(k - 1)).apply();
+                aplicarVisual(true);
+                falar(k == 0 ? "Ícones dos próprios apps." : "Pacote " + nomes.get(k) + ". Apps que o pacote não tem ficam com o ícone deles.");
+            }).setNegativeButton("Cancelar", null).show();
+        }});
+        op.add(new Object[]{"Colunas: " + d.colunas, (Runnable) this::escolherNumero});
+        op.add(new Object[]{d.mostrarNomes ? "Nomes embaixo dos ícones: aparecendo. Esconder" : "Nomes embaixo dos ícones: escondidos. Mostrar", (Runnable) () -> {
+            d.mostrarNomes = !d.mostrarNomes; d.salvar(); desenhar(); falar(d.mostrarNomes ? "Nomes aparecendo." : "Só os ícones. O leitor de tela continua falando os nomes."); }});
+        op.add(new Object[]{"Tamanho das letras: " + Visual.NOMES_LETRA[vp.getInt("letra", 1)], (Runnable) () ->
+                escolher("Tamanho das letras", Visual.NOMES_LETRA, vp.getInt("letra", 1), k -> visualInt("letra", k, "Letras: " + Visual.NOMES_LETRA[k] + "."))});
+        op.add(new Object[]{"Relógio: " + Visual.NOMES_RELOGIO[Visual.relogio(this)], (Runnable) () ->
+                escolher("Relógio", Visual.NOMES_RELOGIO, Visual.relogio(this), k -> visualInt("relogio", k, "Relógio " + Visual.NOMES_RELOGIO[k].toLowerCase(Locale.ROOT) + "."))});
+        op.add(new Object[]{"Estilo da doca e da barra de baixo: " + Visual.NOMES_DOCA[Visual.docaEstilo(this)], (Runnable) () ->
+                escolher("Estilo da doca", Visual.NOMES_DOCA, Visual.docaEstilo(this), k -> {
+                    visualInt("doca", k, "Doca: " + Visual.NOMES_DOCA[k] + ".");
+                    if (k == 3) h.postDelayed(() -> escolher("Cor da doca", Visual.NOMES_COR_DOCA, vp.getInt("docaCor", 0), j -> visualInt("docaCor", j, "Cor da doca: " + Visual.NOMES_COR_DOCA[j] + ".")), 400);
+                })});
+        op.add(new Object[]{"Cor do contorno de foco: " + Visual.NOMES_COR[vp.getInt("corFoco", 0)], (Runnable) () ->
+                escolher("Cor do contorno de foco", Visual.NOMES_COR, vp.getInt("corFoco", 0), k -> { visualInt("corFoco", k, "Contorno " + Visual.NOMES_COR[k].toLowerCase(Locale.ROOT) + "."); recreate(); })});
+        op.add(new Object[]{"Animações: " + Visual.NOMES_ANIMACAO[Visual.animacao(this)], (Runnable) () ->
+                escolher("Animações", Visual.NOMES_ANIMACAO, Visual.animacao(this), k -> visualInt("animacao", k, "Animação: " + Visual.NOMES_ANIMACAO[k] + "."))});
+        op.add(new Object[]{"Velocidade das animações: " + Visual.NOMES_VELOCIDADE[vp.getInt("velocidade", 1)], (Runnable) () ->
+                escolher("Velocidade das animações", Visual.NOMES_VELOCIDADE, vp.getInt("velocidade", 1), k -> visualInt("velocidade", k, "Velocidade " + Visual.NOMES_VELOCIDADE[k].toLowerCase(Locale.ROOT) + "."))});
+        op.add(new Object[]{Visual.contador(this) ? "Número de notificações nos ícones: aparecendo. Esconder" : "Número de notificações nos ícones: escondido. Mostrar", (Runnable) () -> {
+            boolean v = !Visual.contador(this);
+            vp.edit().putBoolean("contador", v).apply();
+            aplicarVisual(true);
+            falar(v ? (Avisos.permitido(this) ? "Números aparecendo." : "Falta o Acesso a notificações: abra O que chegou, no alto.") : "Números escondidos. O leitor de tela continua falando quantas notificações.");
+        }});
+        op.add(new Object[]{Visual.barraAtalhos(this) ? "Barra de atalhos no alto (Procurar, Central, Chegou, Arquivos): aparecendo. Esconder" : "Barra de atalhos no alto: escondida. Mostrar", (Runnable) () -> {
+            vp.edit().putBoolean("atalhos", !Visual.barraAtalhos(this)).apply();
+            aplicarVisual(false);
+            falar(Visual.barraAtalhos(this) ? "Barra de atalhos aparecendo." : "Barra escondida. Procurar, Central e os outros continuam em Opções.");
+        }});
+        op.add(new Object[]{"Widgets da tela inicial (bateria, tempo, agenda)", (Runnable) this::menuWidgets});
+        mostrarMenu("Aparência", op);
+    }
+
+    // ---------------------------------------------------------------- Cópia de segurança (1.3)
+
+    private void menuCopia() {
+        List<Object[]> op = new ArrayList<>();
+        op.add(new Object[]{"Guardar uma cópia (telas, pastas, doca e ajustes)", (Runnable) () -> {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                    .putExtra(Intent.EXTRA_TITLE, Copia.nomeSugerido());
+            try { startActivityForResult(i, P_BACKUP_SALVAR); } catch (Exception e) { falar("Não achei onde guardar."); }
+        }});
+        op.add(new Object[]{"Restaurar uma cópia", (Runnable) () -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            try { startActivityForResult(i, P_BACKUP_ABRIR); } catch (Exception e) { falar("Não achei onde escolher."); }
+        }});
+        mostrarMenu("Cópia de segurança", op);
     }
 
     private boolean leitorLigado() {

@@ -1,0 +1,9 @@
+# gerados no GitHub Actions (fluxo atendimento-mago-apk.yml)
+app/src/main/assets/
+app/src/main/jniLibs/
+app/build/
+build/
+.gradle/
+local.properties
+*.apk
+chave.txt

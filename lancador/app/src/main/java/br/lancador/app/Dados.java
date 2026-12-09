@@ -166,6 +166,13 @@ class Dados {
         desfazer.push(json());
         while (desfazer.size() > 30) desfazer.removeLast();
     }
+    /** 1.4: os dados mudaram fora (Configurações, Organizar): o novo herda o desfazer do velho, com o estado de antes. */
+    void herdar(Dados velho) {
+        desfazer.clear();
+        desfazer.addAll(velho.desfazer);
+        String antes = velho.json();
+        if (!antes.equals(json())) { desfazer.push(antes); while (desfazer.size() > 30) desfazer.removeLast(); }
+    }
     boolean podeDesfazer() { return !desfazer.isEmpty(); }
     boolean desfazer() {
         if (desfazer.isEmpty()) return false;

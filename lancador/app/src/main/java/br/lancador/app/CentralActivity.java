@@ -102,6 +102,9 @@ public class CentralActivity extends TelaBase {
         Privilegio.pararDeOuvir(ouvinteShizuku);
     }
 
+    @Override protected boolean querGestos() { return true; }
+    @Override protected boolean deslizou(int dx, int dy) { if (dy < 0) { finish(); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out); return true; } return false; }
+
     private void nova(Montar m) { linhas.add(new Linha(m)); }
 
     private void montarLinhas() {

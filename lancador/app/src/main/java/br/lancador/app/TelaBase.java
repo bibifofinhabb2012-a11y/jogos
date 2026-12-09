@@ -75,7 +75,9 @@ abstract class TelaBase extends Activity {
         barra.setPadding(dp(6), dp(6), dp(6), dp(8));
         barra.setBackgroundColor(0xFF141A2C);
         col.addView(barra, new LinearLayout.LayoutParams(-1, -2));
-        setContentView(col);
+        Deslizar raiz = new Deslizar(this);
+        raiz.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(raiz);
         if (Build.VERSION.SDK_INT >= 35) {
             col.setOnApplyWindowInsetsListener((v, ins) -> {
                 android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -240,4 +242,110 @@ abstract class TelaBase extends Activity {
     protected void focarTitulo() { focar(titulo); }
 
     protected void rodarFora(Runnable r) { new Thread(r).start(); }
+
+    // ---------------------------------------------------------------- 1.4: interruptores e escolhas, como nos Ajustes do Android
+
+    interface AoTrocar { void trocou(boolean ligado); }
+
+    /** Linha que o leitor lê como interruptor: "Ativado, Modo escuro, interruptor". Tocar troca. */
+    protected Button interruptor(String texto, String explica, boolean ligado, AoTrocar ao) {
+        final boolean[] est = {ligado};
+        Button b = linha(texto, null, null, null);
+        b.setText(texto + (explica == null ? "" : "\n" + explica));
+        b.setCompoundDrawablePadding(dp(8));
+        Runnable pintar = () -> {
+            b.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, marca(est[0]), null);
+            if (Build.VERSION.SDK_INT >= 30) b.setStateDescription(est[0] ? "ativado" : "desativado");
+        };
+        pintar.run();
+        b.setOnClickListener(v -> { est[0] = !est[0]; pintar.run(); ao.trocou(est[0]); });
+        b.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.Switch");
+                info.setCheckable(true);
+                info.setChecked(est[0]);
+            }
+        });
+        return b;
+    }
+
+    /** Linha que abre outra tela (como as categorias dos Ajustes): o texto e, embaixo, o resumo. */
+    protected Button entrada(String texto, String resumo, Runnable ao) {
+        Button b = linha(texto + (resumo == null || resumo.isEmpty() ? "" : "\n" + resumo), null, ao, null);
+        b.setContentDescription(texto + (resumo == null || resumo.isEmpty() ? "" : ", " + resumo));
+        return b;
+    }
+
+    /** Opção de uma escolha (como botão de rádio): o leitor diz "selecionado". */
+    protected Button opcao(String texto, boolean escolhida, Runnable ao) {
+        Button b = linha(texto, null, ao, null);
+        b.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, escolhida ? marca(true) : null, null);
+        b.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.RadioButton");
+                info.setCheckable(true);
+                info.setChecked(escolhida);
+            }
+        });
+        return b;
+    }
+
+    private android.graphics.drawable.Drawable marca(boolean lig) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setSize(dp(18), dp(18));
+        if (lig) g.setColor(Visual.corFoco(this)); else { g.setColor(0x00000000); g.setStroke(dp(2), 0x99FFFFFF); }
+        return g;
+    }
+
+    // ---------------------------------------------------------------- 1.4: gestos (um ou dois dedos com o TalkBack)
+
+    /** Deslizou para um lado: dx -1 esquerda, 1 direita; dy -1 cima, 1 baixo. Devolva true se usou. */
+    protected boolean deslizou(int dx, int dy) { return false; }
+    /** Só as telas que usam gestos pegam o deslizar (as outras deixam o toque inteiro para a lista). */
+    protected boolean querGestos() { return false; }
+
+    /** Volta ao Lançador com a animação de lado (como quem desliza a página). */
+    protected void voltarDeslizando(int lado) {
+        finish();
+        overridePendingTransition(lado > 0 ? android.R.anim.slide_in_left : android.R.anim.fade_in, lado > 0 ? android.R.anim.slide_out_right : android.R.anim.fade_out);
+    }
+
+    private class Deslizar extends FrameLayout {
+        private float x0, y0; private long t0; private boolean decidido, meu; private int dirX, dirY;
+        private final int toque = android.view.ViewConfiguration.get(TelaBase.this).getScaledTouchSlop();
+        Deslizar(android.content.Context c) { super(c); }
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
+            if (!querGestos()) return false;
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    x0 = e.getX(); y0 = e.getY(); t0 = e.getEventTime(); decidido = false; meu = false; return false;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (decidido) return meu;
+                    float dx = e.getX() - x0, dy = e.getY() - y0;
+                    if (Math.abs(dx) > toque * 2 || Math.abs(dy) > toque * 2) {
+                        decidido = true;
+                        if (Math.abs(dx) > Math.abs(dy) * 1.6f) { dirX = dx < 0 ? -1 : 1; dirY = 0; meu = true; }
+                        else if (Math.abs(dy) > Math.abs(dx) * 1.6f) {
+                            dirX = 0; dirY = dy < 0 ? -1 : 1;
+                            // vertical só quando a lista já está no fim nessa direção
+                            meu = !rolagem.canScrollVertically(-dirY);
+                        }
+                    }
+                    return meu;
+            }
+            return false;
+        }
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP && meu) {
+                float d = dirX != 0 ? Math.abs(e.getX() - x0) : Math.abs(e.getY() - y0);
+                if (d > dp(70) && e.getEventTime() - t0 < 900) deslizou(dirX, dirY);
+                meu = false;
+                return true;
+            }
+            return meu || super.onTouchEvent(e);
+        }
+    }
 }

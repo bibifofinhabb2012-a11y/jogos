@@ -333,6 +333,36 @@ public class ConfigActivity extends TelaBase {
     private static final float[] VELOCIDADES = {0.8f, 1.0f, 1.2f, 1.5f, 1.8f, 2.2f};
     private static final String[] NOMES_VELOCIDADE = {"Devagar", "Normal", "Um pouco rápida", "Rápida", "Muito rápida", "Bem rápida"};
 
+    /** 1.8: descobre se as teclas de volume chegam ao Ajudante (com o TalkBack, no HyperOS, podem não chegar). */
+    private void testarVolume() {
+        long t0 = System.currentTimeMillis();
+        falar("Segure o volume para baixo agora, por 2 segundos.");
+        h.postDelayed(() -> {
+            String r;
+            if (Ajudante.ativo == null) r = "O Ajudante não está rodando. Desligue e ligue de novo em Acessibilidade.";
+            else if (Ajudante.ultimaTecla < t0) r = "Não chegou nenhuma tecla de volume ao Ajudante. O Android ou o TalkBack estão ficando com as teclas. "
+                    + "Use o Atalho de acessibilidade do Android, logo abaixo, ou segure o botão de ligar com o Lançador como assistente.";
+            else if (!Ajudante.ignorou.isEmpty()) r = "As teclas chegaram, mas o Ajudante não usou: " + Ajudante.ignorou + ".";
+            else r = "As teclas chegaram ao Ajudante. Se o atalho não abriu, segure um pouco mais, sem apertar o volume para cima junto.";
+            falar(r);
+            confirmar("Teste do atalho do volume", r, "Ok", () -> {});
+        }, 6000);
+    }
+
+    private void atalhoAcessibilidade() {
+        String msg = "Nos ajustes que vou abrir, ligue Atalho do Ajudante do Lançador e escolha Botão de acessibilidade (ou Gesto de acessibilidade). "
+                + "Com o TalkBack ligado, o gesto é deslizar três dedos de baixo para cima, a partir da borda de baixo da tela. "
+                + "Se o TalkBack também usar esse gesto, o Android pergunta qual serviço chamar: escolha Ajudante do Lançador. "
+                + "O atalho abre o que estiver escolhido em Assistente, Atalho: Falar com o Lançador ou a conversa ao vivo.";
+        confirmar("Atalho de acessibilidade", msg, "Abrir os ajustes", () -> {
+            Intent i = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+                    .putExtra(Intent.EXTRA_COMPONENT_NAME, new android.content.ComponentName(this, Ajudante.class).flattenToString());
+            try { startActivity(i); } catch (Exception e) {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception x) { falar("Não consegui abrir."); }
+            }
+        });
+    }
+
     private void ajudante() {
         fixarTitulo("Ajudante e atalhos");
         boolean lig = Ajudante.ligado(this);
@@ -340,9 +370,14 @@ public class ConfigActivity extends TelaBase {
         if (!lig) {
             entrada("Ligar o Ajudante", Privilegio.pronto() ? "pelo Shizuku, sem passar pelos Ajustes" : "abre Acessibilidade: escolha Ajudante do Lançador e ative. Se aparecer configuração restrita, libere nas informações do app",
                     () -> Ajudante.ligar(this, () -> h.post(() -> { desenhar(); falar(Ajudante.ligado(this) ? "Ajudante ligado." : "Ligue o Ajudante do Lançador na lista."); })));
-        } else texto("Ligado.");
+        } else if (Ajudante.ativo == null) {
+            texto("Está ligado nos ajustes, mas o Android não está rodando o Ajudante (acontece depois de atualizar). Desligue e ligue de novo.");
+            entrada("Abrir Acessibilidade", "desligue e ligue o Ajudante do Lançador", () -> Ajudante.ligar(this, null));
+        } else texto("Ligado e rodando.");
         interruptor("Atalho do volume", "segurar o volume para baixo: Falar com o Lançador (ou parar uma tarefa). Segurar para cima: o que tem na tela. Toque curto muda o volume",
                 Ajudante.atalhoVolume(this), v -> Ajudante.prefs(this).edit().putBoolean("volume", v).apply());
+        if (lig) linha("Testar o atalho do volume", "Testar o atalho do volume: toque e, logo depois, segure o volume para baixo por 2 segundos", this::testarVolume, null);
+        entrada("Atalho de acessibilidade do Android", "outro jeito de chamar, que não depende do volume: botão ou gesto de acessibilidade", this::atalhoAcessibilidade);
         interruptor("Dar nome a botões sem nome", "quando o leitor para num botão sem nome, a IA olha o desenho e fala o que parece; o nome fica guardado",
                 Ajudante.prefs(this).getBoolean("botoes", false), v -> Ajudante.prefs(this).edit().putBoolean("botoes", v).apply());
         int nb = Ajudante.quantosBotoes(this);

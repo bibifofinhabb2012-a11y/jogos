@@ -87,39 +87,57 @@ final class Voz {
     // ---------------------------------------------------------------- Tocar
 
     /**
-     * 1.8: limpa o fim do áudio. A voz do Gemini às vezes termina com um chiado baixo e estalos; além disso, o som que
-     * acaba de repente (e o AudioTrack sem dados no fim) estala no HyperOS. Corta o resto depois da última fala, faz o
-     * volume descer suave nos últimos 60 ms e termina com 300 ms de silêncio, para parar o som já calado.
+     * 1.8 e 1.9: limpa o começo e o fim do áudio. A voz do Gemini às vezes termina com um chiado ou um arranhado
+     * (ruído com muitas passagens por zero e pouca energia, depois da última fala); e o som que acaba ou começa de
+     * repente estala. Corta o que vem depois da última fala de verdade, sobe o volume nos primeiros 10 ms, desce suave
+     * nos últimos 80 ms e termina com 500 ms de silêncio (cobre a demora do som no fone Bluetooth).
      */
     static byte[] limparFim(byte[] pcm) {
         int n = pcm.length / 2;
         if (n < 2400) return pcm;
         short[] a = new short[n];
         for (int k = 0; k < n; k++) a[k] = (short) ((pcm[2 * k] & 0xff) | (pcm[2 * k + 1] << 8));
+        // tira o desvio do zero (DC): com ele, até o silêncio do fim dá um degrau
+        long somaDc = 0;
+        for (short v : a) somaDc += v;
+        int dc = (int) (somaDc / n);
         int jan = 480; // 20 ms a 24 kHz
         int nj = n / jan;
         double[] rms = new double[nj];
+        double[] zcr = new double[nj];
         double maior = 0;
         for (int j = 0; j < nj; j++) {
             double soma = 0;
-            for (int k = j * jan; k < (j + 1) * jan; k++) soma += (double) a[k] * a[k];
+            int cruza = 0;
+            for (int k = j * jan; k < (j + 1) * jan; k++) {
+                double v = a[k] - dc;
+                soma += v * v;
+                if (k > j * jan && ((a[k] - dc) >= 0) != ((a[k - 1] - dc) >= 0)) cruza++;
+            }
             rms[j] = Math.sqrt(soma / jan);
+            zcr[j] = cruza / (double) jan;
             maior = Math.max(maior, rms[j]);
         }
-        // a última janela com fala de verdade: energia acima de 6% da maior e sem ser só estalo (vizinha também alta)
-        int ultima = nj - 1;
+        // fala: energia acima de 6% da maior e não ser ruído (ruído: cruza o zero o tempo todo e é fraco)
         double limite = maior * 0.06;
-        for (int j = nj - 1; j > 0; j--) { if (rms[j] > limite && rms[j - 1] > limite) { ultima = j; break; } }
-        int fim = Math.min(n, (ultima + 1) * jan + 2400); // mais 100 ms de respiro
-        int fade = Math.min(1440, fim);                    // 60 ms descendo
-        int silencio = 7200;                               // 300 ms
+        boolean[] fala = new boolean[nj];
+        for (int j = 0; j < nj; j++) fala[j] = rms[j] > limite && !(zcr[j] > 0.35 && rms[j] < maior * 0.15);
+        // a última fala de verdade: duas janelas seguidas (um estalo sozinho não conta)
+        int ultima = nj - 1;
+        for (int j = nj - 1; j > 0; j--) { if (fala[j] && fala[j - 1]) { ultima = j; break; } }
+        int fim = Math.min(n, (ultima + 1) * jan + 2400); // mais 100 ms de respiro (o fim da última sílaba)
+        int fade = Math.min(1920, fim);                    // 80 ms descendo
+        int sobe = Math.min(240, fim / 4);                 // 10 ms subindo
+        int silencio = 12000;                              // 500 ms
         byte[] r = new byte[(fim + silencio) * 2];
         for (int k = 0; k < fim; k++) {
-            int v = a[k];
+            double v = a[k] - dc;
             int d = fim - k;
-            if (d < fade) v = (int) (v * (d / (double) fade) * (d / (double) fade));
-            r[2 * k] = (byte) v;
-            r[2 * k + 1] = (byte) (v >> 8);
+            if (d < fade) { double x = d / (double) fade; v *= x * x; }
+            if (k < sobe) v *= k / (double) sobe;
+            int s = (int) Math.max(-32768, Math.min(32767, Math.round(v)));
+            r[2 * k] = (byte) s;
+            r[2 * k + 1] = (byte) (s >> 8);
         }
         return r;
     }
@@ -134,19 +152,32 @@ final class Voz {
                 .setBufferSizeInBytes(Math.max(AudioTrack.getMinBufferSize(24000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT) * 2, 8192))
                 .setTransferMode(AudioTrack.MODE_STREAM).build();
         tocando = a;
+        boolean inteiro = false;
         try {
+            // 1.9: escreve um pouco antes de tocar, para o som não começar faltando dados (falta de dados estala)
+            int pos = a.write(pcm, 0, Math.min(pcm.length, 9600), AudioTrack.WRITE_NON_BLOCKING);
+            if (pos < 0) pos = 0;
             a.play();
-            int pos = 0;
             while (pos < pcm.length && g == geracao) {
                 int n = a.write(pcm, pos, Math.min(4096, pcm.length - pos));
                 if (n <= 0) break;
                 pos += n;
             }
-            // espera terminar de tocar
-            long fim = System.currentTimeMillis() + (pcm.length / 48) + 400;
-            while (g == geracao && System.currentTimeMillis() < fim && a.getPlaybackHeadPosition() < pcm.length / 2) Thread.sleep(30);
+            if (g == geracao && pos >= pcm.length) {
+                // 1.9: no fim natural, stop() deixa tocar o que falta (o silêncio do fim) em vez de cortar com flush
+                a.stop();
+                inteiro = true;
+                long fim = System.currentTimeMillis() + (pcm.length / 48) + 600;
+                while (g == geracao && System.currentTimeMillis() < fim && a.getPlaybackHeadPosition() < pcm.length / 2) Thread.sleep(30);
+                if (g == geracao) Thread.sleep(150);
+            }
         } catch (Exception e) { /* nada */ }
-        finally { try { a.pause(); a.flush(); a.stop(); } catch (Exception e) { /* nada */ } a.release(); if (tocando == a) tocando = null; }
+        finally {
+            // interrompida: já está no silêncio? não; corta (o pause desce o volume antes de parar)
+            if (!inteiro || g != geracao) try { a.pause(); a.flush(); a.stop(); } catch (Exception e) { /* nada */ }
+            a.release();
+            if (tocando == a) tocando = null;
+        }
     }
 
     /** Um sininho curto e suave, antes da assistente falar (o som próprio dela). */

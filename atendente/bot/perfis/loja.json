@@ -1,0 +1,76 @@
+{
+  "formato": "atendente-perfil",
+  "versao": 1,
+  "ordem": 3,
+  "nome": "Loja com entrega",
+  "descricao": "O cliente escreve o pedido e o endereço; você soma, manda o valor com o comando \"valor\", e o assistente pede o Pix e o comprovante.",
+  "ajustes": {
+    "nome_atendente": "",
+    "pagamento": "pix",
+    "passos": [
+      {
+        "tipo": "nome",
+        "completo": true
+      },
+      {
+        "tipo": "pergunta",
+        "rotulo": "Pedido",
+        "pergunta": "Escreva o que você quer, com as quantidades. Pode ser tudo numa mensagem só."
+      },
+      {
+        "tipo": "pergunta",
+        "rotulo": "Endereço",
+        "pergunta": "Qual o endereço de entrega? Coloque rua, número, bairro e um ponto de referência."
+      }
+    ],
+    "palavra_sair": "sair",
+    "pausa_horas": "12",
+    "limite_horas": "24",
+    "retencao_dias": "90",
+    "cmd_pagou": "pagou",
+    "cmd_assumir": "assumir",
+    "cmd_liberar": "liberar",
+    "cmd_valor": "valor",
+    "cmd_hoje": "pedidos de hoje",
+    "cmd_ajuda": "ajuda",
+    "cmd_painel": "painel"
+  },
+  "textos": {
+    "menu_principal": "Olá! Aqui é o atendimento automático da loja. Responda com o número da opção:\n\n{opcoes}\n\nA qualquer momento, digite 0 para voltar a este menu.",
+    "escolheu": "",
+    "pedir_nome": "Vamos fazer o seu pedido. Qual é o seu nome completo?",
+    "valor_a_combinar": "valor informado depois",
+    "pedido_recebido": "Recebi seu pedido número {pedido}.\n{dados}\n\nVou somar e mando o valor com a entrega por aqui, junto com o Pix.",
+    "aguardando_mago": "Seu pedido número {pedido} já foi recebido. Assim que eu somar, você recebe o valor aqui. Para fazer outro pedido, digite 0.",
+    "valor_trabalho": "Seu pedido número {pedido} deu {valor}, com a entrega.\n\nPara pagar, faça um Pix:\nTipo de chave: {pix_tipo}\nChave: {pix_chave}\nTitular: {pix_titular}\nBanco: {pix_banco}\n\nDepois envie aqui o comprovante, em foto ou PDF.",
+    "comprovante_recebido": "Comprovante recebido! Vou conferir e aviso quando o pedido sair para entrega. Seu pedido é o número {pedido}.",
+    "pagamento_confirmado": "Pagamento confirmado! Seu pedido número {pedido} já está sendo preparado.",
+    "mago_novo_pedido": "Novo pedido número {pedido}. {dados} Para mandar o valor: valor {pedido} e o total.",
+    "mago_comprovante_trabalho": "Comprovante do pedido número {pedido}. Nome: {nome}. Valor: {valor}. Comprovante a seguir."
+  },
+  "itens": [
+    {
+      "tipo": "servico",
+      "nome": "Fazer um pedido",
+      "preco": 0,
+      "sob_consulta": 1
+    },
+    {
+      "tipo": "texto",
+      "nome": "Ver o cardápio ou catálogo",
+      "resposta": "Escreva aqui os produtos e preços, um por linha."
+    },
+    {
+      "tipo": "texto",
+      "nome": "Horário e taxa de entrega",
+      "resposta": "Entregamos de segunda a sábado, das 10h às 20h. Escreva aqui a taxa de entrega e os bairros."
+    },
+    {
+      "tipo": "servico",
+      "nome": "Falar com uma pessoa",
+      "preco": 0,
+      "passos": []
+    }
+  ],
+  "listas": []
+}

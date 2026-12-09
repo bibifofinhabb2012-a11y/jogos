@@ -1,0 +1,59 @@
+{
+  "formato": "atendente-perfil",
+  "versao": 1,
+  "ordem": 4,
+  "nome": "Só dúvidas, com menu",
+  "descricao": "Respostas prontas para as perguntas de sempre (horário, endereço, preços) e uma opção para falar com uma pessoa. Não faz pedidos nem cobra.",
+  "ajustes": {
+    "nome_atendente": "",
+    "pagamento": "nenhum",
+    "passos": [],
+    "palavra_sair": "sair",
+    "pausa_horas": "12",
+    "limite_horas": "24",
+    "retencao_dias": "90",
+    "cmd_pagou": "pagou",
+    "cmd_assumir": "assumir",
+    "cmd_liberar": "liberar",
+    "cmd_valor": "valor",
+    "cmd_hoje": "pedidos de hoje",
+    "cmd_ajuda": "ajuda",
+    "cmd_painel": "painel"
+  },
+  "textos": {
+    "menu_principal": "Olá! Aqui é o atendimento automático. Escolha o assunto, respondendo com o número:\n\n{opcoes}\n\nA qualquer momento, digite 0 para voltar a este menu.",
+    "escolheu": "",
+    "pedido_recebido": "Certo! Já avisei e uma pessoa responde por aqui assim que puder.",
+    "aguardando_mago": "Já avisei, e logo uma pessoa responde. Para voltar ao menu, digite 0.",
+    "mago_novo_pedido": "Alguém quer falar com uma pessoa: {nome}, pedido {pedido}."
+  },
+  "itens": [
+    {
+      "tipo": "texto",
+      "nome": "Horário de funcionamento",
+      "resposta": "Escreva aqui os dias e horários de funcionamento."
+    },
+    {
+      "tipo": "texto",
+      "nome": "Endereço",
+      "resposta": "Escreva aqui o endereço, com ponto de referência e um link do mapa, se tiver."
+    },
+    {
+      "tipo": "texto",
+      "nome": "Preços",
+      "resposta": "Escreva aqui os preços."
+    },
+    {
+      "tipo": "texto",
+      "nome": "Formas de pagamento",
+      "resposta": "Aceitamos Pix, dinheiro e cartão."
+    },
+    {
+      "tipo": "servico",
+      "nome": "Falar com uma pessoa",
+      "preco": 0,
+      "passos": []
+    }
+  ],
+  "listas": []
+}

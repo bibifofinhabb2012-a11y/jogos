@@ -1,0 +1,105 @@
+{
+  "formato": "atendente-perfil",
+  "versao": 1,
+  "ordem": 2,
+  "nome": "Agendamento de horários",
+  "descricao": "Para salão, consultório, estúdio ou aulas. O cliente escolhe o serviço, diz o nome e o dia e horário que prefere, e você confirma pelo WhatsApp. Sem pagamento antes.",
+  "ajustes": {
+    "nome_atendente": "",
+    "pagamento": "nenhum",
+    "passos": [
+      {
+        "tipo": "nome",
+        "completo": false
+      },
+      {
+        "tipo": "pergunta",
+        "rotulo": "Dia e horário",
+        "pergunta": "Que dia e horário você prefere? Por exemplo: sexta à tarde, ou sábado às 10h."
+      }
+    ],
+    "palavra_sair": "sair",
+    "pausa_horas": "12",
+    "limite_horas": "24",
+    "retencao_dias": "90",
+    "cmd_pagou": "pagou",
+    "cmd_assumir": "assumir",
+    "cmd_liberar": "liberar",
+    "cmd_valor": "valor",
+    "cmd_hoje": "pedidos de hoje",
+    "cmd_ajuda": "ajuda",
+    "cmd_painel": "painel"
+  },
+  "textos": {
+    "menu_principal": "Olá! Aqui é o atendimento automático. Responda com o número da opção:\n\n{opcoes}\n\nA qualquer momento, digite 0 para voltar a este menu.",
+    "escolheu": "Você escolheu: {servico}, {valor}.",
+    "pedir_nome": "Para agendar, qual é o seu nome?",
+    "pedido_recebido": "Recebi seu pedido de horário, número {pedido}.\nServiço: {servico}\n{dados}\n\nVou ver a agenda e confirmo o horário por aqui.",
+    "aguardando_mago": "Seu pedido de horário número {pedido} já foi recebido. Já, já confirmo por aqui. Para fazer outro pedido, digite 0.",
+    "mago_novo_pedido": "Novo agendamento, número {pedido}. {servico}. {dados}",
+    "pagamento_confirmado": "Horário confirmado! Qualquer coisa, é só falar por aqui."
+  },
+  "itens": [
+    {
+      "tipo": "menu",
+      "nome": "Agendar um horário",
+      "titulo": "Qual serviço?",
+      "no_nome": 0,
+      "itens": [
+        {
+          "tipo": "servico",
+          "nome": "Corte",
+          "preco": 5000
+        },
+        {
+          "tipo": "servico",
+          "nome": "Escova",
+          "preco": 4000
+        },
+        {
+          "tipo": "servico",
+          "nome": "Manicure",
+          "preco": 3500
+        },
+        {
+          "tipo": "servico",
+          "nome": "Outro serviço",
+          "preco": 0,
+          "passos": [
+            {
+              "tipo": "nome",
+              "completo": false
+            },
+            {
+              "tipo": "pergunta",
+              "rotulo": "Serviço",
+              "pergunta": "Qual serviço você quer?"
+            },
+            {
+              "tipo": "pergunta",
+              "rotulo": "Dia e horário",
+              "pergunta": "Que dia e horário você prefere?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tipo": "texto",
+      "nome": "Endereço e horário de funcionamento",
+      "resposta": "Endereço: escreva aqui o endereço, com ponto de referência.\nFuncionamos de terça a sábado, das 9h às 19h."
+    },
+    {
+      "tipo": "texto",
+      "nome": "Preços",
+      "resposta": "Corte: R$ 50\nEscova: R$ 40\nManicure: R$ 35"
+    },
+    {
+      "tipo": "servico",
+      "nome": "Falar com uma pessoa",
+      "preco": 0,
+      "passos": []
+    }
+  ],
+  "listas": []
+}

@@ -1,0 +1,99 @@
+name: Gerar APK do Atendente
+
+on:
+  push:
+    paths:
+      - 'atendente/app/**'
+      - 'atendente/ferramentas/**'
+      - 'atendente/gradle/**'
+      - 'atendente/*.gradle'
+      - 'atendente/novidades.txt'
+      - '.github/workflows/atendente-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    # para pôr o APK em downloads/ (link direto)
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: atendente
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # a versão do programa sai da data do último commit do bot
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # o programa (atendente/bot) com as peças do npm, dentro do APK; depois ele se atualiza sozinho (atendente-programa.yml)
+      - name: Programa do atendimento
+        run: ferramentas/empacotar_programa.sh app/src/main/assets
+      # o Node.js do Termux (arm64) e as bibliotecas dele, como bibliotecas do app
+      - name: Node.js para Android
+        run: |
+          sudo apt-get install -y -qq zstd binutils >/dev/null
+          python3 ferramentas/node_android.py app/src/main
+          cat app/src/main/assets/node.txt
+          ls -la app/src/main/jniLibs/arm64-v8a
+      # mesma frase, mesma chave: as versões novas instalam por cima, sem apagar os dados.
+      # A mesma frase dá a chave que confere os programas baixados depois (só a parte pública vai no app).
+      - name: Chaves fixas
+        env:
+          VOZ_FRASE: ${{ secrets.VOZ_FRASE }}
+        run: |
+          if [ -n "$VOZ_FRASE" ]; then
+            pip install -q cryptography==43.0.3
+            senha=$(openssl rand -hex 16)
+            echo "::add-mask::$senha"
+            python3 ferramentas/chave_assinatura.py "$RUNNER_TEMP/atendente.p12" "$senha" | tee chave.txt
+            python3 ferramentas/chave_programa.py publica app/src/main/assets/programa-chave.pem | tee -a chave.txt
+            echo "ATENDENTE_CHAVE=$RUNNER_TEMP/atendente.p12" >> "$GITHUB_ENV"
+            echo "ATENDENTE_CHAVE_SENHA=$senha" >> "$GITHUB_ENV"
+          else
+            echo "Sem o segredo VOZ_FRASE: assinado com a chave de depuração (não instala por cima) e sem atualização do programa." | tee chave.txt
+          fi
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk atendente.apk && rm -f "$RUNNER_TEMP/atendente.p12" && ls -la atendente.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atendente-apk
+          path: |
+            atendente/atendente.apk
+            atendente/chave.txt
+      # link direto: só o APK assinado com a chave fixa vai para downloads/ (o outro não instalaria por cima)
+      - name: Pôr o APK em downloads/
+        run: |
+          if ! grep -q "Impressão digital SHA-256 do certificado:" chave.txt; then
+            echo "::warning::Sem a chave fixa: o APK não vai para downloads/."
+            exit 0
+          fi
+          grep -o "certificado: [0-9a-f]*" chave.txt
+          cp atendente.apk "$RUNNER_TEMP/atendente.apk"
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
+            mkdir -p downloads
+            cp "$RUNNER_TEMP/atendente.apk" downloads/atendente.apk
+            versao=$(grep -oP "versionName '\K[^']+" atendente/app/build.gradle)
+            codigo=$(grep -oP "versionCode \K[0-9]+" atendente/app/build.gradle)
+            # o app lê este json para se atualizar sozinho (Atualizar.java)
+            python3 -c 'import json,os,sys,hashlib; a="downloads/atendente.apk"; p="atendente/"; n=open(p+"novidades.txt",encoding="utf-8").read().strip() if os.path.exists(p+"novidades.txt") else ""; x=json.load(open(p+"atualizacao.json",encoding="utf-8")) if os.path.exists(p+"atualizacao.json") else {}; d={k:v for k,v in x.items() if k in ("apk","proximo") and isinstance(v,str) and v.startswith("https://")}; d.update({"versionCode":int(sys.argv[1]),"versionName":sys.argv[2],"tamanho":os.path.getsize(a),"sha256":hashlib.sha256(open(a,"rb").read()).hexdigest(),"novidades":n}); print(json.dumps(d,ensure_ascii=False))' "$codigo" "$versao" > downloads/atendente.json
+            if git diff --quiet -- downloads/atendente.apk downloads/atendente.json && [ -z "$(git status --porcelain downloads/atendente.apk downloads/atendente.json)" ]; then echo "O APK em downloads/ já é este."; exit 0; fi
+            git add downloads/atendente.apk downloads/atendente.json
+            git commit -q -m "Atendente $versao: APK"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

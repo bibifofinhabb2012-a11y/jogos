@@ -1,1 +1,0 @@
-Primeira versão do app próprio do Atendimento do Mago: sem Termux, com o painel dentro do app, o Mago ligado em segundo plano com uma notificação, e atualização sozinha.

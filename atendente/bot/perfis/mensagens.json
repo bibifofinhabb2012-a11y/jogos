@@ -1,0 +1,187 @@
+{
+  "formato": "atendente-perfil",
+  "versao": 1,
+  "ordem": 5,
+  "nome": "Mensagens programadas (carta do dia, signos)",
+  "descricao": "Quem quiser se inscreve pelo menu e recebe sozinho: a carta do dia (sorteada entre os 22 arcanos maiores, todo dia às 8h), a previsão da semana do seu signo (toda segunda às 8h, com os textos que você escrever no painel, em Envios) e uma mensagem do dia. Responder SAIR para tudo.",
+  "ajustes": {
+    "nome_atendente": "",
+    "pagamento": "nenhum",
+    "passos": [],
+    "palavra_sair": "sair",
+    "pausa_horas": "12",
+    "limite_horas": "24",
+    "retencao_dias": "90",
+    "cmd_pagou": "pagou",
+    "cmd_assumir": "assumir",
+    "cmd_liberar": "liberar",
+    "cmd_valor": "valor",
+    "cmd_hoje": "pedidos de hoje",
+    "cmd_ajuda": "ajuda",
+    "cmd_painel": "painel"
+  },
+  "textos": {
+    "menu_principal": "Olá! Aqui você recebe mensagens no seu WhatsApp. Responda com o número da opção:\n\n{opcoes}\n\nA qualquer momento, digite 0 para voltar a este menu.",
+    "escolheu": "",
+    "pedido_recebido": "Certo! Já avisei e a resposta chega por aqui assim que possível.",
+    "aguardando_mago": "Já avisei, e logo você recebe a resposta. Para voltar ao menu, digite 0.",
+    "mago_novo_pedido": "Alguém quer conversar: {nome}, pedido {pedido}."
+  },
+  "itens": [
+    {
+      "tipo": "inscricao",
+      "nome": "Receber a carta do dia",
+      "lista": 0
+    },
+    {
+      "tipo": "inscricao",
+      "nome": "Receber a previsão da semana do seu signo",
+      "lista": 1
+    },
+    {
+      "tipo": "inscricao",
+      "nome": "Receber uma mensagem positiva por dia",
+      "lista": 2
+    },
+    {
+      "tipo": "inscricao",
+      "nome": "Parar de receber"
+    },
+    {
+      "tipo": "servico",
+      "nome": "Falar com uma pessoa",
+      "preco": 0,
+      "passos": []
+    }
+  ],
+  "listas": [
+    {
+      "nome": "a carta do dia",
+      "por_signo": 0,
+      "modo": "sorteio",
+      "horario": "08:00",
+      "dias": "0123456",
+      "ativa": 1,
+      "modelo": "Carta do dia, {data}\n\n{conteudo}\n\nPara parar de receber, responda {sair}.",
+      "conteudos": [
+        {
+          "texto": "O Louco: começo, liberdade e coragem para o novo. Hoje vale dar o primeiro passo, mesmo sem saber o caminho inteiro."
+        },
+        {
+          "texto": "O Mago: iniciativa e habilidade. Você tem o que precisa nas mãos: use seus talentos com intenção."
+        },
+        {
+          "texto": "A Sacerdotisa: intuição e silêncio. Antes de agir, escute o que está por dentro. A resposta pede calma."
+        },
+        {
+          "texto": "A Imperatriz: abundância, cuidado e criação. Bom dia para nutrir projetos, relações e a si mesmo."
+        },
+        {
+          "texto": "O Imperador: estrutura e firmeza. Organize, defina limites e assuma o comando do que é seu."
+        },
+        {
+          "texto": "O Hierofante: tradição e aprendizado. Um conselho de quem sabe mais pode abrir caminhos hoje."
+        },
+        {
+          "texto": "Os Enamorados: escolhas do coração. Seja fiel ao que você sente ao decidir."
+        },
+        {
+          "texto": "O Carro: vitória pelo movimento. Siga com foco e determinação: o caminho está aberto."
+        },
+        {
+          "texto": "A Força: coragem com doçura. A paciência vence onde a pressa perderia."
+        },
+        {
+          "texto": "O Eremita: recolhimento e sabedoria. Um tempo a sós traz a clareza que você busca."
+        },
+        {
+          "texto": "A Roda da Fortuna: mudanças e ciclos. O que gira traz novidades; acompanhe o movimento."
+        },
+        {
+          "texto": "A Justiça: equilíbrio e verdade. Decisões justas e honestas trazem paz."
+        },
+        {
+          "texto": "O Enforcado: pausa e outro ponto de vista. Às vezes esperar é a melhor ação."
+        },
+        {
+          "texto": "A Morte: fim de ciclo e renovação. Deixe ir o que já passou para o novo chegar."
+        },
+        {
+          "texto": "A Temperança: harmonia e medida certa. Misture com calma e encontre o meio-termo."
+        },
+        {
+          "texto": "O Diabo: apegos e tentações. Perceba o que prende você e escolha com consciência."
+        },
+        {
+          "texto": "A Torre: mudança repentina. O que não tinha base cai para algo mais verdadeiro surgir."
+        },
+        {
+          "texto": "A Estrela: esperança e inspiração. Confie: há luz guiando o seu caminho."
+        },
+        {
+          "texto": "A Lua: mistério e sensibilidade. Nem tudo está claro ainda; siga a intuição com cuidado."
+        },
+        {
+          "texto": "O Sol: alegria e sucesso. Dia de brilhar, celebrar e compartilhar o que é bom."
+        },
+        {
+          "texto": "O Julgamento: despertar e chamado. Hora de responder ao que a vida está pedindo de você."
+        },
+        {
+          "texto": "O Mundo: realização e completude. Um ciclo se fecha com conquista. Celebre!"
+        }
+      ]
+    },
+    {
+      "nome": "a previsão da semana do seu signo",
+      "por_signo": 1,
+      "modo": "fila",
+      "horario": "08:00",
+      "dias": "1",
+      "ativa": 1,
+      "modelo": "Previsão da semana para {signo}\n\n{conteudo}\n\nPara parar de receber, responda {sair}.",
+      "conteudos": []
+    },
+    {
+      "nome": "a mensagem do dia",
+      "por_signo": 0,
+      "modo": "sorteio",
+      "horario": "07:00",
+      "dias": "0123456",
+      "ativa": 1,
+      "modelo": "{conteudo}\n\nPara parar de receber, responda {sair}.",
+      "conteudos": [
+        {
+          "texto": "Hoje, escolha uma coisa pequena e faça com carinho. O dia muda quando a gente muda o jeito de olhar."
+        },
+        {
+          "texto": "Você não precisa ter todas as respostas para dar o próximo passo."
+        },
+        {
+          "texto": "Respire fundo. O que é seu encontra o caminho até você."
+        },
+        {
+          "texto": "Agradeça por três coisas antes de dormir hoje. A gratidão abre portas."
+        },
+        {
+          "texto": "Cuidar de si também é cuidar de quem você ama."
+        },
+        {
+          "texto": "O que você planta hoje, com paciência, floresce no tempo certo."
+        },
+        {
+          "texto": "Seja gentil com você nos dias difíceis. Eles também passam."
+        },
+        {
+          "texto": "Uma conversa sincera pode resolver o que o silêncio só aumenta."
+        },
+        {
+          "texto": "Sua energia é preciosa: coloque onde existe reciprocidade."
+        },
+        {
+          "texto": "Recomeçar não é voltar do zero, é voltar com experiência."
+        }
+      ]
+    }
+  ]
+}

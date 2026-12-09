@@ -1,0 +1,318 @@
+// Banco de dados (SQLite, um arquivo só) e todas as consultas.
+import fs from 'node:fs'
+import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { TEXTOS } from './textos.js'
+import { variantesTelefone } from './util.js'
+
+const ESQUEMA = `
+CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS textos (chave TEXT PRIMARY KEY, corpo TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS itens (
+  id INTEGER PRIMARY KEY,
+  pai_id INTEGER REFERENCES itens(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL CHECK (tipo IN ('menu', 'servico', 'texto', 'inscricao')),
+  nome TEXT NOT NULL,
+  titulo TEXT,                         -- menus: texto mostrado acima das opções
+  no_nome INTEGER NOT NULL DEFAULT 1,  -- menus: entra no nome do serviço ("Cartas, jogo completo")
+  preco INTEGER,                       -- centavos
+  preco_primeira INTEGER,              -- centavos, preço para quem nunca fez pedido pago
+  sob_consulta INTEGER NOT NULL DEFAULT 0,  -- 1 = preço é a taxa de envio; o Mago passa o valor depois
+  disponivel INTEGER NOT NULL DEFAULT 1,
+  esconder INTEGER NOT NULL DEFAULT 0,      -- 1 = some do menu quando indisponível
+  posicao INTEGER NOT NULL DEFAULT 0,
+  resposta TEXT,                       -- texto: o que o assistente responde
+  passos TEXT,                         -- serviço: roteiro próprio (JSON); vazio = o roteiro padrão
+  lista_id INTEGER                     -- inscrição: a lista de envios; vazio = parar de receber todas
+);
+CREATE TABLE IF NOT EXISTS clientes (
+  jid TEXT PRIMARY KEY,
+  nome_whatsapp TEXT,
+  ignorado INTEGER NOT NULL DEFAULT 0,      -- contato pessoal do Mago: o assistente nunca responde
+  com_mago INTEGER NOT NULL DEFAULT 0,      -- o Mago assumiu: o assistente fica quieto
+  pausado_ate INTEGER,                      -- o Mago escreveu na conversa: quieto até essa hora
+  estado TEXT,
+  visto_em INTEGER,
+  criado_em INTEGER
+);
+CREATE TABLE IF NOT EXISTS pedidos (
+  id INTEGER PRIMARY KEY,
+  cliente_jid TEXT NOT NULL,
+  item_id INTEGER,
+  servico TEXT NOT NULL,          -- "Cartas, jogo completo"
+  preco INTEGER NOT NULL,
+  primeira INTEGER NOT NULL DEFAULT 0,
+  sob_consulta INTEGER NOT NULL DEFAULT 0,
+  valor_trabalho INTEGER,
+  trabalho_pago INTEGER NOT NULL DEFAULT 0,
+  nome TEXT NOT NULL,
+  nascimento TEXT NOT NULL,       -- '' quando o roteiro não pede
+  respostas TEXT,                 -- JSON [{rotulo, valor}] das perguntas do roteiro
+  foto TEXT,
+  comprovante TEXT,
+  comprovante_trabalho TEXT,
+  situacao TEXT NOT NULL,
+  criado_em INTEGER NOT NULL,
+  atualizado_em INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pedidos_cliente ON pedidos (cliente_jid);
+CREATE INDEX IF NOT EXISTS pedidos_criado ON pedidos (criado_em);
+CREATE TABLE IF NOT EXISTS listas (
+  id INTEGER PRIMARY KEY,
+  nome TEXT NOT NULL,
+  por_signo INTEGER NOT NULL DEFAULT 0,  -- 1 = cada pessoa recebe o texto do seu signo
+  modo TEXT NOT NULL DEFAULT 'fila',     -- fila (na ordem, cada texto uma vez), sorteio (um para todos), sorteio_pessoa
+  horario TEXT NOT NULL DEFAULT '08:00',
+  dias TEXT NOT NULL DEFAULT '0123456',  -- dias da semana, 0 = domingo
+  modelo TEXT NOT NULL DEFAULT '{conteudo}',
+  ativa INTEGER NOT NULL DEFAULT 1,
+  ultimo_dia TEXT,                       -- último dia em que enviou
+  posicao INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS conteudos (
+  id INTEGER PRIMARY KEY,
+  lista_id INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE,
+  signo TEXT,
+  texto TEXT NOT NULL,
+  usado_em INTEGER,
+  posicao INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS conteudos_lista ON conteudos (lista_id);
+CREATE TABLE IF NOT EXISTS inscricoes (
+  lista_id INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE,
+  jid TEXT NOT NULL,
+  signo TEXT,
+  criado_em INTEGER NOT NULL,
+  PRIMARY KEY (lista_id, jid)
+);
+CREATE TABLE IF NOT EXISTS usuarios (
+  id INTEGER PRIMARY KEY,
+  nome TEXT NOT NULL,
+  telefone TEXT UNIQUE,
+  usuario TEXT UNIQUE,
+  senha TEXT
+);
+CREATE TABLE IF NOT EXISTS acessos (
+  hash TEXT PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL,             -- link, codigo, sessao
+  expira INTEGER NOT NULL,
+  tentativas INTEGER NOT NULL DEFAULT 0
+);
+`
+
+export const SITUACOES = {
+  novo: 'Novo, para atender',
+  aguardando_pagamento: 'Aguardando pagamento',
+  conferir: 'Pagamento para conferir',
+  com_mago: 'Em atendimento',
+  concluido: 'Concluído',
+  cancelado: 'Cancelado'
+}
+
+// O roteiro padrão: o que perguntar ao cliente depois que ele escolhe um serviço, na ordem.
+// Passos: { tipo: 'nome', completo }, { tipo: 'nascimento' }, { tipo: 'foto' }, { tipo: 'pergunta', rotulo, pergunta }
+export const PASSOS_PADRAO = [{ tipo: 'nome', completo: true }]
+
+export const AJUSTES_PADRAO = {
+  perfil_nome: '',
+  nome_atendente: '',
+  pagamento: 'pix',               // pix: serviço com preço pede Pix e comprovante; nenhum: o pedido vai direto para você
+  passos: JSON.stringify(PASSOS_PADRAO),
+  palavra_sair: 'sair',
+  pix_tipo: 'CPF',
+  pix_chave: 'PREENCHER NO PAINEL',
+  pix_titular: 'PREENCHER NO PAINEL',
+  pix_banco: '',
+  pausa_horas: '12',
+  limite_horas: '24',
+  retencao_dias: '90',
+  aviso_numero: '',
+  cmd_pagou: 'pagou',
+  cmd_assumir: 'assumir',
+  cmd_liberar: 'liberar',
+  cmd_valor: 'valor',
+  cmd_hoje: 'pedidos de hoje',
+  cmd_ajuda: 'ajuda',
+  cmd_painel: 'painel'
+}
+
+function semear (db) {
+  const ins = db.prepare('INSERT OR IGNORE INTO ajustes (chave, valor) VALUES (?, ?)')
+  for (const [k, v] of Object.entries(AJUSTES_PADRAO)) ins.run(k, v)
+  const insT = db.prepare('INSERT OR IGNORE INTO textos (chave, corpo) VALUES (?, ?)')
+  for (const t of TEXTOS) insT.run(t.chave, t.padrao)
+}
+
+// Bancos de antes dos perfis: acrescenta o que falta sem perder nada.
+function migrar (db) {
+  const colunas = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name)
+  const itens = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'itens'").get()?.sql || ''
+  if (!itens.includes("'inscricao'")) {
+    db.exec('PRAGMA foreign_keys = OFF')
+    db.exec('BEGIN')
+    db.exec('ALTER TABLE itens RENAME TO itens_antigo')
+    db.exec(ESQUEMA)
+    const antigas = colunas('itens_antigo').filter(c => colunas('itens').includes(c)).join(', ')
+    db.exec(`INSERT INTO itens (${antigas}) SELECT ${antigas} FROM itens_antigo`)
+    db.exec('DROP TABLE itens_antigo')
+    db.exec('COMMIT')
+    db.exec('PRAGMA foreign_keys = ON')
+  }
+  if (!colunas('pedidos').includes('respostas')) db.exec('ALTER TABLE pedidos ADD COLUMN respostas TEXT')
+}
+
+// O arquivo do banco na pasta de dados: atendente.db, ou o mago.db de antes, se só ele existir.
+export function arquivoBanco (pasta) {
+  const novo = path.join(pasta, 'atendente.db')
+  const antigo = path.join(pasta, 'mago.db')
+  return !fs.existsSync(novo) && fs.existsSync(antigo) ? antigo : novo
+}
+
+export function abrirBanco (arquivo) {
+  const db = new DatabaseSync(arquivo)
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
+  db.exec(ESQUEMA)
+  migrar(db)
+  semear(db)
+  return criarConsultas(db)
+}
+
+function criarConsultas (db) {
+  const q = (sql) => db.prepare(sql)
+  return {
+    db,
+
+    // Ajustes e textos
+    ajuste: (k) => q('SELECT valor FROM ajustes WHERE chave = ?').get(k)?.valor ?? AJUSTES_PADRAO[k] ?? '',
+    ajustes: () => Object.fromEntries(q('SELECT chave, valor FROM ajustes').all().map(r => [r.chave, r.valor])),
+    salvarAjuste: (k, v) => q('INSERT INTO ajustes (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor').run(k, String(v)),
+    texto: (k) => q('SELECT corpo FROM textos WHERE chave = ?').get(k)?.corpo ?? '',
+    salvarTexto: (k, v) => q('INSERT INTO textos (chave, corpo) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET corpo = excluded.corpo').run(k, v),
+
+    // Serviços
+    item: (id) => q('SELECT * FROM itens WHERE id = ?').get(id),
+    filhos: (paiId) => paiId == null
+      ? q('SELECT * FROM itens WHERE pai_id IS NULL ORDER BY posicao, id').all()
+      : q('SELECT * FROM itens WHERE pai_id = ? ORDER BY posicao, id').all(paiId),
+    todosItens: () => q('SELECT * FROM itens ORDER BY posicao, id').all(),
+    criarItem (paiId, tipo, nome) {
+      const pos = (paiId == null
+        ? q('SELECT MAX(posicao) AS p FROM itens WHERE pai_id IS NULL').get()
+        : q('SELECT MAX(posicao) AS p FROM itens WHERE pai_id = ?').get(paiId)).p ?? 0
+      return Number(q('INSERT INTO itens (pai_id, tipo, nome, posicao) VALUES (?, ?, ?, ?)').run(paiId, tipo, nome, pos + 1).lastInsertRowid)
+    },
+    salvarItem: (id, c) => q(`UPDATE itens SET nome = ?, titulo = ?, no_nome = ?, preco = ?, preco_primeira = ?,
+        sob_consulta = ?, disponivel = ?, esconder = ?, resposta = ?, passos = ?, lista_id = ? WHERE id = ?`)
+      .run(c.nome, c.titulo ?? null, c.no_nome ?? 1, c.preco ?? null, c.preco_primeira ?? null, c.sob_consulta ?? 0,
+        c.disponivel ?? 1, c.esconder ?? 0, c.resposta ?? null, c.passos ?? null, c.lista_id ?? null, id),
+    excluirItem: (id) => q('DELETE FROM itens WHERE id = ?').run(id),
+    // Troca de lugar com o vizinho de cima (-1) ou de baixo (+1). Retorna false se já está na ponta.
+    moverItem (id, direcao) {
+      const it = q('SELECT * FROM itens WHERE id = ?').get(id)
+      if (!it) return false
+      const irmaos = this.filhos(it.pai_id)
+      const i = irmaos.findIndex(x => x.id === id)
+      const j = i + direcao
+      if (j < 0 || j >= irmaos.length) return false
+      ;[irmaos[i], irmaos[j]] = [irmaos[j], irmaos[i]]
+      const up = q('UPDATE itens SET posicao = ? WHERE id = ?')
+      irmaos.forEach((x, k) => up.run(k + 1, x.id))
+      return true
+    },
+
+    // Clientes
+    cliente: (jid) => q('SELECT * FROM clientes WHERE jid = ?').get(jid),
+    tocarCliente (jid, nomeWhatsapp, agora) {
+      q(`INSERT INTO clientes (jid, nome_whatsapp, visto_em, criado_em) VALUES (?, ?, ?, ?)
+         ON CONFLICT(jid) DO UPDATE SET visto_em = excluded.visto_em,
+           nome_whatsapp = COALESCE(excluded.nome_whatsapp, clientes.nome_whatsapp)`)
+        .run(jid, nomeWhatsapp || null, agora, agora)
+      return q('SELECT * FROM clientes WHERE jid = ?').get(jid)
+    },
+    salvarEstado: (jid, estado) => q('UPDATE clientes SET estado = ? WHERE jid = ?').run(estado ? JSON.stringify(estado) : null, jid),
+    marcarComMago: (jid, sim) => q('UPDATE clientes SET com_mago = ?, pausado_ate = NULL WHERE jid = ?').run(sim ? 1 : 0, jid),
+    pausar: (jid, ate) => q('UPDATE clientes SET pausado_ate = ? WHERE jid = ?').run(ate, jid),
+    marcarIgnorado: (jid, sim) => q('UPDATE clientes SET ignorado = ? WHERE jid = ?').run(sim ? 1 : 0, jid),
+    contatos: () => q(`SELECT c.*, (SELECT COUNT(*) FROM pedidos p WHERE p.cliente_jid = c.jid) AS pedidos
+                       FROM clientes c ORDER BY c.ignorado DESC, c.visto_em DESC LIMIT 300`).all(),
+    jaPagou: (jid) => q(`SELECT COUNT(*) AS n FROM pedidos WHERE cliente_jid = ? AND situacao IN ('com_mago', 'concluido')`).get(jid).n > 0,
+
+    // Pedidos
+    pedido: (id) => q('SELECT * FROM pedidos WHERE id = ?').get(id),
+    criarPedido (p, agora) {
+      return Number(q(`INSERT INTO pedidos (cliente_jid, item_id, servico, preco, primeira, sob_consulta, nome, nascimento, respostas, foto, situacao, criado_em, atualizado_em)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(p.cliente_jid, p.item_id, p.servico, p.preco, p.primeira ? 1 : 0, p.sob_consulta ? 1 : 0, p.nome, p.nascimento || '',
+          p.respostas?.length ? JSON.stringify(p.respostas) : null, p.foto || null, p.situacao || 'aguardando_pagamento', agora, agora).lastInsertRowid)
+    },
+    atualizarPedido (id, campos, agora) {
+      const ks = Object.keys(campos)
+      q(`UPDATE pedidos SET ${ks.map(k => `${k} = ?`).join(', ')}, atualizado_em = ? WHERE id = ?`)
+        .run(...ks.map(k => campos[k]), agora, id)
+    },
+    pedidos (situacao) {
+      return situacao
+        ? q('SELECT * FROM pedidos WHERE situacao = ? ORDER BY id DESC LIMIT 200').all(situacao)
+        : q('SELECT * FROM pedidos ORDER BY id DESC LIMIT 200').all()
+    },
+    pedidosDesde: (ts) => q('SELECT * FROM pedidos WHERE criado_em >= ? ORDER BY id').all(ts),
+    contarPorSituacao: () => Object.fromEntries(q('SELECT situacao, COUNT(*) AS n FROM pedidos GROUP BY situacao').all().map(r => [r.situacao, r.n])),
+    pedidosComArquivosAntes: (ts) => q(`SELECT * FROM pedidos WHERE criado_em < ?
+      AND (foto IS NOT NULL OR comprovante IS NOT NULL OR comprovante_trabalho IS NOT NULL)`).all(ts),
+
+    // Listas de envio (carta do dia, signos...)
+    lista: (id) => q('SELECT * FROM listas WHERE id = ?').get(id),
+    listas: () => q('SELECT * FROM listas ORDER BY posicao, id').all(),
+    criarLista (nome) {
+      const pos = q('SELECT MAX(posicao) AS p FROM listas').get().p ?? 0
+      return Number(q('INSERT INTO listas (nome, posicao) VALUES (?, ?)').run(nome, pos + 1).lastInsertRowid)
+    },
+    salvarLista: (id, l) => q(`UPDATE listas SET nome = ?, por_signo = ?, modo = ?, horario = ?, dias = ?, modelo = ?, ativa = ? WHERE id = ?`)
+      .run(l.nome, l.por_signo ? 1 : 0, l.modo, l.horario, l.dias, l.modelo, l.ativa ? 1 : 0, id),
+    marcarListaEnviada: (id, dia) => q('UPDATE listas SET ultimo_dia = ? WHERE id = ?').run(dia, id),
+    excluirLista: (id) => q('DELETE FROM listas WHERE id = ?').run(id),
+    conteudo: (id) => q('SELECT * FROM conteudos WHERE id = ?').get(id),
+    conteudos: (listaId) => q('SELECT * FROM conteudos WHERE lista_id = ? ORDER BY usado_em IS NOT NULL, posicao, id').all(listaId),
+    criarConteudo (listaId, texto, signo = null) {
+      const pos = q('SELECT MAX(posicao) AS p FROM conteudos WHERE lista_id = ?').get(listaId).p ?? 0
+      return Number(q('INSERT INTO conteudos (lista_id, signo, texto, posicao) VALUES (?, ?, ?, ?)').run(listaId, signo || null, texto, pos + 1).lastInsertRowid)
+    },
+    salvarConteudo: (id, texto, signo) => q('UPDATE conteudos SET texto = ?, signo = ? WHERE id = ?').run(texto, signo || null, id),
+    usarConteudo: (id, agora) => q('UPDATE conteudos SET usado_em = ? WHERE id = ?').run(agora, id),
+    reusarConteudos: (listaId) => q('UPDATE conteudos SET usado_em = NULL WHERE lista_id = ?').run(listaId),
+    excluirConteudo: (id) => q('DELETE FROM conteudos WHERE id = ?').run(id),
+    inscrever: (listaId, jid, signo, agora) => q(`INSERT INTO inscricoes (lista_id, jid, signo, criado_em) VALUES (?, ?, ?, ?)
+        ON CONFLICT(lista_id, jid) DO UPDATE SET signo = excluded.signo`).run(listaId, jid, signo || null, agora),
+    desinscrever: (listaId, jid) => q('DELETE FROM inscricoes WHERE lista_id = ? AND jid = ?').run(listaId, jid),
+    desinscreverTudo: (jid) => q('DELETE FROM inscricoes WHERE jid = ?').run(jid).changes,
+    inscricao: (listaId, jid) => q('SELECT * FROM inscricoes WHERE lista_id = ? AND jid = ?').get(listaId, jid),
+    inscricoesDe: (jid) => q('SELECT i.*, l.nome FROM inscricoes i JOIN listas l ON l.id = i.lista_id WHERE i.jid = ?').all(jid),
+    inscritos: (listaId) => q(`SELECT i.*, c.nome_whatsapp FROM inscricoes i LEFT JOIN clientes c ON c.jid = i.jid
+        WHERE i.lista_id = ? ORDER BY i.criado_em`).all(listaId),
+    contarInscritos: (listaId) => q('SELECT COUNT(*) AS n FROM inscricoes WHERE lista_id = ?').get(listaId).n,
+
+    // Usuários do painel e acessos
+    usuario: (id) => q('SELECT * FROM usuarios WHERE id = ?').get(id),
+    usuarioPorTelefone (tel) {
+      for (const v of variantesTelefone(tel)) {
+        const u = q('SELECT * FROM usuarios WHERE telefone = ?').get(v)
+        if (u) return u
+      }
+    },
+    usuarioPorLogin: (u) => q('SELECT * FROM usuarios WHERE usuario = ?').get(u),
+    usuarios: () => q('SELECT * FROM usuarios ORDER BY nome').all(),
+    criarUsuario: (u) => Number(q('INSERT INTO usuarios (nome, telefone, usuario, senha) VALUES (?, ?, ?, ?)')
+      .run(u.nome, u.telefone || null, u.usuario || null, u.senha || null).lastInsertRowid),
+    salvarUsuario: (id, u) => q('UPDATE usuarios SET nome = ?, telefone = ?, usuario = ? WHERE id = ?').run(u.nome, u.telefone || null, u.usuario || null, id),
+    salvarSenha: (id, hash) => q('UPDATE usuarios SET senha = ? WHERE id = ?').run(hash, id),
+    excluirUsuario: (id) => q('DELETE FROM usuarios WHERE id = ?').run(id),
+    criarAcesso: (hash, usuarioId, tipo, expira) => q('INSERT INTO acessos (hash, usuario_id, tipo, expira) VALUES (?, ?, ?, ?)').run(hash, usuarioId, tipo, expira),
+    acesso: (hash) => q('SELECT * FROM acessos WHERE hash = ?').get(hash),
+    codigoAtivo: (usuarioId, agora) => q(`SELECT * FROM acessos WHERE usuario_id = ? AND tipo = 'codigo' AND expira > ? ORDER BY expira DESC LIMIT 1`).get(usuarioId, agora),
+    somarTentativa: (hash) => q('UPDATE acessos SET tentativas = tentativas + 1 WHERE hash = ?').run(hash),
+    apagarAcesso: (hash) => q('DELETE FROM acessos WHERE hash = ?').run(hash),
+    apagarCodigos: (usuarioId) => q(`DELETE FROM acessos WHERE usuario_id = ? AND tipo IN ('codigo', 'link')`).run(usuarioId),
+    limparAcessos: (agora) => q('DELETE FROM acessos WHERE expira < ?').run(agora)
+  }
+}

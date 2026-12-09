@@ -1,0 +1,1 @@
+Primeira versão do Atendente: o bot de atendimento no WhatsApp sem Termux, com perfis (Mago, agendamento, loja, dúvidas e mensagens programadas), importar e exportar perfil, envios programados como carta do dia e previsão por signo, o painel dentro do app, notificação para ficar ligado e atualização sozinha do app e do programa.

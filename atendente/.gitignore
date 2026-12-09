@@ -1,0 +1,10 @@
+# gerados no GitHub Actions (fluxo atendente-apk.yml e atendente-programa.yml)
+app/src/main/assets/
+app/src/main/jniLibs/
+app/build/
+build/
+.gradle/
+local.properties
+*.apk
+chave.txt
+__pycache__/

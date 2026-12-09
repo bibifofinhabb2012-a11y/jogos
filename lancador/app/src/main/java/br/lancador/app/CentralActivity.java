@@ -199,7 +199,7 @@ public class CentralActivity extends TelaBase {
                 atualizar(); lerPeloShizuku();
             }))));
         } else {
-            a.add(acao("Dar ao Lançador as permissões de brilho, rotação e Não perturbe", this::darPermissoes));
+            a.add(acao("Dar ao Lançador as permissões de brilho, rotação, Não perturbe e notificações (libera a configuração restrita)", this::darPermissoes));
             a.add(acao("Sobre o Shizuku", this::ajudaShizuku));
         }
         return e;
@@ -224,8 +224,11 @@ public class CentralActivity extends TelaBase {
         rodarFora(() -> {
             Privilegio.Saida a = Privilegio.rodar("appops set " + getPackageName() + " WRITE_SETTINGS allow");
             Privilegio.Saida b = Privilegio.rodar("cmd notification allow_dnd " + getPackageName());
+            // Android 13+: libera a "configuração restrita" (app de fora da loja) e já dá o Acesso a notificações
+            Privilegio.rodar("appops set " + getPackageName() + " ACCESS_RESTRICTED_SETTINGS allow");
+            Privilegio.rodar("cmd notification allow_listener " + getPackageName() + "/" + Avisos.class.getName());
             h.post(() -> {
-                falar(a.ok() && b.ok() ? "Permissões dadas: brilho, rotação e Não perturbe já funcionam daqui." : "Uma das permissões não foi: " + a.texto + " " + b.texto);
+                falar(a.ok() && b.ok() ? "Permissões dadas: brilho, rotação, Não perturbe e notificações." : "Uma das permissões não foi: " + a.texto + " " + b.texto);
                 atualizar();
             });
         });

@@ -59,6 +59,10 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 1.3.1
+
+- Configuração restrita (Android 13+, app de fora da loja): o Acesso a notificações fica cinza até App info → ⋮ → Permitir configurações restritas. Em `ChegouActivity` há o passo a passo, um botão para a tela do app nos ajustes e, com Shizuku, `liberarPeloShizuku` (`appops set <pkg> ACCESS_RESTRICTED_SETTINGS allow` + `cmd notification allow_listener <pkg>/br.lancador.app.Avisos`). `CentralActivity.darPermissoes` roda os mesmos dois comandos.
+
 ## Novidades da 1.3
 
 Pedido: Groq como IA paga, gerenciador de arquivos com conexão ao computador, central de controle sem root (Shizuku), seção de aparência; mais as sugestões aceitas (contadores de notificação, atalhos dos apps, cópia de segurança, widgets de texto, busca). A pessoa não tem root e usa o Groq.

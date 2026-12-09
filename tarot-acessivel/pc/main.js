@@ -228,7 +228,25 @@ ipcMain.handle('pc:escolher', async (e, opcoes) => {
   return r.canceled ? [] : r.filePaths;
 });
 ipcMain.on('pc:instalar', (e, exe) => {
-  // instalador do electron-builder: /S sem perguntas; --force-run abre o programa de novo no fim
-  try { spawn(exe, ['/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref(); setTimeout(() => app.quit(), 500); }
-  catch (x) { naPagina('window.falar && window.falar(' + JSON.stringify('Não consegui abrir o instalador: ' + x.message) + ', true)'); }
+  // Instalador do electron-builder: /S sem perguntas; --force-run abre o programa de novo no fim.
+  // Ele instala para todos os usuários, então pede administrador: abrir direto (spawn) dava "A JavaScript error
+  // occurred in the main process" (o Windows recusa com "requer elevação" e o erro chegava sem ninguém ouvindo).
+  // Agora vai pelo PowerShell com RunAs: o Windows mostra a pergunta do administrador (Sim abre o instalador).
+  const avisar = (t) => naPagina('window.falar && window.falar(' + JSON.stringify(t) + ', true)');
+  const aspas = (t) => "'" + String(t).replace(/'/g, "''") + "'";
+  try {
+    const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command',
+      'try { Start-Process -FilePath ' + aspas(exe) + " -ArgumentList '/S','--force-run' -Verb RunAs -ErrorAction Stop; exit 0 } catch { exit 1 }"],
+      { windowsHide: true, stdio: 'ignore' });
+    ps.on('error', (x) => avisar('Não consegui abrir o instalador: ' + x.message + '. Ele ficou em ' + exe + '; abra esse arquivo para instalar.'));
+    ps.on('exit', (cod) => {
+      if (cod === 0) setTimeout(() => app.quit(), 800);
+      else avisar('A instalação não começou: o Windows não recebeu a permissão de administrador. Para tentar de novo: Ajustes, Atualização do app, Baixar e instalar, e responda Sim na pergunta do Windows.');
+    });
+  } catch (x) { avisar('Não consegui abrir o instalador: ' + x.message); }
+});
+// nenhum erro do processo principal vira mais a janela "A JavaScript error occurred": vai para o registro e a página fala
+process.on('uncaughtException', (x) => {
+  try { fs.appendFileSync(path.join(DADOS(), 'erros.txt'), new Date().toISOString() + ' ' + (x && x.stack || x) + '\n'); } catch (y) { /* nada */ }
+  naPagina('window.falar && window.falar(' + JSON.stringify('Aconteceu um erro no Ânima: ' + (x && x.message || x)) + ', true)');
 });

@@ -68,7 +68,15 @@
 
   // ---------- o que só o celular faz ----------
   const esconder = (id) => { const e = document.getElementById(id); if (e) e.hidden = true; };
-  ['bd-sozinha', 'b-remoto-cel'].forEach(esconder);
+  ['bd-sozinha', 'b-remoto-cel', 'cs-mandar'].forEach(esconder);
+  // Bateria (Economizar bateria) é coisa do celular: some no computador, junto com o título da seção
+  const eco = document.getElementById('cf-economia');
+  if (eco && eco.closest('label')) {
+    const rot = eco.closest('label');
+    let t = rot.previousElementSibling;
+    if (t && t.tagName === 'H3' && /Bateria/.test(t.textContent)) t.hidden = true;
+    rot.hidden = true;
+  }
   const sozinha = document.getElementById('nb-jeito-sozinha');
   if (sozinha && sozinha.closest('label')) sozinha.closest('label').hidden = true;
   const bdVis = document.getElementById('bd-visivel');

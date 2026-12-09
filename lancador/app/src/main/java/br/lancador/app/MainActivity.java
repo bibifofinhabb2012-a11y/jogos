@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         d = Dados.ler(this);
         apps = new Apps(this);
-        apps.aoMudar(() -> { sincronizar(); desenhar(); });
+        apps.aoMudar(() -> { sincronizar(); cacheIcones.clear(); desenhar(); });
         if (b != null) telaAtual = b.getInt("tela", 0);
         aj = getSharedPreferences("ajustes", MODE_PRIVATE);
         atualizar = new Atualizar(this);
@@ -154,10 +154,17 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Atualizar.ouvinte = ouvinteAt;
-        apps.carregar();
-        cacheIcones.clear();
-        sincronizar();
-        desenhar(); // os pontos de "novo" e os ícones podem ter mudado
+        // 1.3, bateria: só recarrega e redesenha tudo se algo mudou (app instalado ou removido, ou 6 horas passaram,
+        // para o ponto de "novo" sumir). Instalar e remover já chegam pelo LauncherApps; aqui, só os números.
+        long agora = System.currentTimeMillis();
+        if (precisaRecarregar || agora - ultimaCarga > 6L * 3600 * 1000) {
+            precisaRecarregar = false;
+            ultimaCarga = agora;
+            apps.carregar();
+            cacheIcones.clear();
+            sincronizar();
+            desenhar();
+        } else atualizarContagens();
         conferirPapel();
         procurarSeFaz();
         Avisos.aoMudar = this::atualizarContagens;
@@ -173,6 +180,9 @@ public class MainActivity extends Activity {
         if (Avisos.aoMudar != null) Avisos.aoMudar = null;
         try { unregisterReceiver(ouvirBateria); } catch (Exception e) { /* nada */ }
     }
+
+    private long ultimaCarga = System.currentTimeMillis();
+    private boolean precisaRecarregar = false;
 
     private final android.content.BroadcastReceiver ouvirBateria = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { if (wBateria != null && wBateria.getVisibility() == View.VISIBLE) wBateria.setText(Widgets.bateria(c, false)); }
@@ -2043,6 +2053,7 @@ public class MainActivity extends Activity {
         op.add(new Object[]{"O que chegou (notificações)", (Runnable) () -> startActivity(new Intent(this, ChegouActivity.class))});
         op.add(new Object[]{"Arquivos e conectar ao computador", (Runnable) () -> startActivity(new Intent(this, ArquivosActivity.class))});
         op.add(new Object[]{"Cópia de segurança: guardar e restaurar", (Runnable) this::menuCopia});
+        op.add(new Object[]{"Bateria: deixar o Lançador sem restrições (para os números de notificação não pararem)", (Runnable) this::semRestricoes});
         op.add(new Object[]{"Atualizações" + (nova != null ? ": há a versão " + nova.optString("versionName") : ""), (Runnable) this::menuAtualizacoes});
         op.add(new Object[]{"Tornar este o lançador do celular", (Runnable) this::virarPadrao});
         op.add(new Object[]{"Como usar", (Runnable) this::ajuda});
@@ -2147,6 +2158,8 @@ public class MainActivity extends Activity {
                 + "Opções: nova tela, nome da tela, mudar a tela de lugar, apagar, ordenar, colunas, tamanho, formato dos ícones, papel de parede, desfazer a última mudança.\n\n"
                 + "Papel de parede: abre os papéis do HyperOS (app Temas), ou uma foto da galeria. Com a chave do Gemini, o Lançador descreve o papel de parede.\n\n"
                 + "Apps instalados nos últimos dias, ainda não abertos, têm um ponto amarelo, e o leitor de tela diz novo.\n\n"
+                + "Bateria e o HyperOS (Poco, Xiaomi, Redmi): para os números de notificação e O que chegou não pararem, abra os ajustes do Android, Apps, Gerenciar apps, Lançador Acessível: em Economia de bateria, escolha Sem restrições, e ligue Início automático. Faça o mesmo com o Shizuku. Em Motorola e outros Android puros: Apps, Lançador Acessível, Bateria, Sem restrições. Em Opções há o atalho Bateria: deixar o Lançador sem restrições. O Shizuku precisa ser iniciado de novo depois de cada reinício do celular.\n\n"
+                + "Conectar ao computador: desliga sozinho depois de 20 minutos sem uso, para poupar bateria. Enquanto um arquivo passa, o celular fica acordado, mesmo com a tela apagada.\n\n"
                 + "Quem enxerga: segure um ícone e arraste. Soltar no meio de outro junta numa pasta; nas bordas, fica antes ou depois. Parar sobre Tela anterior ou Próxima tela troca de tela. Deslizar para os lados troca de tela.";
         new AlertDialog.Builder(this).setTitle("Como usar").setMessage(t).setPositiveButton("Fechar", null).show();
     }
@@ -2298,6 +2311,7 @@ public class MainActivity extends Activity {
             c.drawText(num, r.centerX(), r.centerY() - (p.descent() + p.ascent()) / 2, p);
         }
         pronto = new BitmapDrawable(getResources(), b);
+        if (cacheIcones.size() > 600) cacheIcones.clear(); // números de notificação geram desenhos novos; não deixa crescer sem fim
         cacheIcones.put(chave, pronto);
         return pronto;
     }
@@ -2590,6 +2604,22 @@ public class MainActivity extends Activity {
         }});
         op.add(new Object[]{"Widgets da tela inicial (bateria, tempo, agenda)", (Runnable) this::menuWidgets});
         mostrarMenu("Aparência", op);
+    }
+
+    /** Pede ao Android para não pausar o Lançador; no HyperOS, abre também a tela do app (Início automático e Economia de bateria). */
+    private void semRestricoes() {
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        boolean xiaomi = Build.MANUFACTURER.toLowerCase(Locale.ROOT).contains("xiaomi") || Build.MANUFACTURER.toLowerCase(Locale.ROOT).contains("poco") || Build.MANUFACTURER.toLowerCase(Locale.ROOT).contains("redmi");
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
+            try {
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + getPackageName())));
+                falar(xiaomi ? "Toque em Permitir. No HyperOS, confira também Início automático na tela do app." : "Toque em Permitir.");
+                return;
+            } catch (Exception e) { /* abre a tela do app */ }
+        }
+        try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); }
+        catch (Exception e) { falar("Não achei a tela do app."); return; }
+        falar(xiaomi ? "Na tela do app: Economia de bateria, Sem restrições; e ligue Início automático." : "Na tela do app: Bateria, Sem restrições.");
     }
 
     // ---------------------------------------------------------------- Cópia de segurança (1.3)

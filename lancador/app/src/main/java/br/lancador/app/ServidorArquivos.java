@@ -59,6 +59,65 @@ public class ServidorArquivos extends Service {
     private final Set<String> fichas = Collections.synchronizedSet(new java.util.HashSet<>());
     private final SecureRandom sorte = new SecureRandom();
     private int erradas;
+    // 1.3, bateria: desliga depois de 20 minutos sem uso; celular acordado só enquanto um arquivo passa
+    static final long SEM_USO = 20 * 60 * 1000L;
+    private volatile long ultimoUso = System.currentTimeMillis();
+    private int passando = 0;
+    private android.os.PowerManager.WakeLock acordado;
+    private android.net.wifi.WifiManager.WifiLock wifiLigado;
+    private android.os.Handler relogio; // criado ao ligar (linha principal)
+    private final Runnable conferirUso = new Runnable() {
+        @Override public void run() {
+            if (!rodando) return;
+            boolean ocupado;
+            synchronized (ServidorArquivos.this) { ocupado = passando > 0; }
+            if (!ocupado && System.currentTimeMillis() - ultimoUso > SEM_USO) { avisarDesligou(); stopSelf(); return; }
+            relogio.postDelayed(this, 60000);
+        }
+    };
+
+    /** Começa a passar um arquivo: segura o processador e o Wi-Fi acordados (até 1 hora, por segurança). */
+    @SuppressWarnings("deprecation")
+    private synchronized void comecouPassar() {
+        ultimoUso = System.currentTimeMillis();
+        if (passando++ > 0) return;
+        try {
+            if (acordado == null) {
+                acordado = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "lancador:computador");
+                acordado.setReferenceCounted(false);
+            }
+            acordado.acquire(60 * 60 * 1000L);
+            if (wifiLigado == null) {
+                android.net.wifi.WifiManager w = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+                wifiLigado = w.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "lancador:computador");
+                wifiLigado.setReferenceCounted(false);
+            }
+            wifiLigado.acquire();
+        } catch (Exception e) { /* sem trava: só pode pausar com a tela apagada */ }
+    }
+
+    private synchronized void acabouPassar() {
+        ultimoUso = System.currentTimeMillis();
+        if (--passando > 0) return;
+        passando = 0;
+        soltarTravas();
+    }
+
+    private synchronized void soltarTravas() {
+        try { if (acordado != null && acordado.isHeld()) acordado.release(); } catch (Exception e) { /* nada */ }
+        try { if (wifiLigado != null && wifiLigado.isHeld()) wifiLigado.release(); } catch (Exception e) { /* nada */ }
+    }
+
+    private void avisarDesligou() {
+        try {
+            Notification n = new Notification.Builder(this, "computador")
+                    .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+                    .setContentTitle("Conexão com o computador desligada")
+                    .setContentText("Ficou 20 minutos sem uso. Para ligar de novo: Arquivos, Conectar ao computador.")
+                    .setAutoCancel(true).build();
+            getSystemService(NotificationManager.class).notify(8, n);
+        } catch (Exception e) { /* nada */ }
+    }
     private long esperarAte;
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -68,6 +127,7 @@ public class ServidorArquivos extends Service {
         if (i != null && "parar".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
         if (rodando || ligando) { if (rodando) avisar(true, null); return START_NOT_STICKY; }
         ligando = true;
+        if (relogio == null) relogio = new android.os.Handler(android.os.Looper.getMainLooper());
         raiz = Environment.getExternalStorageDirectory();
         codigo = String.format(Locale.ROOT, "%06d", sorte.nextInt(1000000));
         primeiroPlano("Ligando…"); // o Android exige isto logo ao começar
@@ -83,6 +143,8 @@ public class ServidorArquivos extends Service {
             ligando = false;
             primeiroPlano("No computador, abra " + endereco.replace("http://", "") + " e digite o código " + codigo);
             avisar(true, null);
+            ultimoUso = System.currentTimeMillis();
+            relogio.postDelayed(conferirUso, 60000);
             aceitar();
         }, "servidor-arquivos").start();
         return START_NOT_STICKY;
@@ -106,6 +168,8 @@ public class ServidorArquivos extends Service {
         endereco = "";
         codigo = "";
         fichas.clear();
+        if (relogio != null) relogio.removeCallbacks(conferirUso);
+        soltarTravas();
         try { if (servidor != null) servidor.close(); } catch (Exception e) { /* nada */ }
     }
 
@@ -189,10 +253,15 @@ public class ServidorArquivos extends Service {
             }
             try { r.tamanho = Long.parseLong(r.cab.getOrDefault("content-length", "0")); } catch (Exception e) { r.tamanho = 0; }
             r.corpo = in;
+            ultimoUso = System.currentTimeMillis();
+            boolean pesado = r.caminho.equals("/baixar") || r.caminho.equals("/ver") || r.caminho.equals("/zip") || r.caminho.equals("/enviar");
+            if (pesado) comecouPassar();
             try { rotear(r, out); }
             catch (IOException e) {
                 if (!"fora".equals(e.getMessage())) throw e;
                 responder(out, 403, "text/plain; charset=utf-8", "Fora da memória interna.".getBytes(StandardCharsets.UTF_8), null);
+            } finally {
+                if (pesado) acabouPassar();
             }
             out.flush();
         } catch (Exception e) { /* conexão caiu */ }

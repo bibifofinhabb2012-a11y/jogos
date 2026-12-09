@@ -10,8 +10,8 @@ android {
         applicationId 'br.lancador.app'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '1.4'
+        versionCode 7
+        versionName '1.5'
     }
 
     // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).
@@ -46,4 +46,6 @@ dependencies {
     // Shizuku (1.3): comandos da Central de controle sem root (Wi-Fi, dados, avião, Bluetooth...)
     implementation 'dev.rikka.shizuku:api:13.1.5'
     implementation 'dev.rikka.shizuku:provider:13.1.5'
+    // IA local (1.5): modelo pequeno (Gemma, Qwen) no próprio celular, sem internet. Chamado por reflexão (IaLocal).
+    implementation 'com.google.mediapipe:tasks-genai:0.10.22'
 }

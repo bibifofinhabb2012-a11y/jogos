@@ -52,6 +52,11 @@ public class ArquivosActivity extends TelaBase {
 
     @Override protected void onResume() { super.onResume(); desenhar(); }
 
+    static boolean temAcessoTotal() {
+        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+        return true;
+    }
+
     private boolean temAcesso() {
         if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
         return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED

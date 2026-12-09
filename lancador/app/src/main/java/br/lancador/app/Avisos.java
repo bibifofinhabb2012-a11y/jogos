@@ -47,7 +47,14 @@ public class Avisos extends NotificationListenerService {
 
     @Override public void onListenerConnected() { ativo = this; recontar(); }
     @Override public void onListenerDisconnected() { if (ativo == this) ativo = null; synchronized (contagem) { contagem.clear(); } avisar(); }
-    @Override public void onNotificationPosted(StatusBarNotification s) { recontar(); if (aoMudarLista != null) avisar(); }
+    @Override public void onNotificationPosted(StatusBarNotification s) {
+        recontar();
+        if (aoMudarLista != null) avisar();
+        // 1.5: áudios do WhatsApp, anúncios (fone, pessoas importantes, golpe) e rotinas com gatilho de notificação
+        try { Transcricoes.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        try { Anuncios.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        try { Gatilhos.notificacao(this, s); } catch (Throwable e) { /* nada */ }
+    }
     @Override public void onNotificationRemoved(StatusBarNotification s) { recontar(); if (aoMudarLista != null) avisar(); }
 
     /** As notificações que contam: as que a pessoa pode dispensar, sem o resumo de grupo (o WhatsApp manda um a mais). */

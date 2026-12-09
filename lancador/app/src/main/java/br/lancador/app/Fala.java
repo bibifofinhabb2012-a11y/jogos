@@ -29,7 +29,8 @@ final class Fala {
         if (t == null || t.trim().isEmpty()) return;
         if (tts == null) {
             Context app = c.getApplicationContext();
-            tts = new TextToSpeech(app, st -> {
+            String motor = "sistema".equals(Persona.voz(app)) ? Persona.prefs(app).getString("motor", "") : "";
+            TextToSpeech.OnInitListener ouvinte = st -> {
                 synchronized (Fala.class) {
                     pronta = st == TextToSpeech.SUCCESS;
                     if (!pronta) return;
@@ -41,10 +42,27 @@ final class Fala {
                     for (String x : fila) tts.speak(x, TextToSpeech.QUEUE_ADD, null, "f" + System.nanoTime());
                     fila.clear();
                 }
-            });
+            };
+            tts = motor.isEmpty() ? new TextToSpeech(app, ouvinte) : new TextToSpeech(app, ouvinte, motor);
         }
         if (!pronta) { if (interromper) fila.clear(); fila.add(t); return; }
         tts.speak(t, interromper ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "f" + System.nanoTime());
+    }
+
+    /** Troca de voz (motor): a próxima fala cria a voz de novo. */
+    static synchronized void reiniciar() {
+        if (tts != null) try { tts.shutdown(); } catch (Exception e) { /* nada */ }
+        tts = null;
+        pronta = false;
+    }
+
+    /** As vozes (motores) instaladas no Android: {pacote, nome}. */
+    static List<String[]> motores(Context c) {
+        List<String[]> l = new ArrayList<>();
+        TextToSpeech t = tts != null ? tts : new TextToSpeech(c.getApplicationContext(), st -> {});
+        try { for (TextToSpeech.EngineInfo e : t.getEngines()) l.add(new String[]{e.name, e.label}); } catch (Exception e) { /* nada */ }
+        if (t != tts) t.shutdown();
+        return l;
     }
 
     static synchronized void calar() { if (tts != null) tts.stop(); fila.clear(); }

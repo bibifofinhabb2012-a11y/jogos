@@ -36,6 +36,10 @@ public class FuncoesIAActivity extends TelaBase {
             linha("Escolher o serviço e inserir a chave", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "chave")), null);
         }
         cabecalho("Pedir");
+        if (!IA.chaveGemini(this).isEmpty()) linha("Conversar com " + Persona.nome(this), "Conversar com " + Persona.nome(this) + ": conversa ao vivo por voz, como uma ligação",
+                () -> startActivity(new Intent(this, ConversaActivity.class)), null);
+        linha("Assistente: nome, jeito e voz", (Persona.temNome(this) ? Persona.nome(this) : "Sem nome ainda") + ". Assistente: nome, jeito e voz",
+                () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "assistente")), null);
         linha("Falar com o Lançador", "Falar com o Lançador: peça qualquer coisa falando, como abrir um app, mandar mensagem, ligar o Wi-Fi ou perguntar",
                 () -> startActivity(new Intent(this, ComandoActivity.class)), null);
         linha("Perguntar escrevendo", null, () -> { if (temChave()) pedirTexto("Sua pergunta", "", q -> Respostas.perguntar(this, "Resposta da IA", null, IA.PERGUNTAR, q, null)); }, null);

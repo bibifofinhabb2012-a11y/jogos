@@ -40,7 +40,7 @@ final class Acoes {
             + "{\"tipo\":\"ajuste\",\"item\":\"wifi|dados|bluetooth|aviao|localizacao|nfc|economia|lanterna|nao_perturbe|rotacao\",\"ligar\":true}\n"
             + "{\"tipo\":\"brilho\",\"porcento\":50}\n"
             + "{\"tipo\":\"volume\",\"porcento\":50,\"de\":\"midia|toque|alarme|notificacao\"}\n"
-            + "{\"tipo\":\"abrir\",\"tela\":\"chegou|resumo_chegou|central|arquivos|procurar|configuracoes|apps|funcoes_ia|organizar|rotinas|camera|audios|memoria|lugares|relatorio\"}\n"
+            + "{\"tipo\":\"abrir\",\"tela\":\"chegou|resumo_chegou|central|arquivos|procurar|configuracoes|apps|funcoes_ia|organizar|rotinas|camera|audios|memoria|lugares|relatorio|conversa\"} (conversa: conversa ao vivo por voz com a assistente)\n"
             + "{\"tipo\":\"ir_para_tela\",\"numero\":1}\n"
             + "{\"tipo\":\"por_na_tela\",\"app\":\"nome\",\"numero\":1}\n"
             + "{\"tipo\":\"procurar\",\"texto\":\"...\"} (apps, contatos, arquivos e ajustes do celular)\n"
@@ -157,7 +157,7 @@ final class Acoes {
                 if (!Privilegio.pronto()) throw new Exception("Para bloquear a tela, ligue o Ajudante ou o Shizuku.");
                 new Thread(() -> Privilegio.rodar("input keyevent 223")).start();
                 return false;
-            case "falar": Fala.falar(c, x.optString("texto")); return false;
+            case "falar": Voz.dizer(c, x.optString("texto")); return false;
             case "ler_notificacoes": {
                 List<android.service.notification.StatusBarNotification> l = Avisos.lista();
                 String app = x.optString("app").trim();
@@ -223,6 +223,7 @@ final class Acoes {
             case "memoria": i = new Intent(c, MemoriaActivity.class); break;
             case "lugares": i = new Intent(c, LugaresActivity.class); break;
             case "relatorio": i = new Intent(c, RelatorioActivity.class); break;
+            case "conversa": i = new Intent(c, ConversaActivity.class); break;
             case "apps": i = new Intent(c, MainActivity.class).putExtra("fazer", "gaveta"); break;
             default: return false;
         }

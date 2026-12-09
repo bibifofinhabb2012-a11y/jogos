@@ -17,7 +17,7 @@ import java.util.Map;
  * de opções na mesma janela (Voltar volta à categoria). Nada de caixas de diálogo para ajustes.
  */
 public class ConfigActivity extends TelaBase {
-    private static final int P_BLOQUEIO = 1, P_SALVAR = 2, P_ABRIR = 3, P_PERM = 4, P_MODELO = 5;
+    private static final int P_BLOQUEIO = 1, P_SALVAR = 2, P_ABRIR = 3, P_PERM = 4, P_MODELO = 5, P_CLONE = 6;
     private String secao;
     private Dados d;
     private Runnable naEscolha = null; // escolhendo uma opção: Voltar volta para a categoria
@@ -58,6 +58,7 @@ public class ConfigActivity extends TelaBase {
             case "atualizacoes": atualizacoes(); break;
             case "ajuda": ajuda(); break;
             case "ajudante": ajudante(); break;
+            case "assistente": assistente(); break;
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
             default: inicio();
@@ -70,6 +71,7 @@ public class ConfigActivity extends TelaBase {
         fixarTitulo("Configurações");
         entrada("Telas e ícones", "colunas, tamanho, nomes, apps novos, tela inicial padrão", () -> abrir("telas"));
         entrada("Gestos e botões", Visual.botoesFixos(this) ? "botões fixos aparecendo" : "só gestos, sem botões fixos", () -> abrir("gestos"));
+        entrada("Assistente", (Persona.temNome(this) ? Persona.nome(this) : "sem nome ainda") + ", " + Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))].toLowerCase(Locale.ROOT), () -> abrir("assistente"));
         entrada("Ajudante e atalhos", Ajudante.ligado(this) ? "ligado: volume, botões sem nome, tarefas, rotinas" : "desligado", () -> abrir("ajudante"));
         entrada("Funções de IA", IA.chave(this).isEmpty() ? "falta a chave" : IA.nomeServico(this) + ", " + quantosModoIA() + " funções automáticas ligadas", () -> abrir("ia"));
         entrada("Notificações", Avisos.permitido(this) ? "acesso dado" : "falta o acesso", () -> abrir("notificacoes"));
@@ -384,6 +386,152 @@ public class ConfigActivity extends TelaBase {
         } catch (Exception e) { falar("Não consegui pedir. Insira o bloco pelo Editar dos ajustes rápidos."); }
     }
 
+    // ---------------------------------------------------------------- 1.6: Assistente (nome, jeito, voz)
+
+    private android.content.SharedPreferences pp() { return Persona.prefs(this); }
+
+    private void assistente() {
+        fixarTitulo("Assistente");
+        texto("Dê um nome e um jeito para a sua assistente, e escolha a voz dela. Ela fala com você no Falar com o Lançador, "
+                + "na conversa ao vivo, nas rotinas e quando chega uma mensagem.");
+        entrada("Nome", Persona.temNome(this) ? Persona.nome(this) : "sem nome (toque para escolher)",
+                () -> pedirTexto("Nome da assistente", pp().getString("nome", ""), t -> { pp().edit().putString("nome", t).apply(); desenhar(); Voz.dizer(this, "Oi! Agora eu sou " + t + ".", true); }));
+        int kj = Persona.indice(Persona.JEITOS, Persona.jeito(this));
+        entrada("Jeito de falar", Persona.NOMES_JEITOS[kj], () -> escolher("Jeito de falar", Persona.NOMES_JEITOS, kj, k -> {
+            pp().edit().putString("jeito", Persona.JEITOS[k]).apply();
+            if (Persona.JEITOS[k].equals("livre")) h.post(() -> pedirTexto("Descreva o jeito dela (ex.: fala como uma amiga baiana, faz piada, me anima)", pp().getString("jeito_livre", ""),
+                    t -> { pp().edit().putString("jeito_livre", t).apply(); desenhar(); }));
+        }));
+        entrada("Como ela chama você", Persona.chamarDe(this).isEmpty() ? "pelo jeito que ela quiser" : Persona.chamarDe(this),
+                () -> pedirTexto("Como ela deve chamar você (nome ou apelido)", Persona.chamarDe(this), t -> { pp().edit().putString("chamar_de", t).apply(); desenhar(); }));
+
+        cabecalho("Voz");
+        String v = Persona.voz(this);
+        int kv = Persona.indice(Persona.VOZES, v);
+        entrada("Voz", Persona.NOMES_VOZES[kv], () -> escolher("Voz da assistente", Persona.NOMES_VOZES, kv, k -> {
+            pp().edit().putString("voz", Persona.VOZES[k]).apply();
+            Fala.reiniciar();
+        }));
+        if (v.equals("sistema")) {
+            String motor = pp().getString("motor", "");
+            entrada("Voz instalada", motor.isEmpty() ? "a padrão do Android" : motor, () -> {
+                java.util.List<String[]> ms = Fala.motores(this);
+                if (ms.isEmpty()) { falar("Não achei vozes instaladas."); return; }
+                String[] nomes = new String[ms.size()];
+                int atual = 0;
+                for (int k = 0; k < nomes.length; k++) { nomes[k] = ms.get(k)[1]; if (ms.get(k)[0].equals(motor)) atual = k; }
+                escolher("Voz instalada", nomes, atual, k -> { pp().edit().putString("motor", ms.get(k)[0]).apply(); Fala.reiniciar(); });
+            });
+            texto("Qualquer app que instala uma voz no Android aparece aqui (e também pode ser usado pelo TalkBack). Os ajustes da voz ficam em Ajustes do Android, Acessibilidade, Conversão de texto em voz.");
+            entrada("Ajustes de voz do Android", null, () -> { try { startActivity(new Intent("com.android.settings.TTS_SETTINGS")); } catch (Exception e) { falar("Não abriu."); } });
+        } else if (v.equals("gemini")) {
+            int kg = Persona.indice(Persona.VOZES_GEMINI, Persona.vozGemini(this));
+            String[] nomes = new String[Persona.VOZES_GEMINI.length];
+            for (int k = 0; k < nomes.length; k++) nomes[k] = Persona.VOZES_GEMINI[k] + ", " + Persona.DESCRICAO_GEMINI[k];
+            entrada("Voz do Gemini", nomes[kg], () -> escolher("Voz do Gemini", nomes, kg, k -> {
+                pp().edit().putString("voz_gemini", Persona.VOZES_GEMINI[k]).apply();
+                Voz.dizer(this, "Oi, eu sou " + Persona.nome(this) + ". Gostou desta voz?", true);
+            }));
+            texto("A mesma voz vale para a conversa ao vivo. Usa a chave do Gemini; sem internet, ela fala com a voz do Android.");
+        } else if (v.equals("eleven")) {
+            texto("ElevenLabs é um serviço de vozes muito naturais, com vozes prontas e clonagem de voz. Crie uma conta em elevenlabs.io e copie a chave da API. "
+                    + "Clonar uma voz costuma precisar de um plano pago. A chave fica só neste celular.");
+            entrada("Chave do ElevenLabs", Voz.chaveEleven(this).isEmpty() ? "falta" : "guardada", () -> pedirTexto("Chave da API do ElevenLabs", "",
+                    t -> { pp().edit().putString("eleven_chave", t.trim()).apply(); desenhar(); falar("Chave guardada."); }));
+            entrada("Escolher a voz", pp().getString("eleven_voz_nome", "nenhuma"), this::escolherVozEleven);
+            entrada("Clonar uma voz", "com gravações de quem deu permissão", this::avisoClonar);
+            String[] mods = {"eleven_multilingual_v2", "eleven_flash_v2_5", "eleven_turbo_v2_5"};
+            String[] nomesMods = {"Multilíngue v2 (mais natural)", "Flash v2.5 (mais rápida, gasta menos)", "Turbo v2.5"};
+            int km = Persona.indice(mods, pp().getString("eleven_modelo", mods[0]));
+            entrada("Modelo de voz", nomesMods[km], () -> escolher("Modelo de voz", nomesMods, km, k -> pp().edit().putString("eleven_modelo", mods[k]).apply()));
+        } else texto("A assistente fala pelo leitor de tela, como o resto do Lançador.");
+        linha("Ouvir a voz", null, () -> Voz.dizer(this, "Oi" + (Persona.chamarDe(this).isEmpty() ? "" : ", " + Persona.chamarDe(this)) + "! Eu sou "
+                + Persona.nome(this) + ". Tô aqui pro que você precisar.", true), null);
+        interruptor("Sininho antes de falar", "o som dela, para saber que é a assistente", Persona.somAntes(this), x -> pp().edit().putBoolean("som_antes", x).apply());
+
+        cabecalho("Quando chega uma mensagem");
+        int kp = Persona.indice(Perguntador.MODOS, Perguntador.modo(this));
+        entrada("Perguntar se quer responder", Perguntador.NOMES_MODOS[kp], () -> escolher("Perguntar se quer responder", Perguntador.NOMES_MODOS, kp, k -> {
+            pp().edit().putString("perguntar", Perguntador.MODOS[k]).apply();
+            if (k > 0 && !Avisos.permitido(this)) falar("Falta o acesso às notificações, em Configurações, Notificações.");
+        }));
+        texto("Ela conta quem mandou e o essencial, e oferece três respostas prontas, responder falando ou escrevendo. Se a mensagem não pede resposta, só conta. "
+                + "Com o Ajudante ligado e a tela acesa, a janela abre por cima; com a tela apagada, fica uma notificação com as respostas como botões.");
+
+        cabecalho("Atalhos e conversa ao vivo");
+        String at = Persona.atalho(this);
+        opcao("Segurar o volume para baixo abre: Falar com " + Persona.nome(this), at.equals("comando"), () -> { pp().edit().putString("atalho", "comando").apply(); desenhar(); });
+        opcao("Segurar o volume para baixo abre: Conversa ao vivo", at.equals("conversa"), () -> { pp().edit().putString("atalho", "conversa").apply(); desenhar(); });
+        entrada("Conversar agora", "conversa ao vivo, como uma ligação: dá para interromper", () -> startActivity(new Intent(this, ConversaActivity.class)));
+        String mv = pp().getString("modelo_vivo", "");
+        entrada("Modelo da conversa ao vivo", mv.isEmpty() ? "automático (o mais novo do Gemini)" : mv, () -> escolherModelo("modelo_vivo", "bidiGenerateContent", "Modelo da conversa ao vivo"));
+        String mt = pp().getString("modelo_tts", "");
+        entrada("Modelo da voz do Gemini", mt.isEmpty() ? "automático" : mt, () -> escolherModelo("modelo_tts", "tts", "Modelo da voz"));
+    }
+
+    /** Lista os modelos do Gemini com um método (ou "tts" no nome) para escolher; o primeiro é Automático. */
+    private void escolherModelo(String pref, String filtro, String titulo) {
+        falar("Procurando os modelos…");
+        rodarFora(() -> {
+            java.util.List<String> l = new java.util.ArrayList<>();
+            l.add("Automático");
+            try {
+                Persona.prefs(this).edit().remove("modelos").apply();
+                for (String[] x : Voz.modelosGemini(this)) if (filtro.equals("tts") ? x[0].contains("tts") : x[1].contains(filtro)) l.add(x[0]);
+            } catch (Exception e) { h.post(() -> falar("Não deu: " + e.getMessage())); return; }
+            String[] nomes = l.toArray(new String[0]);
+            String atual = pp().getString(pref, "");
+            int k0 = Math.max(0, l.indexOf(atual));
+            h.post(() -> escolher(titulo, nomes, k0, k -> pp().edit().putString(pref, k == 0 ? "" : nomes[k]).apply()));
+        });
+    }
+
+    private void escolherVozEleven() {
+        if (Voz.chaveEleven(this).isEmpty()) { falar("Primeiro, a chave."); return; }
+        falar("Procurando as vozes…");
+        rodarFora(() -> {
+            try {
+                java.util.List<String[]> vs = Voz.vozesEleven(this);
+                String[] nomes = new String[vs.size()];
+                int atual = 0;
+                for (int k = 0; k < nomes.length; k++) {
+                    nomes[k] = vs.get(k)[1] + (vs.get(k)[2].equals("cloned") ? " (clonada)" : "");
+                    if (vs.get(k)[0].equals(pp().getString("eleven_voz", ""))) atual = k;
+                }
+                int fa = atual;
+                h.post(() -> {
+                    if (nomes.length == 0) { falar("A conta não tem vozes."); return; }
+                    escolher("Voz do ElevenLabs", nomes, fa, k -> {
+                        pp().edit().putString("eleven_voz", vs.get(k)[0]).putString("eleven_voz_nome", nomes[k]).apply();
+                        Voz.dizer(this, "Oi, eu sou " + Persona.nome(this) + ". Gostou desta voz?", true);
+                    });
+                });
+            } catch (Exception e) { h.post(() -> falar("Não deu: " + e.getMessage())); }
+        });
+    }
+
+    private void avisoClonar() {
+        if (Voz.chaveEleven(this).isEmpty()) { falar("Primeiro, a chave do ElevenLabs."); return; }
+        confirmar("Clonar uma voz", "Só clone a sua voz ou a de alguém que deu permissão. Escolha de 1 a 5 gravações de áudio da pessoa falando sozinha, "
+                + "sem música, somando pelo menos um minuto (o ideal são uns três). A voz fica na sua conta do ElevenLabs.", "A pessoa deu permissão, escolher os áudios", () -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try { startActivityForResult(i, P_CLONE); } catch (Exception e) { falar("Não achei onde escolher os áudios."); }
+        });
+    }
+
+    private void clonar(java.util.List<android.net.Uri> us) {
+        pedirTexto("Nome para esta voz", Persona.nome(this), nome -> {
+            falar("Clonando a voz. Pode levar um minuto.");
+            rodarFora(() -> {
+                try {
+                    String id = Voz.clonarEleven(this, nome, us);
+                    pp().edit().putString("eleven_voz", id).putString("eleven_voz_nome", nome + " (clonada)").putString("voz", "eleven").apply();
+                    h.post(() -> { desenhar(); Voz.dizer(this, "Pronto! Esta é a voz " + nome + ". Ficou parecida?", true); });
+                } catch (Exception e) { h.post(() -> falar("Não deu: " + e.getMessage())); }
+            });
+        });
+    }
+
     // ---------------------------------------------------------------- 1.5: IA local
 
     private void iaLocal() {
@@ -534,7 +682,15 @@ public class ConfigActivity extends TelaBase {
     @Override
     protected void onActivityResult(int p, int r, Intent dados) {
         super.onActivityResult(p, r, dados);
-        if (r != RESULT_OK || dados == null || dados.getData() == null) return;
+        if (r != RESULT_OK || dados == null) return;
+        if (p == P_CLONE) {
+            java.util.List<android.net.Uri> us = new java.util.ArrayList<>();
+            if (dados.getClipData() != null) for (int k = 0; k < dados.getClipData().getItemCount() && k < 5; k++) us.add(dados.getClipData().getItemAt(k).getUri());
+            else if (dados.getData() != null) us.add(dados.getData());
+            if (!us.isEmpty()) clonar(us);
+            return;
+        }
+        if (dados.getData() == null) return;
         android.net.Uri u = dados.getData();
         if (p == P_MODELO) { instalarModelo(u); return; }
         if (p == P_BLOQUEIO) Visual.papelDeBloqueio(this, u);

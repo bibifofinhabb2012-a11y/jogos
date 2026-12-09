@@ -82,7 +82,7 @@ public class Ajudante extends AccessibilityService {
         // botão de acessibilidade (ou gesto de acessibilidade do Android): Falar com o Lançador
         try {
             getAccessibilityButtonController().registerAccessibilityButtonCallback(new AccessibilityButtonController.AccessibilityButtonCallback() {
-                @Override public void onClicked(AccessibilityButtonController c) { abrir(ComandoActivity.class); }
+                @Override public void onClicked(AccessibilityButtonController c) { abrir(Persona.telaDoAtalho(Ajudante.this)); }
             });
         } catch (Throwable e) { /* nada */ }
         Gatilhos.ligar(this);
@@ -110,7 +110,7 @@ public class Ajudante extends AccessibilityService {
         disparou = true;
         vibrar();
         if (teclaSegurada == KeyEvent.KEYCODE_VOLUME_DOWN && Agente.rodando) { Agente.parar(this); return; }
-        if (teclaSegurada == KeyEvent.KEYCODE_VOLUME_DOWN) abrir(ComandoActivity.class);
+        if (teclaSegurada == KeyEvent.KEYCODE_VOLUME_DOWN) abrir(Persona.telaDoAtalho(this));
         else descreverTela(false);
     };
 

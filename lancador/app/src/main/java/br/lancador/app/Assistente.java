@@ -41,7 +41,7 @@ public class Assistente extends VoiceInteractionService {
         Sessao(Context c) { super(c); }
         @Override public void onShow(Bundle args, int flags) {
             super.onShow(args, flags);
-            Intent i = new Intent(getContext(), ComandoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            Intent i = new Intent(getContext(), Persona.telaDoAtalho(getContext())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             try { startAssistantActivity(i); } catch (Exception e) { try { getContext().startActivity(i); } catch (Exception x) { /* nada */ } }
             hide();
         }

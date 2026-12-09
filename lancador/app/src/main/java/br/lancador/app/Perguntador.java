@@ -1,0 +1,184 @@
+package br.lancador.app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.RemoteInput;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.service.notification.StatusBarNotification;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * "Quer responder?" (1.6): quando chega uma mensagem que dá para responder, a assistente conta com o jeito dela
+ * ("A Ana mandou um beijo e disse que está vindo. Quer responder?") e oferece três respostas prontas, ditar ou
+ * escrever. Se a mensagem não pede resposta, só conta. Abre a janela de responder por cima (pelo Ajudante) com a tela
+ * ligada; com a tela desligada, fica uma notificação com as respostas como botões.
+ * Quando perguntar (pref "perguntar" da persona): nunca (padrão), só pessoas importantes, quando a IA achar que precisa,
+ * sempre.
+ */
+final class Perguntador {
+    private Perguntador() {}
+
+    static final String[] MODOS = {"nunca", "importantes", "ia", "sempre"};
+    static final String[] NOMES_MODOS = {"Nunca", "Só das pessoas importantes", "Quando a IA achar que a mensagem pede resposta", "Sempre que der para responder"};
+    private static final Handler H = new Handler(Looper.getMainLooper());
+    private static final Map<String, Runnable> esperando = new HashMap<>();
+    private static final Map<String, Long> ultimaVez = new HashMap<>();
+
+    static String modo(Context c) { return Persona.prefs(c).getString("perguntar", "nunca"); }
+
+    static Notification.Action acaoDeResposta(StatusBarNotification s) {
+        Notification.Action[] as = s.getNotification().actions;
+        if (as == null) return null;
+        for (Notification.Action a : as) if (a != null && a.getRemoteInputs() != null && a.getRemoteInputs().length > 0) return a;
+        return null;
+    }
+
+    /** O Perguntador vai cuidar desta notificação (então o Anuncios não fala de novo). */
+    static boolean vaiCuidar(Context c, StatusBarNotification s) {
+        String m = modo(c);
+        if (m.equals("nunca") || acaoDeResposta(s) == null || IA.chave(c).isEmpty() && !IaLocal.temModelo(c)) return false;
+        return !m.equals("importantes") || Anuncios.eImportante(c, ChegouActivity.textos(s)[0]);
+    }
+
+    /** Chamado pelo Avisos. Espera 4 segundos sem novas mensagens da mesma conversa antes de perguntar. */
+    static void aoNotificar(Context c, StatusBarNotification s) {
+        if (!Avisos.conta(s) || !vaiCuidar(c, s)) return;
+        Notification n = s.getNotification();
+        if (n.category != null && !n.category.equals(Notification.CATEGORY_MESSAGE) && !n.category.equals(Notification.CATEGORY_EMAIL)
+                && !n.category.equals(Notification.CATEGORY_SOCIAL)) return;
+        if ((n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0 && n.when < System.currentTimeMillis() - 60000) return; // atualização velha
+        Context app = c.getApplicationContext();
+        String chave = s.getKey();
+        synchronized (esperando) {
+            Runnable r = esperando.remove(chave);
+            if (r != null) H.removeCallbacks(r);
+            Runnable novo = () -> { synchronized (esperando) { esperando.remove(chave); } perguntar(app, chave); };
+            esperando.put(chave, novo);
+            H.postDelayed(novo, 4000);
+        }
+    }
+
+    private static StatusBarNotification achar(String chave) {
+        for (StatusBarNotification s : Avisos.lista()) if (s.getKey().equals(chave)) return s;
+        return null;
+    }
+
+    static final String INSTR = "Chegou uma mensagem para a pessoa. Responda SÓ com JSON: {\"precisa\":true ou false,\"fala\":\"...\",\"respostas\":[\"...\",\"...\",\"...\"]}. "
+            + "precisa: a mensagem pede ou merece resposta (pergunta, convite, recado carinhoso, combinado)? Avisos, propaganda e mensagens automáticas: false. "
+            + "fala: o que você diz à pessoa, com o seu jeito, em uma ou duas frases curtas, contando quem mandou e o essencial; se precisa for true, termine perguntando "
+            + "se ela quer responder (varie o jeito de perguntar). respostas: três respostas curtas que a PESSOA mandaria, no tom da conversa dela "
+            + "(não no seu), diferentes entre si; vazias se precisa for false.";
+
+    private static void perguntar(Context c, String chave) {
+        StatusBarNotification s = achar(chave);
+        if (s == null) return;
+        // não atrapalha: em ligação, ou com a própria conversa aberta
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (am != null && (am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION)) return;
+        Ajudante aj = Ajudante.ativo;
+        if (aj != null && s.getPackageName().equals(aj.appDaFrente())) return;
+        String[] tt = ChegouActivity.textos(s);
+        synchronized (ultimaVez) {
+            Long antes = ultimaVez.get(tt[0] + s.getPackageName());
+            if (antes != null && System.currentTimeMillis() - antes < 20000) return;
+            ultimaVez.put(tt[0] + s.getPackageName(), System.currentTimeMillis());
+        }
+        new Thread(() -> {
+            try {
+                String app = nomeDoApp(c, s.getPackageName());
+                String conversa = tt[2].isEmpty() ? tt[1] : tt[2];
+                if (conversa.length() > 3000) conversa = conversa.substring(conversa.length() - 3000);
+                List<Object> partes = new ArrayList<>();
+                String mem = Memoria.paraIA(c);
+                partes.add("App: " + app + "\nDe: " + tt[0] + "\nMensagens (a última é a nova):\n" + conversa + (mem.isEmpty() ? "" : "\n\nMemória da pessoa:\n" + mem));
+                JSONObject o = ModoIA.json(IA.perguntar(c, partes, Persona.instrucao(c) + "\n\n" + INSTR));
+                boolean precisa = o.optBoolean("precisa") || modo(c).equals("sempre") || modo(c).equals("importantes");
+                String fala = o.optString("fala").trim();
+                if (fala.isEmpty()) fala = tt[0] + " mandou mensagem. Quer responder?";
+                List<String> rs = new ArrayList<>();
+                JSONArray a = o.optJSONArray("respostas");
+                if (a != null) for (int k = 0; k < a.length() && rs.size() < 3; k++) if (!a.optString(k).trim().isEmpty()) rs.add(a.optString(k).trim());
+                String f = fala;
+                H.post(() -> mostrar(c, s, f, precisa, rs));
+            } catch (Exception e) { /* calado: a notificação continua lá */ }
+        }).start();
+    }
+
+    private static String nomeDoApp(Context c, String p) {
+        PackageManager pm = c.getPackageManager();
+        try { return pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString(); } catch (Exception e) { return p; }
+    }
+
+    private static void mostrar(Context c, StatusBarNotification s, String fala, boolean precisa, List<String> rs) {
+        PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        boolean telaLigada = pm != null && pm.isInteractive();
+        boolean fone = Fala.comFone(c);
+        if (!precisa) { if (telaLigada || fone) Voz.dizer(c, fala); return; }
+        if (telaLigada || fone) Voz.dizer(c, fala);
+        Intent i = new Intent(c, ResponderActivity.class).putExtra("chave", s.getKey()).putExtra("fala", fala)
+                .putStringArrayListExtra("respostas", new ArrayList<>(rs)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Ajudante aj = Ajudante.ativo;
+        if (telaLigada && aj != null) {
+            try { aj.startActivity(i); return; } catch (Exception e) { /* cai na notificação */ }
+        }
+        notificar(c, s, fala, rs, i);
+    }
+
+    private static void notificar(Context c, StatusBarNotification s, String fala, List<String> rs, Intent abrir) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (nm.getNotificationChannel("responder") == null)
+            nm.createNotificationChannel(new NotificationChannel("responder", "Quer responder? (assistente)", NotificationManager.IMPORTANCE_HIGH));
+        int id = s.getKey().hashCode();
+        Notification.Builder b = new Notification.Builder(c, "responder").setSmallIcon(android.R.drawable.sym_action_chat)
+                .setContentTitle(Persona.nome(c)).setContentText(fala).setStyle(new Notification.BigTextStyle().bigText(fala)).setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(c, id, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        for (int k = 0; k < Math.min(2, rs.size()); k++) {
+            Intent q = new Intent(c, Acao.class).setAction("responder:" + id + ":" + k).putExtra("chave", s.getKey()).putExtra("texto", rs.get(k)).putExtra("id", id);
+            b.addAction(new Notification.Action.Builder(null, rs.get(k), PendingIntent.getBroadcast(c, id * 4 + k, q, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        }
+        b.addAction(new Notification.Action.Builder(null, "Outra resposta", PendingIntent.getActivity(c, id + 1, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        try { nm.notify(id, b.build()); } catch (Exception e) { /* sem permissão de notificação */ }
+    }
+
+    /** Manda a resposta pela própria notificação do app (sem abrir o app). */
+    static boolean mandar(Context c, String chave, String texto) {
+        StatusBarNotification s = achar(chave);
+        if (s == null) return false;
+        Notification.Action ac = acaoDeResposta(s);
+        if (ac == null) return false;
+        RemoteInput[] ri = ac.getRemoteInputs();
+        Intent i = new Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+        Bundle r = new Bundle();
+        for (RemoteInput q : ri) r.putCharSequence(q.getResultKey(), texto);
+        RemoteInput.addResultsToIntent(ri, i, r);
+        try { ac.actionIntent.send(c, 0, i); return true; } catch (Exception e) { return false; }
+    }
+
+    /** Botão de resposta na notificação da assistente. */
+    public static class Acao extends BroadcastReceiver {
+        @Override public void onReceive(Context c, Intent i) {
+            boolean ok = mandar(c, i.getStringExtra("chave"), i.getStringExtra("texto"));
+            Fala.falar(c, ok ? "Mandei: " + i.getStringExtra("texto") : "Não consegui mandar: a mensagem já foi dispensada.");
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(i.getIntExtra("id", 0));
+        }
+    }
+}

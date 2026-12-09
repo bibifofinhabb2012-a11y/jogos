@@ -47,6 +47,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- 1.6: conversa ao vivo com a assistente (microfone e viva-voz) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
@@ -76,6 +80,8 @@
         <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="*/*" /></intent>
         <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="*/*" /></intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <!-- 1.6: vozes instaladas no Android (para a voz da assistente) -->
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
     <application
@@ -184,6 +190,15 @@
         <activity android:name=".ConfirmarActivity" android:exported="false" android:label="Confirmar"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:taskAffinity="" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+
+        <!-- 1.6: "quer responder?" e conversa ao vivo -->
+        <activity android:name=".ResponderActivity" android:exported="false" android:label="Responder"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:taskAffinity="" android:excludeFromRecents="true" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".ConversaActivity" android:exported="false" android:label="Conversa"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:taskAffinity="" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <receiver android:name=".Perguntador$Acao" android:exported="false" />
 
         <!-- 1.5: o Ajudante (serviço de acessibilidade) -->
         <service

@@ -78,7 +78,8 @@ final class Anuncios {
 
         boolean vip = eImportante(c, tt[0]);
         if (vip) vibrarImportante(c);
-        if ((comFone(c) && Fala.comFone(c) && (!soImportantes(c) || vip)) || (vip && prefs(c).getBoolean("importantes_sempre", true))) {
+        // 1.6: com o "quer responder?", quem conta é a assistente
+        if (!Perguntador.vaiCuidar(c, s) && ((comFone(c) && Fala.comFone(c) && (!soImportantes(c) || vip)) || (vip && prefs(c).getBoolean("importantes_sempre", true)))) {
             String f = (vip ? "Importante. " : "") + app + ". " + (tt[0].isEmpty() ? "" : tt[0] + ": ") + (ultima.length() > 220 ? ultima.substring(0, 220) + "…" : ultima);
             Fala.falar(c, f);
         }

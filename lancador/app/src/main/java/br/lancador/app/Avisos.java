@@ -54,6 +54,7 @@ public class Avisos extends NotificationListenerService {
         try { Transcricoes.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         try { Anuncios.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         try { Gatilhos.notificacao(this, s); } catch (Throwable e) { /* nada */ }
+        try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
     }
     @Override public void onNotificationRemoved(StatusBarNotification s) { recontar(); if (aoMudarLista != null) avisar(); }
 

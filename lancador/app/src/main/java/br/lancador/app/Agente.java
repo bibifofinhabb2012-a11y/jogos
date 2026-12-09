@@ -100,7 +100,7 @@ final class Agente {
             if (!rodando) return;
             String acao = o.optString("acao");
             String fala = o.optString("fala").trim();
-            if (acao.equals("concluir")) { Fala.falar(c, fala.isEmpty() ? "Pronto." : fala, true); return; }
+            if (acao.equals("concluir")) { Voz.dizer(c, fala.isEmpty() ? "Pronto." : fala, true); return; }
             if (acao.equals("desistir")) { Fala.falar(c, "Não consegui. " + fala, true); return; }
             String assinatura = acao + o.optInt("numero") + o.optString("texto") + o.optString("direcao");
             repetidos = assinatura.equals(ultimo) ? repetidos + 1 : 0;

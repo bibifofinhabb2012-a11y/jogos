@@ -59,6 +59,17 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 1.6 (assistente com nome, voz e conversa)
+
+Ainda não compilada (a 1.5 também não foi: a 1.6 vai junto). Só javac.
+
+- **Persona** (`Persona.java`, Configurações, Assistente): nome (a pessoa escolhe; sem nome, "Lançador"), jeito (carinhoso, divertido, direto, calmo ou descrito pela pessoa), como chamar a pessoa. `Persona.instrucao()` vai na frente das instruções do Falar com o Lançador, da conversa ao vivo e do "quer responder?".
+- **Voz** (`Voz.java`): leitor de tela (como antes), voz instalada no Android (escolhe o motor de TTS; `Fala` usa o motor da pref `motor`), Gemini TTS (modelo achado pela lista de modelos da chave, com "tts" no nome; 30 vozes prontas) ou ElevenLabs (chave própria, vozes da conta, clonagem instantânea por `/v1/voices/add` com aviso de permissão). Sem internet ou erro, cai na voz do Android. Sininho antes de falar (opcional). Leituras rápidas (câmera, bússola) continuam na Fala.
+- **"Quer responder?"** (`Perguntador.java`, `ResponderActivity`): pref `perguntar` (nunca, importantes, ia, sempre). Mensagem com ação de responder (RemoteInput) → espera 4 s sem novas da mesma conversa → IA (com a persona) devolve `{precisa, fala, respostas[3]}`. Não precisa: só conta. Precisa: fala e abre a janela pelo Ajudante (tela acesa) ou notificação com 2 respostas como botões + "Outra resposta". Responder falando (tira "responde que..."), melhorar com IA, escrever, ler a conversa, abrir no app. Não pergunta em ligação nem com o app da conversa na frente. O Anuncios fica quieto quando o Perguntador cuida.
+- **Conversa ao vivo** (`ConversaActivity`, `Soquete.java`): Gemini Live por WebSocket próprio (sem biblioteca), áudio 16 kHz para cima e 24 kHz para baixo, interrupção (`interrupted` limpa a fila), transcrições na lista sem tirar o foco. Modelo: o escolhido ou os com `bidiGenerateContent` da lista (prefere `native-audio`), depois os conhecidos; tenta com e sem `googleSearch`. Ferramenta `fazer_no_celular` (ações do `Acoes`, JSON em texto). Sem fone, o microfone pausa enquanto ela fala (eco); com fone, conversa cheia. Avatar que pulsa (para quem enxerga, escondido do leitor). Encerra 4 s depois de sair da tela (o Android não deixa o microfone em segundo plano sem serviço).
+- Atalho: segurar volume para baixo, botão de acessibilidade, assistente do Android e bloco abrem o Falar com ou a conversa ao vivo (pref `atalho`).
+- Conferir no Poco: eco no viva-voz, nomes dos modelos Live e TTS em 2026 (dá para escolher na lista em Configurações, Assistente), se a voz do Gemini demora demais para o "quer responder?", janela por cima com o TalkBack.
+
 ## Novidades da 1.5 (o Lançador vira assistente)
 
 Ainda não compilada nem testada em aparelho (só javac contra o android.jar). Na ordem combinada:

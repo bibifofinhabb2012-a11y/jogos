@@ -40,9 +40,10 @@ public class ComandoActivity extends TelaBase {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        fixarTitulo("Falar com o Lançador");
+        fixarTitulo(Persona.temNome(this) ? "Falar com " + Persona.nome(this) : "Falar com o Lançador");
         botaoBarra("Falar", this::ouvir);
         botaoBarra("Escrever", () -> pedirTexto("O que você quer?", "", this::executar));
+        if (!IA.chaveGemini(this).isEmpty()) botaoBarra("Conversa ao vivo", () -> { startActivity(new Intent(this, ConversaActivity.class)); finish(); });
         botaoBarra("Fechar", this::finish);
         texto("Fale o que quer, por exemplo: abre o WhatsApp; manda mensagem para a Ana dizendo que chego às 8; liga o Bluetooth; "
                 + "lanterna; volume em 60 por cento; alarme às 6 e meia; põe o Spotify na tela 2; como chego na padaria a pé. Perguntas também.");
@@ -94,7 +95,7 @@ public class ComandoActivity extends TelaBase {
                         + (lugares.isEmpty() ? "" : "\nLugares salvos: " + lugares)
                         + (memoria.isEmpty() ? "" : "\nMemória da pessoa (o que ela pediu para guardar):\n" + memoria)
                         + "\n\nPedido: " + pedido);
-                JSONObject o = ModoIA.json(IA.perguntar(this, partes, INSTR));
+                JSONObject o = ModoIA.json(IA.perguntar(this, partes, Persona.instrucao(this) + "\n\nAgora você recebe um pedido. " + INSTR));
                 h.post(() -> fazer(o));
             } catch (Exception e) {
                 h.post(() -> { cabecalho("Não deu"); focar(texto(e.getMessage() == null ? "Erro." : e.getMessage())); falar("Não deu: " + e.getMessage()); });
@@ -107,8 +108,8 @@ public class ComandoActivity extends TelaBase {
         JSONArray a = o.optJSONArray("acoes");
         cabecalho(a == null || a.length() == 0 ? "Resposta" : "Fazendo");
         android.widget.TextView t = texto(fala.isEmpty() ? "Pronto." : fala);
-        if (a == null || a.length() == 0) { focar(t); falar(fala.isEmpty() ? "Pronto." : fala); return; }
-        if (!fala.isEmpty()) falar(fala);
+        if (a == null || a.length() == 0) { focar(t); dizer(fala.isEmpty() ? "Pronto." : fala); return; }
+        if (!fala.isEmpty()) dizer(fala);
         Acoes.Saida s = x -> h.post(() -> { if (isFinishing()) Fala.falar(this, x); else { focar(texto(x)); falar(x); } });
         // as ações rodam fora da linha principal (algumas perguntam à IA ou à internet)
         rodarFora(() -> {
@@ -126,4 +127,7 @@ public class ComandoActivity extends TelaBase {
             });
         });
     }
+
+    /** A resposta da assistente: com a voz dela, se a pessoa escolheu uma; senão, pelo leitor de tela. */
+    private void dizer(String t) { if (Persona.vozPropria(this)) Voz.dizer(this, t, true); else falar(t); }
 }

@@ -151,6 +151,7 @@ window.chatChegou = (d) => {
   // só as que chegaram agora, de quem consulta, são lidas em voz alta
   if (d.chat && d.chat.de === 'c') {
     if (CFG.vibrar) vibrarFx('virou', 30);
+    if (window.somDeAviso) somDeAviso();
     falar('Mensagem de ' + quemConsulta(l, d.chat) + ': ' + d.chat.t, true);
   } else if (d.chatHist && novas.some((m) => m.de === 'c')) {
     const n = novas.filter((m) => m.de === 'c').length;

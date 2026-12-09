@@ -538,6 +538,22 @@ public class MainActivity extends ComponentActivity {
         });
     }
 
+    // ---------- Teclas de volume na mesa (1.28) ----------
+    // Com a opção ligada nos Ajustes da mesa, a página pede (Ponte.teclasVolume) e, enquanto está na mesa,
+    // volume para cima e para baixo viram ações do Ânima em vez de mudar o volume.
+    volatile boolean teclasVolume = false;
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int k = e.getKeyCode();
+        if (teclasVolume && (k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0)
+                js("window.teclaVolume && window.teclaVolume('" + (k == android.view.KeyEvent.KEYCODE_VOLUME_UP ? "cima" : "baixo") + "')");
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
     // ---------- Utilidades ----------
 
     void js(String codigo) {

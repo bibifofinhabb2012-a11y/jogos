@@ -73,7 +73,8 @@ class Visual {
     static float velocidade(Context c) { return new float[]{0.6f, 1f, 1.6f}[Math.max(0, Math.min(2, prefs(c).getInt("velocidade", 1)))]; }
 
     static boolean contador(Context c) { return prefs(c).getBoolean("contador", true); }
-    static boolean barraAtalhos(Context c) { return prefs(c).getBoolean("atalhos", true); }
+    /** 1.4: botões fixos (barra de atalhos no alto e Anterior, Apps, IA, Ajustes, Próxima embaixo). Sem eles, gestos e as ações do título. */
+    static boolean botoesFixos(Context c) { return prefs(c).getBoolean("botoes", false); }
 
     // ---------------------------------------------------------------- Papel da tela de bloqueio
 

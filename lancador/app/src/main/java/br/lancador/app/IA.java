@@ -111,7 +111,7 @@ class IA {
      */
     static String gemini(Context c, List<Object> partes, String instrucoes) throws Exception {
         String chave = chaveGemini(c), modelo = modelo(c);
-        if (chave.isEmpty()) throw new Exception("Falta a chave do Gemini. No lançador: botão IA, Inserir a chave do Gemini.");
+        if (chave.isEmpty()) throw new Exception("Falta a chave do Gemini. No Lançador: Configurações, Funções de IA, Serviço e chave.");
         JSONObject corpo = corpo(partes, instrucoes);
         java.util.List<String> fila = new java.util.ArrayList<>();
         fila.add(modelo.trim());
@@ -193,7 +193,7 @@ class IA {
     /** Chat no formato da OpenAI. Com imagem, usa o modelo de imagem escolhido; erro passageiro tenta de novo e outros modelos. */
     static String groq(Context c, List<Object> partes, String instrucoes) throws Exception {
         String chave = chaveGroq(c);
-        if (chave.isEmpty()) throw new Exception("Falta a chave do Groq. No lançador: botão IA, Serviço e chave da IA.");
+        if (chave.isEmpty()) throw new Exception("Falta a chave do Groq. No Lançador: Configurações, Funções de IA, Serviço e chave.");
         boolean temImagem = false;
         JSONArray conteudo = new JSONArray();
         for (Object o : partes) {
@@ -296,7 +296,7 @@ class IA {
         }
         if (mime == null || mime.isEmpty() || mime.equals("audio/*")) mime = "audio/ogg";
         if (!chaveGroq(c).isEmpty()) return whisper(c, b, mime);
-        if (chaveGemini(c).isEmpty()) throw new Exception("Falta uma chave de IA. No lançador: botão IA, Serviço e chave da IA.");
+        if (chaveGemini(c).isEmpty()) throw new Exception("Falta uma chave de IA. No Lançador: Configurações, Funções de IA, Serviço e chave.");
         if (b.length > 15 << 20) throw new Exception("o áudio é grande demais para o Gemini (até 15 MB). Com a chave do Groq vai até 25 MB.");
         List<Object> p = new java.util.ArrayList<>();
         p.add(new Dado(mime, b));

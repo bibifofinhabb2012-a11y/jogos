@@ -119,8 +119,10 @@ public class ArquivosActivity extends TelaBase {
         else if (pastas.isEmpty() && arqs.isEmpty()) texto("Pasta vazia.");
         Button focar = null;
         for (File f : pastas) { Button b = linhaArquivo(f); if (f.getName().equals(focarNome)) focar = b; }
-        for (File f : arqs) { Button b = linhaArquivo(f); if (f.getName().equals(focarNome)) focar = b; }
+        linhasImagens.clear();
+        for (File f : arqs) { Button b = linhaArquivo(f); if (f.getName().equals(focarNome)) focar = b; if (ModoIA.eImagem(f)) linhasImagens.put(f, b); }
         focarNome = null;
+        descreverSozinho();
         if (focar != null) focar(focar);
         textoColar();
     }
@@ -195,6 +197,63 @@ public class ArquivosActivity extends TelaBase {
                 + ", " + DateUtils.formatDateTime(this, t, DateUtils.FORMAT_SHOW_TIME);
     }
 
+    // 1.4, Modo IA: as imagens da pasta ganham uma descrição curta (no Wi-Fi), trocada no lugar, sem mexer no foco
+    private final java.util.Map<File, Button> linhasImagens = new java.util.LinkedHashMap<>();
+    private Thread descrevendo;
+
+    private void descreverSozinho() {
+        if (!ModoIA.ligado(this, ModoIA.ARQUIVOS) || !ModoIA.redeLivre(this) || (descrevendo != null && descrevendo.isAlive())) return;
+        List<File> falta = new ArrayList<>();
+        for (File f : linhasImagens.keySet()) if (ModoIA.descricaoDoArquivo(this, f).isEmpty()) falta.add(f);
+        if (falta.isEmpty()) return;
+        File pasta = atual;
+        descrevendo = new Thread(() -> {
+            int n = 0;
+            for (File f : falta) {
+                if (n++ >= 15 || pasta != atual || isFinishing()) break;
+                try {
+                    ModoIA.descreverArquivo(this, f);
+                    h.post(() -> { Button b = linhasImagens.get(f); if (b != null && pasta == atual) { b.setText(mostradoDe(f)); b.setContentDescription(faladoDe(f)); } });
+                    Thread.sleep(1500);
+                } catch (Exception e) { break; }
+            }
+        });
+        descrevendo.start();
+    }
+
+    private String mostradoDe(File f) {
+        String d = f.isDirectory() ? "" : ModoIA.descricaoDoArquivo(this, f);
+        return (f.isDirectory() ? "📁 " : "") + f.getName() + (d.isEmpty() ? "" : "\n" + d);
+    }
+
+    private String faladoDe(File f) {
+        if (f.isDirectory()) {
+            String[] dentro = f.list();
+            int n = dentro == null ? 0 : dentro.length;
+            return "Pasta " + f.getName() + ", " + (n == 0 ? "vazia" : n == 1 ? "1 item" : n + " itens");
+        }
+        String d = ModoIA.descricaoDoArquivo(this, f);
+        return f.getName() + (d.isEmpty() ? "" : ", " + d) + ", " + tipoFalado(f.getName()) + ", " + Formatter.formatShortFileSize(this, f.length()) + ", " + quando(f.lastModified());
+    }
+
+    private void renomearPelaIA(File f) {
+        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA. Configurações, Funções de IA."); return; }
+        falar("A IA está olhando a imagem…");
+        rodarFora(() -> {
+            try {
+                String d = ModoIA.descricaoDoArquivo(this, f);
+                if (d.isEmpty()) d = ModoIA.descreverArquivo(this, f);
+                String nome = f.getName(), ext = nome.lastIndexOf('.') > 0 ? nome.substring(nome.lastIndexOf('.')) : "";
+                String novo = ModoIA.nomePelaDescricao(d, ext);
+                h.post(() -> pedirTexto("Novo nome de " + f.getName(), novo, n -> {
+                    File nf = new File(f.getParentFile(), n);
+                    if (n.contains("/") || nf.exists()) { falar("Esse nome não dá: já existe ou tem barra."); return; }
+                    if (f.renameTo(nf)) { focarNome = n; desenhar(); falar("Agora se chama " + n + "."); } else falar("Não consegui renomear.");
+                }));
+            } catch (Exception e) { h.post(() -> falar("Não deu: " + e.getMessage())); }
+        });
+    }
+
     private Button linhaArquivo(File f) {
         List<Object[]> as = new ArrayList<>();
         String falado;
@@ -211,6 +270,7 @@ public class ArquivosActivity extends TelaBase {
             if (t.startsWith("image/")) {
                 as.add(acao("Descrever a imagem com a IA", () -> imagemIA(f, false)));
                 as.add(acao("Ler o texto da imagem com a IA", () -> imagemIA(f, true)));
+                as.add(acao("Renomear pelo que a imagem mostra (IA)", () -> renomearPelaIA(f)));
             }
             if (t.startsWith("audio/") || t.startsWith("video/")) as.add(acao("Transcrever com a IA", () -> transcrever(f)));
         }
@@ -219,7 +279,8 @@ public class ArquivosActivity extends TelaBase {
         as.add(acao("Renomear", () -> renomear(f)));
         as.add(acao("Apagar", () -> apagar(f)));
         as.add(acao("Detalhes", () -> detalhes(f)));
-        String mostrado = (f.isDirectory() ? "📁 " : "") + f.getName();
+        String mostrado = mostradoDe(f);
+        falado = faladoDe(f);
         return linha(mostrado, falado, f.isDirectory() ? () -> ir(f) : () -> abrir(f), as);
     }
 
@@ -240,7 +301,7 @@ public class ArquivosActivity extends TelaBase {
     }
 
     private void imagemIA(File f, boolean ler) {
-        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA. Na tela inicial: botão IA."); return; }
+        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA. Configurações, Funções de IA."); return; }
         rodarFora(() -> {
             try {
                 Bitmap img = IA.imagem(this, Uri.fromFile(f), 1600);
@@ -251,7 +312,7 @@ public class ArquivosActivity extends TelaBase {
     }
 
     private void transcrever(File f) {
-        if (IA.chaveGroq(this).isEmpty() && IA.chaveGemini(this).isEmpty()) { falar("Falta a chave da IA. Na tela inicial: botão IA."); return; }
+        if (IA.chaveGroq(this).isEmpty() && IA.chaveGemini(this).isEmpty()) { falar("Falta a chave da IA. Configurações, Funções de IA."); return; }
         falar("Transcrevendo…");
         rodarFora(() -> {
             try {

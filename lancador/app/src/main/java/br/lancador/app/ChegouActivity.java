@@ -38,10 +38,41 @@ public class ChegouActivity extends TelaBase {
         h.postDelayed(this::focarTitulo, 200);
     }
 
+    @Override protected boolean querGestos() { return true; }
+    @Override protected boolean deslizou(int dx, int dy) { if (dx < 0) { voltarDeslizando(-1); return true; } return false; }
+
+    // 1.4: resumo da IA no alto (sozinho, se ligado em Configurações; ou pelo pedido "resumir")
+    private String resumo = null;
+    private boolean resumindo = false;
+
+    private void resumir() {
+        if (resumindo) return;
+        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA: Configurações, Funções de IA."); return; }
+        resumindo = true;
+        resumo = "A IA está resumindo…";
+        desenhar();
+        List<StatusBarNotification> l = filtradas();
+        rodarFora(() -> {
+            String r;
+            try { r = ModoIA.resumir(this, l); } catch (Exception e) { r = "Não deu para resumir: " + e.getMessage(); }
+            String fr = r;
+            h.post(() -> { resumindo = false; resumo = fr; desenhar(); if (vistaResumo != null) focar(vistaResumo); });
+        });
+    }
+    private android.view.View vistaResumo;
+
+    private List<StatusBarNotification> filtradas() {
+        List<StatusBarNotification> l = Avisos.lista();
+        String so = getIntent().getStringExtra("pacote");
+        if (so != null && !so.isEmpty()) l.removeIf(x -> !x.getPackageName().equals(so));
+        return l;
+    }
+
     @Override protected void onResume() {
         super.onResume();
         Avisos.aoMudarLista = mudou;
         desenhar();
+        if (resumo == null && Avisos.permitido(this) && (getIntent().getBooleanExtra("resumir", false) || ModoIA.ligado(this, ModoIA.RESUMO)) && !filtradas().isEmpty()) resumir();
     }
 
     @Override protected void onPause() { super.onPause(); if (Avisos.aoMudarLista == mudou) Avisos.aoMudarLista = null; }
@@ -64,18 +95,11 @@ public class ChegouActivity extends TelaBase {
                 h.postDelayed(this::desenhar, 1200);
             })), null);
             linha("Dar o acesso a notificações", null, () -> {
-                falar("Ligue o Lançador Acessível na lista e volte. Se aparecer Configuração restrita, siga os passos desta tela.");
+                falar("Ligue o Lançador Acessível na lista e volte.");
                 try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { falar("Não achei a tela de ajuste."); }
             }, null);
             if (Build.VERSION.SDK_INT >= 33) {
-                cabecalho("Se o Android disser Configuração restrita");
-                texto("No Android 13 ou mais novo, app instalado fora da loja precisa de uma liberação antes. "
-                        + "1. Toque em Abrir a tela do Lançador nos ajustes, aqui embaixo. "
-                        + "2. Abra o menu Mais opções, no canto de cima à direita (três pontos). No HyperOS do Poco, ele também fica no canto de cima; se não aparecer, tente antes dar o acesso uma vez, para o Android mostrar o aviso, e volte. "
-                        + "3. Toque em Permitir configurações restritas e confirme com a senha ou a digital. "
-                        + "4. Volte aqui e toque em Dar o acesso a notificações. "
-                        + "Com o Shizuku ligado, tudo isso se faz com um toque, aqui no alto.");
-                linha("Abrir a tela do Lançador nos ajustes", null, () -> {
+                linha("Abrir as informações do app (para Permitir configurações restritas)", null, () -> {
                     try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); }
                     catch (Exception e) { falar("Não achei a tela do app."); }
                 }, null);
@@ -89,6 +113,9 @@ public class ChegouActivity extends TelaBase {
         vistas = l.size();
         titulo.setContentDescription(titulo.getText() + ", " + (l.isEmpty() ? "nada" : l.size() == 1 ? "1 notificação" : l.size() + " notificações"));
         if (l.isEmpty()) { texto("Nenhuma notificação agora."); return; }
+        vistaResumo = null;
+        if (resumo != null) { cabecalho("Resumo da IA"); vistaResumo = texto(resumo); cabecalho("Todas"); }
+        else if (!IA.chave(this).isEmpty()) linha("Resumir com a IA", null, this::resumir, null);
         for (StatusBarNotification s : l) {
             String app = nomeDoApp(s.getPackageName());
             String[] tt = textos(s);
@@ -182,9 +209,38 @@ public class ChegouActivity extends TelaBase {
     }
 
     private void responder(StatusBarNotification s, Notification.Action ac, RemoteInput[] ri) {
+        if (!ModoIA.ligado(this, ModoIA.RESPOSTAS)) { escrever(s, ac, ri, ""); return; }
+        String[] tt = textos(s);
+        falar("Pensando em respostas…");
+        rodarFora(() -> {
+            List<String> r;
+            try { r = ModoIA.sugerirRespostas(this, tt[0].isEmpty() ? nomeDoApp(s.getPackageName()) : tt[0], tt[2].isEmpty() ? tt[1] : tt[2]); }
+            catch (Exception e) { r = new ArrayList<>(); }
+            List<String> fr = r;
+            h.post(() -> {
+                if (fr.isEmpty()) { escrever(s, ac, ri, ""); return; }
+                List<Object[]> op = new ArrayList<>();
+                for (String x : fr) op.add(acao("Mandar: " + x, () -> mandar(ac, ri, x)));
+                for (String x : fr) op.add(acao("Mudar antes de mandar: " + x, () -> escrever(s, ac, ri, x)));
+                op.add(acao("Escrever outra", () -> escrever(s, ac, ri, "")));
+                menu("Respostas sugeridas", op);
+            });
+        });
+    }
+
+    private void mandar(Notification.Action ac, RemoteInput[] ri, String t) {
+        Intent i = new Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+        Bundle r = new Bundle();
+        for (RemoteInput q : ri) r.putCharSequence(q.getResultKey(), t);
+        RemoteInput.addResultsToIntent(ri, i, r);
+        enviar(ac.actionIntent, i, "Resposta mandada");
+    }
+
+    private void escrever(StatusBarNotification s, Notification.Action ac, RemoteInput[] ri, String inicial) {
         EditText e = new EditText(this);
         e.setHint("Sua resposta");
         e.setContentDescription("Sua resposta");
+        e.setText(inicial);
         FrameLayout f = new FrameLayout(this);
         f.setPadding(dp(20), dp(8), dp(20), 0);
         f.addView(e);
@@ -193,11 +249,7 @@ public class ChegouActivity extends TelaBase {
                 .setPositiveButton("Mandar", (x, k) -> {
                     String t = e.getText().toString().trim();
                     if (t.isEmpty()) return;
-                    Intent i = new Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
-                    Bundle r = new Bundle();
-                    for (RemoteInput q : ri) r.putCharSequence(q.getResultKey(), t);
-                    RemoteInput.addResultsToIntent(ri, i, r);
-                    enviar(ac.actionIntent, i, "Resposta mandada");
+                    mandar(ac, ri, t);
                 }).setNegativeButton("Cancelar", null).create();
         d.setOnShowListener(x -> e.requestFocus());
         d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);

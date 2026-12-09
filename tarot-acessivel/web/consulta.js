@@ -121,10 +121,16 @@ function mostrarConversaNoApp() {
   const lista = l.chat || [];
   $('chat-vazio').hidden = lista.length > 0;
   lista.forEach((m) => {
+    // balões (1.27): a sua mensagem à direita, a do consulente à esquerda; o leitor de tela lê "Você, 14:02: texto"
     const li = document.createElement('li');
-    li.textContent = (m.de === 'o' ? 'Você' : quemConsulta(l, m)) + ', ' + horaMsg(m.quando) + ': ' + m.t;
+    li.className = m.de === 'o' ? 'minha' : 'dele';
+    const q = document.createElement('span'); q.className = 'quem';
+    q.textContent = (m.de === 'o' ? 'Você' : quemConsulta(l, m)) + ', ' + horaMsg(m.quando) + ': ';
+    li.append(q, document.createTextNode(m.t));
     ol.appendChild(li);
   });
+  ol.hidden = !lista.length;
+  ol.scrollTop = ol.scrollHeight;
 }
 /** Chega pelo WebSocket da mesa (chamada.js): {chatHist}, {chat}, ou avisos. */
 window.chatChegou = (d) => {

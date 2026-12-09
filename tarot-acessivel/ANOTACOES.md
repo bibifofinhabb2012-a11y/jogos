@@ -261,8 +261,12 @@ Pedido: a captura ainda dava problema; com ajuda visual, uma tela "Montagem do b
 - Recomeçar balançando: só conta `sacudida` com força ≥ 6, sem pausa > 600 ms, pelo menos 8 idas e voltas em 4 s, e não até 1,5 s depois de um gesto de tirar ou trocar.
 - Padrão: `CFG.tiragem = 'livre'` e `livreTodas` (migração `migrou126`); o Lenormand e o modelo cigano não sugerem mais as cinco cartas. Tiragem padrão escolhida pela pessoa em cada baralho continua valendo.
 
-## Próxima versão (1.27, ainda não publicada) — abas na mesa e dois espaços
+## Versão 1.27 — abas na mesa, dois espaços, chat, textos curtos
 - Mesa em abas (`#mesa-abas`, role tablist; setas/Home/End no computador): **Cartas** (`painel-cartas`: tirar, clarificação, lista, imagem, dados, PDF, recomeçar), **Consulente** (`painel-consulente`: link, chamada, conversa, e um "Tirar a próxima carta" com a última carta, para não trocar de aba) e **Cobrança** (`painel-cobranca`: `pg-caixa` e o botão para os Ajustes de pagamento). Tiragem nova abre em Cartas; mensagem do consulente com a aba fechada vira "Consulente, N mensagens novas" no nome da aba. Na prática, as abas somem.
 - Dois espaços: `numeroNaMesa(l, i)` conta a tiragem e a clarificação separadas; `prefixoPosicao` dá "Posição 3" ou "Clarificação 1, Baralho". Lista da mesa em duas (`mesa-lista` e `mesa-lista-clar`, títulos Espaço 1 e Espaço 2), legenda em dois blocos, imagem com linha e título entre os espaços, link (`rot`, `segundo`, `espaco` no estado; `cliente.html` mostra o título) e PDF ("Clarificação 1").
 - Gestos parados enquanto se digita (2,5 s depois do último `input` em campo de texto): o teclado em braile do TalkBack não tira carta sem querer.
 - Saíram: "Avisar a contagem a cada 10" e o botão de materiais do início (os materiais continuam por Inserir esta tiragem num material em PDF).
+- Textos de explicação encurtados (sem repetir o nome do campo e dos botões); instruções de embaralhar e da mesa em frases curtas ("Embaralhar: ...", "Tirar carta: ...").
+- Sem TalkBack: um botão "Ajuda desta tela" depois do h2 de cada tela com `.explica` (classe `ajuda-aberta` na section), no lugar de um botão "Explicação" por texto.
+- Conversa na mesa em balões (`.lista-conversa li.minha / li.dele`), com rolagem própria. Pausa dos gestos ao digitar ajustável: `CFG.pausaDigitando` (2,5, 5 ou 0), em Gestos.
+- Link do consulente (`mesa/cliente.html`): pergunta logo embaixo do título; `.sala-grade` com a conversa numa coluna fixa à direita a partir de 900 px; no celular, a conversa é um painel que abre pelo botão fixo "Conversa (N novas)" (`chat-abrir`), com "Fechar a conversa". Mensagens em balões. Lista com o título do espaço 2 e a mesa visual com linha e título.

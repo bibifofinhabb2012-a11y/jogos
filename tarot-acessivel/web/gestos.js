@@ -67,18 +67,15 @@ function instrucaoEmbaralhar(oQue) {
   const g = CFG.gestos !== false;
   const emb = g ? GESTOS.embaralhar[CFG.gestoEmbaralhar || 'lado'] : '';
   const cor = g ? GESTOS.cortar[CFG.gestoCortar || 'batidas2'] : '';
-  let t = emb
-    ? 'Para embaralhar as ' + oQue + ', ' + emb + '. Quanto mais rápido, mais forte e mais depressa embaralha; parado, o monte para.'
-    : 'Toque em Embaralhar sem mexer para embaralhar as ' + oQue + ', quantas vezes quiser.';
-  if (cor) t += ' Para cortar, ' + cor + '.';
-  return t + ' Quando estiver bom, toque em Travar o monte.';
+  let t = oQue.charAt(0).toUpperCase() + oQue.slice(1) + '. ' + (emb ? 'Embaralhar: ' + emb + ' (mais rápido, embaralha mais).' : 'Embaralhar: toque em Embaralhar sem mexer.');
+  if (cor) t += ' Cortar: ' + cor + '.';
+  return t + ' Depois, Travar o monte.';
 }
 function instrucaoTirar() {
-  const g = CFG.gestos !== false && GESTOS.tirar[CFG.gestoTirar || 'virar'];
-  const recomecar = CFG.gestos !== false ? ' Para recomeçar a tiragem, balance o celular sem parar por 4 segundos: o app pergunta antes.' : '';
-  const tr = CFG.gestos !== false && !conflitaComTirar(CFG.gestoTrocar || 'nenhum', CFG.gestoTirar || 'virar') && GESTOS.trocar[CFG.gestoTrocar || 'nenhum'];
-  return (g ? 'Para tirar a próxima carta sem tocar na tela, ' + g + '. Com a tiragem completa, o mesmo gesto tira do baralho de clarificação embaralhado.' : '')
-    + (tr ? ' Para o gesto tirar de outro baralho da mesa (o principal ou um de clarificação), ' + tr + '.' : '') + recomecar;
+  if (CFG.gestos === false) return '';
+  const g = GESTOS.tirar[CFG.gestoTirar || 'virar'];
+  const tr = !conflitaComTirar(CFG.gestoTrocar || 'nenhum', CFG.gestoTirar || 'virar') && GESTOS.trocar[CFG.gestoTrocar || 'nenhum'];
+  return [g ? 'Tirar carta: ' + g + '.' : '', tr ? 'Trocar de baralho: ' + tr + '.' : '', 'Recomeçar: balance o celular por 4 segundos.'].filter(Boolean).join(' ');
 }
 
 // ---------------------------------------------------------------- Ajustes
@@ -91,13 +88,15 @@ function mostrarAjustesGestos() {
   const temGiro = !!(A.temGiroscopio && A.temGiroscopio());
   document.querySelectorAll('option[data-giro]').forEach((o) => { o.hidden = !temGiro; o.disabled = !temGiro; });
   Object.entries(SELECTS_GESTOS).forEach(([id, k]) => { $(id).value = CFG[k]; });
+  $('cf-pausa-digitando').value = String(CFG.pausaDigitando == null ? 2.5 : CFG.pausaDigitando);
   Object.entries(RANGES_GESTOS).forEach(([id, k]) => {
     $(id).value = passo5(CFG[k], PADRAO_RANGES[k]);
     $(id).setAttribute('aria-valuetext', textoRange(id));
   });
   const liga = CFG.gestos !== false;
-  ['cf-gesto-embaralhar', 'cf-sens-embaralhar', 'cf-gesto-cortar', 'cf-sens-cortar', 'cf-gesto-tirar', 'cf-sens-tirar', 'cf-gesto-trocar', 'cf-sens-trocar'].forEach((id) => { $(id).disabled = !liga; });
+  ['cf-gesto-embaralhar', 'cf-sens-embaralhar', 'cf-gesto-cortar', 'cf-sens-cortar', 'cf-gesto-tirar', 'cf-sens-tirar', 'cf-gesto-trocar', 'cf-sens-trocar', 'cf-pausa-digitando'].forEach((id) => { $(id).disabled = !liga; });
 }
+$('cf-pausa-digitando').onchange = () => { CFG.pausaDigitando = Number($('cf-pausa-digitando').value); salvarCfg(); };
 const prepararAjustesAntesGestos = PREPARAR.ajustes;
 PREPARAR.ajustes = () => { if (prepararAjustesAntesGestos) prepararAjustesAntesGestos(); mostrarAjustesGestos(); };
 

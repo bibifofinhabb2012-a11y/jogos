@@ -34,6 +34,7 @@
   @keyframes virar { from { transform: rotateY(90deg) scale(0.8); opacity: 0.3; } to { transform: none; opacity: 1; } }
   @keyframes surge { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   #porta .logo { animation: surge 1.2s ease-out; }
+  #sala .logo { width: 3.5rem; height: 3.5rem; }
   ul { padding-left: 0; list-style: none; } li { margin: 0.3rem 0; } li.vazia { opacity: 0.75; }
   .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #chamada { margin: 1rem 0; }
@@ -41,9 +42,32 @@
   #chamada button { margin: 0.3rem; }
   #conversa label { display: block; margin: 0.6rem 0 0.2rem; }
   #conversa input, #conversa textarea { font: inherit; width: 100%; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); }
-  #chat-lista li { background: var(--cartao); border-radius: 0.6rem; padding: 0.4rem 0.7rem; }
-  #chat-lista li.minha { border-left: 4px solid var(--borda); }
-  #chat-lista .quem { font-weight: 700; }
+  /* conversa (1.27): balões; no computador, coluna à direita sempre à vista; no celular, painel que abre por um botão fixo embaixo */
+  #chat-lista { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.4rem 0; }
+  #chat-lista li { max-width: 85%; align-self: flex-start; background: var(--fundo); border-radius: 1rem; border-bottom-left-radius: 0.2rem; padding: 0.45rem 0.8rem; margin: 0; }
+  #chat-lista li.minha { align-self: flex-end; background: color-mix(in srgb, var(--borda) 30%, var(--fundo)); border-bottom-left-radius: 1rem; border-bottom-right-radius: 0.2rem; }
+  #chat-lista .quem { display: block; font-size: 0.78rem; font-weight: 700; opacity: 0.85; }
+  .conversa-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .conversa-topo h2 { margin: 0.2rem 0; }
+  button.pequeno { padding: 0.4rem 1rem; min-height: 2.4rem; font-size: 0.9rem; box-shadow: none; }
+  #pergunta { font-size: 1.15rem; margin: 0.6rem auto; max-width: 40rem; }
+  .sala-principal { min-width: 0; }
+  #chat-abrir { position: fixed; right: 1rem; bottom: 1rem; z-index: 30; }
+  @media (min-width: 900px) {
+    main { max-width: 84rem; }
+    .sala-grade { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.4rem; align-items: start; }
+    #conversa { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); display: flex; flex-direction: column; margin-top: 1rem; }
+    #conversa[hidden] { display: none; }
+    #chat-lista { flex: 1; overflow-y: auto; min-height: 6rem; }
+    #chat-fechar, #chat-abrir { display: none !important; }
+  }
+  @media (max-width: 899px) {
+    #conversa { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 80vh; overflow-y: auto; margin: 0;
+      border-radius: 1rem 1rem 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.5); }
+    #conversa:not(.aberta) { display: none; }
+    #chat-lista { max-height: 40vh; overflow-y: auto; }
+    body.tem-conversa main { padding-bottom: 5.5rem; }
+  }
   #pergunta { font-style: italic; }
   #pagar textarea { font: 0.9rem monospace; width: 100%; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); word-break: break-all; }
   #pagar img.qr { width: 14rem; max-width: 80%; background: #fff; border-radius: 0.6rem; padding: 0.4rem; }
@@ -66,6 +90,9 @@
     <div class="logo" id="logo-sala" aria-hidden="true"></div>
     <h1 id="titulo" tabindex="-1"></h1>
     <p class="centro" id="sub"></p>
+    <p id="pergunta" class="centro" hidden></p>
+    <div class="sala-grade">
+    <div class="sala-principal">
     <section id="pagar" class="aviso" hidden aria-labelledby="pagar-titulo">
       <h2 id="pagar-titulo" tabindex="-1">Pagamento</h2>
       <div id="pagar-lista"></div>
@@ -86,12 +113,15 @@
     </section>
     <div class="mesa" id="mesa" aria-hidden="true"></div>
     <h2>Cartas</h2>
-    <p id="pergunta" class="centro" hidden></p>
     <p id="resumo"></p>
     <ul id="lista"></ul>
+    </div>
     <section id="conversa" class="aviso" hidden aria-labelledby="chat-titulo">
-      <h2 id="chat-titulo">Conversa por escrito</h2>
-      <p id="chat-explica">Escreva aqui as suas perguntas para quem atende. A conversa fica guardada junto com a leitura.</p>
+      <div class="conversa-topo">
+        <h2 id="chat-titulo" tabindex="-1">Conversa</h2>
+        <button id="chat-fechar" class="pequeno">Fechar a conversa</button>
+      </div>
+      <p id="chat-explica">Escreva aqui as suas perguntas para quem atende.</p>
       <ul id="chat-lista"></ul>
       <label for="chat-nome">Seu nome (opcional)</label>
       <input type="text" id="chat-nome" maxlength="40" autocomplete="name">
@@ -99,6 +129,8 @@
       <textarea id="chat-texto" rows="3" maxlength="1000"></textarea>
       <p class="centro"><button id="chat-mandar">Mandar mensagem</button></p>
     </section>
+    </div>
+    <button id="chat-abrir" hidden aria-expanded="false" aria-controls="conversa">Conversa</button>
     <p id="estado-conexao" class="aviso" hidden></p>
     <p class="centro" style="opacity:.75;font-size:.9rem">Leitura particular: não grave, não transmita e não repasse este link sem a permissão de quem atende.</p>
     <p class="centro" style="opacity:.75;font-size:.9rem">Ânima · mesa ao vivo<span id="validade"></span></p>
@@ -423,11 +455,27 @@ carregar();
 // ---------------------------------------------------------------- Conversa por escrito (versão 1.17)
 const CHAT = { lista: [], vistas: new Set(), minhas: new Set(), esperando: [] };
 try { $('chat-nome').value = localStorage.getItem('anima.chatNome') || ''; } catch (e) { /* sem guardar */ }
+const telaLarga = () => window.matchMedia('(min-width: 900px)').matches;
+let chatNovas = 0;
+function rotularAbrir() {
+  $('chat-abrir').textContent = 'Conversa' + (chatNovas ? ' (' + chatNovas + (chatNovas === 1 ? ' nova)' : ' novas)') : '');
+}
+function abrirConversa(abrir) {
+  $('conversa').classList.toggle('aberta', abrir);
+  $('chat-abrir').setAttribute('aria-expanded', String(abrir));
+  $('chat-abrir').hidden = abrir || $('conversa').hidden;
+  if (abrir) { chatNovas = 0; rotularAbrir(); const ul = $('chat-lista'); ul.scrollTop = ul.scrollHeight; setTimeout(() => $('chat-titulo').focus(), 50); }
+  else setTimeout(() => { if (!$('chat-abrir').hidden) $('chat-abrir').focus(); }, 50);
+}
+$('chat-abrir').onclick = () => abrirConversa(true);
+$('chat-fechar').onclick = () => abrirConversa(false);
 function mostrarConversa(e) {
   const aberta = e && e.chat !== false;
   $('conversa').hidden = !e;
+  document.body.classList.toggle('tem-conversa', !!e);
+  if (!$('conversa').classList.contains('aberta')) $('chat-abrir').hidden = !e;
   $('chat-explica').textContent = aberta
-    ? 'Escreva aqui as suas perguntas para quem atende. A conversa fica guardada junto com a leitura.'
+    ? 'Escreva aqui as suas perguntas para quem atende.'
     : 'A conversa por escrito está fechada por quem atende.';
   ['chat-nome', 'chat-texto', 'chat-mandar'].forEach((id) => { $(id).hidden = !aberta; if ($(id).previousElementSibling && $(id).previousElementSibling.tagName === 'LABEL') $(id).previousElementSibling.hidden = !aberta; });
 }
@@ -444,6 +492,7 @@ function desenharConversa() {
     li.appendChild(q); li.appendChild(document.createTextNode(m.t));
     ul.appendChild(li);
   });
+  ul.scrollTop = ul.scrollHeight;
 }
 function chatChegou(d) {
   if (d.chatFechado) { falar('A conversa por escrito está fechada. A mensagem não foi.'); return; }
@@ -462,6 +511,8 @@ function chatChegou(d) {
   });
   CHAT.lista.sort((a, b) => a.n - b.n);
   desenharConversa();
+  // no celular, com a conversa fechada, o botão conta as mensagens novas de quem atende
+  if (d.chat && d.chat.de === 'o' && !telaLarga() && !$('conversa').classList.contains('aberta')) { chatNovas++; rotularAbrir(); }
 }
 $('chat-mandar').onclick = () => {
   const t = $('chat-texto').value.trim();

@@ -1372,7 +1372,7 @@ $('pg-ajustes').onclick = () => {
 // enquanto a pessoa digita (teclado em braile do TalkBack, por exemplo), os gestos de movimento ficam parados
 let ultimaDigitacao = 0;
 document.addEventListener('input', (e) => { if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') ultimaDigitacao = performance.now(); }, true);
-const digitando = () => performance.now() - ultimaDigitacao < 2500;
+const digitando = () => { const s = CFG.pausaDigitando == null ? 2.5 : Number(CFG.pausaDigitando); return s > 0 && performance.now() - ultimaDigitacao < s * 1000; };
 
 $('m-apagar').onclick = async () => {
   if (!(await perguntar('Apagar esta tiragem guardada?', { sim: 'Apagar' }))) return;
@@ -2538,7 +2538,7 @@ $('cf-colar').onclick = () => {
 };
 
 $('cf-obter-chave').onclick = () => {
-  falar('Abrindo o Google AI Studio no navegador. Depois de copiar a chave, volte ao app e toque em Colar a chave copiada.', true);
+  falar('Abrindo o Google AI Studio no navegador. Depois de copiar a chave, volte e toque em Colar a chave.', true);
   setTimeout(() => { location.href = 'https://aistudio.google.com/apikey'; }, 900);
 };
 

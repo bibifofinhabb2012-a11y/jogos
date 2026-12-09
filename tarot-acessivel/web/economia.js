@@ -1,8 +1,9 @@
 // Versão 1.16: economia de bateria e tela mais limpa para quem enxerga.
 
 // ---------------------------------------------------------------- Explicações num botão
-// Com o TalkBack ligado, tudo continua na tela, como sempre. Sem ele (quem enxerga), cada texto de explicação
-// (classe "explica") fica guardado num botão "Explicação", que abre e fecha.
+// Com o TalkBack ligado, tudo continua na tela, como sempre. Sem ele (quem enxerga), os textos de explicação
+// (classe "explica") ficam escondidos, e cada tela tem um só botão "Ajuda desta tela" ao lado do título (1.27; até a 1.26,
+// um botão "Explicação" para cada texto).
 let leitorAtivo = true;
 try { leitorAtivo = A.leitorDeTela ? !!A.leitorDeTela() : true; } catch (e) { leitorAtivo = true; }
 
@@ -12,26 +13,28 @@ function telaEnxuta() {
 }
 function aplicarExplicacoes() { document.body.classList.toggle('enxuto', telaEnxuta()); }
 
-document.querySelectorAll('.explica').forEach((p, i) => {
-  if (!p.id) p.id = 'explica-' + i;
+document.querySelectorAll('section.tela').forEach((sec) => {
+  if (!sec.querySelector('.explica')) return;
+  const h = sec.querySelector('h2');
+  if (!h) return;
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'b-explica';
-  b.textContent = 'Explicação';
+  b.className = 'b-ajuda-tela';
+  b.textContent = 'Ajuda desta tela';
   b.setAttribute('aria-expanded', 'false');
-  b.setAttribute('aria-controls', p.id);
   b.onclick = () => {
-    const abrir = !p.classList.contains('aberta');
-    p.classList.toggle('aberta', abrir);
+    const abrir = !sec.classList.contains('ajuda-aberta');
+    sec.classList.toggle('ajuda-aberta', abrir);
     b.setAttribute('aria-expanded', String(abrir));
+    b.textContent = abrir ? 'Esconder a ajuda' : 'Ajuda desta tela';
   };
-  p.parentNode.insertBefore(b, p);
+  h.insertAdjacentElement('afterend', b);
 });
-// ao trocar de tela, as explicações abertas fecham de novo
+// ao trocar de tela, a ajuda aberta fecha de novo
 const irAntesEconomia = ir;
 ir = function (...args) {
-  document.querySelectorAll('.explica.aberta').forEach((p) => p.classList.remove('aberta'));
-  document.querySelectorAll('button.b-explica').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  document.querySelectorAll('section.tela.ajuda-aberta').forEach((sec) => sec.classList.remove('ajuda-aberta'));
+  document.querySelectorAll('button.b-ajuda-tela').forEach((b) => { b.setAttribute('aria-expanded', 'false'); b.textContent = 'Ajuda desta tela'; });
   return irAntesEconomia.apply(this, args);
 };
 
@@ -41,7 +44,7 @@ const prepararAparenciaAntesEconomia = PREPARAR.aparencia;
 PREPARAR.aparencia = () => { if (prepararAparenciaAntesEconomia) prepararAparenciaAntesEconomia(); $('ap-explicacoes').value = CFG.explicacoes || 'auto'; };
 $('ap-explicacoes').onchange = () => {
   CFG.explicacoes = $('ap-explicacoes').value; salvarCfg(); aplicarExplicacoes();
-  falar(telaEnxuta() ? 'As explicações ficam no botão Explicação.' : 'As explicações aparecem na tela.');
+  falar(telaEnxuta() ? 'As explicações ficam no botão Ajuda desta tela.' : 'As explicações aparecem na tela.');
 };
 
 // ---------------------------------------------------------------- Economia de bateria

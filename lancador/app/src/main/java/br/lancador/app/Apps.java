@@ -48,7 +48,7 @@ class Apps {
             }
             return instalado;
         }
-        Drawable icone() {
+        synchronized Drawable icone() {
             if (icone == null) { try { icone = info.getBadgedIcon(0); } catch (Exception e) { icone = null; } }
             return icone;
         }

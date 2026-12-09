@@ -37,7 +37,7 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 
 1. Mude `web/`. Teste no Chromium com um `window.Android` de mentira (voz falsa devolvendo WAV, exportador contando bytes).
 2. Suba `versionCode` e `versionName` em `app/build.gradle` (última: versionCode 3, versão 1.2).
-3. Push. Como ela não consegue baixar o artefato do Actions pelo celular, baixe o APK (actions_get download_workflow_run_artifact), ponha em `downloads/estudio-subliminal.apk`, faça push e mande o link direto `https://github.com/bibifofinhabb2012-a11y/jogos/raw/<branch>/downloads/estudio-subliminal.apk`. O fluxo `.github/workflows/estudio-subliminal-apk.yml` compila; o APK fica no item `estudio-subliminal-apk`.
+3. Push. Desde a 1.2 o próprio fluxo põe o APK em `downloads/estudio-subliminal.apk` e faz o commit (a sessão do Claude não consegue baixar artefatos do Actions). Mande o link direto `https://github.com/bibifofinhabb2012-a11y/jogos/raw/<branch>/downloads/estudio-subliminal.apk`. O fluxo `.github/workflows/estudio-subliminal-apk.yml` compila; o APK fica no item `estudio-subliminal-apk`.
 4. Mesma limitação do Meu Bebê: chave de depuração nova a cada compilação, então para atualizar é preciso desinstalar antes. Os projetos ficam no app e se perdem ao desinstalar; os áudios já gravados em Música/Subliminais ficam.
 
 ## Limites conhecidos

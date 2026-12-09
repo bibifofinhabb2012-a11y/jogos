@@ -10,6 +10,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: estudio-subliminal
@@ -26,3 +28,21 @@ jobs:
         with:
           name: estudio-subliminal-apk
           path: estudio-subliminal/estudio-subliminal.apk
+      - name: Pôr o APK em downloads/
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          cp estudio-subliminal.apk "$RUNNER_TEMP/estudio-subliminal.apk"
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp "$RUNNER_TEMP/estudio-subliminal.apk" downloads/estudio-subliminal.apk
+            versao=$(grep -oP "versionName '\K[^']+" estudio-subliminal/app/build.gradle)
+            if git diff --quiet -- downloads/estudio-subliminal.apk; then echo "O APK em downloads/ já é este."; exit 0; fi
+            git add downloads/estudio-subliminal.apk
+            git commit -q -m "Estúdio Subliminal $versao: APK"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

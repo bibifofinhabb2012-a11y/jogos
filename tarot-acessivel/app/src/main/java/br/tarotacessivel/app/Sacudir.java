@@ -16,13 +16,15 @@ import org.json.JSONObject;
  * A página manda a configuração (sacudirConfig) com o modo e, para cada ação, o gesto e a sensibilidade (5 a 100):
  *   modo "embaralhar": embaralhar (lado | qualquer | girar | nenhum) e cortar (batidas2 | batidas3 | girar | inclinar | nenhum)
  *   modo "mesa": tirar (virar | batidas2 | batidas3 | puxao | inclinar | girar | nenhum); desde a 1.25, balançar na
- *                mesa também manda window.sacudida (a página pergunta se recomeça a tiragem depois de 4 segundos)
+ *                mesa também manda window.sacudida (a página pergunta se recomeça a tiragem depois de 4 segundos);
+ *                1.26: trocar (o mesmo cardápio, diferente do tirar) passa o gesto para o próximo baralho
  * Chamadas para a página:
  *   window.sacudida(forca, intervalo)  cada ida ou volta do gesto de embaralhar
  *   window.parouDeMexer()              meio segundo sem embaralhar
  *   window.batidinhas()                o gesto de cortar (qualquer que seja; o nome ficou da 1.11)
  *   window.virouParaBaixo()            no virar, quando a tela fica para baixo
  *   window.virouCarta()                o gesto de tirar a carta (qualquer que seja)
+ *   window.trocouBaralho()             o gesto de trocar de baralho na mesa (1.26)
  */
 class Sacudir implements SensorEventListener {
     private final MainActivity tela;
@@ -30,8 +32,8 @@ class Sacudir implements SensorEventListener {
     private final Sensor linearSensor, bruto, giro;
     private boolean ligado = false, registrado = false;
     private String modo = "embaralhar";
-    private String gEmbaralhar = "lado", gCortar = "batidas2", gTirar = "virar";
-    private int sEmbaralhar = 50, sCortar = 50, sTirar = 50;
+    private String gEmbaralhar = "lado", gCortar = "batidas2", gTirar = "virar", gTrocar = "nenhum";
+    private int sEmbaralhar = 50, sCortar = 50, sTirar = 50, sTrocar = 50;
     private int intensidade = 70;
 
     // gravidade (filtro lento do acelerômetro bruto) e o último valor bruto, para as batidas
@@ -98,6 +100,9 @@ class Sacudir implements SensorEventListener {
             sEmbaralhar = limite(j.optInt("sEmbaralhar", 50));
             sCortar = limite(j.optInt("sCortar", 50));
             sTirar = limite(j.optInt("sTirar", 50));
+            gTrocar = j.optString("trocar", "nenhum");
+            if (gTrocar.equals(gTirar) || (gTrocar.startsWith("batidas") && gTirar.startsWith("batidas"))) gTrocar = "nenhum";
+            sTrocar = limite(j.optInt("sTrocar", 50));
         } catch (Exception e) { return; }
         mexendo = false; sinalAtual = 0; picoAtual = 0; primeiraBatida = 0; batidasContadas = 0;
         deBrucos = false; brucosDesde = 0; cimaDesde = 0; anguloGiro = 0; giroFoi = false; pitchBase = Float.NaN; inclinado = false;
@@ -121,7 +126,7 @@ class Sacudir implements SensorEventListener {
     void retomar() { if (ligado) registrar(); }
 
     private boolean usa(String g) {
-        if ("mesa".equals(modo)) return g.equals(gTirar);
+        if ("mesa".equals(modo)) return g.equals(gTirar) || g.equals(gTrocar);
         return g.equals(gEmbaralhar) || g.equals(gCortar);
     }
 
@@ -148,9 +153,13 @@ class Sacudir implements SensorEventListener {
         gx = a * gx + (1 - a) * x; gy = a * gy + (1 - a) * y; gz = a * gz + (1 - a) * z;
         if (linearSensor == null) linear(x - gx, y - gy, z - gz, agora, mesa);
         if (mesa) {
-            if ("virar".equals(gTirar)) virar(agora);
-            if ("inclinar".equals(gTirar)) inclinar(agora, sTirar);
-            if (gTirar.startsWith("batidas")) batidas(x, y, z, agora, "batidas3".equals(gTirar) ? 3 : 2, sTirar);
+            for (int k = 0; k < 2; k++) {
+                String g = k == 0 ? gTirar : gTrocar;
+                int sens = k == 0 ? sTirar : sTrocar;
+                if ("virar".equals(g)) virar(agora, sens);
+                if ("inclinar".equals(g)) inclinar(agora, sens);
+                if (g.startsWith("batidas")) batidas(x, y, z, agora, "batidas3".equals(g) ? 3 : 2, sens);
+            }
         } else {
             if ("inclinar".equals(gCortar)) inclinar(agora, sCortar);
             if (gCortar.startsWith("batidas")) batidas(x, y, z, agora, "batidas3".equals(gCortar) ? 3 : 2, sCortar);
@@ -161,7 +170,8 @@ class Sacudir implements SensorEventListener {
     private void linear(float x, float y, float z, long agora, boolean mesa) {
         lx = x; ly = y; lz = z;
         if (mesa) {
-            if ("puxao".equals(gTirar)) puxao(x, y, z, agora);
+            if ("puxao".equals(gTirar)) puxao(x, y, z, agora, sTirar);
+            else if ("puxao".equals(gTrocar)) puxao(x, y, z, agora, sTrocar);
             // balançar na mesa (qualquer direção): a página conta o tempo e pergunta se recomeça a tiragem
             float m = x; if (Math.abs(y) > Math.abs(m)) m = y; if (Math.abs(z) > Math.abs(m)) m = z;
             idaEVolta(m, agora);
@@ -207,10 +217,12 @@ class Sacudir implements SensorEventListener {
         }
     }
 
-    private void gesto(boolean mesa) {
+    /** g: o gesto reconhecido; na mesa, ele diz se é o de tirar ou o de trocar de baralho. */
+    private void gesto(String g) {
         ultimoGesto = System.currentTimeMillis();
-        if (mesa) tela.js("window.virouCarta && window.virouCarta()");
-        else tela.js("window.batidinhas && window.batidinhas()");
+        if (!"mesa".equals(modo)) tela.js("window.batidinhas && window.batidinhas()");
+        else if (g.equals(gTirar)) tela.js("window.virouCarta && window.virouCarta()");
+        else if (g.equals(gTrocar)) tela.js("window.trocouBaralho && window.trocouBaralho()");
     }
 
     /**
@@ -243,12 +255,12 @@ class Sacudir implements SensorEventListener {
         }
         if (agora - antes < 110) return;
         batidasContadas++;
-        if (batidasContadas >= n) { batidasContadas = 0; gesto("mesa".equals(modo)); }
+        if (batidasContadas >= n) { batidasContadas = 0; gesto("batidas" + n); }
     }
 
     /** Tela para baixo (a gravidade vira para o outro lado do Z) e de volta. */
-    private void virar(long agora) {
-        float baixo = -(9f - 5f * u(sTirar)); // -6,5 com 50
+    private void virar(long agora, int sens) {
+        float baixo = -(9f - 5f * u(sens)); // -6,5 com 50
         if (!deBrucos) {
             if (gz < baixo) {
                 if (brucosDesde == 0) brucosDesde = agora;
@@ -261,7 +273,7 @@ class Sacudir implements SensorEventListener {
         }
         if (gz > 3f) {
             if (cimaDesde == 0) cimaDesde = agora;
-            if (agora - cimaDesde >= 150) { deBrucos = false; brucosDesde = 0; gesto(true); }
+            if (agora - cimaDesde >= 150) { deBrucos = false; brucosDesde = 0; gesto("virar"); }
         } else cimaDesde = 0;
     }
 
@@ -280,7 +292,7 @@ class Sacudir implements SensorEventListener {
             else if (d < 12 && quieto < 1.5f) pitchBase = pitchBase * 0.95f + pitch * 0.05f;
             return;
         }
-        if (Math.abs(pitch - pitchBase) < 15) { inclinado = false; if (agora - inclinouEm <= 1500) gesto("mesa".equals(modo)); }
+        if (Math.abs(pitch - pitchBase) < 15) { inclinado = false; if (agora - inclinouEm <= 1500) gesto("inclinar"); }
         else if (agora - inclinouEm > 2500) { inclinado = false; pitchBase = pitch; }
     }
 
@@ -297,9 +309,9 @@ class Sacudir implements SensorEventListener {
             idaEVolta(w * limiarEmbaralhar() / limiar, agora);
             return;
         }
-        boolean quer = mesa ? "girar".equals(gTirar) : "girar".equals(gCortar);
+        boolean quer = mesa ? "girar".equals(gTirar) || "girar".equals(gTrocar) : "girar".equals(gCortar);
         if (!quer) return;
-        int sens = mesa ? sTirar : sCortar;
+        int sens = mesa ? ("girar".equals(gTirar) ? sTirar : sTrocar) : sCortar;
         float dt = giroUltimo == 0 ? 0 : Math.min(0.1f, (agora - giroUltimo) / 1000f);
         giroUltimo = agora;
         if (Math.abs(w) < 0.4f && !giroFoi) { anguloGiro = 0; return; }
@@ -309,18 +321,18 @@ class Sacudir implements SensorEventListener {
         if (!giroFoi && Math.abs(anguloGiro) >= precisa) giroFoi = true;
         if (giroFoi && Math.abs(anguloGiro) < precisa * 0.35f) {
             giroFoi = false; anguloGiro = 0;
-            if (agora - giroComecou <= 1200 && agora - ultimoGesto > 1000) gesto(mesa);
+            if (agora - giroComecou <= 1200 && agora - ultimoGesto > 1000) gesto("girar");
         }
         if (agora - giroComecou > 2000) { giroFoi = false; anguloGiro = 0; }
     }
 
     /** Puxão: um tranco forte depois de 250 ms quieto, sem outro pico logo depois. */
-    private void puxao(float x, float y, float z, long agora) {
+    private void puxao(float x, float y, float z, long agora, int sens) {
         float m = (float) Math.sqrt(x * x + y * y + z * z);
-        float limiar = (float) (13 * Math.pow(0.25, u(sTirar)));
+        float limiar = (float) (13 * Math.pow(0.25, u(sens)));
         if (puxaoEm != 0) {
             if (agora - puxaoEm > 220 && agora - puxaoEm < 650 && m > picoPuxao * 0.8f) { puxaoEm = 0; calmoPuxao = 0; return; }
-            if (agora - puxaoEm >= 650) { puxaoEm = 0; if (agora - ultimoGesto > 1000) gesto(true); }
+            if (agora - puxaoEm >= 650) { puxaoEm = 0; if (agora - ultimoGesto > 1000) gesto("puxao"); }
             return;
         }
         if (m < limiar * 0.3f) { if (calmoPuxao == 0) calmoPuxao = agora; return; }

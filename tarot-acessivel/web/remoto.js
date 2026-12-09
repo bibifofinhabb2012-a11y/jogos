@@ -16,7 +16,7 @@
   const PC = !!A.pc;
   const PAPEL = PC ? 'pc' : 'celular';
   const PEDACO = 192 * 1024;
-  const AVISOS = ['sacudida', 'parouDeMexer', 'batidinhas', 'virouCarta', 'virouParaBaixo'];
+  const AVISOS = ['sacudida', 'parouDeMexer', 'batidinhas', 'virouCarta', 'virouParaBaixo', 'trocouBaralho'];
   const CHAMADAS = ['sacudirLigar', 'sacudirModo', 'sacudirConfig', 'sacudirDesligar', 'vibrar', 'vibrarRitmo', 'vibrarEfeito', 'vibracaoIntensidade'];
   const R = { ligado: false, via: '', nome: '', caps: {}, ws: null, wsAberto: false, chave: null, sala: '', prox: 1, esperando: new Map(), tentando: false, desligado: false, tela: '' };
   const S = { ultimo: '', fila: [], enviando: null, esperados: new Set(), recebidos: 0, enviados: 0, mudou: false, relogio: 0 };
@@ -273,6 +273,7 @@
     }
     let telaRelogio = 0;
     const telaDepois = () => { clearTimeout(telaRelogio); telaRelogio = setTimeout(mandarTela, 60); };
+    window.aoTrocarBaralho = telaDepois;
     const irAntes = window.ir;
     window.ir = function () { const r = irAntes.apply(this, arguments); telaDepois(); return r; };
     for (const f of ['mostrarEstadoEmbaralhar', 'atualizarMesa']) {

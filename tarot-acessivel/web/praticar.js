@@ -3,7 +3,7 @@
 'use strict';
 
 // ---------------------------------------------------------------- Tiragem padrão de cada baralho
-const TIRAGEM_PADRAO_EMBUTIDOS = { lenormand: 'cinco' };
+const TIRAGEM_PADRAO_EMBUTIDOS = {}; // desde a 1.26, todos começam na tiragem livre (sem número fixo)
 function tiragemPadraoDe(b) {
   if (!b) return '';
   if (b.embutido) {
@@ -33,7 +33,7 @@ PREPARAR.baralho = () => {
   prepararBaralhoOriginal();
   const b = acharBaralho(baralhoAberto);
   if (!b) return;
-  opcoesDeTiragem($('bd-tiragem'), tiragemPadraoDe(b), 'Nenhuma: usa a última tiragem escolhida');
+  opcoesDeTiragem($('bd-tiragem'), tiragemPadraoDe(b), 'Nenhuma: tiragem livre, ou a última escolhida');
   $('bd-visivel').hidden = !!b.embutido;
   $('bd-add-galeria').hidden = !!b.embutido;
 };
@@ -287,7 +287,7 @@ PREPARAR['novo-baralho'] = () => {
   prepararNovoBaralhoOriginal();
   const jeito = CFG.jeitoBaralho || 'ia';
   document.querySelectorAll('input[name=nb-jeito]').forEach((r) => { r.checked = r.value === jeito; });
-  opcoesDeTiragem($('nb-tiragem'), '', 'Nenhuma: usa a última tiragem escolhida');
+  opcoesDeTiragem($('nb-tiragem'), '', 'Nenhuma: tiragem livre, ou a última escolhida');
   atualizarNovoBaralho();
 };
 const jeitoEscolhido = () => (document.querySelector('input[name=nb-jeito]:checked') || {}).value || 'ia';
@@ -306,8 +306,6 @@ function atualizarNovoBaralho() {
 document.querySelectorAll('input[name=nb-jeito]').forEach((r) => { r.onchange = () => { CFG.jeitoBaralho = jeitoEscolhido(); salvarCfg(); atualizarNovoBaralho(); }; });
 $('nb-modelo').onchange = () => {
   atualizarNovoBaralho();
-  // baralho cigano: sugere a tiragem de 5 cartas
-  if ($('nb-modelo').value === 'cigano36' && !$('nb-tiragem').value) $('nb-tiragem').value = 'cinco';
 };
 $('nb-obter-chave').onclick = () => $('cf-obter-chave').click();
 $('nb-colar-chave').onclick = () => {

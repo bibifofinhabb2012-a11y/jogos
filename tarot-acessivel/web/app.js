@@ -83,7 +83,7 @@ const CFG = Object.assign({
   sensib: '2', som: true, somCartas: 'gravado', volumeCartas: 100, vibrar: true, vibracao: 70,
   gestoEmbaralhar: 'lado', gestoCortar: 'batidas2', gestoTirar: 'virar', falarSacudidas: false, legenda: true, invertidas: false,
   semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
-  baralho: 'rws', tiragem: 'tres', livreQtd: 6, livrePorLinha: 6,
+  baralho: 'rws', tiragem: 'livre', livreQtd: 6, livrePorLinha: 6,
   menores: '1', porPosicao: '1', qtdMontes: '3', porMonte: '3', marca: 'cristais', sortearCristais: false, nomeCristal: true, formato: '45',
   // perfil: quem atende, abertura, aparência e artes (versão 1.9)
   oraculista: '', oraculistaImagem: true, oraculistaPdf: true,
@@ -502,7 +502,7 @@ PREPARAR.escolha = () => {
   const st = $('e-tiragem');
   st.innerHTML = '';
   todasTiragens().forEach((t) => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.nome; st.appendChild(o); });
-  st.value = todasTiragens().some((t) => t.id === CFG.tiragem) ? CFG.tiragem : 'tres';
+  st.value = todasTiragens().some((t) => t.id === CFG.tiragem) ? CFG.tiragem : 'livre';
   $('e-qtd').value = CFG.livreQtd; $('e-porlinha').value = CFG.livrePorLinha;
   $('e-todas').checked = CFG.livreTodas !== false;
   $('e-invertidas').checked = !!CFG.invertidas;
@@ -579,7 +579,7 @@ $('e-apagar-minha').onclick = async () => {
   const t = minhasTiragens.find((x) => x.id === id);
   if (!t || !(await perguntar('Apagar a tiragem ' + t.nome + ' da lista?', { sim: 'Apagar' }))) return;
   minhasTiragens = minhasTiragens.filter((x) => x.id !== id); guardar('tarot.minhasTiragens', minhasTiragens);
-  CFG.tiragem = 'tres'; salvarCfg(); PREPARAR.escolha(); falar('Apagada.'); $('e-tiragem').focus();
+  CFG.tiragem = 'livre'; salvarCfg(); PREPARAR.escolha(); falar('Apagada.'); $('e-tiragem').focus();
 };
 
 function montarTiragem() {
@@ -733,16 +733,44 @@ function embaralharUmaVez(forca, intervalo) {
     falar(leitura.embaralhadas + ' vezes');
   }
 }
-let sacudindoDesde = 0, ultimaSacudida = 0;
+let sacudindoDesde = 0, ultimaSacudida = 0, idasSacudindo = 0, ultimoGestoMesa = 0;
 window.sacudida = (forca, intervalo) => {
   if (telaAtual === 'embaralhar') { embaralharUmaVez(Number(forca) || 5, intervalo); return; }
   // na mesa: balançar sem parar por 4 segundos pergunta se recomeça a tiragem
   if (telaAtual !== 'mesa' || mesaSoLeitura || dialogoAberto || CFG.gestos === false) { sacudindoDesde = 0; return; }
+  // só balanço de verdade: forte, sem pausa de mais de 600 ms, umas 2 idas ou voltas por segundo, e não logo depois de um gesto
   const agora = performance.now();
-  if (!sacudindoDesde || agora - ultimaSacudida > 900) sacudindoDesde = agora;
-  ultimaSacudida = agora;
-  if (agora - sacudindoDesde >= 4000) { sacudindoDesde = 0; perguntarRecomecar(); }
+  if (agora - ultimoGestoMesa < 1500 || (Number(forca) || 0) < 6) return;
+  if (!sacudindoDesde || agora - ultimaSacudida > 600) { sacudindoDesde = agora; idasSacudindo = 0; }
+  ultimaSacudida = agora; idasSacudindo++;
+  if (agora - sacudindoDesde >= 4000 && idasSacudindo >= 8) { sacudindoDesde = 0; perguntarRecomecar(); }
 };
+/** O gesto de trocar de baralho (1.26): o gesto de tirar passa para o próximo baralho da mesa (principal e os de clarificação). */
+window.trocouBaralho = () => {
+  if (telaAtual !== 'mesa' || CFG.gestos === false || mesaSoLeitura || dialogoAberto) return;
+  if (String(CFG.gestoTrocar).startsWith('batidas')) {
+    const quando = performance.now();
+    setTimeout(() => { if (Math.abs(ultimoToqueNaTela - quando) >= 900) trocarBaralhoDoGesto(); }, 260);
+    return;
+  }
+  trocarBaralhoDoGesto();
+};
+function trocarBaralhoDoGesto() {
+  const l = leituraNaMesa, cl = clarDe(l);
+  ultimoGestoMesa = performance.now();
+  if (!cl.baralhos.length) { falar('Só tem o baralho principal na mesa. Para trocar, adicione um baralho em Clarificação.', true); return; }
+  const ordem = ['principal'].concat(cl.baralhos);
+  const atual = deckDoGesto() || cl.gesto;
+  cl.gesto = ordem[(Math.max(0, ordem.indexOf(atual)) + 1) % ordem.length];
+  salvarLeitura();
+  if (CFG.vibrar) vibrarFx('virou', 20);
+  atualizarClar();
+  const nome = cl.gesto === 'principal' ? 'baralho principal, ' + l.baralhoNome : acharBaralho(cl.gesto).nome;
+  const resta = cl.gesto === 'principal' ? (monte ? monte.ordem.length : 0) : monteSemAsDaMesa(acharBaralho(cl.gesto), l).ordem.length;
+  const aviso = cl.gesto === 'principal' && !faltaNaTiragem(l) ? ' A tiragem já está completa.' : !resta ? ' Não sobrou carta nele.' : ' ' + resta + (resta === 1 ? ' carta' : ' cartas') + ' no monte.';
+  falar('O gesto tira do ' + nome + '.' + aviso, true);
+  if (window.aoTrocarBaralho) window.aoTrocarBaralho();
+}
 let perguntandoRecomecar = false;
 async function perguntarRecomecar() {
   if (telaAtual !== 'mesa' || mesaSoLeitura || dialogoAberto || perguntandoRecomecar) return;
@@ -800,6 +828,7 @@ window.virouCarta = () => {
 };
 function tirarPeloGesto() {
   if (telaAtual !== 'mesa' || dialogoAberto || mesaSoLeitura || CFG.gestoTirar === 'nenhum') return;
+  ultimoGestoMesa = performance.now();
   if (deckDoGesto()) { if (CFG.vibrar) vibrarFx('carta', 55); tirarDoGesto(); }
   else if (leituraNaMesa.tiragem.ilimitada) falar('Acabaram as cartas do baralho.');
   else falar('A tiragem já está completa. Para tirar mais pelo gesto, adicione e embaralhe um baralho de clarificação. Ou use Tirar mais uma carta.');
@@ -842,7 +871,7 @@ $('emb-mesa').onclick = () => {
   if (bid && leitura.clar) {
     // o baralho embaralhado por último é o que o gesto de tirar usa
     if (leitura.clar.embaralhados.indexOf(bid) < 0) leitura.clar.embaralhados.push(bid);
-    leitura.clar.gesto = bid;
+    if (!faltaNaTiragem(leitura) || leitura.tiragem.ilimitada) leitura.clar.gesto = bid;
     salvarLeitura();
   }
   abrirMesa(leitura, false);
@@ -1216,9 +1245,9 @@ function deckDoGesto() {
   if (!l || mesaSoLeitura) return '';
   const cl = clarDe(l);
   const clarOk = (id) => cl.baralhos.indexOf(id) >= 0 && acharBaralho(id) && monteSemAsDaMesa(acharBaralho(id), l).ordem.length > 0;
-  // tiragem com número fixo ainda incompleta: sempre o principal
-  if (!l.tiragem.ilimitada && l.cartas.indexOf(null) >= 0) return monte && monte.ordem.length ? 'principal' : '';
+  // um baralho de clarificação escolhido (na lista ou pelo gesto de trocar) vale; senão, falta carta da tiragem: o principal
   if (cl.gesto !== 'principal' && clarOk(cl.gesto)) return cl.gesto;
+  if (!l.tiragem.ilimitada && l.cartas.indexOf(null) >= 0) return monte && monte.ordem.length ? 'principal' : '';
   if (l.tiragem.ilimitada && monte && monte.ordem.length) return 'principal';
   // completa, com um baralho de clarificação já embaralhado: ele
   const emb = cl.embaralhados.filter(clarOk);

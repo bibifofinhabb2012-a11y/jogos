@@ -25,6 +25,14 @@ const GESTOS = {
     nenhum: ''
   }
 };
+GESTOS.trocar = GESTOS.tirar;
+/** O gesto de trocar de baralho não pode ser o de tirar (nem batidinhas com batidinhas): o primeiro que não bate. */
+function trocarPadrao() {
+  const temGiro = !!(A.temGiroscopio && A.temGiroscopio());
+  const t = CFG.gestoTirar || 'virar';
+  return ['girar', 'batidas2', 'inclinar', 'virar'].find((g) => g !== t && !(g === 'girar' && !temGiro) && !(g.startsWith('batidas') && String(t).startsWith('batidas'))) || 'nenhum';
+}
+const conflitaComTirar = (g, t) => g !== 'nenhum' && (g === t || (String(g).startsWith('batidas') && String(t).startsWith('batidas')));
 
 (function migrar() {
   // até a 1.13 havia só "Força da sacudida" (1, 2 ou 3) para tudo
@@ -34,6 +42,13 @@ const GESTOS = {
     salvarCfg();
   }
   const temGiro = !!(A.temGiroscopio && A.temGiroscopio());
+  // 1.26: todos os baralhos começam na tiragem livre sem número fixo; gesto novo para trocar de baralho na mesa
+  if (!CFG.migrou126) {
+    CFG.migrou126 = true; CFG.tiragem = 'livre'; CFG.livreTodas = true;
+    if (CFG.gestoTrocar == null) CFG.gestoTrocar = trocarPadrao();
+    if (CFG.sensTrocar == null) CFG.sensTrocar = 50;
+    salvarCfg();
+  }
   ['gestoEmbaralhar', 'gestoCortar', 'gestoTirar'].forEach((k) => { if (!temGiro && CFG[k] === 'girar') CFG[k] = k === 'gestoEmbaralhar' ? 'lado' : k === 'gestoCortar' ? 'batidas2' : 'virar'; });
 })();
 
@@ -43,7 +58,8 @@ function configGestos(modo) {
   return {
     modo,
     embaralhar: CFG.gestoEmbaralhar || 'lado', cortar: CFG.gestoCortar || 'batidas2', tirar: CFG.gestoTirar || 'virar',
-    sEmbaralhar: passo5(CFG.sensEmbaralhar, 50), sCortar: passo5(CFG.sensCortar, 50), sTirar: passo5(CFG.sensTirar, 50)
+    trocar: conflitaComTirar(CFG.gestoTrocar || 'nenhum', CFG.gestoTirar || 'virar') ? 'nenhum' : (CFG.gestoTrocar || 'nenhum'),
+    sEmbaralhar: passo5(CFG.sensEmbaralhar, 50), sCortar: passo5(CFG.sensCortar, 50), sTirar: passo5(CFG.sensTirar, 50), sTrocar: passo5(CFG.sensTrocar, 50)
   };
 }
 
@@ -60,13 +76,15 @@ function instrucaoEmbaralhar(oQue) {
 function instrucaoTirar() {
   const g = CFG.gestos !== false && GESTOS.tirar[CFG.gestoTirar || 'virar'];
   const recomecar = CFG.gestos !== false ? ' Para recomeçar a tiragem, balance o celular sem parar por 4 segundos: o app pergunta antes.' : '';
-  return (g ? 'Para tirar a próxima carta sem tocar na tela, ' + g + '. Com a tiragem completa, o mesmo gesto tira do baralho de clarificação embaralhado.' : '') + recomecar;
+  const tr = CFG.gestos !== false && !conflitaComTirar(CFG.gestoTrocar || 'nenhum', CFG.gestoTirar || 'virar') && GESTOS.trocar[CFG.gestoTrocar || 'nenhum'];
+  return (g ? 'Para tirar a próxima carta sem tocar na tela, ' + g + '. Com a tiragem completa, o mesmo gesto tira do baralho de clarificação embaralhado.' : '')
+    + (tr ? ' Para o gesto tirar de outro baralho da mesa (o principal ou um de clarificação), ' + tr + '.' : '') + recomecar;
 }
 
 // ---------------------------------------------------------------- Ajustes
-const RANGES_GESTOS = { 'cf-sens-embaralhar': 'sensEmbaralhar', 'cf-sens-cortar': 'sensCortar', 'cf-sens-tirar': 'sensTirar', 'cf-vibracao': 'vibracao', 'cf-volume-cartas': 'volumeCartas' };
-const SELECTS_GESTOS = { 'cf-gesto-embaralhar': 'gestoEmbaralhar', 'cf-gesto-cortar': 'gestoCortar', 'cf-gesto-tirar': 'gestoTirar' };
-const PADRAO_RANGES = { sensEmbaralhar: 50, sensCortar: 50, sensTirar: 50, vibracao: 70, volumeCartas: 100 };
+const RANGES_GESTOS = { 'cf-sens-embaralhar': 'sensEmbaralhar', 'cf-sens-cortar': 'sensCortar', 'cf-sens-tirar': 'sensTirar', 'cf-sens-trocar': 'sensTrocar', 'cf-vibracao': 'vibracao', 'cf-volume-cartas': 'volumeCartas' };
+const SELECTS_GESTOS = { 'cf-gesto-embaralhar': 'gestoEmbaralhar', 'cf-gesto-cortar': 'gestoCortar', 'cf-gesto-tirar': 'gestoTirar', 'cf-gesto-trocar': 'gestoTrocar' };
+const PADRAO_RANGES = { sensEmbaralhar: 50, sensCortar: 50, sensTirar: 50, sensTrocar: 50, vibracao: 70, volumeCartas: 100 };
 
 function textoRange(id) { return $(id).value + ' de 100'; }
 function mostrarAjustesGestos() {
@@ -78,7 +96,7 @@ function mostrarAjustesGestos() {
     $(id).setAttribute('aria-valuetext', textoRange(id));
   });
   const liga = CFG.gestos !== false;
-  ['cf-gesto-embaralhar', 'cf-sens-embaralhar', 'cf-gesto-cortar', 'cf-sens-cortar', 'cf-gesto-tirar', 'cf-sens-tirar'].forEach((id) => { $(id).disabled = !liga; });
+  ['cf-gesto-embaralhar', 'cf-sens-embaralhar', 'cf-gesto-cortar', 'cf-sens-cortar', 'cf-gesto-tirar', 'cf-sens-tirar', 'cf-gesto-trocar', 'cf-sens-trocar'].forEach((id) => { $(id).disabled = !liga; });
 }
 const prepararAjustesAntesGestos = PREPARAR.ajustes;
 PREPARAR.ajustes = () => { if (prepararAjustesAntesGestos) prepararAjustesAntesGestos(); mostrarAjustesGestos(); };
@@ -104,6 +122,12 @@ Object.entries(SELECTS_GESTOS).forEach(([id, k]) => {
         return;
       }
     }
+    // tirar e trocar de baralho funcionam juntos na mesa
+    if ((k === 'gestoTrocar' && conflitaComTirar(novo, CFG.gestoTirar)) || (k === 'gestoTirar' && conflitaComTirar(CFG.gestoTrocar || 'nenhum', novo))) {
+      $(id).value = CFG[k];
+      falar(k === 'gestoTrocar' ? 'Este gesto bate com o de tirar a carta. Escolha outro.' : 'Este gesto bate com o de trocar de baralho. Mude aquele antes.', true);
+      return;
+    }
     CFG[k] = novo; salvarCfg();
     sensorLigado = false; // na próxima tela o sensor liga com a configuração nova
   };
@@ -117,9 +141,9 @@ if (A.vibracaoIntensidade) A.vibracaoIntensidade(passo5(CFG.vibracao, 70));
 // Nos Ajustes, ao lado de cada gesto: liga o sensor só para testar, avisa quando reconhece, e não mexe em monte nenhum.
 // Desliga sozinho em 30 segundos, ao tocar de novo ou ao sair dos Ajustes.
 const TESTE = { acao: '', relogio: 0, idas: 0, vezes: 0 };
-const NOME_ACAO = { embaralhar: 'embaralhar', cortar: 'cortar', tirar: 'tirar a carta' };
-const BOTAO_TESTE = { embaralhar: 'cf-testar-embaralhar', cortar: 'cf-testar-cortar', tirar: 'cf-testar-tirar' };
-const GESTO_DA_ACAO = { embaralhar: 'gestoEmbaralhar', cortar: 'gestoCortar', tirar: 'gestoTirar' };
+const NOME_ACAO = { embaralhar: 'embaralhar', cortar: 'cortar', tirar: 'tirar a carta', trocar: 'trocar de baralho' };
+const BOTAO_TESTE = { embaralhar: 'cf-testar-embaralhar', cortar: 'cf-testar-cortar', tirar: 'cf-testar-tirar', trocar: 'cf-testar-trocar' };
+const GESTO_DA_ACAO = { embaralhar: 'gestoEmbaralhar', cortar: 'gestoCortar', tirar: 'gestoTirar', trocar: 'gestoTrocar' };
 
 function rotularBotoesTeste() {
   Object.entries(BOTAO_TESTE).forEach(([acao, id]) => {
@@ -142,7 +166,7 @@ function comecarTeste(acao) {
   pararTeste(false);
   TESTE.acao = acao; TESTE.idas = 0; TESTE.vezes = 0;
   sensorLigado = false;
-  ligarSensor(acao === 'tirar' ? 'mesa' : 'embaralhar');
+  ligarSensor(acao === 'tirar' || acao === 'trocar' ? 'mesa' : 'embaralhar');
   rotularBotoesTeste();
   const g = GESTOS[acao][CFG[GESTO_DA_ACAO[acao]]];
   falar('Testando por 30 segundos. Para ' + NOME_ACAO[acao] + ', ' + g + '. Eu aviso cada vez que reconhecer.');
@@ -158,7 +182,7 @@ function reconheceu(texto) {
 
 // as respostas do sensor passam primeiro pelo teste
 const sacudidaAntesTeste = window.sacudida, parouAntesTeste = window.parouDeMexer, batidinhasAntesTeste = window.batidinhas;
-const virouAntesTeste = window.virouCarta, paraBaixoAntesTeste = window.virouParaBaixo;
+const virouAntesTeste = window.virouCarta, paraBaixoAntesTeste = window.virouParaBaixo, trocouAntesTeste = window.trocouBaralho;
 window.sacudida = (forca, intervalo) => {
   if (!TESTE.acao) return sacudidaAntesTeste(forca, intervalo);
   if (TESTE.acao !== 'embaralhar') return;
@@ -194,16 +218,25 @@ window.virouCarta = () => {
   else ok();
 };
 
+window.trocouBaralho = () => {
+  if (!TESTE.acao) return trocouAntesTeste();
+  if (TESTE.acao !== 'trocar') return;
+  const quando = performance.now();
+  const ok = () => { if (CFG.vibrar) vibrarFx('virou', 20); reconheceu('Reconheci o trocar de baralho.'); };
+  if (String(CFG.gestoTrocar).startsWith('batidas')) setTimeout(() => { if (TESTE.acao && Math.abs(ultimoToqueNaTela - quando) >= 900) ok(); }, 260);
+  else ok();
+};
+
 // mudar o gesto ou a sensibilidade durante o teste: o sensor recebe a configuração nova na hora
 function reconfigurarTeste() {
   if (!TESTE.acao) { rotularBotoesTeste(); return; }
   const acao = TESTE.acao;
   if (CFG[GESTO_DA_ACAO[acao]] === 'nenhum') { pararTeste(true); return; }
   sensorLigado = false;
-  ligarSensor(acao === 'tirar' ? 'mesa' : 'embaralhar');
+  ligarSensor(acao === 'tirar' || acao === 'trocar' ? 'mesa' : 'embaralhar');
   rotularBotoesTeste();
 }
-[...Object.keys(SELECTS_GESTOS), 'cf-sens-embaralhar', 'cf-sens-cortar', 'cf-sens-tirar', 'cf-gestos'].forEach((id) => $(id).addEventListener('change', reconfigurarTeste));
+[...Object.keys(SELECTS_GESTOS), 'cf-sens-embaralhar', 'cf-sens-cortar', 'cf-sens-tirar', 'cf-sens-trocar', 'cf-gestos'].forEach((id) => $(id).addEventListener('change', reconfigurarTeste));
 const prepararAjustesAntesTeste = PREPARAR.ajustes;
 PREPARAR.ajustes = () => { if (prepararAjustesAntesTeste) prepararAjustesAntesTeste(); rotularBotoesTeste(); };
 const irAntesTeste = ir;

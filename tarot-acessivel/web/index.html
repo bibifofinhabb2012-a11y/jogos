@@ -959,6 +959,19 @@
   <label for="cf-sens-tirar">Sensibilidade do tirar</label>
   <input type="range" id="cf-sens-tirar" min="5" max="100" step="5">
   <button id="cf-testar-tirar">Experimentar o gesto</button>
+  <label for="cf-gesto-trocar">Gesto para trocar de baralho na mesa (o gesto de tirar passa para o próximo: o principal ou um de clarificação)</label>
+  <select id="cf-gesto-trocar">
+    <option value="girar" data-giro>Girar o pulso como quem vira uma chave, e voltar</option>
+    <option value="batidas2">Duas batidinhas nas costas do celular</option>
+    <option value="batidas3">Três batidinhas nas costas do celular</option>
+    <option value="inclinar">Inclinar a ponta de cima para baixo e voltar</option>
+    <option value="virar">Virar o celular de tela para baixo e voltar</option>
+    <option value="puxao">Um puxão seco</option>
+    <option value="nenhum">Nenhum (só a lista O gesto de tirar tira do)</option>
+  </select>
+  <label for="cf-sens-trocar">Sensibilidade do trocar de baralho</label>
+  <input type="range" id="cf-sens-trocar" min="5" max="100" step="5">
+  <button id="cf-testar-trocar">Experimentar o gesto</button>
   <h3>Ler o nome das cartas com IA (Gemini)</h3>
   <p class="ajuda explica">Para ler o nome das cartas ao fotografar sem ajuda, o app usa a IA Gemini, do Google. Cole aqui a chave ID da IA ou toque em Obter a chave ID da IA. É grátis. Na página que abre, entre com a sua conta Google, toque em Criar chave de API, copie a chave, volte ao app e toque em Colar a chave copiada. A chave fica guardada só neste celular.</p>
   <label for="cf-chave">Chave ID da IA</label>

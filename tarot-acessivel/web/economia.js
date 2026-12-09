@@ -72,14 +72,13 @@ ctxAudio = function () {
 };
 window.agendarSonoDoAudio = agendarSonoDoAudio;
 
-// Na mesa, o sensor só fica ligado enquanto falta carta; com a tiragem completa, desliga (e religa ao desfazer).
+// Na mesa, o sensor fica ligado enquanto houver gestos (até a 1.25 desligava com a tiragem completa, mas desde então
+// o gesto tira da clarificação e da tiragem livre sem número fixo, troca de baralho, e balançar pergunta se recomeça).
 const aoAtualizarMesaAntesEconomia = window.aoAtualizarMesa;
 window.aoAtualizarMesa = (l) => {
   if (aoAtualizarMesaAntesEconomia) aoAtualizarMesaAntesEconomia(l);
   if (telaAtual !== 'mesa' || mesaSoLeitura) return;
-  const falta = l.cartas.indexOf(null) >= 0;
-  if (!falta && sensorLigado) pararSensor();
-  else if (falta && !sensorLigado && baralhoDoMonte && CFG.gestos !== false && CFG.gestoTirar !== 'nenhum' && A.temAcelerometro()) ligarSensor('mesa');
+  if (!sensorLigado && baralhoDoMonte && CFG.gestos !== false && A.temAcelerometro()) ligarSensor('mesa');
 };
 
 aplicarExplicacoes();

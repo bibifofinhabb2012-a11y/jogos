@@ -538,13 +538,25 @@ public class ConfigActivity extends TelaBase {
 
     private void iaLocal() {
         fixarTitulo("IA local, sem internet");
-        texto("Um modelo pequeno roda no próprio celular, sem internet e sem chave: serve para Falar com o Lançador, rotinas, resumos e respostas, "
+        texto("Um modelo pequeno roda no próprio celular, sem internet e sem chave: serve para Falar com o Lançador, rotinas, resumos, respostas e o atendimento, "
                 + "só com texto (fotos e áudios continuam no Gemini ou no Groq). É mais simples e mais lento que o Gemini. "
-                + "Baixe no computador ou no celular um arquivo .task do MediaPipe para celular, por exemplo um Gemma 3 de 1B ou um Qwen 2.5 de 1.5B, "
-                + "na página litert-community do Hugging Face, e escolha o arquivo aqui. Com 12 GB de memória, modelos de até uns 4 GB funcionam.");
+                + "O modelo não vem junto com o app porque tem de 600 megabytes a 1,6 gigabyte: o Lançador ficaria grande demais para atualizar. Baixe aqui uma vez, de preferência no Wi-Fi.");
         boolean tem = IaLocal.temModelo(this);
-        texto(tem ? "Modelo instalado: " + IA.prefs(this).getString("ia_local_nome", "sem nome") + ", " + Relatorio.tamanho(IaLocal.arquivo(this).length()) + "." : "Nenhum modelo instalado.");
-        entrada(tem ? "Trocar o modelo" : "Escolher o arquivo do modelo", "arquivo .task", () -> {
+        texto(tem ? "Modelo instalado: " + IA.prefs(this).getString("ia_local_nome", "sem nome") + ", " + Relatorio.tamanho(IaLocal.arquivo(this).length()) + "." : "Nenhum modelo instalado ainda.");
+        if (IaLocal.baixando(this)) {
+            String st = IaLocal.conferirDownload(this);
+            if (IaLocal.baixando(this)) {
+                linha(st, st + " Toque para atualizar", () -> { desenhar(); falar(IaLocal.conferirDownload(this)); }, null);
+                linha("Cancelar o download", null, () -> { IaLocal.cancelarDownload(this); desenhar(); falar("Cancelado."); }, null);
+            } else { tem = IaLocal.temModelo(this); falar(st); h.post(this::desenhar); return; }
+        } else {
+            cabecalho(tem ? "Trocar por outro modelo" : "Baixar um modelo");
+            for (String[] m : IaLocal.CATALOGO) linha("Baixar: " + m[0], null, () -> baixarModelo(m[1]), null);
+            entrada("Token do Hugging Face", IaLocal.tokenHf(this).isEmpty() ? "vazio; só o Gemma precisa" : "guardado",
+                    () -> pedirTexto("Token de leitura do Hugging Face (hf_...). Crie em huggingface.co, Settings, Access Tokens", IaLocal.tokenHf(this),
+                            t -> { IA.prefs(this).edit().putString("hf_token", t.trim()).apply(); desenhar(); falar("Token guardado."); }));
+        }
+        entrada(tem ? "Usar um arquivo que já tenho" : "Escolher um arquivo .task que já tenho", "arquivo .task do MediaPipe", () -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             try { startActivityForResult(i, P_MODELO); } catch (Exception e) { falar("Não achei onde escolher o arquivo."); }
         });
@@ -559,6 +571,22 @@ public class ConfigActivity extends TelaBase {
             String f = r; h.post(() -> { focar(texto(f)); falar(f); });
         }); }, null);
         linha("Apagar o modelo", null, () -> confirmar("Apagar o modelo?", "Libera " + Relatorio.tamanho(IaLocal.arquivo(this).length()) + ".", "Apagar", () -> { IaLocal.apagar(this); desenhar(); falar("Apagado."); }), null);
+    }
+
+    private void baixarModelo(String repo) {
+        falar("Procurando o arquivo do modelo.");
+        rodarFora(() -> {
+            try {
+                Object[] a = IaLocal.escolherArquivo(this, repo);
+                String nome = (String) a[0];
+                long tam = (Long) a[1];
+                h.post(() -> confirmar("Baixar o modelo?", nome + (tam > 0 ? ", " + Relatorio.tamanho(tam) : "") + ". Continua baixando com o Lançador fechado; o progresso fica nas notificações.",
+                        "Baixar", () -> { IaLocal.baixar(this, repo, nome); desenhar(); falar("Download começou."); }));
+            } catch (Exception e) {
+                String m = e.getMessage();
+                h.post(() -> falar("Não deu: " + m));
+            }
+        });
     }
 
     private void instalarModelo(android.net.Uri u) {

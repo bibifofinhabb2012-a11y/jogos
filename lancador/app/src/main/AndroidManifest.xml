@@ -207,6 +207,9 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
         <receiver android:name=".Perguntador$Acao" android:exported="false" />
         <receiver android:name=".Atendimento$Acao" android:exported="false" />
+        <receiver android:name=".IaLocal$Pronto" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE" /></intent-filter>
+        </receiver>
 
         <!-- 1.5: o Ajudante (serviço de acessibilidade) -->
         <service

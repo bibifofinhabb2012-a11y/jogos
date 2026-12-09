@@ -1,0 +1,95 @@
+name: Ânima para Windows (Tauri, em teste)
+
+# Versão do Ânima para Windows feita com Tauri (janela do WebView2 do Windows, programa bem menor que o Electron).
+# Fica separada da versão Electron até ser testada: release anima-pc-tauri e downloads/anima-pc-tauri.json.
+on:
+  push:
+    paths:
+      - 'tarot-acessivel/pc-tauri/**'
+      - 'tarot-acessivel/pc/ponte/**'
+      - 'tarot-acessivel/web/**'
+      - '.github/workflows/anima-pc-tauri.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'tarot-acessivel/pc-tauri/src-tauri -> target'
+      # fala direto no NVDA: a biblioteca oficial da NV Access (LGPL), a de 64 bits
+      - name: Biblioteca de fala do NVDA
+        shell: bash
+        working-directory: tarot-acessivel/pc-tauri
+        run: |
+          for v in 2025.3.2 2025.3.1 2025.3 2025.2 2025.1.2 2025.1.1 2024.4.2; do
+            for u in "https://download.nvaccess.org/releases/$v/nvda_${v}_controllerClient.zip" "https://github.com/nvaccess/nvda/releases/download/release-$v/nvda_${v}_controllerClient.zip"; do
+              if curl -sSfL -A "Mozilla/5.0" -o nv.zip "$u"; then echo "NVDA $v: $u"; break 2; fi
+            done
+          done
+          unzip -o -q nv.zip -d nv
+          f=$(find nv -ipath '*x64*' -iname 'nvdaControllerClient*.dll' | head -1)
+          [ -n "$f" ] || f=$(find nv -iname 'nvdaControllerClient64.dll' | head -1)
+          cp "$f" nvdaControllerClient.dll
+          ls -la nvdaControllerClient.dll
+      - name: Montar o instalador
+        shell: bash
+        working-directory: tarot-acessivel/pc-tauri
+        run: |
+          npm install --no-audit --no-fund
+          # mesma versão do app de Android (1.27 vira 1.27.<número da compilação>)
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" ../app/build.gradle)
+          python -c "import json,sys; f='src-tauri/tauri.conf.json'; c=json.load(open(f,encoding='utf-8')); c['version']=sys.argv[1]; json.dump(c,open(f,'w',encoding='utf-8'),ensure_ascii=False,indent=2)" "$v.${GITHUB_RUN_NUMBER}"
+          echo "versão: $v.${GITHUB_RUN_NUMBER}"
+          npm run pacote
+          f=$(ls src-tauri/target/release/bundle/nsis/*.exe | head -1)
+          cp "$f" Anima-Tauri-instalar.exe
+          ls -la src-tauri/target/release/bundle/nsis Anima-Tauri-instalar.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anima-windows-tauri
+          path: tarot-acessivel/pc-tauri/Anima-Tauri-instalar.exe
+      # link direto e fixo: .../releases/download/anima-pc-tauri/Anima-Tauri-instalar.exe
+      - name: Publicar para baixar
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view anima-pc-tauri >/dev/null 2>&1 || gh release create anima-pc-tauri --target "$GITHUB_SHA" --prerelease --title "Ânima para Windows (Tauri, em teste)" --notes "Versão em teste do Ânima para Windows, feita com Tauri: usa o WebView2 que já vem no Windows, por isso é bem menor. Baixe Anima-Tauri-instalar.exe e abra: ele pede permissão de administrador uma vez (para o celular achar o computador pelo Wi-Fi), instala e já abre. Pode ficar instalada junto com a versão de sempre; as duas usam os mesmos baralhos."
+          gh release upload anima-pc-tauri tarot-acessivel/pc-tauri/Anima-Tauri-instalar.exe --clobber
+      # o programa se atualiza sozinho lendo downloads/anima-pc-tauri.json da main
+      - name: Avisar a versão nova
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" tarot-acessivel/app/build.gradle)
+          f=tarot-acessivel/pc-tauri/Anima-Tauri-instalar.exe
+          python - "$v.${GITHUB_RUN_NUMBER}" "$GITHUB_RUN_NUMBER" "$(sha256sum "$f" | cut -d' ' -f1)" "$(stat -c %s "$f")" "$RUNNER_TEMP/pc.json" <<'EOF'
+          import json, sys, pathlib
+          nome, num, sha, tam = sys.argv[1:5]
+          nov = pathlib.Path('tarot-acessivel/pc-tauri/novidades.txt').read_text(encoding='utf-8').strip()
+          pathlib.Path(sys.argv[5]).write_text(json.dumps({
+            'versionCode': int(num), 'versionName': nome,
+            'url': 'https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/anima-pc-tauri/Anima-Tauri-instalar.exe',
+            'sha256': sha, 'tamanho': int(tam), 'novidades': nov}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp "$RUNNER_TEMP/pc.json" downloads/anima-pc-tauri.json
+            git add downloads/anima-pc-tauri.json
+            git commit -q -m "Ânima para Windows (Tauri) $v.${GITHUB_RUN_NUMBER} [skip ci]"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

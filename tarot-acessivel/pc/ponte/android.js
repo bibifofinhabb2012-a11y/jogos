@@ -2,7 +2,7 @@
 // As respostas chegam pelas mesmas funções da página (window.fotoPronta, window.baralhoImportado...), com os mesmos dados.
 // O que no celular é do sensor e da vibração vai para o celular ligado (web/remoto.js, window.REMOTO).
 const { ipcRenderer } = require('electron');
-const fs = require('fs'), path = require('path'), https = require('https'), crypto = require('crypto');
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const AdmZip = require('adm-zip');
 const IM = require('./imagens');
 
@@ -37,38 +37,8 @@ const mb = (n) => (n / 1048576).toFixed(1).replace('.', ',');
 let fila = Promise.resolve();
 const naFila = (f) => { fila = fila.then(f, f); return fila; };
 
-function pedir(url, op = {}) {
-  return new Promise((ok, nao) => {
-    const u = new URL(url);
-    const corpo = op.corpo === undefined || op.corpo === null ? null : Buffer.from(typeof op.corpo === 'string' ? op.corpo : JSON.stringify(op.corpo));
-    const cab = Object.assign({ 'User-Agent': 'Anima/' + INI.versao + ' (Windows)' }, op.cabecalhos || {});
-    if (corpo) { cab['Content-Type'] = cab['Content-Type'] || 'application/json; charset=utf-8'; cab['Content-Length'] = corpo.length; }
-    const r = https.request({ hostname: u.hostname, path: u.pathname + u.search, method: op.metodo || (corpo ? 'POST' : 'GET'), headers: cab, timeout: op.espera || 60000 }, (res) => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && (op.redirecoes || 0) < 5) {
-        res.resume();
-        pedir(new URL(res.headers.location, url).toString(), Object.assign({}, op, { redirecoes: (op.redirecoes || 0) + 1 })).then(ok, nao);
-        return;
-      }
-      if (op.arquivo && res.statusCode < 400) {
-        const total = +res.headers['content-length'] || 0;
-        let feito = 0;
-        const out = fs.createWriteStream(op.arquivo);
-        res.on('data', (d) => { feito += d.length; if (op.andar) op.andar(feito, total); });
-        res.pipe(out);
-        out.on('finish', () => ok({ cod: res.statusCode, corpo: '' }));
-        out.on('error', nao);
-        return;
-      }
-      const partes = [];
-      res.on('data', (d) => partes.push(d));
-      res.on('end', () => ok({ cod: res.statusCode, corpo: Buffer.concat(partes).toString('utf8') }));
-    });
-    r.on('timeout', () => r.destroy(new Error('tempo esgotado')));
-    r.on('error', (e) => nao(/ENOTFOUND|EAI_AGAIN|ENETUNREACH/.test(e.code || e.message) ? new Error('sem internet') : e));
-    if (corpo) r.write(corpo);
-    r.end();
-  });
-}
+const pedirRede = require('./rede');
+const pedir = (url, op = {}) => pedirRede(url, Object.assign({ agente: 'Anima/' + INI.versao + ' (Windows)' }, op));
 
 // ---------- baralhos ----------
 const tamanhos = new Map(); // arquivo → {m, w, h}
@@ -286,7 +256,8 @@ function pdfjs() {
     window.addEventListener('pdfjs-pronto', () => ok(window.pdfjsLib), { once: true });
     const s = document.createElement('script');
     s.type = 'module';
-    s.textContent = "import * as p from 'anima://app/pdfjs/pdf.min.mjs'; p.GlobalWorkerOptions.workerSrc = 'anima://app/pdfjs/pdf.worker.min.mjs'; window.pdfjsLib = p; window.dispatchEvent(new Event('pdfjs-pronto'));";
+    const o = location.origin;
+    s.textContent = "import * as p from '" + o + "/pdfjs/pdf.min.mjs'; p.GlobalWorkerOptions.workerSrc = '" + o + "/pdfjs/pdf.worker.min.mjs'; window.pdfjsLib = p; window.dispatchEvent(new Event('pdfjs-pronto'));";
     s.onerror = () => nao(new Error('não consegui abrir o leitor de PDF'));
     document.head.appendChild(s);
     setTimeout(() => { if (!window.pdfjsLib) nao(new Error('o leitor de PDF não abriu')); }, 15000);
@@ -618,7 +589,7 @@ const AT = { ultima: null, arquivo: path.join(INI.temp, 'Anima-instalar.exe') };
 const versaoNumero = () => { const m = /(\d+)$/.exec(INI.versao || ''); return m ? +m[1] : 0; };
 async function atualizacaoVerificar() {
   try {
-    const r = await pedir('https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/anima-pc.json?t=' + Date.now(), { espera: 20000 });
+    const r = await pedir('https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/' + (INI.json || 'anima-pc.json') + '?t=' + Date.now(), { espera: 20000 });
     if (r.cod >= 400) throw new Error('o servidor respondeu ' + r.cod);
     const j = JSON.parse(r.corpo);
     j.instalada = versaoNumero();

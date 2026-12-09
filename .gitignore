@@ -5,3 +5,9 @@ tarot-acessivel/pc/web/
 tarot-acessivel/pc/node_modules/
 tarot-acessivel/pc/dist/
 tarot-acessivel/pc/nvdaControllerClient.dll
+tarot-acessivel/pc-tauri/node_modules/
+tarot-acessivel/pc-tauri/gerado/
+tarot-acessivel/pc-tauri/src-tauri/target/
+tarot-acessivel/pc-tauri/src-tauri/recursos/
+tarot-acessivel/pc-tauri/src-tauri/gen/
+tarot-acessivel/pc-tauri/teste/target/

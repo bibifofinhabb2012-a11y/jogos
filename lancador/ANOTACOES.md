@@ -61,7 +61,7 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 ## Novidades da 1.3.1
 
-- Configuração restrita (Android 13+, app de fora da loja): o Acesso a notificações fica cinza até App info → ⋮ → Permitir configurações restritas. Em `ChegouActivity` há o passo a passo, um botão para a tela do app nos ajustes e, com Shizuku, `liberarPeloShizuku` (`appops set <pkg> ACCESS_RESTRICTED_SETTINGS allow` + `cmd notification allow_listener <pkg>/br.lancador.app.Avisos`). `CentralActivity.darPermissoes` roda os mesmos dois comandos.
+- Configuração restrita (Android 13+, app de fora da loja): o Acesso a notificações fica cinza até App info → ⋮ → Permitir configurações restritas. Em `ChegouActivity` há um botão para as informações do app (sem passo a passo: a pessoa achou sozinha e pediu para tirar) e, com Shizuku, `liberarPeloShizuku` (`appops set <pkg> ACCESS_RESTRICTED_SETTINGS allow` + `cmd notification allow_listener <pkg>/br.lancador.app.Avisos`). `CentralActivity.darPermissoes` roda os mesmos dois comandos.
 
 ## Novidades da 1.3
 

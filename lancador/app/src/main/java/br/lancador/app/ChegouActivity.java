@@ -64,18 +64,11 @@ public class ChegouActivity extends TelaBase {
                 h.postDelayed(this::desenhar, 1200);
             })), null);
             linha("Dar o acesso a notificações", null, () -> {
-                falar("Ligue o Lançador Acessível na lista e volte. Se aparecer Configuração restrita, siga os passos desta tela.");
+                falar("Ligue o Lançador Acessível na lista e volte.");
                 try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { falar("Não achei a tela de ajuste."); }
             }, null);
             if (Build.VERSION.SDK_INT >= 33) {
-                cabecalho("Se o Android disser Configuração restrita");
-                texto("No Android 13 ou mais novo, app instalado fora da loja precisa de uma liberação antes. "
-                        + "1. Toque em Abrir a tela do Lançador nos ajustes, aqui embaixo. "
-                        + "2. Abra o menu Mais opções, no canto de cima à direita (três pontos). No HyperOS do Poco, ele também fica no canto de cima; se não aparecer, tente antes dar o acesso uma vez, para o Android mostrar o aviso, e volte. "
-                        + "3. Toque em Permitir configurações restritas e confirme com a senha ou a digital. "
-                        + "4. Volte aqui e toque em Dar o acesso a notificações. "
-                        + "Com o Shizuku ligado, tudo isso se faz com um toque, aqui no alto.");
-                linha("Abrir a tela do Lançador nos ajustes", null, () -> {
+                linha("Abrir as informações do app (para Permitir configurações restritas)", null, () -> {
                     try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); }
                     catch (Exception e) { falar("Não achei a tela do app."); }
                 }, null);

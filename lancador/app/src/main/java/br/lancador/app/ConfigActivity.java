@@ -841,6 +841,12 @@ public class ConfigActivity extends TelaBase {
                 String tt = t;
                 h.post(() -> { focar(texto(tt)); falar(tt); });
             }), null);
+            linha("Usar no Atendente a mesma IA do Lançador", "Usar no Atendente a mesma IA do Lançador: manda as chaves do Gemini e do Groq para o painel do Atendente, que usa a IA para revisar e sugerir textos e montar perfis", () -> rodarFora(() -> {
+                String t;
+                try { t = AtendenteApp.mandarIA(this); } catch (Exception e) { t = e.getMessage(); }
+                String tt = t;
+                h.post(() -> falar(tt));
+            }), null);
             linha("Ligar o atendimento", null, () -> AtendenteApp.comando(this, "ligar"), null);
             linha("Desligar o atendimento", null, () -> AtendenteApp.comando(this, "desligar"), null);
             linha("Desligar do Atendente", "Desligar do Atendente: o Lançador esquece o código e não vê mais os pedidos", () -> { AtendenteApp.esquecer(this); desenhar(); falar("Desligado do Atendente."); }, null);

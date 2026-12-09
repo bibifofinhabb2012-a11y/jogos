@@ -186,6 +186,16 @@ final class AtendenteApp {
         }
     }
 
+    /** Manda ao Atendente as chaves e os modelos de IA do Lançador (o painel dele passa a usar a mesma IA). */
+    static String mandarIA(Context c) throws Exception {
+        String g = IA.chaveGemini(c), q = IA.chaveGroq(c);
+        if (g.isEmpty() && q.isEmpty()) throw new Exception("O Lançador ainda não tem chave de IA. Ponha em Configurações, Funções de IA.");
+        JSONObject corpo = new JSONObject().put("modeloGemini", IA.modelo(c)).put("modeloGroq", IA.modeloGroq(c));
+        if (!g.isEmpty()) corpo.put("gemini", g);
+        if (!q.isEmpty()) corpo.put("groq", q);
+        return api(c, "/ia", corpo).optString("texto", "Pronto.");
+    }
+
     private static String valorFalado(double v) {
         if (v <= 0) return "valor nenhum";
         long reais = (long) Math.floor(v);

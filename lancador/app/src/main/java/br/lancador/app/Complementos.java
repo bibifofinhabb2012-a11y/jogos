@@ -56,11 +56,7 @@ final class Complementos {
             new App("anima", "Ânima", "br.tarotacessivel.app", "tarot-acessivel.json", "tarot-acessivel.apk",
                     "Tarot virtual: tiragens que viram imagem para mandar ao consulente, baralhos próprios por foto e embaralhar sacudindo."),
             new App("linear", "Linear Video", "br.cenafalada.app", "cena-falada.json", "cena-falada.apk",
-                    "Gravador e editor de vídeo acessível, com efeitos, textos, música e narração."),
-            new App("voz", "Voz Inteira", "br.vozinteira.app", null, "voz-inteira.apk",
-                    "Ligação de voz com o som cru e inteiro, em alta qualidade."),
-            new App("subliminal", "Estúdio Subliminal", "br.estudiosubliminal.app", null, "estudio-subliminal.apk",
-                    "Cria áudios subliminais no celular."),
+                    "Gravador e editor de vídeo acessível, com efeitos, textos, música e narração.")
     };
 
     static App app(String id) {

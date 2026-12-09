@@ -8,9 +8,11 @@ import { brl, lerValor, dataHoraCurta, nascimentoCurto, normalizarTelefone, tele
 import { pagina, html, cru, campo, caixaMarcar } from './html.js'
 import { montarAcesso, hashSenha } from './acesso.js'
 import { montarLancador } from './lancador.js'
+import { montarIA, revisarComIA } from './ia.js'
+import { criarIA } from '../ia.js'
 import { montarPerfil, montarEnvios, camposRoteiro, lerRoteiro, lerRoteiroDoForm, resumoRoteiro } from './extras.js'
 
-export function criarPainel ({ banco, assistente, whatsapp, envios, pastaArquivos, pastaDados, enderecoPublico, log }) {
+export function criarPainel ({ banco, assistente, whatsapp, envios, pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
   const app = express()
   app.set('trust proxy', 1)
   app.disable('x-powered-by')
@@ -27,7 +29,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, pastaArquivo
   })
 
   // o Lançador entra com o código dele, antes do login do painel
-  montarLancador({ app, banco, assistente, whatsapp, envios, pastaDados })
+  montarLancador({ app, banco, assistente, whatsapp, envios, pastaDados, ia })
   montarAcesso({ app, banco, whatsapp, enderecoPublico })
 
   // ---------- avisos depois de salvar (lidos em voz alta na página seguinte) ----------
@@ -367,6 +369,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, pastaArquivo
         <textarea id="corpo" name="corpo"${cru(t.ajuda ? ' aria-describedby="corpo-ajuda"' : '')}>${banco.texto(t.chave)}</textarea>
         <button type="submit">Salvar</button>
         <button type="submit" name="restaurar" value="1" class="secundario">Voltar ao texto original</button>
+        ${revisarComIA(ia, { campo: 'corpo', destino: `/mensagens/${t.chave}` })}
       </form>
       <p><a href="/mensagens">Voltar às mensagens</a></p>`, '/mensagens')
   })
@@ -610,8 +613,9 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, pastaArquivo
     voltar(res, '/conta', 'Salvo.')
   })
 
-  montarPerfil({ app, banco, mostrar, voltar })
-  montarEnvios({ app, banco, envios, mostrar, voltar, log })
+  montarPerfil({ app, banco, mostrar, voltar, ia })
+  montarEnvios({ app, banco, envios, mostrar, voltar, log, ia })
+  montarIA({ app, banco, ia, mostrar, voltar, log })
 
   app.use((req, res) => res.status(404).send(pagina({ titulo: 'Página não encontrada', usuario: req.usuario, corpo: '<p><a href="/">Voltar ao início</a></p>' })))
   app.use((err, req, res, next) => {

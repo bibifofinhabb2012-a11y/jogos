@@ -1,4 +1,5 @@
 // Páginas do painel para perfis (trocar, exportar, importar) e envios programados, e os campos do roteiro.
+import { revisarComIA, formSugerir, formPerfilIA } from './ia.js'
 import { html, cru, campo, caixaMarcar } from './html.js'
 import { SIGNOS, dataHoraCurta, telefoneDoJid, preencher } from '../util.js'
 import { diasDe, quandoTexto } from '../envios.js'
@@ -66,7 +67,7 @@ function resumoPerfil (p) {
 
 const AVISO_TROCA = 'Mensagens, menu e serviços, listas de envio e ajustes do atendimento serão trocados pelos do perfil. Pedidos, clientes, Pix, usuários e a conexão do WhatsApp continuam. Quem estava inscrito numa lista com o mesmo nome continua inscrito. Se quiser guardar o atendimento de agora, exporte antes.'
 
-export function montarPerfil ({ app, banco, mostrar, voltar }) {
+export function montarPerfil ({ app, banco, mostrar, voltar, ia }) {
   app.get('/perfil', (req, res) => {
     mostrar(req, res, 'Perfil do atendimento', html`
       <p>Perfil atual: <strong>${banco.ajuste('perfil_nome') || 'nenhum'}</strong>.</p>
@@ -93,6 +94,7 @@ export function montarPerfil ({ app, banco, mostrar, voltar }) {
           r.readAsText(f)
         })
       </script>
+      ${formPerfilIA(ia)}
       <h2>Modelos prontos</h2>
       <ul class="lista">
         ${modelos().map(m => html`<li><strong>${m.nome}</strong><br>${m.descricao}
@@ -122,6 +124,8 @@ export function montarPerfil ({ app, banco, mostrar, voltar }) {
       </form>
       <p><a href="/perfil">Não, voltar</a></p>`, '/perfil')
   }
+
+  app.locals.confirmarPerfil = confirmar // a IA (painel/ia.js) mostra o perfil que montou pela mesma página
 
   app.post('/perfil/modelo', (req, res) => {
     const p = modelo(String(req.body.id || ''))
@@ -155,7 +159,7 @@ const MODOS = [
 ]
 const NOMES_DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 
-export function montarEnvios ({ app, banco, envios, mostrar, voltar, log }) {
+export function montarEnvios ({ app, banco, envios, mostrar, voltar, log, ia }) {
   const idDe = (req) => Number(req.params.id)
   const resumo = (l) => {
     const n = banco.contarInscritos(l.id)
@@ -231,7 +235,9 @@ export function montarEnvios ({ app, banco, envios, mostrar, voltar, log }) {
         <p class="ajuda" id="texto-ajuda">Para colocar vários de uma vez, separe com uma linha só com três traços: ---</p>
         <textarea id="texto" name="texto" aria-describedby="texto-ajuda" style="min-height:8em"></textarea>
         <button type="submit">Adicionar</button>
+        ${revisarComIA(ia, { campo: 'texto', destino: `/envios/${l.id}/textos`, volta: `/envios/${l.id}` })}
       </form>
+      ${formSugerir(ia, l)}
       ${l.modo === 'fila' && textos.some(c => c.usado_em) ? html`<form method="post" action="/envios/${l.id}/reusar"><button type="submit" class="secundario">Pôr de novo na fila os textos já enviados</button></form>` : ''}
       <ul class="lista">
         ${textos.map((c, i) => html`<li><a href="/envios/${l.id}/texto/${c.id}"><strong>${c.signo ? `${c.signo}: ` : ''}Texto ${i + 1}</strong></a>${c.usado_em ? html`, enviado em ${dataHoraCurta(c.usado_em)}` : ''}
@@ -321,6 +327,7 @@ export function montarEnvios ({ app, banco, envios, mostrar, voltar, log }) {
         <textarea id="texto" name="texto">${c.texto}</textarea>
         <button type="submit">Salvar</button>
         <button type="submit" name="excluir" value="1" class="secundario">Excluir este texto</button>
+        ${revisarComIA(ia, { campo: 'texto', destino: `/envios/${l.id}/texto/${c.id}` })}
       </form>
       <h2>Como sai</h2>
       <pre class="previa">${exemplo}</pre>

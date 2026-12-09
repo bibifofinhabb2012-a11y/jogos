@@ -13,10 +13,11 @@ import express from 'express'
 import { SITUACOES } from '../db.js'
 import { diaLocal } from '../util.js'
 import { quandoTexto } from '../envios.js'
+import { MODELOS_GEMINI, MODELOS_GROQ } from '../ia.js'
 
 const HORA = 3600 * 1000
 
-export function montarLancador ({ app, banco, assistente, whatsapp, envios, pastaDados, agora = () => Date.now() }) {
+export function montarLancador ({ app, banco, assistente, whatsapp, envios, pastaDados, ia, agora = () => Date.now() }) {
   const arquivo = path.join(pastaDados || 'dados', 'lancador.json')
   let cache = { mtime: -1, token: '' }
   function tokenGuardado () {
@@ -139,6 +140,22 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
       if (!rr.ok) envios.avisar(rr.texto)
     }).catch(() => {})
     res.json({ ok: true, texto: `Mandando ${lista.nome} para ${inscritos === 1 ? '1 pessoa' : `${inscritos} pessoas`}. Leva alguns segundos por pessoa.` })
+  })
+
+  // A mesma IA do Lançador no painel: { gemini, groq (chaves), modeloGemini, modeloGroq }. Só grava o que vier.
+  r.post('/ia', (req, res) => {
+    const b = req.body || {}
+    const kg = typeof b.gemini === 'string' ? b.gemini.trim().slice(0, 300) : ''
+    const kq = typeof b.groq === 'string' ? b.groq.trim().slice(0, 300) : ''
+    if (!kg && !kq) return res.status(400).json({ ok: false, texto: 'O Lançador não tem chave de IA para mandar.' })
+    if (kg) banco.salvarAjuste('ia_chave_gemini', kg)
+    if (kq) banco.salvarAjuste('ia_chave_groq', kq)
+    if (MODELOS_GEMINI.some(([m]) => m === b.modeloGemini)) banco.salvarAjuste('ia_modelo_gemini', b.modeloGemini)
+    if (MODELOS_GROQ.some(([m]) => m === b.modeloGroq)) banco.salvarAjuste('ia_modelo_groq', b.modeloGroq)
+    const gem = !!banco.ajuste('ia_chave_gemini')
+    const grq = !!banco.ajuste('ia_chave_groq')
+    banco.salvarAjuste('ia_servico', gem && grq ? 'ambas' : gem ? 'gemini' : 'groq')
+    res.json({ ok: true, texto: `Pronto. O painel do Atendente agora usa ${ia ? ia.nome() : (gem && grq ? 'o Gemini e o Groq' : gem ? 'o Gemini' : 'o Groq')}.` })
   })
 
   app.use('/api/lancador', r)

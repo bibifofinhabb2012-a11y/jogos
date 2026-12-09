@@ -1,6 +1,6 @@
 # Atendente: o programa do bot
 
-O bot de atendimento no WhatsApp, com painel. Nasceu como o Atendimento do Mago (branch `atendimento-mago`) e virou um bot que serve para vários tipos de atendimento: o que muda de um para outro é o **perfil**. Não usa inteligência artificial: o assistente só envia os textos que estão no painel.
+O bot de atendimento no WhatsApp, com painel. Nasceu como o Atendimento do Mago (branch `atendimento-mago`) e virou um bot que serve para vários tipos de atendimento: o que muda de um para outro é o **perfil**. O assistente que conversa com os clientes não usa inteligência artificial: só envia os textos que estão no painel. A IA (Gemini ou Groq, opcional) fica no painel, para ajudar a escrever: revisar textos, sugerir textos para os envios e montar perfis. Nada do que ela escreve sai sem a pessoa aprovar.
 
 Roda dentro do app Atendente (pasta `atendente/`, veja `atendente/ANOTACOES.md`) e também num computador: `npm ci`, depois `npm start` (painel em http://localhost:3000). No computador, crie o primeiro usuário com `SENHA_PAINEL='...' node scripts/usuario.js --nome Nome --usuario login --numero 51999990000` e escolha um modelo com `node scripts/perfil.js usar mago`.
 
@@ -12,8 +12,9 @@ Roda dentro do app Atendente (pasta `atendente/`, veja `atendente/ANOTACOES.md`)
 | `src/envios.js` | Envios programados: carta do dia, previsão por signo, mensagem do dia. |
 | `src/perfil.js` | Exportar, conferir e aplicar perfis. |
 | `perfis/*.json` | Os modelos prontos: Mago, agendamento, loja, dúvidas e mensagens programadas. |
+| `src/ia.js` | IA do painel (Gemini e Groq): revisar, sugerir textos, montar perfil. Páginas em `src/painel/ia.js`. |
 | `src/whatsapp.js` | A ligação com o WhatsApp (biblioteca Baileys, conexão não oficial). |
-| `src/painel/` | O painel: entrada por link, código ou senha; telas de edição; `extras.js` tem Perfil, Envios e o roteiro. |
+| `src/painel/` | O painel: entrada por link, código ou senha; telas de edição; `extras.js` tem Perfil, Envios e o roteiro; `ia.js`, as páginas da IA; `lancador.js`, a API do Lançador Acessível. |
 | `src/db.js` | O banco de dados (um arquivo SQLite, `atendente.db`; um `mago.db` antigo é aberto e atualizado). |
 | `src/textos.js` | Os textos originais de todas as mensagens. |
 | `scripts/` | Linha de comando: `usuario.js`, `ajustes.js`, `perfil.js`. |

@@ -53,6 +53,18 @@ O Atendimento do Mago antigo (branch `atendimento-mago`, instaladores de Termux 
   - Depois: o estado (região viva), Ligar/Desligar, Recarregar e Mais opções (Registro, Permissões, Procurar atualização, Refazer a configuração, Sobre). Embaixo, o painel.
   - Importar perfil: o `<input type=file>` do painel abre o seletor do Android (`onShowFileChooser`). Exportar: o painel manda baixar, e o app abre "salvar como" e grava com o cookie da sessão (`setDownloadListener`).
 
+## IA no painel (Gemini e Groq)
+
+- `bot/src/ia.js` (`criarIA({ banco, fetch })`): serviço em `ia_servico` (`nenhum`, `gemini`, `groq` ou `ambas` = Gemini e, se falhar, Groq), chaves `ia_chave_gemini` e `ia_chave_groq`, modelos `ia_modelo_gemini` e `ia_modelo_groq` (as listas são as mesmas do Lançador). Ficam só na tabela de ajustes: não vão no perfil exportado, que só leva `AJUSTES_DO_PERFIL`. Erro passageiro tenta outros modelos.
+- Páginas (`bot/src/painel/ia.js`), sem JavaScript, como o resto do painel:
+  - **IA** (menu): serviço, chaves (campo de senha; mostra só o fim; vazio mantém), modelos, Testar a IA.
+  - **Revisar com a IA** (`revisarComIA`): um conjunto com "O que fazer" (corrigir, mais claro, mais curto, mais formal, mais acolhedor) e um botão com `formaction` para `/ia/revisar?campo&destino&volta`. A página seguinte repete os outros campos do formulário escondidos e mostra o texto novo num campo editável que salva no `destino` (só caminhos do painel). Avisa se a IA tirou uma palavra entre chaves. Está em Mensagens e nos textos dos envios (novo e editar).
+  - **Textos com a IA** na página da lista (`formSugerir`): pedido, quantidade e, nas listas por signo, um para cada signo. Os textos voltam marcados e editáveis; só entram os marcados (`/envios/:id/ia/adicionar`). A IA recebe o nome e o modelo da lista e até 12 textos que já existem.
+  - **Montar um perfil com a IA** em Perfil (`formPerfilIA`): a descrição vai com as regras do formato, as chaves das mensagens e o modelo `agendamento` de exemplo; o resultado passa por `lerPerfil` e pela mesma confirmação da importação (`app.locals.confirmarPerfil`). Chave Pix inventada é tirada.
+- O Lançador manda as chaves dele por `POST /api/lancador/ia` (botão "Usar no Atendente a mesma IA do Lançador").
+- Testes em `bot/test/ia.test.js`, com Gemini e Groq de mentira.
+- Para depois: conversa livre com IA com os clientes (desligada no começo) e IA local pelo Lançador.
+
 ## Ligação com o Lançador Acessível
 
 O Atendente não entra no Lançador: os dois apps se ligam. Detalhes do lado do Lançador em `lancador/ANOTACOES.md` (1.9).

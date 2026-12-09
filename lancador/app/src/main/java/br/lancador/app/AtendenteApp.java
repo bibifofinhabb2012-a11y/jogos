@@ -1,0 +1,205 @@
+package br.lancador.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Ligação com o Atendente (br.atendente.app), o app separado que atende os clientes no WhatsApp (1.9).
+ *
+ * - Ligar: o Lançador abre a tela do Atendente (ação br.atendente.app.LIGAR_LANCADOR) com startActivityForResult;
+ *   o Atendente confere que quem pede é este pacote, pergunta à pessoa e devolve um código (extra "codigo"),
+ *   guardado em prefs "atendente". O Atendente pode desfazer em Mais opções; aí a API responde 401 e o Lançador
+ *   avisa para ligar de novo.
+ * - Perguntar e mandar: http://127.0.0.1:38150/api/lancador/... com "Authorization: Bearer código"
+ *   (estado, hoje, pedidos, pedido {acao, id, valor}, enviar {lista}). Sempre fora da linha principal.
+ * - Ligar e desligar o atendimento: abre a tela invisível do Atendente (ação br.atendente.app.COMANDO) com o
+ *   código, porque o Android só deixa ligar o serviço dele com o app na frente.
+ * - Avisos: o Atendente põe "Pedido novo, 12" nas notificações; o Anuncios fala (interruptor "falar").
+ * - Atendimento do Lançador quieto: quando o Atendente está de pé (/saude responde), o Atendimento não responde
+ *   (interruptor "quieto", padrão ligado), para os dois não responderem o mesmo cliente.
+ */
+final class AtendenteApp {
+    private AtendenteApp() {}
+
+    static final String PACOTE = "br.atendente.app";
+    static final String ENDERECO = "http://127.0.0.1:38150/api/lancador";
+    static final int PEDIDO_LIGAR = 4701;
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("atendente", Context.MODE_PRIVATE); }
+    static String codigo(Context c) { return prefs(c).getString("codigo", ""); }
+    static boolean ligado(Context c) { return !codigo(c).isEmpty() && instalado(c); }
+    static boolean falarAvisos(Context c) { return prefs(c).getBoolean("falar", true); }
+    static boolean quieto(Context c) { return prefs(c).getBoolean("quieto", true); }
+
+    static boolean instalado(Context c) {
+        try { c.getPackageManager().getPackageInfo(PACOTE, 0); return true; } catch (Exception e) { return false; }
+    }
+
+    static void abrir(Context c) {
+        Intent i = c.getPackageManager().getLaunchIntentForPackage(PACOTE);
+        if (i == null) return;
+        Acoes.abrir(c, i);
+    }
+
+    /** Pede a ligação (a resposta chega em onActivityResult com PEDIDO_LIGAR). */
+    static boolean pedirLigacao(Activity a) {
+        try {
+            a.startActivityForResult(new Intent("br.atendente.app.LIGAR_LANCADOR").setPackage(PACOTE), PEDIDO_LIGAR);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Resposta da tela do Atendente. Devolve a frase para falar. */
+    static String recebeuLigacao(Context c, int resultado, Intent dados) {
+        String texto = dados != null ? dados.getStringExtra("texto") : null;
+        String cod = dados != null ? dados.getStringExtra("codigo") : null;
+        if (resultado == Activity.RESULT_OK && cod != null && cod.length() >= 32) {
+            prefs(c).edit().putString("codigo", cod).apply();
+            return "Ligado. Agora eu falo os avisos do Atendente e você pode pedir: pedidos de hoje, pagou o pedido 12, mande a carta do dia.";
+        }
+        return texto != null ? texto : "Não liguei.";
+    }
+
+    static void esquecer(Context c) { prefs(c).edit().remove("codigo").apply(); }
+
+    /** Liga ou desliga o atendimento (ou só diz o estado). */
+    static void comando(Context c, String fazer) {
+        Intent i = new Intent("br.atendente.app.COMANDO").setPackage(PACOTE).putExtra("codigo", codigo(c)).putExtra("fazer", fazer);
+        Acoes.abrir(c, i);
+    }
+
+    // ---------------------------------------------------------------- API (fora da linha principal)
+
+    /** GET ou POST na API do Atendente. Devolve o json; erros viram exceção com uma frase para falar. */
+    static JSONObject api(Context c, String caminho, JSONObject corpo) throws Exception {
+        if (!instalado(c)) throw new Exception("O Atendente não está instalado. Baixe em Configurações, Apps que complementam o Lançador.");
+        if (codigo(c).isEmpty() && !caminho.equals("/saude")) throw new Exception("O Lançador ainda não está ligado ao Atendente. Ligue em Configurações, Apps que complementam o Lançador, Atendente.");
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(ENDERECO + caminho).openConnection();
+            h.setConnectTimeout(caminho.equals("/saude") ? 700 : 3000);
+            h.setReadTimeout(caminho.equals("/saude") ? 1500 : 20000);
+            h.setUseCaches(false);
+            if (!codigo(c).isEmpty()) h.setRequestProperty("Authorization", "Bearer " + codigo(c));
+            if (corpo != null) {
+                h.setRequestMethod("POST");
+                h.setDoOutput(true);
+                h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                byte[] b = corpo.toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream o = h.getOutputStream()) { o.write(b); }
+            }
+            int r = h.getResponseCode();
+            InputStream in = r < 400 ? h.getInputStream() : h.getErrorStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            if (in != null) try (InputStream i = in) {
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = i.read(b)) > 0 && out.size() < 200_000) out.write(b, 0, n);
+            }
+            JSONObject j;
+            try { j = new JSONObject(out.toString("UTF-8")); } catch (Exception e) { j = new JSONObject().put("ok", false).put("texto", "O Atendente respondeu " + r + "."); }
+            if (r == 401) esquecer(c); // o Atendente desfez a ligação
+            if (r == 401 || r == 404 && j.optString("texto").isEmpty()) throw new Exception(j.optString("texto", "O Atendente recusou."));
+            return j;
+        } catch (java.net.ConnectException | java.net.SocketTimeoutException e) {
+            throw new Exception("O atendimento do Atendente está desligado. Peça: ligue o atendimento.");
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
+    /**
+     * O atendimento do Atendente está ligado? Pela notificação fixa dele ("Atendimento ligado"), que o Avisos vê:
+     * na hora, sem internet nem espera (o Atendimento pergunta na linha principal, a cada notificação).
+     */
+    static boolean rodando(Context c) {
+        for (android.service.notification.StatusBarNotification s : Avisos.lista()) {
+            if (!PACOTE.equals(s.getPackageName())) continue;
+            int f = s.getNotification().flags;
+            if ((f & (android.app.Notification.FLAG_ONGOING_EVENT | android.app.Notification.FLAG_FOREGROUND_SERVICE)) != 0) return true;
+        }
+        return false;
+    }
+
+    /** O Atendimento do Lançador deve ficar quieto agora? */
+    static boolean calarAtendimento(Context c) { return quieto(c) && rodando(c); }
+
+    /** Notificação de aviso do Atendente (pedido novo, comprovante...): a frase para falar, ou null. */
+    static String aviso(android.service.notification.StatusBarNotification s) {
+        if (!PACOTE.equals(s.getPackageName())) return null;
+        android.app.Notification n = s.getNotification();
+        if ((n.flags & android.app.Notification.FLAG_ONGOING_EVENT) != 0) return null;
+        android.os.Bundle e = n.extras;
+        if (e == null) return null;
+        CharSequence t = e.getCharSequence(android.app.Notification.EXTRA_TITLE);
+        CharSequence x = e.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT);
+        if (x == null) x = e.getCharSequence(android.app.Notification.EXTRA_TEXT);
+        String texto = x == null ? "" : x.toString();
+        if (texto.isEmpty()) return t == null ? null : "Atendente: " + t + ".";
+        return "Atendente: " + (texto.length() > 300 ? texto.substring(0, 300) + "…" : texto);
+    }
+
+    /** Ação "atendente" de Falar com o Lançador. Devolve a frase para falar. */
+    static String fazer(Context c, JSONObject x) throws Exception {
+        String f = x.optString("fazer", "estado");
+        int pedido = x.optInt("pedido", 0);
+        switch (f) {
+            case "abrir": abrir(c); return "Abrindo o Atendente.";
+            case "ligar": case "desligar":
+                if (codigo(c).isEmpty()) throw new Exception("O Lançador ainda não está ligado ao Atendente. Ligue em Configurações, Apps que complementam o Lançador, Atendente.");
+                comando(c, f);
+                return f.equals("ligar") ? "Pedi ao Atendente para ligar o atendimento." : "Pedi ao Atendente para desligar o atendimento.";
+            case "hoje": return api(c, "/hoje", null).optString("texto");
+            case "pedidos": return api(c, "/pedidos", null).optString("texto");
+            case "enviar": {
+                String lista = x.optString("lista", "");
+                if (!ConfirmarActivity.perguntar(c, "Atendente", "Mandar agora " + (lista.isEmpty() ? "a lista de envios" : lista) + " para todos os inscritos?")) return "Não mandei.";
+                return api(c, "/enviar", new JSONObject().put("lista", lista)).optString("texto");
+            }
+            case "pagou": case "assumir": case "liberar": case "cancelar": case "valor": {
+                if (pedido <= 0) throw new Exception("Qual o número do pedido?");
+                // o que manda mensagem ao cliente ou não tem volta: pergunta antes, com o nome (um número mal ouvido não confirma o pedido errado)
+                if (!f.equals("assumir")) {
+                    String quem = api(c, "/pedido/" + pedido, null).optString("texto");
+                    String q = f.equals("pagou") ? "Confirmar o pagamento? " + quem + " O cliente recebe o aviso."
+                            : f.equals("valor") ? "Mandar o valor final de " + valorFalado(x.optDouble("valor", 0)) + "? " + quem
+                            : f.equals("cancelar") ? "Cancelar? " + quem
+                            : "Devolver ao robô? " + quem + " O cliente recebe a mensagem de encerramento.";
+                    if (!ConfirmarActivity.perguntar(c, "Atendente", q)) return "Não mudei nada.";
+                }
+                JSONObject corpo = new JSONObject().put("acao", f).put("id", pedido);
+                if (f.equals("valor")) corpo.put("valor", x.optDouble("valor", 0));
+                return api(c, "/pedido", corpo).optString("texto");
+            }
+            default: return api(c, "/estado", null).optString("texto");
+        }
+    }
+
+    /** Manda ao Atendente as chaves e os modelos de IA do Lançador (o painel dele passa a usar a mesma IA). */
+    static String mandarIA(Context c) throws Exception {
+        String g = IA.chaveGemini(c), q = IA.chaveGroq(c);
+        if (g.isEmpty() && q.isEmpty()) throw new Exception("O Lançador ainda não tem chave de IA. Ponha em Configurações, Funções de IA.");
+        JSONObject corpo = new JSONObject().put("modeloGemini", IA.modelo(c)).put("modeloGroq", IA.modeloGroq(c));
+        if (!g.isEmpty()) corpo.put("gemini", g);
+        if (!q.isEmpty()) corpo.put("groq", q);
+        return api(c, "/ia", corpo).optString("texto", "Pronto.");
+    }
+
+    private static String valorFalado(double v) {
+        if (v <= 0) return "valor nenhum";
+        long reais = (long) Math.floor(v);
+        long cent = Math.round((v - reais) * 100);
+        return (reais == 1 ? "1 real" : reais + " reais") + (cent > 0 ? " e " + cent + " centavos" : "");
+    }
+}

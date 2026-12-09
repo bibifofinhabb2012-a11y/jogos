@@ -1,0 +1,158 @@
+{
+  "formato": "atendente-perfil",
+  "versao": 1,
+  "ordem": 1,
+  "nome": "Mago (oráculos e trabalhos espirituais)",
+  "descricao": "Consultas de cartas, búzios e dados, e trabalhos espirituais com valor sob consulta. Pede nome completo, data de nascimento e foto, e cobra pelo Pix antes.",
+  "ajustes": {
+    "nome_atendente": "Mago",
+    "pagamento": "pix",
+    "passos": [
+      {
+        "tipo": "nome",
+        "completo": true
+      },
+      {
+        "tipo": "nascimento"
+      },
+      {
+        "tipo": "foto"
+      }
+    ],
+    "palavra_sair": "sair",
+    "pausa_horas": "12",
+    "limite_horas": "24",
+    "retencao_dias": "90",
+    "cmd_pagou": "pagou",
+    "cmd_assumir": "assumir",
+    "cmd_liberar": "liberar",
+    "cmd_valor": "valor",
+    "cmd_hoje": "pedidos de hoje",
+    "cmd_ajuda": "ajuda",
+    "cmd_painel": "painel"
+  },
+  "textos": {
+    "menu_principal": "Olá! Aqui é o atendimento automático do Mago. Responda com o número da opção:\n\n{opcoes}\n\nA qualquer momento, digite 0 para voltar a este menu.",
+    "submenu": "{titulo}\n\n{opcoes}\n\n0. Voltar ao menu principal",
+    "escolheu": "Você escolheu: {servico}, {valor}.",
+    "pedir_nome": "Para continuar, escreva seu nome completo.",
+    "pedir_foto": "Agora envie uma foto sua, de rosto.\n\nSua foto e seus dados são usados só para o seu atendimento. A foto e o comprovante são apagados depois de {dias} dias.",
+    "foto_invalida": "Preciso de uma foto sua. Toque no clipe ou na câmera e envie a foto.",
+    "resumo": "Resumo do pedido número {pedido}\nServiço: {servico}\nValor: {valor}\nNome: {nome}\nNascimento: {nascimento}\n\nPara pagar, faça um Pix:\nTipo de chave: {pix_tipo}\nChave: {pix_chave}\nTitular: {pix_titular}\nBanco: {pix_banco}\n\nDepois envie aqui o comprovante, em foto ou PDF. A chave vai na próxima mensagem, para você copiar.",
+    "valor_sob_consulta": "{taxa} para enviar o pedido. O valor do trabalho o Mago informa depois",
+    "valor_a_combinar": "o valor do trabalho o Mago informa depois",
+    "opcao_primeira": "{nome}: {preco} na primeira consulta (depois {depois})",
+    "aviso_primeira": " (preço de primeira consulta)",
+    "comprovante_recebido": "Comprovante recebido! O Mago vai conferir o pagamento e confirma por aqui. Seu pedido é o número {pedido}.",
+    "aguardando_mago": "Seu pedido número {pedido} já está com o Mago. Assim que ele conferir, você recebe a confirmação aqui. Para fazer outro pedido, digite 0.",
+    "pagamento_confirmado": "Pagamento confirmado! Seu pedido número {pedido} está com o Mago, e ele continua o atendimento por aqui.",
+    "valor_trabalho": "O Mago avaliou seu pedido número {pedido}. O valor do trabalho é {valor}.\n\nPara pagar, faça um Pix:\nTipo de chave: {pix_tipo}\nChave: {pix_chave}\nTitular: {pix_titular}\nBanco: {pix_banco}\n\nDepois envie aqui o comprovante, em foto ou PDF.",
+    "atendimento_encerrado": "",
+    "mago_novo_pedido": "Novo pedido número {pedido}. Nome: {nome}. Nascimento: {nascimento}. Serviço: {servico}. Comprovante e foto a seguir.",
+    "mago_comprovante_trabalho": "Comprovante do trabalho, pedido número {pedido}. Nome: {nome}. Valor: {valor}. Comprovante a seguir.",
+    "pedido_recebido": "Recebi seu pedido número {pedido}. O Mago responde por aqui."
+  },
+  "itens": [
+    {
+      "tipo": "menu",
+      "nome": "Consultas",
+      "titulo": "Consultas. Escolha o oráculo:",
+      "no_nome": 0,
+      "itens": [
+        {
+          "tipo": "menu",
+          "nome": "Cartas",
+          "titulo": "Cartas. Escolha o tipo de jogo:",
+          "itens": [
+            {
+              "tipo": "servico",
+              "nome": "Pergunta única",
+              "preco": 2000
+            },
+            {
+              "tipo": "servico",
+              "nome": "Três perguntas",
+              "preco": 5000
+            },
+            {
+              "tipo": "servico",
+              "nome": "Análise amorosa",
+              "preco": 7700
+            },
+            {
+              "tipo": "servico",
+              "nome": "Jogo completo",
+              "preco": 15000,
+              "preco_primeira": 13000
+            }
+          ]
+        },
+        {
+          "tipo": "servico",
+          "nome": "Búzios",
+          "preco": 11100
+        },
+        {
+          "tipo": "menu",
+          "nome": "Dados de Zé Pilintra",
+          "titulo": "Dados de Zé Pilintra. Escolha o tipo de jogo:",
+          "itens": [
+            {
+              "tipo": "servico",
+              "nome": "Pergunta única",
+              "preco": 3500
+            },
+            {
+              "tipo": "servico",
+              "nome": "Três perguntas",
+              "preco": 5000
+            }
+          ]
+        },
+        {
+          "tipo": "menu",
+          "nome": "Runas",
+          "disponivel": 0,
+          "itens": []
+        }
+      ]
+    },
+    {
+      "tipo": "menu",
+      "nome": "Trabalho espiritual",
+      "titulo": "Trabalho espiritual. Escolha a linha:",
+      "itens": [
+        {
+          "tipo": "servico",
+          "nome": "Amor",
+          "preco": 1000,
+          "sob_consulta": 1
+        },
+        {
+          "tipo": "servico",
+          "nome": "Carreira",
+          "preco": 1000,
+          "sob_consulta": 1
+        },
+        {
+          "tipo": "servico",
+          "nome": "Limpezas",
+          "preco": 1000,
+          "sob_consulta": 1
+        },
+        {
+          "tipo": "servico",
+          "nome": "Outros",
+          "preco": 1000,
+          "sob_consulta": 1
+        }
+      ]
+    },
+    {
+      "tipo": "servico",
+      "nome": "Falar com o Mago",
+      "preco": 1000
+    }
+  ],
+  "listas": []
+}

@@ -1,0 +1,71 @@
+name: Publicar o programa do Atendente
+
+# O programa do bot (atendente/bot) vai para downloads/ assinado; o app instalado baixa sozinho, sem APK novo.
+on:
+  push:
+    paths:
+      - 'atendente/bot/**'
+      - 'atendente/ferramentas/empacotar_programa.sh'
+      - 'atendente/ferramentas/chave_programa.py'
+      - '.github/workflows/atendente-programa.yml'
+  workflow_dispatch:
+
+jobs:
+  programa:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: atendente
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testes
+        working-directory: atendente/bot
+        run: npm ci --no-audit --no-fund --ignore-scripts && npm test
+      - name: Empacotar
+        run: ferramentas/empacotar_programa.sh "$RUNNER_TEMP/programa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atendente-programa
+          path: ${{ runner.temp }}/programa/
+      - name: Assinar e pôr em downloads/
+        env:
+          VOZ_FRASE: ${{ secrets.VOZ_FRASE }}
+        run: |
+          if [ -z "$VOZ_FRASE" ]; then
+            echo "::warning::Sem o segredo VOZ_FRASE: o programa não é assinado nem publicado."
+            exit 0
+          fi
+          pip install -q cryptography==43.0.3
+          python3 ferramentas/chave_programa.py publica "$RUNNER_TEMP/chave.pem"
+          z="$RUNNER_TEMP/programa/programa.zip"
+          versao=$(cat "$RUNNER_TEMP/programa/programa.txt")
+          assinatura=$(python3 ferramentas/chave_programa.py assinar "$z")
+          # o app só aceita programas assinados; minimoApp sobe quando o programa precisar de um app mais novo
+          minimo=$(cat bot/minimo-app.txt 2>/dev/null || echo 1)
+          python3 -c 'import json,os,sys,hashlib; z=sys.argv[1]; print(json.dumps({"versao":sys.argv[2],"tamanho":os.path.getsize(z),"sha256":hashlib.sha256(open(z,"rb").read()).hexdigest(),"assinatura":sys.argv[3],"minimoApp":int(sys.argv[4])}))' "$z" "$versao" "$assinatura" "$minimo" > "$RUNNER_TEMP/programa.json"
+          cat "$RUNNER_TEMP/programa.json"
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
+            mkdir -p downloads
+            cp "$z" downloads/atendente-programa.zip
+            cp "$RUNNER_TEMP/programa.json" downloads/atendente-programa.json
+            if [ -z "$(git status --porcelain downloads/atendente-programa.zip downloads/atendente-programa.json)" ]; then echo "Já publicado."; exit 0; fi
+            git add downloads/atendente-programa.zip downloads/atendente-programa.json
+            git commit -q -m "Atendente: programa $versao"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

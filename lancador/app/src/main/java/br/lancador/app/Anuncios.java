@@ -67,6 +67,9 @@ final class Anuncios {
     /** Chamado pelo Avisos a cada notificação nova. */
     static void aoNotificar(Context c, StatusBarNotification s) {
         if (!Avisos.conta(s)) return;
+        // 1.9: avisos do Atendente (pedido novo, comprovante, WhatsApp desconectado): falados sempre, se ligado
+        String doAtendente = AtendenteApp.aviso(s);
+        if (doAtendente != null) { if (AtendenteApp.falarAvisos(c)) Fala.falar(c, doAtendente); return; }
         Notification n = s.getNotification();
         if (n.category != null && (n.category.equals(Notification.CATEGORY_PROGRESS) || n.category.equals(Notification.CATEGORY_SERVICE)
                 || n.category.equals(Notification.CATEGORY_TRANSPORT) || n.category.equals(Notification.CATEGORY_CALL))) return;

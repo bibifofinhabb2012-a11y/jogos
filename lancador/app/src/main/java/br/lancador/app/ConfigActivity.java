@@ -61,7 +61,8 @@ public class ConfigActivity extends TelaBase {
             case "assistente": assistente(); break;
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
-            default: inicio();
+            case "complementos": complementos(); break;
+            default: if (secao.startsWith("app:")) complemento(secao.substring(4)); else inicio();
         }
     }
 
@@ -83,6 +84,7 @@ public class ConfigActivity extends TelaBase {
         entrada("Arquivos e conectar ao computador", null, () -> startActivity(new Intent(this, ArquivosActivity.class)));
         entrada("Bateria", "deixar o Lançador sem restrições, para os números de notificação não pararem", this::semRestricoes);
         entrada("Cópia de segurança", "guardar e restaurar telas, doca e ajustes", () -> abrir("copia"));
+        entrada("Apps que complementam o Lançador", resumoComplementos(), () -> abrir("complementos"));
         entrada("Atualizações", "versão " + versao() + (MainActivity.versaoNova != null ? ", há a " + MainActivity.versaoNova : ""), () -> abrir("atualizacoes"));
         entrada("Tornar este o lançador do celular", null, this::virarPadrao);
         entrada("Como usar", null, () -> abrir("ajuda"));
@@ -736,6 +738,125 @@ public class ConfigActivity extends TelaBase {
         entrada("Como atualizar", nomes[Math.max(0, atual)], () -> escolher("Como atualizar", nomes, atual, k -> aj.edit().putString("atualizar", ids[k]).apply()));
     }
 
+    // ---------------------------------------------------------------- Apps que complementam o Lançador (1.9)
+
+    private String resumoComplementos() {
+        int inst = 0, novas = 0;
+        for (Complementos.App a : Complementos.APPS) {
+            if (Complementos.instalado(this, a) != null) inst++;
+            if (Complementos.temNova(this, a)) novas++;
+        }
+        String s = inst == 0 ? "Atendente, Ânima e outros: nenhum instalado" : inst == 1 ? "1 instalado" : inst + " instalados";
+        if (novas > 0) s += novas == 1 ? ", 1 com versão nova" : ", " + novas + " com versão nova";
+        return s;
+    }
+
+    private final Map<String, android.widget.Button> botoesApps = new java.util.HashMap<>();
+
+    private void complementos() {
+        fixarTitulo("Apps que complementam o Lançador");
+        texto("Outros apps acessíveis feitos junto com o Lançador. Toque num deles para baixar, instalar, atualizar ou abrir.");
+        botoesApps.clear();
+        for (Complementos.App a : Complementos.APPS) {
+            botoesApps.put(a.id, entrada(a.nome, Complementos.resumo(this, a), () -> abrir("app:" + a.id)));
+        }
+        // procura as versões novas sem redesenhar (o foco do leitor não pula): só troca o resumo de cada um
+        ouvirComplementos();
+        if (!verificouApps) {
+            verificouApps = true;
+            for (Complementos.App a : Complementos.APPS) if (a.json != null && Complementos.instalado(this, a) != null) Complementos.verificar(this, a);
+        }
+    }
+
+    private void ouvirComplementos() {
+        Complementos.ouvinte = new Complementos.Ouvinte() {
+            @Override public void verificada(Complementos.App a, org.json.JSONObject j, String erro) {
+                if (secao.equals("complementos")) {
+                    android.widget.Button b = botoesApps.get(a.id);
+                    String r = Complementos.resumo(ConfigActivity.this, a);
+                    if (b != null) { b.setText(a.nome + "\n" + r); b.setContentDescription(a.nome + ", " + r); }
+                } else if (secao.equals("app:" + a.id)) {
+                    if (j == null) { if (estadoApp != null) estadoApp.setText("Não consegui ver a versão do site: " + erro); }
+                    else if (naEscolha == null && !Complementos.versaoVista(ConfigActivity.this, a).equals(vistaNaTela)) desenhar(); // só se mudou
+                }
+            }
+            @Override public void progresso(Complementos.App a, int pct) { if (pct < 100) falar("Baixando o " + a.nome + ", " + pct + " por cento."); }
+            @Override public void resultado(Complementos.App a, String tipo, String texto) {
+                falar(texto);
+                if (!tipo.equals("instalando") && !tipo.equals("perguntar") && naEscolha == null) h.postDelayed(ConfigActivity.this::desenhar, 400);
+            }
+        };
+    }
+
+    @Override protected void onDestroy() {
+        if (secao != null && (secao.equals("complementos") || secao.startsWith("app:"))) Complementos.ouvinte = null;
+        super.onDestroy();
+    }
+
+    private android.widget.TextView estadoApp;
+    private String vistaNaTela = "";
+    private boolean verificouApps = false; // uma vez por janela: a resposta redesenha
+
+    private void complemento(String id) {
+        Complementos.App a = Complementos.app(id);
+        if (a == null) { inicio(); return; }
+        fixarTitulo(a.nome);
+        ouvirComplementos();
+        texto(a.descricao);
+        android.content.pm.PackageInfo p = Complementos.instalado(this, a);
+        String vista = Complementos.versaoVista(this, a);
+        vistaNaTela = vista;
+        String est;
+        if (p == null) est = "Não instalado." + (vista.isEmpty() ? "" : " Versão no site: " + vista + ".");
+        else est = "Instalado, versão " + p.versionName + "." + (Complementos.temNova(this, a) ? " Há a versão " + vista + "." : vista.isEmpty() ? "" : " É a mais nova.");
+        estadoApp = texto(est);
+        if (Complementos.baixando(a)) texto("Baixando agora. Eu aviso quando terminar.");
+        else if (p == null) linha("Baixar e instalar o " + a.nome, null, () -> { falar("Baixando o " + a.nome + "."); Complementos.instalar(this, a); }, null);
+        else if (Complementos.temNova(this, a)) linha("Atualizar o " + a.nome + " para a versão " + vista, null, () -> { falar("Baixando a versão " + vista + "."); Complementos.instalar(this, a); }, null);
+        if (p != null) {
+            linha("Abrir o " + a.nome, null, () -> {
+                android.content.Intent i = getPackageManager().getLaunchIntentForPackage(a.pacote);
+                if (i != null) startActivity(i); else falar("Não consegui abrir.");
+            }, null);
+            if (a.json == null) linha("Baixar de novo a versão do site", "Baixar de novo a versão do site: este app não diz a versão; instala por cima, sem perder nada", () -> Complementos.instalar(this, a), null);
+        }
+        if (a.id.equals("atendente") && p != null) atendente();
+        if (a.json != null && !verificouApps) { verificouApps = true; Complementos.verificar(this, a); }
+    }
+
+    /** O que o Lançador faz com o Atendente. */
+    private void atendente() {
+        cabecalho("Ligação com o Lançador");
+        boolean lig = AtendenteApp.ligado(this);
+        if (!lig) {
+            texto("Ligado ao Lançador, eu falo os pedidos novos e você pode pedir falando: como está o atendimento, pedidos de hoje, pagou o pedido 12, mande a carta do dia, ligue o atendimento.");
+            linha("Ligar ao Lançador", "Ligar ao Lançador: o Atendente pergunta se você aceita", () -> {
+                if (!AtendenteApp.pedirLigacao(this)) falar("Esta versão do Atendente ainda não liga ao Lançador. Atualize o Atendente.");
+            }, null);
+        } else {
+            texto("Ligado. Peça falando ao Lançador: como está o atendimento, pedidos de hoje, pedidos esperando, pagou o pedido 12, mande a carta do dia, ligue ou desligue o atendimento.");
+            linha("Como está o atendimento", null, () -> rodarFora(() -> {
+                String t;
+                try { t = AtendenteApp.fazer(this, new org.json.JSONObject()); } catch (Exception e) { t = e.getMessage(); }
+                String tt = t;
+                h.post(() -> { focar(texto(tt)); falar(tt); });
+            }), null);
+            linha("Usar no Atendente a mesma IA do Lançador", "Usar no Atendente a mesma IA do Lançador: manda as chaves do Gemini e do Groq para o painel do Atendente, que usa a IA para revisar e sugerir textos e montar perfis", () -> rodarFora(() -> {
+                String t;
+                try { t = AtendenteApp.mandarIA(this); } catch (Exception e) { t = e.getMessage(); }
+                String tt = t;
+                h.post(() -> falar(tt));
+            }), null);
+            linha("Ligar o atendimento", null, () -> AtendenteApp.comando(this, "ligar"), null);
+            linha("Desligar o atendimento", null, () -> AtendenteApp.comando(this, "desligar"), null);
+            linha("Desligar do Atendente", "Desligar do Atendente: o Lançador esquece o código e não vê mais os pedidos", () -> { AtendenteApp.esquecer(this); desenhar(); falar("Desligado do Atendente."); }, null);
+        }
+        interruptor("Falar os avisos do Atendente", "pedido novo, comprovante e WhatsApp desconectado, mesmo sem fone",
+                AtendenteApp.falarAvisos(this), v -> AtendenteApp.prefs(this).edit().putBoolean("falar", v).apply());
+        interruptor("Atendimento do Lançador quieto com o Atendente ligado", "para os dois não responderem o mesmo cliente",
+                AtendenteApp.quieto(this), v -> AtendenteApp.prefs(this).edit().putBoolean("quieto", v).apply());
+    }
+
     private void virarPadrao() {
         try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
         catch (Exception e) {
@@ -747,6 +868,7 @@ public class ConfigActivity extends TelaBase {
     @Override
     protected void onActivityResult(int p, int r, Intent dados) {
         super.onActivityResult(p, r, dados);
+        if (p == AtendenteApp.PEDIDO_LIGAR) { String t = AtendenteApp.recebeuLigacao(this, r, dados); desenhar(); falar(t); return; }
         if (r != RESULT_OK || dados == null) return;
         if (p == P_CLONE) {
             java.util.List<android.net.Uri> us = new java.util.ArrayList<>();

@@ -1,0 +1,101 @@
+# Atendente (app Android)
+
+App separado. Quando a pessoa disser "Atendente", é este.
+
+O bot de atendimento no WhatsApp roda dentro do celular, sem Termux:
+- tem perfis (Mago, agendamento, loja, dúvidas, mensagens programadas), que se importam e exportam;
+- tem envios programados (carta do dia, previsão por signo);
+- mostra o painel dentro do app;
+- fica ligado com uma notificação;
+- se atualiza sozinho: o app pelo APK, o programa do bot sem APK novo.
+
+O nome "Atendente" é provisório: a pessoa vai pensar em outro.
+
+## Pastas
+
+- `bot/`: o programa (Node.js), a fonte da verdade do bot. Leia `bot/LEIAME.md`. Testes: `cd bot && npm ci && npm test`.
+- `bot/perfis/`: os modelos prontos.
+  - Modelo novo é só um arquivo `.json` aqui. Ele aparece no painel, em Perfil.
+  - O formulário da primeira vez do app tem a lista fixa em `MainActivity.mostrarFormulario`. Acrescente lá também.
+- `app/`: o app Android em Java puro. O painel é a página do bot num WebView.
+- `ferramentas/`:
+  - `node_android.py`: Node.js do Termux, só no fluxo.
+  - `empacotar_programa.sh`: bot com as peças do npm em `programa.zip`.
+  - `chave_assinatura.py`: chave do APK.
+  - `chave_programa.py`: chave que assina o programa.
+
+O Atendimento do Mago antigo (branch `atendimento-mago`, instaladores de Termux e Windows) continua lá, separado. O Atendente abre um `mago.db` antigo se ele for posto na pasta de dados.
+
+## Como o app funciona
+
+- **Node.js:** é o `nodejs-lts` do Termux, para arm64. Precisa do Node 22 ou mais novo, por causa do `node:sqlite`.
+  - `ferramentas/node_android.py` baixa os pacotes no fluxo do GitHub, porque a sessão do Claude não alcança o packages.termux.dev.
+  - O `bin/node` vira `jniLibs/arm64-v8a/libnode.so`. É a única pasta de onde o Android deixa um app rodar um programa.
+  - As bibliotecas que não terminam em `.so` recebem `.so` no fim, e `Node.preparar()` cria em `files/nodelib` os atalhos com o nome certo.
+  - O gradle tem `useLegacyPackaging` e `keepDebugSymbols`, e o manifesto `extractNativeLibs`.
+  - Ambiente do node: `LD_LIBRARY_PATH`, `TZ` e `FUSO` (o fuso do aparelho, usado nos envios), `TMPDIR`, `HOME`, `SSL_CERT_FILE` e `NODE_EXTRA_CA_CERTS`.
+- **Programa:** o `assets/programa.zip` é aberto em `files/programa`. `programa.txt` traz a versão: "segundos do último commit do bot-commit".
+- **Programa novo sem APK (`ProgramaNovo.java`):** o fluxo `atendente-programa.yml` publica `downloads/atendente-programa.zip` e `downloads/atendente-programa.json`, com versao, tamanho, sha256, assinatura e minimoApp.
+  - A assinatura é ECDSA P-256, de uma chave que sai da frase `VOZ_FRASE`. O app leva só a parte pública, em `assets/programa-chave.pem`, posta pelo fluxo do APK.
+  - O serviço procura 2 minutos depois de ligar e a cada 12 horas. Mais opções › Procurar atualização também procura.
+  - Achou e conferiu: guarda em `files/programa-baixado.zip` e reinicia o node (alguns segundos).
+  - Se o baixado cair 3 vezes seguidas ao ligar, volta para o do app e não baixa essa versão de novo.
+  - Um APK novo traz um programa mais novo e passa a valer o dele.
+  - `bot/minimo-app.txt`: suba quando o programa precisar de algo que só um app novo tem.
+- **Dados:** ficam em `files/dados`: `atendente.db`, `whatsapp-sessao/`, `arquivos/`. O `allowBackup` está desligado.
+- **Serviço (`Servico.java`):** serviço em primeiro plano do tipo `specialUse`.
+  - Mantém a notificação "Atendimento ligado", com o botão Desligar, e um wake lock.
+  - Roda `node src/index.js` na porta 38150, só em 127.0.0.1. Se cair, liga de novo depois de 10 s, com espera crescente.
+  - A saída vai para `files/registro.txt`.
+  - Liga quando o celular liga e depois de atualizar o app.
+- **Tela (`MainActivity.java`):**
+  - Primeira vez: pede as permissões (notificações, depois bateria). O formulário pede seu nome, usuário, senha e WhatsApp, o tipo de atendimento (modelo), o nome de quem atende, o WhatsApp que atende e o Pix (opcional). Ele roda `scripts/usuario.js`, `scripts/perfil.js usar <modelo>` e `scripts/ajustes.js`.
+  - Depois: o estado (região viva), Ligar/Desligar, Recarregar e Mais opções (Registro, Permissões, Procurar atualização, Refazer a configuração, Sobre). Embaixo, o painel.
+  - Importar perfil: o `<input type=file>` do painel abre o seletor do Android (`onShowFileChooser`). Exportar: o painel manda baixar, e o app abre "salvar como" e grava com o cookie da sessão (`setDownloadListener`).
+
+## IA no painel (Gemini e Groq)
+
+- `bot/src/ia.js` (`criarIA({ banco, fetch })`): serviço em `ia_servico` (`nenhum`, `gemini`, `groq` ou `ambas` = Gemini e, se falhar, Groq), chaves `ia_chave_gemini` e `ia_chave_groq`, modelos `ia_modelo_gemini` e `ia_modelo_groq` (as listas são as mesmas do Lançador). Ficam só na tabela de ajustes: não vão no perfil exportado, que só leva `AJUSTES_DO_PERFIL`. Erro passageiro tenta outros modelos.
+- Páginas (`bot/src/painel/ia.js`), sem JavaScript, como o resto do painel:
+  - **IA** (menu): serviço, chaves (campo de senha; mostra só o fim; vazio mantém), modelos, Testar a IA.
+  - **Revisar com a IA** (`revisarComIA`): um conjunto com "O que fazer" (corrigir, mais claro, mais curto, mais formal, mais acolhedor) e um botão com `formaction` para `/ia/revisar?campo&destino&volta`. A página seguinte repete os outros campos do formulário escondidos e mostra o texto novo num campo editável que salva no `destino` (só caminhos do painel). Avisa se a IA tirou uma palavra entre chaves. Está em Mensagens e nos textos dos envios (novo e editar).
+  - **Textos com a IA** na página da lista (`formSugerir`): pedido, quantidade e, nas listas por signo, um para cada signo. Os textos voltam marcados e editáveis; só entram os marcados (`/envios/:id/ia/adicionar`). A IA recebe o nome e o modelo da lista e até 12 textos que já existem.
+  - **Montar um perfil com a IA** em Perfil (`formPerfilIA`): a descrição vai com as regras do formato, as chaves das mensagens e o modelo `agendamento` de exemplo; o resultado passa por `lerPerfil` e pela mesma confirmação da importação (`app.locals.confirmarPerfil`). Chave Pix inventada é tirada.
+- O Lançador manda as chaves dele por `POST /api/lancador/ia` (botão "Usar no Atendente a mesma IA do Lançador").
+- Testes em `bot/test/ia.test.js`, com Gemini e Groq de mentira.
+- Para depois: conversa livre com IA com os clientes (desligada no começo) e IA local pelo Lançador.
+
+## Ligação com o Lançador Acessível
+
+O Atendente não entra no Lançador: os dois apps se ligam. Detalhes do lado do Lançador em `lancador/ANOTACOES.md` (1.9).
+
+- **Avisos:** com `AVISOS_APP=1` (o `Servico` põe), `avisoApp()` de `bot/src/util.js` escreve `@@aviso {titulo, texto, tipo, pedido}` na saída. O `Servico` não guarda essas linhas no registro: entrega a `Lancador.avisar`, que faz a notificação no canal "Pedidos e avisos". Saem no pedido novo, no comprovante do valor final, nos avisos dos envios programados e quando o WhatsApp desconecta o aparelho.
+- **Ligar (`Lancador.java`, tela transparente exportada):**
+  - Ação `br.atendente.app.LIGAR_LANCADOR`: só aceita o pacote `br.lancador.app`. Pergunta à pessoa e devolve um código novo, guardado nas prefs (`codigoLancador`) e em `dados/lancador.json`.
+  - Ação `br.atendente.app.COMANDO` (extras `codigo`, `fazer`: ligar, desligar, estado): vale só o código.
+  - Mais opções › Desligar do Lançador apaga o código.
+- **API (`bot/src/painel/lancador.js`, montada antes do login do painel):** `/api/lancador/...` exige `Authorization: Bearer` com o código de `dados/lancador.json`, relido quando o arquivo muda. Sem o arquivo, fica fechada. `/saude` responde sem código, só se está de pé.
+  - `estado`: frase pronta e números. `hoje` e `pedidos` (os que esperam a pessoa). `pedido/:id`.
+  - `pedido` (POST): usa as mesmas `assistente.acoes` dos comandos pelo WhatsApp.
+  - `enviar` (POST): por id ou nome, responde já e manda em segundo plano.
+  - Teste no fim de `bot/test/painel.test.js`.
+
+## Compilar
+
+- **APK:** fluxo `.github/workflows/atendente-apk.yml`, item `atendente-apk`. Roda com push em `atendente/app`, `ferramentas`, gradle ou `novidades.txt`, ou à mão, na `main`. Link direto: `downloads/atendente.apk`, e `downloads/atendente.json` para a atualização.
+  - Assinatura fixa da frase `VOZ_FRASE`, com sal `atendente-assinatura-1` e apelido `atendente`.
+  - Confira a impressão digital em `chave.txt` no artefato. Depois da primeira versão, prenda essa impressão no passo "Pôr o APK em downloads/", como no Lançador.
+- **Programa:** fluxo `.github/workflows/atendente-programa.yml`, item `atendente-programa`. Roda com push em `atendente/bot/**`: testa, empacota, assina e publica. É o jeito de mudar o bot sem APK novo.
+  - Também é "compilar" pela regra do CLAUDE.md: só com a ordem da pessoa.
+- **Conferir o Java aqui:** `javac` contra o `android-all.jar`, com um `R` de mentira que só tenha `drawable.ic_notificacao`.
+
+## Riscos ainda não testados no celular
+
+- O node do Termux foi feito para o prefixo dele. Os caminhos que importam estão nas variáveis de ambiente, mas algo pode procurar lá. Se não abrir, o Registro mostra o erro.
+- Atalhos (symlinks) em `files/` para a pasta de bibliotecas, por causa do SELinux.
+- Envio programado é envio em massa: risco de bloqueio do número com listas grandes.
+
+## Para depois
+
+- Importar o perfil (ou os dados do Mago) como ficha no Atendimento do Lançador: o formato `atendente-perfil` serve para isso. A pessoa disse "vejo isso depois".
+- Nome definitivo do app.

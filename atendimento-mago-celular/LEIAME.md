@@ -14,7 +14,7 @@ O Atendimento do Mago (programa na branch `atendimento-mago`) roda no Windows, n
 Abra o Termux, cole a linha abaixo e tecle Enter:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/claude/friendly-tesla-cr3340/atendimento-mago-celular/termux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/atendimento-mago/atendimento-mago/instalador/termux.sh | bash
 ```
 
 O instalador pergunta:

@@ -515,6 +515,41 @@ class CamadaVoz {
   duracaoCiclo() { return this.ciclo / TAXA; }
 }
 
+// Conversa: as falas da primeira voz e as respostas da segunda, intercaladas, cada voz do seu lado
+class CamadaConversa {
+  constructor(c, clipes) {
+    const a = prepararFrases((clipes && clipes.a) || [], c), b = prepararFrases((clipes && clipes.b) || [], c);
+    const pr = Math.round((+c.pausaResposta || 0) * TAXA), pp = Math.round((+c.pausaPar || 0) * TAXA);
+    const pa = c.lados === 'centro' ? 0 : c.lados === 'invertido' ? 1 : -1;
+    const ga = panGanhos(pa), gb = panGanhos(-pa);
+    this.ev = [];
+    let t = 0;
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if (a[i]) { this.ev.push({ s: t, f: a[i], gl: ga[0], gr: ga[1] }); t += a[i].length; }
+      if (b[i]) { if (a[i]) t += pr; this.ev.push({ s: t, f: b[i], gl: gb[0], gr: gb[1] }); t += b[i].length; }
+      t += pp;
+    }
+    this.ciclo = Math.max(1, t);
+    this.g = 0.9 / Math.SQRT2;
+    this.t = 0;
+  }
+  gerar(L, R, n) {
+    if (!this.ev.length) { this.t += n; return; }
+    const t0 = this.t, t1 = t0 + n, C = this.ciclo, g = this.g;
+    for (let m = Math.floor(t0 / C) - 1; m <= Math.floor((t1 - 1) / C); m++) {
+      const base = m * C;
+      for (const e of this.ev) {
+        const s = base + e.s, fim = s + e.f.length;
+        if (fim <= t0 || s >= t1) continue;
+        const a = Math.max(s, t0), b = Math.min(fim, t1), gl = e.gl * g, gr = e.gr * g;
+        for (let t = a; t < b; t++) { const v = e.f[t - s]; L[t - t0] += v * gl; R[t - t0] += v * gr; }
+      }
+    }
+    this.t = t1;
+  }
+  duracaoCiclo() { return this.ciclo / TAXA; }
+}
+
 // ---------- Mistura ----------
 
 // recursos: { arquivos: {id: [Float32Array L, R]}, vozes: {camadaId: [Float32Array...]} }
@@ -539,6 +574,7 @@ class Motor {
       else if (c.tipo === 'natureza') k = new CamadaNatureza(c, semente);
       else if (c.tipo === 'arquivo') k = new CamadaArquivo(c, (c.arquivos || []).map(a => recursos.arquivos && recursos.arquivos[a.id]));
       else if (c.tipo === 'voz') k = new CamadaVoz(c, recursos.vozes && recursos.vozes[c.id]);
+      else if (c.tipo === 'conversa') k = new CamadaConversa(c, recursos.vozes && recursos.vozes[c.id]);
       if (k) this.camadas.push({ k, c, gAnt: -1 });
     }
   }
@@ -599,4 +635,4 @@ function base64Bytes(u8) {
   return btoa(s);
 }
 
-if (typeof module !== 'undefined') module.exports = { Motor, TAXA, paraPcm16, base64Bytes, dbGanho, ganhoPct, pctDeDb, planoFaixas, CamadaVoz, CamadaArquivo, hashTexto };
+if (typeof module !== 'undefined') module.exports = { Motor, TAXA, paraPcm16, base64Bytes, dbGanho, ganhoPct, pctDeDb, planoFaixas, CamadaVoz, CamadaConversa, CamadaArquivo, hashTexto };

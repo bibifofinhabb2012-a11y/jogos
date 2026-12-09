@@ -25,6 +25,7 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 
 ## Camadas do motor
 
+- `conversa` (desde a 1.2): duas vozes, cada uma com fonte, voz, velocidade e altura próprias (campos com A e B no fim do nome; `falante(c, 'A')` monta o objeto igual ao da camada de voz, e as gravações ficam no mesmo cache). Falas em `falasA` e respostas em `falasB`, uma por linha, pareadas pela ordem. O motor intercala: fala da primeira voz, `pausaResposta`, resposta da segunda, `pausaPar`, e repete o ciclo. `lados`: separado (primeira à esquerda), invertido ou centro. Os recursos chegam como `vozes[id] = {a: [...], b: [...]}`. Campo novo de formulário: `texto` (textarea).
 - `voz`: frases normalizadas por volume médio, aparadas, opcionalmente invertidas, aceleradas (reamostragem com filtro) e, no modo silencioso, passadas por passa-baixa de 3 kHz e moduladas numa portadora de 18,5 kHz (banda lateral dupla, 15,5 a 21,5 kHz). Cópias sobrepostas defasadas por fração do ciclo, espalhadas no estéreo.
 - `arquivo`: lista de músicas decodificadas (decodeAudioData, reamostradas para 44,1 kHz), uma depois da outra, com transição; um arquivo só em laço tem emenda mínima de 50 ms.
 - `tom`, `binaural` (base no ouvido esquerdo, base + diferença no direito), `isocronico` (pulso de meio ciclo com rampas suaves).
@@ -35,7 +36,7 @@ App Android para criar áudios subliminais: afirmações digitadas viram voz (Te
 ## Publicar
 
 1. Mude `web/`. Teste no Chromium com um `window.Android` de mentira (voz falsa devolvendo WAV, exportador contando bytes).
-2. Suba `versionCode` e `versionName` em `app/build.gradle` (última: versionCode 2, versão 1.1).
+2. Suba `versionCode` e `versionName` em `app/build.gradle` (última: versionCode 3, versão 1.2).
 3. Push. Como ela não consegue baixar o artefato do Actions pelo celular, baixe o APK (actions_get download_workflow_run_artifact), ponha em `downloads/estudio-subliminal.apk`, faça push e mande o link direto `https://github.com/bibifofinhabb2012-a11y/jogos/raw/<branch>/downloads/estudio-subliminal.apk`. O fluxo `.github/workflows/estudio-subliminal-apk.yml` compila; o APK fica no item `estudio-subliminal-apk`.
 4. Mesma limitação do Meu Bebê: chave de depuração nova a cada compilação, então para atualizar é preciso desinstalar antes. Os projetos ficam no app e se perdem ao desinstalar; os áudios já gravados em Música/Subliminais ficam.
 

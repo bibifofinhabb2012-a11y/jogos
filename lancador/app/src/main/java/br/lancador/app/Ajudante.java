@@ -264,6 +264,7 @@ public class Ajudante extends AccessibilityService {
         int t = e.getEventType();
         if (t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) Agente.telaMudou();
         if (t == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) Agente.telaMudou();
+        if (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { try { Atendimento.digitando(this, e); } catch (Throwable x) { /* nada */ } return; }
         if (t != AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) return;
         if (!nomearBotoes(this)) return;
         AccessibilityNodeInfo n = e.getSource();

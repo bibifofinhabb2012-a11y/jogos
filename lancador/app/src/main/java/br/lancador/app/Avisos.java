@@ -52,9 +52,12 @@ public class Avisos extends NotificationListenerService {
         if (aoMudarLista != null) avisar();
         // 1.5: áudios do WhatsApp, anúncios (fone, pessoas importantes, golpe) e rotinas com gatilho de notificação
         try { Transcricoes.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
-        try { Anuncios.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        // 1.7: o Atendimento dos clientes vem primeiro; quando ele cuida, o anúncio e o "quer responder?" ficam quietos
+        boolean atendendo = false;
+        try { atendendo = Atendimento.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!atendendo) try { Anuncios.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         try { Gatilhos.notificacao(this, s); } catch (Throwable e) { /* nada */ }
-        try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!atendendo) try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
     }
     @Override public void onNotificationRemoved(StatusBarNotification s) { recontar(); if (aoMudarLista != null) avisar(); }
 

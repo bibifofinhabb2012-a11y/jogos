@@ -43,6 +43,8 @@ public class FuncoesIAActivity extends TelaBase {
         linha("Falar com o Lançador", "Falar com o Lançador: peça qualquer coisa falando, como abrir um app, mandar mensagem, ligar o Wi-Fi ou perguntar",
                 () -> startActivity(new Intent(this, ComandoActivity.class)), null);
         linha("Perguntar escrevendo", null, () -> { if (temChave()) pedirTexto("Sua pergunta", "", q -> Respostas.perguntar(this, "Resposta da IA", null, IA.PERGUNTAR, q, null)); }, null);
+        linha("Atendimento dos clientes", "Atendimento dos clientes: responde no WhatsApp com mensagens prontas e IA, e marca consultas. "
+                + (Atendimento.ligado(this) ? "Ligado" : "Desligado"), () -> startActivity(new Intent(this, AtendimentoActivity.class)), null);
         linha("Rotinas", "Rotinas: quando algo acontece, o Lançador faz sozinho. " + Rotinas.lista(this).size() + " criadas",
                 () -> startActivity(new Intent(this, RotinasActivity.class)), null);
         linha("Fazer uma tarefa num app", "Fazer uma tarefa num app: o Lançador toca nos apps por você e pergunta antes de enviar ou pagar", () -> {

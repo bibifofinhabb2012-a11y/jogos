@@ -84,7 +84,7 @@ O Atendente não entra no Lançador: os dois apps se ligam. Detalhes do lado do 
 
 - **APK:** fluxo `.github/workflows/atendente-apk.yml`, item `atendente-apk`. Roda com push em `atendente/app`, `ferramentas`, gradle ou `novidades.txt`, ou à mão, na `main`. Link direto: `downloads/atendente.apk`, e `downloads/atendente.json` para a atualização.
   - Assinatura fixa da frase `VOZ_FRASE`, com sal `atendente-assinatura-1` e apelido `atendente`.
-  - Confira a impressão digital em `chave.txt` no artefato. Depois da primeira versão, prenda essa impressão no passo "Pôr o APK em downloads/", como no Lançador.
+  - Impressão digital SHA-256 do certificado (conferida no APK 1.0): `dc261861b4c92dfec2d92fcc08138655ca151e009d4cf5274ecc644693cad23e`. Está presa no passo "Pôr o APK em downloads/": com outra chave, o APK não é publicado.
 - **Programa:** fluxo `.github/workflows/atendente-programa.yml`, item `atendente-programa`. Roda com push em `atendente/bot/**`: testa, empacota, assina e publica. É o jeito de mudar o bot sem APK novo.
   - Também é "compilar" pela regra do CLAUDE.md: só com a ordem da pessoa.
 - **Conferir o Java aqui:** `javac` contra o `android-all.jar`, com um `R` de mentira que só tenha `drawable.ic_notificacao`.

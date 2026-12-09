@@ -242,6 +242,7 @@ const SOLFEGGIO = [
 
 const TIPOS = {
   voz: { nome: 'Voz das afirmações', padrao: { fonte: 'android', voz: '', todosIdiomas: false, velFala: 1, tomVoz: 1, vozGemini: 'Sulafat', estiloGemini: 'calm and relaxed', sotaque: true, vol: 25, intervalo: 0.5, repetir: 1, copias: 1, espalhar: false, pan: 0, acelerar: 1, invertida: false, modo: 'normal' } },
+  conversa: { nome: 'Conversa entre duas vozes', padrao: { falasA: '', falasB: '', fonteA: 'android', vozA: '', velFalaA: 1, tomVozA: 1, vozGeminiA: 'Sulafat', estiloGeminiA: 'calm and relaxed', sotaqueA: true, fonteB: 'android', vozB: '', velFalaB: 1, tomVozB: 0.8, vozGeminiB: 'Charon', estiloGeminiB: 'warm and affectionate', sotaqueB: true, todosIdiomas: false, vol: 25, lados: 'separado', pausaResposta: 0.4, pausaPar: 1, acelerar: 1 } },
   arquivo: { nome: 'Músicas e sons do seu celular', padrao: { arquivos: [], transicao: 3, vol: 70, repetir: true, pan: 0 } },
   natureza: { nome: 'Som da natureza', padrao: { som: 'chuva', vol: 50 } },
   binaural: { nome: 'Batida binaural, com fone', padrao: { base: 200, diferenca: 6, vol: 30 } },
@@ -267,7 +268,34 @@ const TRANSICOES = OP([0, 1, 2, 3, 5, 8, 10], v => v === 0 ? 'Sem transição, e
 const NATUREZAS = [{ v: 'chuva', t: 'Chuva' }, { v: 'mar', t: 'Ondas do mar' }, { v: 'riacho', t: 'Riacho' }, { v: 'vento', t: 'Vento' }, { v: 'fogueira', t: 'Fogueira' }];
 const CORES = [{ v: 'branco', t: 'Branco: chiado igual em todas as alturas' }, { v: 'rosa', t: 'Rosa: mais macio, como chuva fina' }, { v: 'marrom', t: 'Marrom: grave, como cachoeira ao longe' }];
 
+const FONTES = [{ v: 'android', t: 'Voz do Android, no próprio celular' }, { v: 'gemini', t: 'Voz neural do Gemini, pela internet' }];
+const VELOCIDADES = OP([0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3], v => v === 1 ? 'Normal' : numBr(v) + ' vezes');
+const ALTURAS = [{ v: 0.6, t: 'Bem grave' }, { v: 0.8, t: 'Grave' }, { v: 1, t: 'Normal' }, { v: 1.25, t: 'Aguda' }, { v: 1.5, t: 'Bem aguda' }];
 const CAMPOS = {
+  conversa: [
+    { k: 'falasA', t: 'Falas da primeira voz, uma por linha', tipo: 'texto', ajuda: 'Quem puxa a conversa. Cada linha é uma fala.' },
+    { k: 'falasB', t: 'Respostas da segunda voz, uma por linha', tipo: 'texto', ajuda: 'A linha 1 responde à fala 1, a linha 2 responde à fala 2, e assim por diante. A resposta toca logo depois da fala, do outro lado.' },
+    { k: 'lados', t: 'Onde cada voz fica', tipo: 'sel', op: [{ v: 'separado', t: 'Primeira voz no ouvido esquerdo, segunda no direito' }, { v: 'invertido', t: 'Primeira voz no ouvido direito, segunda no esquerdo' }, { v: 'centro', t: 'As duas no centro' }] },
+    { k: 'pausaResposta', t: 'Pausa antes da resposta', tipo: 'sel', op: OP([0, 0.2, 0.4, 0.7, 1, 2], v => v === 0 ? 'Sem pausa' : numBr(v) + (v === 1 ? ' segundo' : ' segundos')) },
+    { k: 'pausaPar', t: 'Pausa depois de cada resposta', tipo: 'sel', op: OP([0, 0.5, 1, 2, 3, 5], v => v === 0 ? 'Sem pausa' : numBr(v) + (v === 1 ? ' segundo' : ' segundos')) },
+    { k: 'vol', t: 'Volume das duas vozes', tipo: 'vol' },
+    { k: 'acelerar', t: 'Aceleração da gravação', tipo: 'sel', op: OP([1, 1.25, 1.5, 2, 3], v => v === 1 ? 'Sem aceleração' : numBr(v) + ' vezes') },
+    { k: 'fonteA', t: 'Primeira voz: de onde vem', tipo: 'sel', op: FONTES },
+    { k: 'vozGeminiA', t: 'Primeira voz: voz do Gemini', tipo: 'sel', op: VOZES_GEMINI, se: c => c.fonteA === 'gemini' },
+    { k: 'estiloGeminiA', t: 'Primeira voz: jeito de falar', tipo: 'sel', op: ESTILOS_GEMINI, se: c => c.fonteA === 'gemini' },
+    { k: 'sotaqueA', t: 'Primeira voz: pedir sotaque brasileiro', tipo: 'bool', se: c => c.fonteA === 'gemini' },
+    { k: 'vozA', t: 'Primeira voz: voz do Android', tipo: 'voz', se: c => c.fonteA !== 'gemini' },
+    { k: 'velFalaA', t: 'Primeira voz: velocidade', tipo: 'sel', op: VELOCIDADES, se: c => c.fonteA !== 'gemini' },
+    { k: 'tomVozA', t: 'Primeira voz: altura', tipo: 'sel', op: ALTURAS, se: c => c.fonteA !== 'gemini' },
+    { k: 'fonteB', t: 'Segunda voz: de onde vem', tipo: 'sel', op: FONTES },
+    { k: 'vozGeminiB', t: 'Segunda voz: voz do Gemini', tipo: 'sel', op: VOZES_GEMINI, se: c => c.fonteB === 'gemini' },
+    { k: 'estiloGeminiB', t: 'Segunda voz: jeito de falar', tipo: 'sel', op: ESTILOS_GEMINI, se: c => c.fonteB === 'gemini' },
+    { k: 'sotaqueB', t: 'Segunda voz: pedir sotaque brasileiro', tipo: 'bool', se: c => c.fonteB === 'gemini' },
+    { k: 'vozB', t: 'Segunda voz: voz do Android', tipo: 'voz', se: c => c.fonteB !== 'gemini' },
+    { k: 'velFalaB', t: 'Segunda voz: velocidade', tipo: 'sel', op: VELOCIDADES, se: c => c.fonteB !== 'gemini' },
+    { k: 'tomVozB', t: 'Segunda voz: altura', tipo: 'sel', op: ALTURAS, se: c => c.fonteB !== 'gemini' },
+    { k: 'todosIdiomas', t: 'Mostrar vozes do Android de todos os idiomas', tipo: 'bool', se: c => c.fonteA !== 'gemini' || c.fonteB !== 'gemini' }
+  ],
   voz: [
     { k: 'fonte', t: 'De onde vem a voz', tipo: 'sel', op: [{ v: 'android', t: 'Voz do Android, no próprio celular' }, { v: 'gemini', t: 'Voz neural do Gemini, pela internet' }] },
     { k: 'vozGemini', t: 'Voz do Gemini', tipo: 'sel', op: VOZES_GEMINI, se: c => c.fonte === 'gemini' },
@@ -397,6 +425,11 @@ function novoProjeto() {
   do { nome = 'Subliminal ' + n++; } while (projetos.some(p => p.nome === nome));
   return { id: novoId(), nome, criado: Date.now(), duracaoMin: 10, fadeEntrada: 5, fadeSaida: 10, volGeral: 100, afirmacoes: '', camadas: [novaCamada('voz')] };
 }
+function linhasDe(t) { return (t || '').split('\n').map(s => s.trim()).filter(Boolean); }
+// a camada de conversa guarda as duas vozes com A e B no fim do nome; aqui vira um objeto igual ao da camada de voz
+function falante(c, q) {
+  return { fonte: c['fonte' + q], voz: c['voz' + q], velFala: c['velFala' + q], tomVoz: c['tomVoz' + q], vozGemini: c['vozGemini' + q], estiloGemini: c['estiloGemini' + q], sotaque: c['sotaque' + q] };
+}
 function listaAfirmacoes(p) { return (p.afirmacoes || '').split('\n').map(s => s.trim()).filter(Boolean); }
 
 // ---------- Telas ----------
@@ -457,6 +490,10 @@ function resumoCamada(c) {
     if (c.invertida) extras.push('invertida');
     if (c.modo === 'ultrassonica') extras.push('silenciosa');
     if (extras.length) s += ', ' + extras.join(', ');
+  } else if (c.tipo === 'conversa') {
+    const na = linhasDe(c.falasA).length, nb = linhasDe(c.falasB).length;
+    s += ': ' + (!na && !nb ? 'nenhuma fala ainda' : plural(Math.max(na, nb), 'troca', 'trocas'));
+    s += c.lados === 'centro' ? ', as duas vozes no centro' : c.lados === 'invertido' ? ', primeira voz à direita' : ', primeira voz à esquerda';
   } else if (c.tipo === 'arquivo') s += ': ' + (!c.arquivos.length ? 'nenhum arquivo escolhido' : c.arquivos.length === 1 ? c.arquivos[0].nome : plural(c.arquivos.length, 'arquivo', 'arquivos') + ' em sequência, começando por ' + c.arquivos[0].nome);
   else if (c.tipo === 'natureza') s += ': ' + (NATUREZAS.find(n => n.v === c.som) || {}).t;
   else if (c.tipo === 'binaural') s += ': base ' + numBr(c.base) + ' hertz, diferença ' + numBr(c.diferenca) + ' hertz, ' + faixaDe(c.diferenca);
@@ -547,7 +584,7 @@ function nomeVoz(nome) {
 window.ttsPronto = ok => {
   carregarVozes();
   if (!ok) anunciar('A voz do Android não respondeu. Confira se há um mecanismo de texto para voz instalado nas configurações.');
-  if (telaAtual === 'camada' && C && C.tipo === 'voz') desenharCamada();
+  if (telaAtual === 'camada' && C && (C.tipo === 'voz' || C.tipo === 'conversa')) desenharCamada();
 };
 
 const pendentes = {};
@@ -663,7 +700,25 @@ async function prepararRecursos(projeto, so, aviso) {
   const frases = listaAfirmacoes(projeto);
   const vozes = usadas.filter(c => c.tipo === 'voz');
   if (vozes.length && !frases.length) throw new Error('Escreva pelo menos uma afirmação antes.');
+  const conversas = usadas.filter(c => c.tipo === 'conversa');
   let feitas = 0, total = vozes.length * frases.length, ultimo = 0;
+  for (const c of conversas) {
+    const n = linhasDe(c.falasA).length + linhasDe(c.falasB).length;
+    if (!n) throw new Error('A camada de conversa está sem falas. Escreva as falas das duas vozes.');
+    total += n;
+  }
+  for (const c of conversas) {
+    rec.vozes[c.id] = { a: [], b: [] };
+    for (const [q, lista] of [['A', linhasDe(c.falasA)], ['B', linhasDe(c.falasB)]]) {
+      const v = falante(c, q);
+      for (const f of lista) {
+        if (cancelarPreparo) throw new Error('cancelado');
+        if (!memVozes[chaveVoz(v, f)] && Date.now() - ultimo > 4000) { aviso('Preparando a conversa: fala ' + (feitas + 1) + ' de ' + total + '.'); ultimo = Date.now(); }
+        rec.vozes[c.id][q.toLowerCase()].push(await vozDaFrase(v, f, aviso));
+        feitas++;
+      }
+    }
+  }
   for (const c of vozes) {
     rec.vozes[c.id] = [];
     for (const f of frases) {
@@ -802,6 +857,13 @@ function desenharCamada() {
     wrap.appendChild(lab);
     if (ajuda) wrap.appendChild(ajuda);
     if (f.tipo === 'arquivo') { campoArquivo(wrap, id); box.appendChild(wrap); return; }
+    if (f.tipo === 'texto') {
+      const ta = document.createElement('textarea'); ta.id = id; ta.value = C[f.k] || ''; ta.spellcheck = true;
+      if (ajuda) ta.setAttribute('aria-describedby', ajuda.id);
+      ta.oninput = () => { C[f.k] = ta.value; mexeu(); };
+      ta.onchange = () => { const n = linhasDe(ta.value).length; anunciar(n ? plural(n, 'fala', 'falas') + '.' : 'Nenhuma fala.'); };
+      wrap.appendChild(ta); box.appendChild(wrap); return;
+    }
     let el;
     if (f.tipo === 'num') {
       el = document.createElement('input'); el.type = 'number'; el.inputMode = 'decimal';
@@ -815,7 +877,7 @@ function desenharCamada() {
     } else {
       el = document.createElement('select');
       let ops = f.op;
-      if (f.tipo === 'voz') ops = opcoesVoz(C);
+      if (f.tipo === 'voz') ops = opcoesVoz(C, f.k);
       if (f.tipo === 'predef') ops = [{ v: '', t: 'Escolha para preencher' }].concat(f.op);
       preencherSelect(el, ops, f.tipo === 'predef' ? (f.op.some(o => o.v === C[f.k]) ? C[f.k] : '') : C[f.k]);
       el.onchange = () => {
@@ -832,11 +894,12 @@ function desenharCamada() {
 }
 function redesenharMantendoFoco(id) { desenharCamada(); const e = $(id); if (e) e.focus(); }
 
-function opcoesVoz(c) {
+function opcoesVoz(c, k) {
+  k = k || 'voz';
   const ops = [{ v: '', t: 'Voz padrão do aparelho' }];
   if (!temAndroid) return ops;
   if (!VOZES.length) carregarVozes();
-  for (const v of VOZES) if (c.todosIdiomas || v.idioma.startsWith('pt') || v.nome === c.voz) ops.push({ v: v.nome, t: v.rotulo });
+  for (const v of VOZES) if (c.todosIdiomas || v.idioma.startsWith('pt') || v.nome === c[k]) ops.push({ v: v.nome, t: v.rotulo });
   return ops;
 }
 

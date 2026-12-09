@@ -86,8 +86,48 @@ final class Voz {
 
     // ---------------------------------------------------------------- Tocar
 
+    /**
+     * 1.8: limpa o fim do áudio. A voz do Gemini às vezes termina com um chiado baixo e estalos; além disso, o som que
+     * acaba de repente (e o AudioTrack sem dados no fim) estala no HyperOS. Corta o resto depois da última fala, faz o
+     * volume descer suave nos últimos 60 ms e termina com 300 ms de silêncio, para parar o som já calado.
+     */
+    static byte[] limparFim(byte[] pcm) {
+        int n = pcm.length / 2;
+        if (n < 2400) return pcm;
+        short[] a = new short[n];
+        for (int k = 0; k < n; k++) a[k] = (short) ((pcm[2 * k] & 0xff) | (pcm[2 * k + 1] << 8));
+        int jan = 480; // 20 ms a 24 kHz
+        int nj = n / jan;
+        double[] rms = new double[nj];
+        double maior = 0;
+        for (int j = 0; j < nj; j++) {
+            double soma = 0;
+            for (int k = j * jan; k < (j + 1) * jan; k++) soma += (double) a[k] * a[k];
+            rms[j] = Math.sqrt(soma / jan);
+            maior = Math.max(maior, rms[j]);
+        }
+        // a última janela com fala de verdade: energia acima de 6% da maior e sem ser só estalo (vizinha também alta)
+        int ultima = nj - 1;
+        double limite = maior * 0.06;
+        for (int j = nj - 1; j > 0; j--) { if (rms[j] > limite && rms[j - 1] > limite) { ultima = j; break; } }
+        int fim = Math.min(n, (ultima + 1) * jan + 2400); // mais 100 ms de respiro
+        int fade = Math.min(1440, fim);                    // 60 ms descendo
+        int silencio = 7200;                               // 300 ms
+        byte[] r = new byte[(fim + silencio) * 2];
+        for (int k = 0; k < fim; k++) {
+            int v = a[k];
+            int d = fim - k;
+            if (d < fade) v = (int) (v * (d / (double) fade) * (d / (double) fade));
+            r[2 * k] = (byte) v;
+            r[2 * k + 1] = (byte) (v >> 8);
+        }
+        return r;
+    }
+
     private static void tocar(Context c, byte[] pcm, long g) {
         if (pcm == null || pcm.length < 2) return;
+        if ((pcm.length & 1) == 1) pcm = java.util.Arrays.copyOf(pcm, pcm.length - 1);
+        pcm = limparFim(pcm);
         AudioTrack a = new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                 .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(24000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
@@ -106,7 +146,7 @@ final class Voz {
             long fim = System.currentTimeMillis() + (pcm.length / 48) + 400;
             while (g == geracao && System.currentTimeMillis() < fim && a.getPlaybackHeadPosition() < pcm.length / 2) Thread.sleep(30);
         } catch (Exception e) { /* nada */ }
-        finally { try { a.stop(); } catch (Exception e) { /* nada */ } a.release(); if (tocando == a) tocando = null; }
+        finally { try { a.pause(); a.flush(); a.stop(); } catch (Exception e) { /* nada */ } a.release(); if (tocando == a) tocando = null; }
     }
 
     /** Um sininho curto e suave, antes da assistente falar (o som próprio dela). */

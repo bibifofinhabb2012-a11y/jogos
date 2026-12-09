@@ -69,6 +69,8 @@ public class ConfigActivity extends TelaBase {
 
     private void inicio() {
         fixarTitulo("Configurações");
+        int faltaPerm = PermissoesActivity.faltando(this);
+        entrada("Permissões", faltaPerm == 0 ? "tudo liberado" : faltaPerm == 1 ? "falta 1" : "faltam " + faltaPerm, () -> startActivity(new Intent(this, PermissoesActivity.class)));
         entrada("Telas e ícones", "colunas, tamanho, nomes, apps novos, tela inicial padrão", () -> abrir("telas"));
         entrada("Gestos e botões", Visual.botoesFixos(this) ? "botões fixos aparecendo" : "só gestos, sem botões fixos", () -> abrir("gestos"));
         entrada("Assistente", (Persona.temNome(this) ? Persona.nome(this) : "sem nome ainda") + ", " + Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))].toLowerCase(Locale.ROOT), () -> abrir("assistente"));
@@ -331,6 +333,36 @@ public class ConfigActivity extends TelaBase {
     private static final float[] VELOCIDADES = {0.8f, 1.0f, 1.2f, 1.5f, 1.8f, 2.2f};
     private static final String[] NOMES_VELOCIDADE = {"Devagar", "Normal", "Um pouco rápida", "Rápida", "Muito rápida", "Bem rápida"};
 
+    /** 1.8: descobre se as teclas de volume chegam ao Ajudante (com o TalkBack, no HyperOS, podem não chegar). */
+    private void testarVolume() {
+        long t0 = System.currentTimeMillis();
+        falar("Segure o volume para baixo agora, por 2 segundos.");
+        h.postDelayed(() -> {
+            String r;
+            if (Ajudante.ativo == null) r = "O Ajudante não está rodando. Desligue e ligue de novo em Acessibilidade.";
+            else if (Ajudante.ultimaTecla < t0) r = "Não chegou nenhuma tecla de volume ao Ajudante. O Android ou o TalkBack estão ficando com as teclas. "
+                    + "Use o Atalho de acessibilidade do Android, logo abaixo, ou segure o botão de ligar com o Lançador como assistente.";
+            else if (!Ajudante.ignorou.isEmpty()) r = "As teclas chegaram, mas o Ajudante não usou: " + Ajudante.ignorou + ".";
+            else r = "As teclas chegaram ao Ajudante. Se o atalho não abriu, segure um pouco mais, sem apertar o volume para cima junto.";
+            falar(r);
+            confirmar("Teste do atalho do volume", r, "Ok", () -> {});
+        }, 6000);
+    }
+
+    private void atalhoAcessibilidade() {
+        String msg = "Nos ajustes que vou abrir, ligue Atalho do Ajudante do Lançador e escolha Botão de acessibilidade (ou Gesto de acessibilidade). "
+                + "Com o TalkBack ligado, o gesto é deslizar três dedos de baixo para cima, a partir da borda de baixo da tela. "
+                + "Se o TalkBack também usar esse gesto, o Android pergunta qual serviço chamar: escolha Ajudante do Lançador. "
+                + "O atalho abre o que estiver escolhido em Assistente, Atalho: Falar com o Lançador ou a conversa ao vivo.";
+        confirmar("Atalho de acessibilidade", msg, "Abrir os ajustes", () -> {
+            Intent i = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+                    .putExtra(Intent.EXTRA_COMPONENT_NAME, new android.content.ComponentName(this, Ajudante.class).flattenToString());
+            try { startActivity(i); } catch (Exception e) {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception x) { falar("Não consegui abrir."); }
+            }
+        });
+    }
+
     private void ajudante() {
         fixarTitulo("Ajudante e atalhos");
         boolean lig = Ajudante.ligado(this);
@@ -338,9 +370,14 @@ public class ConfigActivity extends TelaBase {
         if (!lig) {
             entrada("Ligar o Ajudante", Privilegio.pronto() ? "pelo Shizuku, sem passar pelos Ajustes" : "abre Acessibilidade: escolha Ajudante do Lançador e ative. Se aparecer configuração restrita, libere nas informações do app",
                     () -> Ajudante.ligar(this, () -> h.post(() -> { desenhar(); falar(Ajudante.ligado(this) ? "Ajudante ligado." : "Ligue o Ajudante do Lançador na lista."); })));
-        } else texto("Ligado.");
+        } else if (Ajudante.ativo == null) {
+            texto("Está ligado nos ajustes, mas o Android não está rodando o Ajudante (acontece depois de atualizar). Desligue e ligue de novo.");
+            entrada("Abrir Acessibilidade", "desligue e ligue o Ajudante do Lançador", () -> Ajudante.ligar(this, null));
+        } else texto("Ligado e rodando.");
         interruptor("Atalho do volume", "segurar o volume para baixo: Falar com o Lançador (ou parar uma tarefa). Segurar para cima: o que tem na tela. Toque curto muda o volume",
                 Ajudante.atalhoVolume(this), v -> Ajudante.prefs(this).edit().putBoolean("volume", v).apply());
+        if (lig) linha("Testar o atalho do volume", "Testar o atalho do volume: toque e, logo depois, segure o volume para baixo por 2 segundos", this::testarVolume, null);
+        entrada("Atalho de acessibilidade do Android", "outro jeito de chamar, que não depende do volume: botão ou gesto de acessibilidade", this::atalhoAcessibilidade);
         interruptor("Dar nome a botões sem nome", "quando o leitor para num botão sem nome, a IA olha o desenho e fala o que parece; o nome fica guardado",
                 Ajudante.prefs(this).getBoolean("botoes", false), v -> Ajudante.prefs(this).edit().putBoolean("botoes", v).apply());
         int nb = Ajudante.quantosBotoes(this);
@@ -536,13 +573,25 @@ public class ConfigActivity extends TelaBase {
 
     private void iaLocal() {
         fixarTitulo("IA local, sem internet");
-        texto("Um modelo pequeno roda no próprio celular, sem internet e sem chave: serve para Falar com o Lançador, rotinas, resumos e respostas, "
+        texto("Um modelo pequeno roda no próprio celular, sem internet e sem chave: serve para Falar com o Lançador, rotinas, resumos, respostas e o atendimento, "
                 + "só com texto (fotos e áudios continuam no Gemini ou no Groq). É mais simples e mais lento que o Gemini. "
-                + "Baixe no computador ou no celular um arquivo .task do MediaPipe para celular, por exemplo um Gemma 3 de 1B ou um Qwen 2.5 de 1.5B, "
-                + "na página litert-community do Hugging Face, e escolha o arquivo aqui. Com 12 GB de memória, modelos de até uns 4 GB funcionam.");
+                + "O modelo não vem junto com o app porque tem de 600 megabytes a 1,6 gigabyte: o Lançador ficaria grande demais para atualizar. Baixe aqui uma vez, de preferência no Wi-Fi.");
         boolean tem = IaLocal.temModelo(this);
-        texto(tem ? "Modelo instalado: " + IA.prefs(this).getString("ia_local_nome", "sem nome") + ", " + Relatorio.tamanho(IaLocal.arquivo(this).length()) + "." : "Nenhum modelo instalado.");
-        entrada(tem ? "Trocar o modelo" : "Escolher o arquivo do modelo", "arquivo .task", () -> {
+        texto(tem ? "Modelo instalado: " + IA.prefs(this).getString("ia_local_nome", "sem nome") + ", " + Relatorio.tamanho(IaLocal.arquivo(this).length()) + "." : "Nenhum modelo instalado ainda.");
+        if (IaLocal.baixando(this)) {
+            String st = IaLocal.conferirDownload(this);
+            if (IaLocal.baixando(this)) {
+                linha(st, st + " Toque para atualizar", () -> { desenhar(); falar(IaLocal.conferirDownload(this)); }, null);
+                linha("Cancelar o download", null, () -> { IaLocal.cancelarDownload(this); desenhar(); falar("Cancelado."); }, null);
+            } else { tem = IaLocal.temModelo(this); falar(st); h.post(this::desenhar); return; }
+        } else {
+            cabecalho(tem ? "Trocar por outro modelo" : "Baixar um modelo");
+            for (String[] m : IaLocal.CATALOGO) linha("Baixar: " + m[0], null, () -> baixarModelo(m[1]), null);
+            entrada("Token do Hugging Face", IaLocal.tokenHf(this).isEmpty() ? "vazio; só o Gemma precisa" : "guardado",
+                    () -> pedirTexto("Token de leitura do Hugging Face (hf_...). Crie em huggingface.co, Settings, Access Tokens", IaLocal.tokenHf(this),
+                            t -> { IA.prefs(this).edit().putString("hf_token", t.trim()).apply(); desenhar(); falar("Token guardado."); }));
+        }
+        entrada(tem ? "Usar um arquivo que já tenho" : "Escolher um arquivo .task que já tenho", "arquivo .task do MediaPipe", () -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             try { startActivityForResult(i, P_MODELO); } catch (Exception e) { falar("Não achei onde escolher o arquivo."); }
         });
@@ -557,6 +606,22 @@ public class ConfigActivity extends TelaBase {
             String f = r; h.post(() -> { focar(texto(f)); falar(f); });
         }); }, null);
         linha("Apagar o modelo", null, () -> confirmar("Apagar o modelo?", "Libera " + Relatorio.tamanho(IaLocal.arquivo(this).length()) + ".", "Apagar", () -> { IaLocal.apagar(this); desenhar(); falar("Apagado."); }), null);
+    }
+
+    private void baixarModelo(String repo) {
+        falar("Procurando o arquivo do modelo.");
+        rodarFora(() -> {
+            try {
+                Object[] a = IaLocal.escolherArquivo(this, repo);
+                String nome = (String) a[0];
+                long tam = (Long) a[1];
+                h.post(() -> confirmar("Baixar o modelo?", nome + (tam > 0 ? ", " + Relatorio.tamanho(tam) : "") + ". Continua baixando com o Lançador fechado; o progresso fica nas notificações.",
+                        "Baixar", () -> { IaLocal.baixar(this, repo, nome); desenhar(); falar("Download começou."); }));
+            } catch (Exception e) {
+                String m = e.getMessage();
+                h.post(() -> falar("Não deu: " + m));
+            }
+        });
     }
 
     private void instalarModelo(android.net.Uri u) {

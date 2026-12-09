@@ -114,14 +114,23 @@ public class Ajudante extends AccessibilityService {
         else descreverTela(false);
     };
 
+    /** 1.8, diagnóstico do atalho: quando chegou a última tecla de volume e por que foi ignorada (vazio = usada). */
+    static volatile long ultimaTecla = 0;
+    static volatile String ignorou = "";
+
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
         int k = e.getKeyCode();
         if (k != KeyEvent.KEYCODE_VOLUME_DOWN && k != KeyEvent.KEYCODE_VOLUME_UP) return false;
-        if (!atalhoVolume(this)) return false;
+        ultimaTecla = System.currentTimeMillis();
+        if (!atalhoVolume(this)) { ignorou = "o atalho do volume está desligado"; return false; }
         // as duas teclas juntas são o atalho de acessibilidade do Android (ligar e desligar o TalkBack): não mexe
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        if (am != null && (am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION)) return false;
+        if (am != null && (am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION)) {
+            ignorou = "o celular está em modo de ligação (algum app de chamada deixou o som assim)";
+            return false;
+        }
+        ignorou = "";
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             if (segurando && teclaSegurada != k) { h.removeCallbacks(longo); segurando = false; return false; }
             if (e.getRepeatCount() == 0) {

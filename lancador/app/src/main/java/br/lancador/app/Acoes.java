@@ -37,6 +37,9 @@ final class Acoes {
             + "{\"tipo\":\"abrir_app\",\"app\":\"nome do app\"}\n"
             + "{\"tipo\":\"ligar\",\"contato\":\"nome\"} ou {\"tipo\":\"ligar\",\"numero\":\"...\"}\n"
             + "{\"tipo\":\"mensagem\",\"contato\":\"nome\",\"texto\":\"...\",\"app\":\"whatsapp|sms\"} (abre pronta; a pessoa toca em Enviar)\n"
+            + "{\"tipo\":\"abrir_conversa\",\"contato\":\"nome\"} ou {\"tipo\":\"abrir_conversa\",\"numero\":\"...\"} (abre a conversa do WhatsApp com a pessoa, sem escrever nada)\n"
+            + "{\"tipo\":\"atualizar_lancador\"} (procura a versão nova do Lançador e, se houver, baixa e instala)\n"
+            + "{\"tipo\":\"ajustes_android\",\"pagina\":\"wifi|bluetooth|bateria|apps|acessibilidade|som|tela|notificacoes|localizacao|armazenamento|data_hora|idioma|sobre|ajustes\"} (abre essa página dos ajustes do Android)\n"
             + "{\"tipo\":\"ajuste\",\"item\":\"wifi|dados|bluetooth|aviao|localizacao|nfc|economia|lanterna|nao_perturbe|rotacao\",\"ligar\":true}\n"
             + "{\"tipo\":\"brilho\",\"porcento\":50}\n"
             + "{\"tipo\":\"volume\",\"porcento\":50,\"de\":\"midia|toque|alarme|notificacao\"}\n"
@@ -76,6 +79,41 @@ final class Acoes {
                 ComponentName cn = acharApp(c, x.optString("app"));
                 if (cn == null) throw new Exception("Não achei o app " + x.optString("app") + ".");
                 ((LauncherApps) c.getSystemService(Context.LAUNCHER_APPS_SERVICE)).startMainActivity(cn, Process.myUserHandle(), null, null);
+                return true;
+            }
+            case "abrir_conversa": {
+                String so = numero(c, x).replaceAll("[^0-9]", "");
+                if (so.isEmpty()) throw new Exception("Não achei o número de " + x.optString("contato") + ".");
+                if (so.length() <= 11) so = "55" + so;
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + so));
+                i.setPackage("com.whatsapp");
+                try { abrir(c, i); } catch (Exception e) { i.setPackage("com.whatsapp.w4b"); try { abrir(c, i); } catch (Exception e2) { i.setPackage(null); abrir(c, i); } }
+                return true;
+            }
+            case "atualizar_lancador":
+                s.dizer("Procurando a versão nova do Lançador.");
+                abrir(c, new Intent(c, MainActivity.class).putExtra("fazer", "atualizarPedido").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                return true;
+            case "ajustes_android": {
+                String pg = x.optString("pagina");
+                String acao;
+                switch (pg) {
+                    case "wifi": acao = android.provider.Settings.ACTION_WIFI_SETTINGS; break;
+                    case "bluetooth": acao = android.provider.Settings.ACTION_BLUETOOTH_SETTINGS; break;
+                    case "bateria": acao = Intent.ACTION_POWER_USAGE_SUMMARY; break;
+                    case "apps": acao = android.provider.Settings.ACTION_APPLICATION_SETTINGS; break;
+                    case "acessibilidade": acao = android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS; break;
+                    case "som": acao = android.provider.Settings.ACTION_SOUND_SETTINGS; break;
+                    case "tela": acao = android.provider.Settings.ACTION_DISPLAY_SETTINGS; break;
+                    case "notificacoes": acao = "android.settings.ALL_APPS_NOTIFICATION_SETTINGS"; break;
+                    case "localizacao": acao = android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS; break;
+                    case "armazenamento": acao = android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS; break;
+                    case "data_hora": acao = android.provider.Settings.ACTION_DATE_SETTINGS; break;
+                    case "idioma": acao = android.provider.Settings.ACTION_LOCALE_SETTINGS; break;
+                    case "sobre": acao = android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS; break;
+                    default: acao = android.provider.Settings.ACTION_SETTINGS;
+                }
+                try { abrir(c, new Intent(acao)); } catch (Exception e) { abrir(c, new Intent(android.provider.Settings.ACTION_SETTINGS)); }
                 return true;
             }
             case "ligar": {

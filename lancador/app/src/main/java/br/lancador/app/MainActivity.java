@@ -174,6 +174,8 @@ public class MainActivity extends Activity {
         // para o ponto de "novo" sumir). Instalar e remover já chegam pelo LauncherApps; aqui, só os números.
         long agora = System.currentTimeMillis();
         naFrente = true;
+        // 1.8: uma vez por versão de permissões, a tela que pede tudo (depois da pergunta de esvaziar as telas)
+        if (aj.getBoolean("perguntouEsvaziar", false)) h.postDelayed(() -> { if (naFrente) PermissoesActivity.talvezAbrir(this); }, 2500);
         if (recarregar) {
             // Configurações ou Organizar mudaram algo: relê os dados (o desfazer continua valendo) e a aparência
             recarregar = false;
@@ -1793,14 +1795,18 @@ public class MainActivity extends Activity {
         @Override public void verificada(org.json.JSONObject j, String erro) {
             boolean falando = falarAt;
             falarAt = false;
-            if (j == null) { if (falando) falar("Não consegui procurar a atualização: " + erro); return; }
+            if (j == null) { instalarSeHouver = false; if (falando) falar("Não consegui procurar a atualização: " + erro); return; }
             aj.edit().putLong("vista", System.currentTimeMillis()).apply();
             if (j.optInt("versionCode") > j.optInt("instalada")) {
                 nova = j;
                 versaoNova = j.optString("versionName");
                 baixada = j.optBoolean("baixada");
                 String nov = j.optString("novidades").isEmpty() ? "" : " Novidades: " + j.optString("novidades");
-                if (falando) {
+                if (falando && instalarSeHouver) {
+                    instalarSeHouver = false;
+                    falar("Há a versão " + j.optString("versionName") + "." + nov);
+                    atualizarAgora();
+                } else if (falando) {
                     falar("Há uma versão nova: " + j.optString("versionName") + "." + nov + " Para instalar: Configurações, Atualizações.");
                 } else if ("sozinho".equals(modoAt())) {
                     if (baixada) agendarInstalar();
@@ -1811,7 +1817,7 @@ public class MainActivity extends Activity {
                     }
                 } else falar("Há uma versão nova do Lançador, a " + j.optString("versionName") + ". Para atualizar, toque em Atualizar, no começo da tela.");
             } else {
-                nova = null; baixada = false; versaoNova = null;
+                nova = null; baixada = false; versaoNova = null; instalarSeHouver = false;
                 if (falando) falar("O Lançador já está na versão mais nova.");
             }
             if (!gavetaAberta && pastaAberta == null) desenhar();
@@ -1875,6 +1881,8 @@ public class MainActivity extends Activity {
         lp.setMargins(dp(4), 0, dp(4), dp(8));
         conteudo.addView(b, 0, lp);
     }
+
+    private boolean instalarSeHouver = false;
 
     private void atualizarAgora() {
         if (nova == null) return;
@@ -1995,6 +2003,7 @@ public class MainActivity extends Activity {
             case "papel": menuPapel(); break;
             case "ouvirPapel": ouvirPapel(); break;
             case "procurarAt": falarAt = true; falar("Procurando."); atualizar.verificar(); break;
+            case "atualizarPedido": falarAt = true; instalarSeHouver = true; atualizar.verificar(); break; // 1.8: pedido falado ("atualize o Lançador")
             case "atualizarAgora": atualizarAgora(); break;
             case "descreverIcones": descreverTodosOsIcones(); break;
         }

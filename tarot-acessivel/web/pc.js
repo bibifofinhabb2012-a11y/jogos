@@ -120,7 +120,7 @@
     },
     cortar: () => { if (!clicar('emb-cortar-mexendo', 'emb-cortar')) falar('Cortar só no embaralhar.'); },
     travar: () => { if (!clicar('emb-parar', 'emb-mesa')) falar('Travar só no embaralhar.'); },
-    tirar: () => { if (!clicar('m-proxima', 'emb-mesa')) falar('Tirar carta só na mesa.'); },
+    tirar: () => { if (!(telaAtual === 'mesa' && !mesaSoLeitura ? tirarDoGesto() : clicar('emb-mesa'))) falar('Tirar carta só na mesa.'); },
     ouvirMesa: () => {
       const r = document.querySelector('#tela-' + telaAtual + ' h1, #tela-' + telaAtual + ' h2');
       if (r) r.focus();

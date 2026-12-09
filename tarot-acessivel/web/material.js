@@ -100,7 +100,6 @@ function descreverPagina(p, i) {
 const NOME_TIPO = { capa: 'Capa', tiragem: 'Tiragem', carta: 'Carta com explicação', texto: 'Texto' };
 
 // ---------------------------------------------------------------- Telas
-$('b-materiais').onclick = () => { leituraParaPdf = null; ir('materiais'); };
 $('m-pdf').onclick = () => {
   if (!leituraNaMesa || !leituraNaMesa.cartas.some(Boolean)) { falar('Tire pelo menos uma carta antes.'); return; }
   leituraParaPdf = copiaDaLeitura(leituraNaMesa);

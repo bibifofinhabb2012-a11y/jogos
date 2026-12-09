@@ -81,7 +81,7 @@ const guardar = (chave, v) => localStorage.setItem(chaveReal(chave), JSON.string
 const CFG = Object.assign({
   fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', marcaDagua: 'discreta', tamanho: '320',
   sensib: '2', som: true, somCartas: 'gravado', volumeCartas: 100, vibrar: true, vibracao: 70,
-  gestoEmbaralhar: 'lado', gestoCortar: 'batidas2', gestoTirar: 'virar', falarSacudidas: false, legenda: true, invertidas: false,
+  gestoEmbaralhar: 'lado', gestoCortar: 'batidas2', gestoTirar: 'virar', legenda: true, invertidas: false,
   semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
   baralho: 'rws', tiragem: 'livre', livreQtd: 6, livrePorLinha: 6,
   menores: '1', porPosicao: '1', qtdMontes: '3', porMonte: '3', marca: 'cristais', sortearCristais: false, nomeCristal: true, formato: '45',
@@ -678,7 +678,7 @@ function salvarLeitura() {
 }
 
 // ---------------------------------------------------------------- Embaralhar
-let monte = null, baralhoDoMonte = null, sensorLigado = false, ultimaFalaContagem = 0;
+let monte = null, baralhoDoMonte = null, sensorLigado = false;
 
 let embaralhandoClar = null; // id do baralho de clarificação que está sendo embaralhado, com a tiragem na mesa
 PREPARAR.embaralhar = () => {
@@ -728,10 +728,6 @@ function embaralharUmaVez(forca, intervalo) {
   if (window.animacaoMonte) window.animacaoMonte('mexer', forca, intervalo);
   somEmbaralhar(forca, intervalo);
   if (CFG.vibrar) vibrarEmbaralhar(forca, intervalo);
-  if (CFG.falarSacudidas && leitura.embaralhadas % 10 === 0 && leitura.embaralhadas !== ultimaFalaContagem) {
-    ultimaFalaContagem = leitura.embaralhadas;
-    falar(leitura.embaralhadas + ' vezes');
-  }
 }
 let sacudindoDesde = 0, ultimaSacudida = 0, idasSacudindo = 0, ultimoGestoMesa = 0;
 window.sacudida = (forca, intervalo) => {
@@ -2419,7 +2415,7 @@ $('ct-apagar').onclick = async () => {
 // ---------------------------------------------------------------- Ajustes
 const CAMPOS_CFG = { 'cf-marca': 'marcaDagua', 'cf-chave': 'chave', 'cf-modelo': 'modelo', 'cf-fundo': 'fundo', 'cf-tamanho': 'tamanho', 'cf-assinatura': 'assinatura' };
 CAMPOS_CFG['cf-som-cartas'] = 'somCartas';
-const MARCAS_CFG = { 'cf-nomes': 'nomes', 'cf-numeros': 'numeros', 'cf-titulo': 'titulo', 'cf-data': 'data', 'cf-som': 'som', 'cf-vibrar': 'vibrar', 'cf-falar-sacudidas': 'falarSacudidas' };
+const MARCAS_CFG = { 'cf-nomes': 'nomes', 'cf-numeros': 'numeros', 'cf-titulo': 'titulo', 'cf-data': 'data', 'cf-som': 'som', 'cf-vibrar': 'vibrar' };
 PREPARAR.ajustes = () => {
   Object.entries(CAMPOS_CFG).forEach(([id, k]) => { $(id).value = CFG[k]; });
   Object.entries(MARCAS_CFG).forEach(([id, k]) => { $(id).checked = !!CFG[k]; });

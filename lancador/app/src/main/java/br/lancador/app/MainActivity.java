@@ -174,6 +174,8 @@ public class MainActivity extends Activity {
         // para o ponto de "novo" sumir). Instalar e remover já chegam pelo LauncherApps; aqui, só os números.
         long agora = System.currentTimeMillis();
         naFrente = true;
+        // 1.8: uma vez por versão de permissões, a tela que pede tudo (depois da pergunta de esvaziar as telas)
+        if (aj.getBoolean("perguntouEsvaziar", false)) h.postDelayed(() -> { if (naFrente) PermissoesActivity.talvezAbrir(this); }, 2500);
         if (recarregar) {
             // Configurações ou Organizar mudaram algo: relê os dados (o desfazer continua valendo) e a aparência
             recarregar = false;

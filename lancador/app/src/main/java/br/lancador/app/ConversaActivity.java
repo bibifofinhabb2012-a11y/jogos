@@ -233,6 +233,7 @@ public class ConversaActivity extends TelaBase {
                 JSONObject it = sc.optJSONObject("inputTranscription"), ot = sc.optJSONObject("outputTranscription");
                 if (it != null) synchronized (ouvido) { ouvido.append(it.optString("text")); }
                 if (ot != null) synchronized (dito) { dito.append(ot.optString("text")); }
+                if (sc.optBoolean("turnComplete")) tocar.add(new byte[9600]); // 1.8: 200 ms de silêncio no fim da fala (sem estalo quando o som acaba)
                 if (sc.optBoolean("turnComplete") || sc.optBoolean("generationComplete")) escreverTurno();
             }
             JSONObject tc = o.optJSONObject("toolCall");
@@ -377,7 +378,7 @@ public class ConversaActivity extends TelaBase {
         if (m != null) try { m.stop(); m.release(); } catch (Exception e) { /* nada */ }
         AudioTrack a = alto;
         alto = null;
-        if (a != null) try { a.stop(); a.release(); } catch (Exception e) { /* nada */ }
+        if (a != null) try { a.pause(); a.flush(); a.stop(); a.release(); } catch (Exception e) { /* nada */ }
         tocar.clear();
         rotear(false);
         if (avatar != null) avatar.estado = 0;

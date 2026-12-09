@@ -69,6 +69,8 @@ public class ConfigActivity extends TelaBase {
 
     private void inicio() {
         fixarTitulo("Configurações");
+        int faltaPerm = PermissoesActivity.faltando(this);
+        entrada("Permissões", faltaPerm == 0 ? "tudo liberado" : faltaPerm == 1 ? "falta 1" : "faltam " + faltaPerm, () -> startActivity(new Intent(this, PermissoesActivity.class)));
         entrada("Telas e ícones", "colunas, tamanho, nomes, apps novos, tela inicial padrão", () -> abrir("telas"));
         entrada("Gestos e botões", Visual.botoesFixos(this) ? "botões fixos aparecendo" : "só gestos, sem botões fixos", () -> abrir("gestos"));
         entrada("Assistente", (Persona.temNome(this) ? Persona.nome(this) : "sem nome ainda") + ", " + Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))].toLowerCase(Locale.ROOT), () -> abrir("assistente"));

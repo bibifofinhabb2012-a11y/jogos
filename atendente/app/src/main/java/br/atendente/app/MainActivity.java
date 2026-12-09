@@ -421,7 +421,8 @@ public class MainActivity extends Activity implements Atualizar.Ouvinte {
     }
 
     private void menu() {
-        String[] itens = {"Registro do atendimento", "Permissões", "Procurar atualização", "Refazer a configuração inicial", "Sobre"};
+        String[] itens = {"Registro do atendimento", "Permissões", "Procurar atualização", "Refazer a configuração inicial",
+                Lancador.ligado(this) ? "Desligar do Lançador" : "Ligar ao Lançador Acessível", "Sobre"};
         new AlertDialog.Builder(this).setTitle("Mais opções").setItems(itens, (d, i) -> {
             switch (i) {
                 case 0: verRegistro(); break;
@@ -431,6 +432,14 @@ public class MainActivity extends Activity implements Atualizar.Ouvinte {
                     new AlertDialog.Builder(this).setTitle("Refazer a configuração?")
                             .setMessage("Você responde as perguntas de novo: usuário, senha, números, tipo de atendimento e Pix. Pedidos, clientes e a conexão do WhatsApp continuam como estão.")
                             .setPositiveButton("Refazer", (x, y) -> mostrarFormulario()).setNegativeButton("Cancelar", null).show();
+                    break;
+                case 4:
+                    if (Lancador.ligado(this)) {
+                        Lancador.desligar(this);
+                        mostrarAviso("Desligado do Lançador", "O Lançador não vê mais os pedidos nem manda comandos. Os avisos continuam nas notificações. Para ligar de novo, use o Lançador: Configurações, Apps que complementam o Lançador, Atendente.");
+                    } else {
+                        mostrarAviso("Ligar ao Lançador Acessível", "A ligação se faz pelo Lançador: Configurações, Apps que complementam o Lançador, Atendente, Ligar ao Lançador. Ele pergunta aqui se você aceita.");
+                    }
                     break;
                 default:
                     String v = "";

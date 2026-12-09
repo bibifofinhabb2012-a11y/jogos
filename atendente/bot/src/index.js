@@ -32,7 +32,7 @@ const assistente = criarAssistente({ banco, envio: whatsapp.envio, pastaArquivos
 whatsapp.usarAssistente(assistente)
 const envios = criarEnvios({ banco, envio: whatsapp.envio, log })
 
-const painel = criarPainel({ banco, assistente, whatsapp, envios, pastaArquivos, enderecoPublico: ENDERECO_PUBLICO, log })
+const painel = criarPainel({ banco, assistente, whatsapp, envios, pastaArquivos, pastaDados: PASTA_DADOS, enderecoPublico: ENDERECO_PUBLICO, log })
 painel.listen(PORTA, HOST, () => log.info(`Painel em ${ENDERECO_PUBLICO} (porta ${PORTA})`))
 
 await whatsapp.conectar()

@@ -10,11 +10,12 @@ import { criarPainel } from '../src/painel/app.js'
 import { criarEnvios } from '../src/envios.js'
 import { hashSenha } from '../src/painel/acesso.js'
 
-let servidor, base, banco, bot, enviadas
+let servidor, base, banco, bot, enviadas, pastaDados
 const log = { error: () => {}, info: () => {}, warn: () => {} }
 
 before(async () => {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'painel-'))
+  pastaDados = pasta
   banco = abrirBanco(':memory:')
   aplicarPerfil(banco, modelo('mago'))
   enviadas = []
@@ -35,7 +36,7 @@ before(async () => {
   banco.criarUsuario({ nome: 'Ricardo', usuario: 'ricardo', senha: hashSenha('senha-boa-123'), telefone: '5551999990000' })
   banco.criarUsuario({ nome: 'Mago', telefone: '5551988880000' })
   const envios = criarEnvios({ banco, envio, log, pausa: () => 0 })
-  const app = criarPainel({ banco, assistente: bot, whatsapp, envios, pastaArquivos: pasta, enderecoPublico: 'https://painel.teste', log })
+  const app = criarPainel({ banco, assistente: bot, whatsapp, envios, pastaArquivos: pasta, pastaDados: pasta, enderecoPublico: 'https://painel.teste', log })
   await new Promise(r => { servidor = app.listen(0, r) })
   base = `http://127.0.0.1:${servidor.address().port}`
 })
@@ -203,4 +204,44 @@ test('perfil: exportar, ver modelo, trocar; envios: textos, teste e páginas', a
   for (const p of ['/envios', '/servicos', `/servicos/${banco.todosItens()[0].id}`, `/envios/${prev.id}/texto/${banco.conteudos(prev.id)[0].id}`]) {
     assert.equal((await pedir(p, { cookie })).status, 200, p)
   }
+})
+
+test('Lançador: sem código não entra; com código vê o estado e confirma pagamento', async () => {
+  const api = async (caminho, { token, corpo } = {}) => {
+    const r = await fetch(base + '/api/lancador' + caminho, {
+      method: corpo ? 'POST' : 'GET',
+      headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...(corpo ? { 'content-type': 'application/json' } : {}) },
+      body: corpo ? JSON.stringify(corpo) : undefined
+    })
+    return { status: r.status, j: await r.json() }
+  }
+  let r = await api('/saude')
+  assert.deepEqual(r.j, { ok: true, conectado: true })
+  r = await api('/estado')
+  assert.equal(r.status, 401) // sem ligação ainda
+  const token = 'a'.repeat(40)
+  r = await api('/estado', { token })
+  assert.equal(r.status, 401) // nenhum código guardado
+  fs.writeFileSync(path.join(pastaDados, 'lancador.json'), JSON.stringify({ token }))
+  r = await api('/estado', { token: 'b'.repeat(40) })
+  assert.equal(r.status, 401)
+  r = await api('/estado', { token })
+  assert.equal(r.status, 200)
+  assert.match(r.j.texto, /^WhatsApp conectado\. /)
+
+  const item = banco.todosItens().find(i => i.tipo === 'servico') || banco.todosItens()[0]
+  const id = banco.criarPedido({ cliente_jid: '5551977776666@s.whatsapp.net', item_id: item.id, servico: item.nome, nome: 'Ana Souza', preco: 5000, situacao: 'conferir' }, Date.now())
+  r = await api('/pedidos', { token })
+  assert.match(r.j.texto, new RegExp(`Pedido ${id}, Ana Souza`))
+  r = await api(`/pedido/${id}`, { token })
+  assert.match(r.j.texto, new RegExp(`^Pedido ${id}, Ana Souza, `))
+  r = await api('/pedido/99999', { token })
+  assert.equal(r.status, 404)
+  r = await api('/pedido', { token, corpo: { acao: 'pagou', id } })
+  assert.equal(r.j.ok, true)
+  assert.match(r.j.texto, new RegExp(`Pedido ${id} confirmado`))
+  r = await api('/pedido', { token, corpo: { acao: 'voar', id } })
+  assert.equal(r.status, 400)
+  r = await api('/enviar', { token, corpo: { lista: 'lista que não existe' } })
+  assert.equal(r.j.ok, false)
 })

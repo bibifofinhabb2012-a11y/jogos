@@ -7,7 +7,7 @@ import {
   normalizeMessageContent, getContentType, jidNormalizedUser, isJidGroup, generateMessageIDV2,
   fetchLatestBaileysVersion
 } from 'baileys'
-import { soDigitos } from './util.js'
+import { soDigitos, avisoApp } from './util.js'
 
 const IGNORAR_TIPOS = new Set(['protocolMessage', 'reactionMessage', 'senderKeyDistributionMessage',
   'pollUpdateMessage', 'messageContextInfo', 'editedMessage', 'keepInChatMessage', 'pinInChatMessage'])
@@ -77,6 +77,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
         log.warn('O WhatsApp desconectou este aparelho. Será preciso conectar de novo.')
         estado.situacao = 'desconectado'
         estado.numero = null
+        avisoApp('WhatsApp desconectado', 'O WhatsApp desconectou o Atendente. Abra o Atendente para conectar de novo.', { tipo: 'desconectado' })
         await fs.rm(pastaSessao, { recursive: true, force: true })
       } else {
         estado.situacao = 'reconectando'

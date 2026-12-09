@@ -81,6 +81,12 @@
         <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="*/*" /></intent>
         <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="*/*" /></intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <!-- 1.9: apps que complementam o Lançador (ver se estão instalados e a versão) e a ligação com o Atendente -->
+        <package android:name="br.atendente.app" />
+        <package android:name="br.tarotacessivel.app" />
+        <package android:name="br.cenafalada.app" />
+        <package android:name="br.vozinteira.app" />
+        <package android:name="br.estudiosubliminal.app" />
         <!-- 1.6: vozes instaladas no Android (para a voz da assistente) -->
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
@@ -341,6 +347,8 @@
 
         <!-- atualização automática -->
         <receiver android:name=".Atualizar$Resultado" android:exported="false" />
+        <!-- 1.9: instalar os apps que complementam o Lançador -->
+        <receiver android:name=".Complementos$Resultado" android:exported="false" />
         <receiver android:name=".Atualizar$Instalado" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

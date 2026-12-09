@@ -32,6 +32,21 @@
             </intent-filter>
         </activity>
 
+        <!-- o Lançador Acessível pede a ligação e liga ou desliga o atendimento (só aceita o pacote br.lancador.app) -->
+        <activity
+            android:name=".Lancador"
+            android:exported="true"
+            android:theme="@style/Transparente"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="br.atendente.app.LIGAR_LANCADOR" />
+                <action android:name="br.atendente.app.COMANDO" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- o atendimento rodando: specialUse porque é um servidor que precisa ficar ligado o tempo todo (dataSync teria limite de 6 horas) -->
         <service
             android:name=".Servico"

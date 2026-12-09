@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
   preencher, brl, reaisFalado, lerNascimento, nascimentoExtenso, nascimentoCurto,
-  normalizarComando, lerValor, diaLocal, SIGNOS, lerSigno
+  normalizarComando, lerValor, diaLocal, SIGNOS, lerSigno, avisoApp
 } from './util.js'
 import { SITUACOES, PASSOS_PADRAO } from './db.js'
 import { quandoTexto } from './envios.js'
@@ -290,10 +290,12 @@ export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agor
 
   async function entregarAoMago (p, trabalho) {
     if (trabalho) {
+      avisoApp(`Comprovante do pedido ${p.id}`, `${p.nome} mandou o comprovante do valor final, ${reaisFalado(p.valor_trabalho)}. Pedido ${p.id}.`, { tipo: 'comprovante', pedido: p.id })
       await avisarMago(montar('mago_comprovante_trabalho', { pedido: p.id, nome: p.nome, valor: reaisFalado(p.valor_trabalho) }))
       await envio.enviarArquivoMago({ caminho: caminhoArquivo(p.comprovante_trabalho), mimetype: mimeDe(p.comprovante_trabalho), legenda: `Comprovante do valor final, pedido ${p.id}.` })
       return
     }
+    avisoApp(`Pedido novo, ${p.id}`, `Pedido ${p.id}, ${p.nome}, ${servicoParaMago(p)}.` + (p.comprovante ? ' Com comprovante.' : ''), { tipo: 'pedido', pedido: p.id })
     await avisarMago(montar('mago_novo_pedido', {
       pedido: p.id, nome: p.nome, nascimento: p.nascimento ? nascimentoExtenso(p.nascimento) : '', servico: servicoParaMago(p),
       dados: dados({ ...p, nome: p.nome }, true)

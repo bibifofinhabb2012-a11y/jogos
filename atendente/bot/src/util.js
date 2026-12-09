@@ -180,3 +180,13 @@ export function lerSigno (texto, agora = Date.now()) {
   const iso = lerNascimento(texto, agora)
   return iso ? signoDe(iso) : null
 }
+
+// Aviso para o app do Android (pedido novo, comprovante, WhatsApp desconectado). O app lê a saída do programa
+// e transforma as linhas "@@aviso {json}" em notificação; o Lançador pode falar essas notificações.
+// Fora do app (computador, testes) não faz nada.
+export function avisoApp (titulo, texto, extra = {}) {
+  if (process.env.AVISOS_APP !== '1') return
+  try {
+    process.stdout.write('@@aviso ' + JSON.stringify({ titulo, texto: String(texto || '').slice(0, 1500), ...extra }) + '\n')
+  } catch { /* sem saída: nada */ }
+}

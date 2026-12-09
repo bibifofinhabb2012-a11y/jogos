@@ -165,12 +165,14 @@ public class Servico extends Service {
                 mudar("ligando", "");
                 ProcessBuilder pb = Node.comando(this, "src/index.js");
                 pb.environment().put("LOG", "info");
+                pb.environment().put("AVISOS_APP", "1"); // linhas "@@aviso {json}" viram notificação (Lancador.avisar)
                 processo = pb.start();
                 escrever("— Atendimento ligado em " + agora() + " (Node " + Node.versaoDoNode(this) + ", programa " + Node.versaoPrograma(this) + ") —");
                 try (BufferedReader r = new BufferedReader(new InputStreamReader(processo.getInputStream(), StandardCharsets.UTF_8))) {
                     String linha;
                     boolean avisou = false;
                     while ((linha = r.readLine()) != null) {
+                        if (linha.startsWith("@@aviso ")) { Lancador.avisar(this, linha.substring(8)); continue; }
                         escrever(linha);
                         if (!avisou) { avisou = true; mudar("ligado", ""); }
                     }

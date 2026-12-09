@@ -53,6 +53,21 @@ O Atendimento do Mago antigo (branch `atendimento-mago`, instaladores de Termux 
   - Depois: o estado (região viva), Ligar/Desligar, Recarregar e Mais opções (Registro, Permissões, Procurar atualização, Refazer a configuração, Sobre). Embaixo, o painel.
   - Importar perfil: o `<input type=file>` do painel abre o seletor do Android (`onShowFileChooser`). Exportar: o painel manda baixar, e o app abre "salvar como" e grava com o cookie da sessão (`setDownloadListener`).
 
+## Ligação com o Lançador Acessível
+
+O Atendente não entra no Lançador: os dois apps se ligam. Detalhes do lado do Lançador em `lancador/ANOTACOES.md` (1.9).
+
+- **Avisos:** com `AVISOS_APP=1` (o `Servico` põe), `avisoApp()` de `bot/src/util.js` escreve `@@aviso {titulo, texto, tipo, pedido}` na saída. O `Servico` não guarda essas linhas no registro: entrega a `Lancador.avisar`, que faz a notificação no canal "Pedidos e avisos". Saem no pedido novo, no comprovante do valor final, nos avisos dos envios programados e quando o WhatsApp desconecta o aparelho.
+- **Ligar (`Lancador.java`, tela transparente exportada):**
+  - Ação `br.atendente.app.LIGAR_LANCADOR`: só aceita o pacote `br.lancador.app`. Pergunta à pessoa e devolve um código novo, guardado nas prefs (`codigoLancador`) e em `dados/lancador.json`.
+  - Ação `br.atendente.app.COMANDO` (extras `codigo`, `fazer`: ligar, desligar, estado): vale só o código.
+  - Mais opções › Desligar do Lançador apaga o código.
+- **API (`bot/src/painel/lancador.js`, montada antes do login do painel):** `/api/lancador/...` exige `Authorization: Bearer` com o código de `dados/lancador.json`, relido quando o arquivo muda. Sem o arquivo, fica fechada. `/saude` responde sem código, só se está de pé.
+  - `estado`: frase pronta e números. `hoje` e `pedidos` (os que esperam a pessoa). `pedido/:id`.
+  - `pedido` (POST): usa as mesmas `assistente.acoes` dos comandos pelo WhatsApp.
+  - `enviar` (POST): por id ou nome, responde já e manda em segundo plano.
+  - Teste no fim de `bot/test/painel.test.js`.
+
 ## Compilar
 
 - **APK:** fluxo `.github/workflows/atendente-apk.yml`, item `atendente-apk`. Roda com push em `atendente/app`, `ferramentas`, gradle ou `novidades.txt`, ou à mão, na `main`. Link direto: `downloads/atendente.apk`, e `downloads/atendente.json` para a atualização.

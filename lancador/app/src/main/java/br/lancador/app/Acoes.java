@@ -38,6 +38,10 @@ final class Acoes {
             + "{\"tipo\":\"ligar\",\"contato\":\"nome\"} ou {\"tipo\":\"ligar\",\"numero\":\"...\"}\n"
             + "{\"tipo\":\"mensagem\",\"contato\":\"nome\",\"texto\":\"...\",\"app\":\"whatsapp|sms\"} (abre pronta; a pessoa toca em Enviar)\n"
             + "{\"tipo\":\"abrir_conversa\",\"contato\":\"nome\"} ou {\"tipo\":\"abrir_conversa\",\"numero\":\"...\"} (abre a conversa do WhatsApp com a pessoa, sem escrever nada)\n"
+            + "{\"tipo\":\"atendente\",\"fazer\":\"estado|hoje|pedidos|pagou|assumir|liberar|cancelar|valor|enviar|ligar|desligar|abrir\",\"pedido\":12,\"valor\":200,\"lista\":\"nome da lista\"} "
+            + "(o app Atendente, que atende os clientes no WhatsApp: estado = como está o atendimento; hoje = pedidos de hoje; pedidos = os que esperam a pessoa; "
+            + "pagou = confirmar o pagamento do pedido; assumir = o robô para de responder aquele cliente; liberar = devolve o cliente ao robô; valor = mandar o valor final em reais; "
+            + "enviar = mandar agora uma lista de envios, como a carta do dia; ligar ou desligar o atendimento; abrir o app)\n"
             + "{\"tipo\":\"atualizar_lancador\"} (procura a versão nova do Lançador e, se houver, baixa e instala)\n"
             + "{\"tipo\":\"ajustes_android\",\"pagina\":\"wifi|bluetooth|bateria|apps|acessibilidade|som|tela|notificacoes|localizacao|armazenamento|data_hora|idioma|sobre|ajustes\"} (abre essa página dos ajustes do Android)\n"
             + "{\"tipo\":\"ajuste\",\"item\":\"wifi|dados|bluetooth|aviao|localizacao|nfc|economia|lanterna|nao_perturbe|rotacao\",\"ligar\":true}\n"
@@ -90,6 +94,9 @@ final class Acoes {
                 try { abrir(c, i); } catch (Exception e) { i.setPackage("com.whatsapp.w4b"); try { abrir(c, i); } catch (Exception e2) { i.setPackage(null); abrir(c, i); } }
                 return true;
             }
+            case "atendente":
+                s.dizer(AtendenteApp.fazer(c, x));
+                return "abrir".equals(x.optString("fazer")) || "ligar".equals(x.optString("fazer")) || "desligar".equals(x.optString("fazer"));
             case "atualizar_lancador":
                 s.dizer("Procurando a versão nova do Lançador.");
                 abrir(c, new Intent(c, MainActivity.class).putExtra("fazer", "atualizarPedido").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));

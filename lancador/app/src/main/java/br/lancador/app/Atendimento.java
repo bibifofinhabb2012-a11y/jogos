@@ -300,6 +300,8 @@ final class Atendimento {
     /** O Atendimento cuida desta notificação? (aí o Anuncios e o "quer responder?" ficam quietos). */
     static boolean vaiCuidar(Context c, StatusBarNotification s) {
         if (!ligado(c) || !eDoWhatsApp(s.getPackageName()) || !Avisos.conta(s) || eGrupo(s)) return false;
+        if (AtendenteApp.calarAtendimento(c)) return false; // 1.9: o Atendente está atendendo
+
         if (Perguntador.acaoDeResposta(s) == null) return false;
         String ct = contato(s);
         return podeAtender(c, ct) && !pausado(c, ct);
@@ -308,6 +310,7 @@ final class Atendimento {
     /** Chamado pelo Avisos. Devolve true se vai cuidar. Espera 7 s sem mensagens novas (o cliente costuma mandar várias seguidas). */
     static boolean aoNotificar(Context c, StatusBarNotification s) {
         if (!ligado(c) || !eDoWhatsApp(s.getPackageName())) return false;
+        if (AtendenteApp.calarAtendimento(c)) return false; // 1.9: o Atendente está atendendo; este fica quieto
         String ct = contato(s);
         // a pessoa respondeu por conta própria (pela notificação ou pelo relógio): ela assumiu a conversa
         if (!eGrupo(s) && podeAtender(c, ct) && respondeuSozinha(c, s, ct)) {
@@ -376,6 +379,7 @@ final class Atendimento {
     private static void atender(Context c, String chave) {
         StatusBarNotification s = achar(chave);
         if (s == null) return;
+        if (AtendenteApp.calarAtendimento(c)) return; // o Atendente ligou nesses segundos
         String ct = contato(s);
         if (pausado(c, ct)) return;
         if (conversaAberta(s.getPackageName(), ct)) {

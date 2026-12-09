@@ -1,0 +1,145 @@
+// Ligação com o Lançador Acessível (outro app do mesmo celular): o Lançador fala os avisos e aceita comandos de voz
+// ("pedidos de hoje", "pagou 12", "manda a carta do dia agora"). Fala com o painel em 127.0.0.1 por /api/lancador.
+//
+// Segurança: qualquer app do celular alcança o 127.0.0.1, então cada pedido precisa do código que o app Atendente
+// entregou ao Lançador quando a pessoa aceitou a ligação (tela "Ligar ao Lançador"). O app guarda esse código em
+// dados/lancador.json; aqui ele é relido quando o arquivo muda. Sem o arquivo, a API fica fechada.
+// Só /api/lancador/saude responde sem código, e diz apenas se o atendimento está de pé (o Lançador usa para
+// deixar o Atendimento dele quieto).
+import fs from 'node:fs'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import express from 'express'
+import { SITUACOES } from '../db.js'
+import { diaLocal } from '../util.js'
+import { quandoTexto } from '../envios.js'
+
+const HORA = 3600 * 1000
+
+export function montarLancador ({ app, banco, assistente, whatsapp, envios, pastaDados, agora = () => Date.now() }) {
+  const arquivo = path.join(pastaDados || 'dados', 'lancador.json')
+  let cache = { mtime: -1, token: '' }
+  function tokenGuardado () {
+    try {
+      const st = fs.statSync(arquivo)
+      if (st.mtimeMs !== cache.mtime) {
+        const j = JSON.parse(fs.readFileSync(arquivo, 'utf8'))
+        cache = { mtime: st.mtimeMs, token: typeof j.token === 'string' && j.token.length >= 32 ? j.token : '' }
+      }
+      return cache.token
+    } catch {
+      cache = { mtime: -1, token: '' }
+      return ''
+    }
+  }
+  function autorizado (req) {
+    const t = tokenGuardado()
+    const m = /^Bearer (.+)$/.exec(req.get('authorization') || '')
+    if (!t || !m) return false
+    const a = Buffer.from(m[1])
+    const b = Buffer.from(t)
+    return a.length === b.length && crypto.timingSafeEqual(a, b)
+  }
+
+  const r = express.Router()
+  r.use(express.json({ limit: '20kb' }))
+  r.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store')
+    if (req.path === '/saude') return next()
+    if (!autorizado(req)) return res.status(401).json({ ok: false, texto: 'O Lançador não está ligado ao Atendente. Ligue de novo em Configurações, Apps que complementam o Lançador.' })
+    next()
+  })
+
+  const zap = () => ({ conectado: 'conectado', aguardando_pareamento: 'esperando conexão', reconectando: 'reconectando', desconectado: 'desconectado', iniciando: 'iniciando' }[whatsapp.estado.situacao] || whatsapp.estado.situacao)
+
+  r.get('/saude', (req, res) => res.json({ ok: true, conectado: whatsapp.estado.situacao === 'conectado' }))
+
+  // Resumo em uma frase, para falar, e os números para quem quiser montar a própria frase.
+  r.get('/estado', (req, res) => {
+    const n = banco.contarPorSituacao()
+    const hoje = diaLocal(agora())
+    const deHoje = banco.pedidosDesde(agora() - 36 * HORA).filter(p => diaLocal(p.criado_em) === hoje).length
+    const listas = banco.listas().map(l => ({ id: l.id, nome: l.nome, ativa: !!l.ativa, quando: quandoTexto(l), inscritos: banco.contarInscritos(l.id) }))
+    const esperando = (n.aguardando_pagamento || 0)
+    const conferir = (n.conferir || 0) + (n.novo || 0)
+    const partes = [`WhatsApp ${zap()}.`, `${deHoje === 1 ? '1 pedido' : `${deHoje} pedidos`} hoje.`]
+    if (conferir) partes.push(`${conferir} para conferir.`)
+    if (esperando) partes.push(`${esperando} esperando pagamento.`)
+    const ligadas = listas.filter(l => l.ativa)
+    if (ligadas.length) partes.push(`Envios ligados: ${ligadas.map(l => `${l.nome}, ${l.quando}`).join('; ')}.`)
+    res.json({
+      ok: true,
+      texto: partes.join(' '),
+      whatsapp: whatsapp.estado.situacao,
+      perfil: banco.ajuste('perfil_nome') || '',
+      hoje: deHoje,
+      situacoes: Object.fromEntries(Object.keys(SITUACOES).map(k => [k, n[k] || 0])),
+      listas
+    })
+  })
+
+  r.get('/hoje', (req, res) => res.json(assistente.acoes.pedidosDeHoje()))
+
+  // Pedidos de uma situação (padrão: os que pedem algo de quem atende), do mais novo para o mais velho.
+  r.get('/pedidos', (req, res) => {
+    const situacoes = req.query.situacao ? [String(req.query.situacao)] : ['novo', 'conferir', 'aguardando_pagamento']
+    const lista = banco.pedidosDesde(agora() - 30 * 24 * HORA).filter(p => situacoes.includes(p.situacao)).reverse().slice(0, 20)
+    const texto = lista.length
+      ? lista.map(p => `Pedido ${p.id}, ${p.nome}, ${p.servico}, ${SITUACOES[p.situacao].toLowerCase()}.`).join('\n')
+      : 'Nenhum pedido esperando você.'
+    res.json({ ok: true, texto, pedidos: lista.map(p => ({ id: p.id, nome: p.nome, servico: p.servico, situacao: p.situacao })) })
+  })
+
+  // Um pedido, numa frase (o Lançador pergunta "confirmar o pagamento do pedido 12, Ana, Jogo completo?").
+  r.get('/pedido/:id', (req, res) => {
+    const p = banco.pedido(Number(req.params.id))
+    if (!p) return res.status(404).json({ ok: false, texto: `Não achei o pedido ${req.params.id}.` })
+    res.json({ ok: true, texto: `Pedido ${p.id}, ${p.nome}, ${p.servico}, ${SITUACOES[p.situacao].toLowerCase()}.`, id: p.id, nome: p.nome, servico: p.servico, situacao: p.situacao })
+  })
+
+  // { acao: pagou | assumir | liberar | cancelar | valor, id, valor (em reais, só para "valor") }
+  r.post('/pedido', async (req, res) => {
+    const { acao } = req.body || {}
+    const id = Number(req.body?.id)
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ ok: false, texto: 'Faltou o número do pedido.' })
+    const a = assistente.acoes
+    try {
+      let resposta
+      if (acao === 'pagou') resposta = await a.confirmarPagamento(id)
+      else if (acao === 'assumir') resposta = await a.assumir(id)
+      else if (acao === 'liberar') resposta = await a.liberar(id)
+      else if (acao === 'cancelar') resposta = await a.cancelar(id)
+      else if (acao === 'valor') {
+        const reais = Number(String(req.body?.valor ?? '').replace(',', '.'))
+        if (!(reais > 0)) return res.status(400).json({ ok: false, texto: 'Faltou o valor.' })
+        resposta = await a.informarValor(id, Math.round(reais * 100))
+      } else return res.status(400).json({ ok: false, texto: 'Ação desconhecida.' })
+      res.json(resposta)
+    } catch (e) {
+      res.status(500).json({ ok: false, texto: 'Não consegui: ' + (e.message || e) })
+    }
+  })
+
+  // { lista: id ou nome } manda agora para todos os inscritos (como o botão do painel).
+  r.post('/enviar', async (req, res) => {
+    const pedido = req.body?.lista
+    const listas = banco.listas()
+    const sem = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+    let lista = listas.find(l => String(l.id) === String(pedido))
+    if (!lista && pedido) lista = listas.find(l => sem(l.nome) === sem(pedido)) || listas.find(l => sem(l.nome).includes(sem(pedido)) || sem(pedido).includes(sem(l.nome)))
+    if (!lista && listas.length === 1) lista = listas[0]
+    if (!lista) {
+      return res.status(404).json({ ok: false, texto: listas.length ? `Não achei essa lista. As listas são: ${listas.map(l => l.nome).join(', ')}.` : 'Não há listas de envio. Crie no painel, em Envios.' })
+    }
+    if (whatsapp.estado.situacao !== 'conectado') return res.json({ ok: false, texto: 'O WhatsApp do Atendente não está conectado.' })
+    // pode demorar (pausa entre as pessoas): responde já e manda em segundo plano
+    const inscritos = banco.contarInscritos(lista.id)
+    if (!inscritos) return res.json({ ok: false, texto: `${lista.nome} ainda não tem ninguém inscrito.` })
+    envios.enviarLista(lista.id).then(rr => {
+      if (!rr.ok) envios.avisar(rr.texto)
+    }).catch(() => {})
+    res.json({ ok: true, texto: `Mandando ${lista.nome} para ${inscritos === 1 ? '1 pessoa' : `${inscritos} pessoas`}. Leva alguns segundos por pessoa.` })
+  })
+
+  app.use('/api/lancador', r)
+}

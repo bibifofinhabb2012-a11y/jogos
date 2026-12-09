@@ -5,7 +5,7 @@
 //   sorteio_pessoa  cada pessoa recebe um texto sorteado só para ela
 // Listas por signo: cada pessoa recebe o texto do seu signo (os textos têm o signo marcado).
 // Só recebe quem pediu (pelo menu) e quem responde "sair" para de receber.
-import { preencher, diaLocal, diaSemanaLocal, horaLocal, dataExtensa } from './util.js'
+import { avisoApp, preencher, diaLocal, diaSemanaLocal, horaLocal, dataExtensa } from './util.js'
 
 const MINUTO = 60 * 1000
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
@@ -138,6 +138,7 @@ export function criarEnvios ({ banco, envio, agora = () => Date.now(), log = con
           avisos.push(`${lista.nome}: ${r.restantes === 0 ? 'acabaram os textos da fila' : `só ${r.restantes === 1 ? 'resta 1 texto' : `restam ${r.restantes} textos`} na fila`}. Escreva mais no painel, em Envios.`)
         }
         if (avisos.length) {
+          avisoApp('Envios programados', avisos.join(' '), { tipo: 'envios' })
           try { await envio.enviarTextoMago(avisos.join(' ')) } catch { /* sem conexão: fica no registro */ }
         }
       }

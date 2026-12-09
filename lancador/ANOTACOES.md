@@ -59,6 +59,24 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 1.9 (apps que complementam e ligação com o Atendente)
+
+Pedido: o Atendente (app separado) não entra no Lançador; os dois se ligam. E uma seção nas Configurações com os outros apps, para baixar e atualizar, no estilo do Atualizar.
+
+- **Apps que complementam o Lançador** (`Complementos.java`; Configurações, entrada antes de Atualizações; seções `complementos` e `app:<id>`):
+  - Catálogo fixo em `Complementos.APPS`: Atendente (`br.atendente.app`), Ânima (`br.tarotacessivel.app`), Linear Video (`br.cenafalada.app`), Voz Inteira e Estúdio Subliminal. Os dois últimos não têm json em `downloads/`: só baixam e instalam (botão "Baixar de novo a versão do site").
+  - Lê `downloads/<app>.json` (aceita `apk` e `proximo`, como o Lançador), guarda a versão vista (prefs `complementos`) e mostra "há a versão X" no resumo. A lista troca só o texto de cada linha quando a resposta chega, sem redesenhar (o foco do TalkBack não pula).
+  - Instalar: baixa para `cache/complementos/`, confere sha256, o pacote do APK e, se já instalado, a mesma assinatura e versão não mais velha; `PackageInstaller` com `USER_ACTION_NOT_REQUIRED` (na primeira vez o Android pergunta; o `Complementos$Resultado` abre a confirmação). Um app por vez.
+  - Pacotes novos em `<queries>` do manifesto. Ao pôr um app novo no catálogo, acrescente lá também.
+- **Ligação com o Atendente** (`AtendenteApp.java`; na tela do Atendente em Apps que complementam):
+  - Ligar ao Lançador: `startActivityForResult` da ação `br.atendente.app.LIGAR_LANCADOR`. O Atendente confere `getCallingPackage() == br.lancador.app`, pergunta e devolve um código de 64 letras (prefs `atendente`, `codigo`). Desfazer: "Desligar do Atendente" aqui, ou Mais opções no Atendente (aí a API responde 401 e o Lançador esquece o código).
+  - API em `http://127.0.0.1:38150/api/lancador` com `Authorization: Bearer código`: `estado`, `hoje`, `pedidos`, `pedido/:id`, `pedido` (POST `{acao: pagou|assumir|liberar|cancelar|valor, id, valor}`), `enviar` (POST `{lista}`).
+  - Ligar e desligar o atendimento: abre a tela invisível do Atendente (`br.atendente.app.COMANDO`, extras `codigo` e `fazer`), porque o Android só deixa ligar o serviço dele com ele na frente.
+  - Falar com o Lançador: ação `{"tipo":"atendente","fazer":...}` em `Acoes.LISTA`. Pagou, valor, cancelar, liberar e enviar perguntam antes (`ConfirmarActivity`), com o nome do cliente lido de `pedido/:id`.
+  - Avisos falados: o Atendente põe pedido novo, comprovante, envios e WhatsApp desconectado no canal "Pedidos e avisos"; o `Anuncios` fala as notificações do `br.atendente.app` que não são a fixa, sempre (interruptor "Falar os avisos do Atendente", prefs `atendente`/`falar`, padrão ligado).
+  - Atendimento quieto: `AtendenteApp.rodando` olha a notificação fixa do Atendente pelo `Avisos.lista()` (sem rede, porque o Atendimento pergunta na linha principal). Com ela e o interruptor `quieto` (padrão ligado), `Atendimento.vaiCuidar`, `aoNotificar` e `atender` não respondem.
+- Não testado no aparelho: a confirmação do Android ao instalar outro app pelo Lançador; o Atendente abrindo o serviço pela tela invisível; a fala dos avisos com o TalkBack falando ao mesmo tempo.
+
 ## Novidades da 1.8 (voz sem estalo e permissões de uma vez)
 
 - **Voz do Gemini sem chiado no fim** (a pessoa ouviu chiado com cliques quando o áudio terminava, no Poco): `Voz.limparFim` corta o que vem depois da última fala (janelas de 20 ms; fala = energia acima de 6% da maior, duas janelas seguidas, para um estalo sozinho não contar), deixa 100 ms de respiro, desce o volume nos últimos 60 ms e põe 300 ms de silêncio no fim, para o AudioTrack não ficar sem dados (no HyperOS isso estala). Ao parar: `pause`, `flush` e `stop`. Vale também para o ElevenLabs. Na conversa ao vivo, 200 ms de silêncio a cada `turnComplete`. Testado aqui com um tom seguido de chiado e estalos: o fim limpo termina 100 ms depois do tom.

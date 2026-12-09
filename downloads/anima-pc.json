@@ -1,8 +1,8 @@
 {
- "versionCode": 14,
- "versionName": "1.28.14",
+ "versionCode": 16,
+ "versionName": "1.28.16",
  "url": "https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/anima-pc/Anima-instalar.exe",
- "sha256": "9907c189a02fb0b12964769383e440fe2817550ce346c181bd386b9f5ad8b69c",
- "tamanho": 117222953,
- "novidades": "Ânima 1.28: as abas da mesa ficam embaixo da tela. Nos Ajustes, a nova seção Ajustes da mesa escolhe o que aparece na mesa (o que você desmarca só fica escondido), um som ao abrir a mesa, o som de chamando enquanto ninguém atende a chamada e um aviso quando alguém entra ou manda mensagem. Botão Trocar o baralho do gesto quando há clarificação. O leitor de tela não repete mais o nome dos campos."
+ "sha256": "5b6a47be343b456ee0fc07f7c6c2e19eda15ae2d26dab310a0e0dd401f55d887",
+ "tamanho": 117223847,
+ "novidades": "Ânima para computador: a atualização automática voltou a funcionar (o instalador agora pede a permissão de administrador do Windows; antes dava erro de JavaScript). Os Ajustes não mostram mais a seção Bateria nem o botão de mandar a cópia, que só servem no celular. Esta versão precisa ser instalada à mão uma vez; depois, atualiza sozinha.\nÂnima 1.28: as abas da mesa ficam embaixo da tela. Nos Ajustes, a nova seção Ajustes da mesa escolhe o que aparece na mesa (o que você desmarca só fica escondido), um som ao abrir a mesa, o som de chamando enquanto ninguém atende a chamada e um aviso quando alguém entra ou manda mensagem. Botão Trocar o baralho do gesto quando há clarificação. O leitor de tela não repete mais o nome dos campos."
 }

@@ -131,13 +131,14 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         d = Dados.ler(this);
         apps = new Apps(this);
-        apps.aoMudar(() -> { sincronizar(); cacheIcones.clear(); desenhar(); });
+        apps.aoMudar(() -> { sincronizar(); limparIcones(); desenhar(); });
         if (b != null) telaAtual = b.getInt("tela", 0);
         aj = getSharedPreferences("ajustes", MODE_PRIVATE);
         atualizar = new Atualizar(this);
         Atualizar.ouvinte = ouvinteAt;
         montar();
         sincronizar();
+        aquecerIcones();
         desenhar();
         String fim = atualizar.acabouDeAtualizar();
         if (!fim.isEmpty()) {
@@ -185,7 +186,7 @@ public class MainActivity extends Activity {
             precisaRecarregar = false;
             ultimaCarga = agora;
             apps.carregar();
-            cacheIcones.clear();
+            limparIcones();
             sincronizar();
             desenhar();
         } else atualizarContagens();
@@ -1125,10 +1126,13 @@ public class MainActivity extends Activity {
         int tipoAn = Visual.animacao(this);
         if (!arrastando && animar() && tipoAn != 0) {
             float longe = tipoAn == 3 ? conteudo.getWidth() * 0.9f : tipoAn == 2 ? 0 : Math.max(dp(60), conteudo.getWidth() * 0.35f);
+            conteudo.animate().cancel();
             conteudo.setAlpha(tipoAn == 3 ? 0.6f : 0.15f);
             conteudo.setTranslationX(lado * longe);
-            conteudo.animate().alpha(1f).translationX(0).setDuration(Math.round((tipoAn == 3 ? 340 : 260) * Visual.velocidade(this)))
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+            // 1.7: anima numa camada de vídeo e só depois de medir a tela nova (antes, a medida e a animação brigavam)
+            long dur = Math.round((tipoAn == 3 ? 300 : 220) * Visual.velocidade(this));
+            conteudo.post(() -> conteudo.animate().alpha(1f).translationX(0).setDuration(dur).withLayer()
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start());
         }
         Dados.Tela t = d.telas.get(k);
         falar(d.nomeDaTela(k) + " de " + d.telas.size() + ", " + quantos(t.itens.size()) + (pegado != null ? ". Ainda movendo " + nomeDe(pegado) + "." : ""));
@@ -1153,8 +1157,8 @@ public class MainActivity extends Activity {
         if (animar() && !arrastando) {
             if (px >= 0) { conteudo.setPivotX(px); conteudo.setPivotY(Math.max(0, py)); }
             conteudo.setScaleX(0.4f); conteudo.setScaleY(0.4f); conteudo.setAlpha(0f);
-            conteudo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(240)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+            conteudo.post(() -> conteudo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(240).withLayer()
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start());
         }
         focarTitulo();
     }
@@ -1167,7 +1171,7 @@ public class MainActivity extends Activity {
         if (animar() && !arrastando) {
             conteudo.setPivotX(conteudo.getWidth() / 2f); conteudo.setPivotY(conteudo.getHeight() / 2f);
             conteudo.setScaleX(1.06f); conteudo.setScaleY(1.06f); conteudo.setAlpha(0.3f);
-            conteudo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(200).start();
+            conteudo.post(() -> conteudo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(200).withLayer().start());
         }
     }
 
@@ -1179,7 +1183,7 @@ public class MainActivity extends Activity {
         if (animar()) {
             h.post(() -> {
                 conteudo.setTranslationY(dp(48)); conteudo.setAlpha(0f);
-                conteudo.animate().translationY(0).alpha(1f).setDuration(240)
+                conteudo.animate().translationY(0).alpha(1f).setDuration(240).withLayer()
                         .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
             });
         }
@@ -2258,36 +2262,73 @@ public class MainActivity extends Activity {
     }
 
     private final Map<String, Drawable> cacheIcones = new HashMap<>();
+    /** 1.7: o desenho do ícone sem bolinhas, feito uma vez (de preferência fora da tela, em aquecerIcones). */
+    private final Map<String, Bitmap> cacheBase = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile int geracaoIcones = 0;
+
+    private void limparIcones() { cacheIcones.clear(); cacheBase.clear(); geracaoIcones++; aquecerIcones(); }
 
     /**
-     * Ícone do app no formato escolhido (Opções, Formato dos ícones), já no tamanho t.
-     * Ícone adaptável (Android 8 ou mais novo): o fundo e o desenho do próprio app, recortados no formato.
-     * Ícone antigo: o desenho do app sobre um fundo claro, no mesmo formato. Com ponto, marca os apps novos.
+     * 1.7: prepara, numa linha de fundo, o desenho de todos os ícones das telas, pastas e doca.
+     * Assim trocar de tela só monta as vistas, sem desenhar ícone nenhum na hora (era o engasgo).
      */
-    private Drawable iconeDe(Apps.App a, int t, boolean ponto) {
-        boolean novo = ponto && eNovo(a.comp);
-        int nn = ponto && Visual.contador(this) ? notificacoes(a.comp) : 0;
-        String pacote = Visual.pacoteEscolhido(this);
-        String chave = a.comp + "|" + d.formaIcone + "|" + t + "|" + novo + "|" + nn + "|" + pacote;
-        Drawable pronto = cacheIcones.get(chave);
-        if (pronto != null) return pronto;
+    private void aquecerIcones() {
+        if (apps == null || d == null) return;
+        final int g = geracaoIcones, t = tamIcone(), forma = d.formaIcone;
+        final String pacote = Visual.pacoteEscolhido(this);
+        final int m = Math.round(t * (forma == 1 ? 0.17f : 0.1f)), q = (t - 3 * m) / 2;
+        final List<Apps.App> lista = new ArrayList<>();
+        final List<Apps.App> mini = new ArrayList<>();
+        java.util.LinkedHashSet<String> vistos = new java.util.LinkedHashSet<>();
+        // a tela atual primeiro, depois as vizinhas, depois o resto
+        List<Dados.Tela> ordem = new ArrayList<>();
+        if (telaAtual < d.telas.size()) ordem.add(d.telas.get(telaAtual));
+        for (int k = 1; k < d.telas.size(); k++) {
+            if (telaAtual + k < d.telas.size()) ordem.add(d.telas.get(telaAtual + k));
+            if (telaAtual - k >= 0) ordem.add(d.telas.get(telaAtual - k));
+        }
+        for (String c : d.doca) if (!c.isEmpty() && vistos.add(c)) { Apps.App a = apps.app(c); if (a != null) lista.add(a); }
+        for (Dados.Tela tl : ordem) for (Dados.Item it : tl.itens) {
+            if (it.ePasta()) {
+                for (int k = 0; k < it.apps.size(); k++) {
+                    Apps.App a = apps.app(it.apps.get(k).comp);
+                    if (a == null) continue;
+                    if (k < 4) mini.add(a);
+                    if (vistos.add(it.apps.get(k).comp)) lista.add(a);
+                }
+            } else if (vistos.add(it.comp)) { Apps.App a = apps.app(it.comp); if (a != null) lista.add(a); }
+        }
+        new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            for (Apps.App a : mini) { if (g != geracaoIcones) return; base(a, q, forma, pacote); }
+            for (Apps.App a : lista) { if (g != geracaoIcones) return; base(a, t, forma, pacote); a.instaladoEm(this); }
+        }, "aquecer-icones").start();
+    }
+
+    /** O desenho do app no formato escolhido, sem bolinhas. Pode rodar fora da linha principal. */
+    private Bitmap base(Apps.App a, int t, int forma, String pacote) {
+        String chave = a.comp + "|" + forma + "|" + t + "|" + pacote;
+        Bitmap b = cacheBase.get(chave);
+        if (b != null) return b;
         Drawable ic = pacote.isEmpty() ? null : Visual.iconeDoPacote(this, a.cn);
         boolean doPacote = ic != null;
         if (ic == null) ic = a.icone();
         if (ic == null) return null;
-        Drawable copia = ic.getConstantState() != null ? ic.getConstantState().newDrawable(getResources()).mutate() : ic;
-        Bitmap b = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888);
+        Drawable copia;
+        try { copia = ic.getConstantState() != null ? ic.getConstantState().newDrawable(getResources()).mutate() : ic; }
+        catch (Exception e) { return null; }
+        b = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        if (d.formaIcone == 0 || doPacote) {
+        if (forma == 0 || doPacote) {
             // ícone de pacote já vem com o formato do pacote
             copia.setBounds(0, 0, t, t);
             copia.draw(c);
         } else {
-            android.graphics.Path forma = new android.graphics.Path();
-            if (d.formaIcone == 1) forma.addCircle(t / 2f, t / 2f, t / 2f, android.graphics.Path.Direction.CW);
-            else forma.addRoundRect(new RectF(0, 0, t, t), t * 0.3f, t * 0.3f, android.graphics.Path.Direction.CW);
+            android.graphics.Path f = new android.graphics.Path();
+            if (forma == 1) f.addCircle(t / 2f, t / 2f, t / 2f, android.graphics.Path.Direction.CW);
+            else f.addRoundRect(new RectF(0, 0, t, t), t * 0.3f, t * 0.3f, android.graphics.Path.Direction.CW);
             c.save();
-            c.clipPath(forma);
+            c.clipPath(f);
             if (copia instanceof android.graphics.drawable.AdaptiveIconDrawable) {
                 android.graphics.drawable.AdaptiveIconDrawable ad = (android.graphics.drawable.AdaptiveIconDrawable) copia;
                 // as camadas têm 108 de lado e só os 72 do meio aparecem: sobra 1/4 do visível de cada lado
@@ -2303,6 +2344,32 @@ public class MainActivity extends Activity {
             }
             c.restore();
         }
+        if (cacheBase.size() > 800) cacheBase.clear();
+        cacheBase.put(chave, b);
+        return b;
+    }
+
+    /**
+     * Ícone do app no formato escolhido (Opções, Formato dos ícones), já no tamanho t.
+     * Ícone adaptável (Android 8 ou mais novo): o fundo e o desenho do próprio app, recortados no formato.
+     * Ícone antigo: o desenho do app sobre um fundo claro, no mesmo formato. Com ponto, marca os apps novos.
+     */
+    private Drawable iconeDe(Apps.App a, int t, boolean ponto) {
+        boolean novo = ponto && eNovo(a.comp);
+        int nn = ponto && Visual.contador(this) ? notificacoes(a.comp) : 0;
+        String pacote = Visual.pacoteEscolhido(this);
+        String chave = a.comp + "|" + d.formaIcone + "|" + t + "|" + novo + "|" + nn + "|" + pacote;
+        Drawable pronto = cacheIcones.get(chave);
+        if (pronto != null) return pronto;
+        Bitmap bb = base(a, t, d.formaIcone, pacote);
+        if (bb == null) return null;
+        if (!novo && nn == 0) {
+            pronto = new BitmapDrawable(getResources(), bb);
+            cacheIcones.put(chave, pronto);
+            return pronto;
+        }
+        Bitmap b = bb.copy(Bitmap.Config.ARGB_8888, true);
+        Canvas c = new Canvas(b);
         if (novo) {
             float raio = Math.max(dp(4), t * 0.12f), cx = t - raio - 1, cy = raio + 1;
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -2336,6 +2403,11 @@ public class MainActivity extends Activity {
 
     private Drawable iconeDaPasta(Dados.Item p) {
         int t = tamIcone();
+        StringBuilder ch = new StringBuilder("pasta|").append(d.formaIcone).append('|').append(t).append('|').append(Visual.pacoteEscolhido(this));
+        for (int k = 0; k < Math.min(4, p.apps.size()); k++) ch.append('|').append(p.apps.get(k).comp);
+        String chave = ch.toString();
+        Drawable feito = cacheIcones.get(chave);
+        if (feito != null) return feito;
         Bitmap b = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -2357,7 +2429,9 @@ public class MainActivity extends Activity {
             dd.setBounds(x, y, x + q, y + q);
             dd.draw(c);
         }
-        return new BitmapDrawable(getResources(), b);
+        Drawable pd = new BitmapDrawable(getResources(), b);
+        cacheIcones.put(chave, pd);
+        return pd;
     }
 
     // ---------------------------------------------------------------- Notificações nos ícones (1.3)
@@ -2451,7 +2525,7 @@ public class MainActivity extends Activity {
         barraAtalhos.setVisibility(Visual.botoesFixos(this) ? View.VISIBLE : View.GONE);
         titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * Visual.escalaLetra(this));
         textoChegou();
-        if (tudo) { cacheIcones.clear(); desenhar(); }
+        if (tudo) { limparIcones(); desenhar(); }
     }
 
     private void atualizarWidgets() {

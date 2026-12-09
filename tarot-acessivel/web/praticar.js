@@ -132,6 +132,8 @@ const aoAtualizarMesaAnima = window.aoAtualizarMesa;
 window.aoAtualizarMesa = (l) => {
   const pratica = !!l.praticar;
   $('m-link-caixa').hidden = pratica;
+  $('mesa-abas').hidden = pratica;
+  if (pratica && abaMesa !== 'cartas') mostrarAba('cartas');
   const rc = $('m-cliente');
   if (rc) { rc.hidden = pratica; if (rc.previousElementSibling && rc.previousElementSibling.tagName === 'LABEL') rc.previousElementSibling.hidden = pratica; }
   if (pratica) {

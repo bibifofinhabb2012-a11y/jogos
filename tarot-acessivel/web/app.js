@@ -736,7 +736,7 @@ window.sacudida = (forca, intervalo) => {
   if (telaAtual !== 'mesa' || mesaSoLeitura || dialogoAberto || CFG.gestos === false) { sacudindoDesde = 0; return; }
   // só balanço de verdade: forte, sem pausa de mais de 600 ms, umas 2 idas ou voltas por segundo, e não logo depois de um gesto
   const agora = performance.now();
-  if (agora - ultimoGestoMesa < 1500 || (Number(forca) || 0) < 6) return;
+  if (agora - ultimoGestoMesa < 1500 || (Number(forca) || 0) < 6 || digitando()) return;
   if (!sacudindoDesde || agora - ultimaSacudida > 600) { sacudindoDesde = agora; idasSacudindo = 0; }
   ultimaSacudida = agora; idasSacudindo++;
   if (agora - sacudindoDesde >= 4000 && idasSacudindo >= 8) { sacudindoDesde = 0; perguntarRecomecar(); }
@@ -752,6 +752,7 @@ window.trocouBaralho = () => {
   trocarBaralhoDoGesto();
 };
 function trocarBaralhoDoGesto() {
+  if (digitando()) return;
   const l = leituraNaMesa, cl = clarDe(l);
   ultimoGestoMesa = performance.now();
   if (!cl.baralhos.length) { falar('Só tem o baralho principal na mesa. Para trocar, adicione um baralho em Clarificação.', true); return; }
@@ -823,7 +824,7 @@ window.virouCarta = () => {
   tirarPeloGesto();
 };
 function tirarPeloGesto() {
-  if (telaAtual !== 'mesa' || dialogoAberto || mesaSoLeitura || CFG.gestoTirar === 'nenhum') return;
+  if (telaAtual !== 'mesa' || dialogoAberto || mesaSoLeitura || CFG.gestoTirar === 'nenhum' || digitando()) return;
   ultimoGestoMesa = performance.now();
   if (deckDoGesto()) { if (CFG.vibrar) vibrarFx('carta', 55); tirarDoGesto(); }
   else if (leituraNaMesa.tiragem.ilimitada) falar('Acabaram as cartas do baralho.');
@@ -913,11 +914,34 @@ function papelDaPosicao(l, i) {
   if (p.grupo === 'menor') partes.push('arcano menor');
   return partes.join(', ');
 }
+/** Dois espaços na mesa (1.27): a tiragem e a clarificação, cada um com a sua contagem. */
+const ehClar = (l, i) => !!(l.tiragem.pos[i] && l.tiragem.pos[i].segundo);
+function numeroNaMesa(l, i) {
+  const c = ehClar(l, i);
+  let n = 0;
+  for (let k = 0; k <= i; k++) if (ehClar(l, k) === c) n++;
+  return n;
+}
+/** O nome do espaço de clarificação (o que as cartas respondem) e o baralho de uma carta dele. */
+const papelClar = (l, p) => (p && p.curto) || (l.clar && l.clar.papel) || 'Clarificação';
+function baralhoDaPosClar(l, i) {
+  const p = l.tiragem.pos[i] || {}, c = l.cartas[i];
+  if (p.nomeBaralho) return p.nomeBaralho;
+  const b = c && c.b && acharBaralho(c.b);
+  if (b) return b.nome;
+  const m = /\((.*)\)$/.exec(p.papel || '');
+  return m ? m[1] : '';
+}
+/** "Posição 3", "Extra, posição 6" ou "Clarificação 1, Petit Lenormand". */
+function prefixoPosicao(l, i) {
+  const p = l.tiragem.pos[i] || {}, n = numeroNaMesa(l, i);
+  if (p.segundo) return papelClar(l, p) + ' ' + n + ', ' + baralhoDaPosClar(l, i);
+  return (p.extra ? 'Extra, posição ' : 'Posição ') + n;
+}
 function textoPosicao(l, i) {
   const p = l.tiragem.pos[i];
-  const extra = !!(p && p.extra);
-  const papel = papelDaPosicao(l, i);
-  let t = (extra && !p.segundo ? 'Extra, posição ' : 'Posição ') + (i + 1) + (papel ? ', ' + papel : '') + ': ' + nomeCartaNaMesa(l.cartas[i]);
+  const papel = p && p.segundo ? '' : papelDaPosicao(l, i);
+  let t = prefixoPosicao(l, i) + (papel ? ', ' + papel : '') + ': ' + nomeCartaNaMesa(l.cartas[i]);
   if (p && p.sobre != null) t += ' (deitada, cruzando a ' + (p.sobre + 1) + ')';
   return t;
 }
@@ -938,6 +962,9 @@ PREPARAR.mesa = () => {
     falar('O baralho desta tiragem não existe mais.', true);
   }
   sacudindoDesde = 0;
+  // tiragem nova (ou outra guardada): começa na aba Cartas
+  const chaveAba = l.id + (mesaSoLeitura ? ':g' : '');
+  if (chaveAba !== abaDaLeitura) { abaDaLeitura = chaveAba; novasConsulente = 0; mostrarAba('cartas'); }
   prepararClar();
   atualizarMesa();
   // na mesa o sensor fica ligado: o gesto tira cartas (do principal ou da clarificação) e balançar 4 segundos pergunta se recomeça
@@ -954,11 +981,20 @@ function atualizarMesa() {
   const ol = $('mesa-lista');
   ol.innerHTML = '';
   l.cartas.forEach((c, i) => {
+    if (ehClar(l, i)) return;
     const li = document.createElement('li');
     li.textContent = textoPosicao(l, i);
     if (!c) li.className = 'vazia';
     ol.appendChild(li);
   });
+  // espaço 2: as cartas de clarificação numa lista própria, com título
+  const lc = $('mesa-lista-clar'), temClar = l.cartas.some((c, i) => ehClar(l, i));
+  lc.innerHTML = '';
+  l.cartas.forEach((c, i) => { if (!ehClar(l, i)) return; const li = document.createElement('li'); li.textContent = textoPosicao(l, i); lc.appendChild(li); });
+  lc.hidden = $('mesa-clar-titulo').hidden = !temClar;
+  if (temClar) $('mesa-clar-titulo').textContent = 'Espaço 2: ' + papelClar(l, l.tiragem.pos.find((p) => p.segundo));
+  $('mesa-cartas-titulo').textContent = temClar ? 'Espaço 1: ' + l.tiragem.nome : 'Cartas na mesa';
+  atualizarAbaConsulente();
   if (!mesaSoLeitura) {
     const falta = faltaNaTiragem(l);
     $('m-proxima').disabled = !falta || !monte || !monte.ordem.length;
@@ -1225,7 +1261,7 @@ function tirarClar(id) {
   }
   const papel = $('m-seg-papel').value.trim() || cl.papel || 'Clarificação';
   cl.papel = papel;
-  ps.push({ x, y, extra: true, segundo: true, papel: papel + ' (' + b2.nome + ')', curto: papel });
+  ps.push({ x, y, extra: true, segundo: true, papel: papel + ' (' + b2.nome + ')', curto: papel, nomeBaralho: b2.nome });
   l.cartas.push({ id: cid, nome: carta ? carta.nome : '?', inv, b: id });
   l.extras = (l.extras || 0) + 1;
   l.ordemTirada = (l.ordemTirada || []).concat([l.cartas.length - 1]);
@@ -1285,6 +1321,59 @@ $('m-nova').onclick = () => {
   pilha.length = 0; pilha.push('inicio');
   ir('embaralhar', true);
 };
+// ---------------------------------------------------------------- Abas da mesa (1.27): Cartas, Consulente, Cobrança
+const ABAS_MESA = ['cartas', 'consulente', 'cobranca'];
+let abaMesa = 'cartas', abaDaLeitura = '', novasConsulente = 0;
+function mostrarAba(nome, focar) {
+  abaMesa = nome;
+  ABAS_MESA.forEach((a) => {
+    const sel = a === nome;
+    $('aba-' + a).setAttribute('aria-selected', String(sel));
+    $('aba-' + a).tabIndex = sel ? 0 : -1;
+    $('painel-' + a).hidden = !sel;
+  });
+  if (nome === 'consulente') novasConsulente = 0;
+  rotularAbas();
+  if (focar) $('aba-' + nome).focus();
+}
+function rotularAbas() {
+  $('aba-consulente').textContent = 'Consulente' + (novasConsulente ? ', ' + novasConsulente + (novasConsulente === 1 ? ' mensagem nova' : ' mensagens novas') : '');
+}
+ABAS_MESA.forEach((a, k) => {
+  $('aba-' + a).onclick = () => mostrarAba(a);
+  // teclado (computador): setas e Home/End trocam de aba, como nas abas do Windows
+  $('aba-' + a).onkeydown = (e) => {
+    const vai = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: ABAS_MESA.length - 1 }[e.key];
+    if (vai == null) return;
+    e.preventDefault();
+    mostrarAba(ABAS_MESA[(vai + ABAS_MESA.length) % ABAS_MESA.length], true);
+  };
+});
+/** Mensagem do consulente chegando com a aba Consulente fechada: o nome da aba conta as novas. */
+window.avisarAbaConsulente = (n) => { if (abaMesa !== 'consulente' && telaAtual === 'mesa') { novasConsulente += n; rotularAbas(); } };
+/** Na aba Consulente, um botão para tirar sem trocar de aba, e a última carta tirada. */
+function atualizarAbaConsulente() {
+  const l = leituraNaMesa;
+  if (!l) return;
+  $('m-consulente-cartas').hidden = mesaSoLeitura || !baralhoDoMonte;
+  if (mesaSoLeitura) return;
+  const ord = l.ordemTirada || [], ult = ord.length ? ord[ord.length - 1] : -1;
+  const n = l.cartas.filter(Boolean).length;
+  $('m-ultima').textContent = (n === 1 ? '1 carta na mesa.' : n + ' cartas na mesa.') + (ult >= 0 && l.cartas[ult] ? ' A última: ' + textoPosicao(l, ult) + '.' : '');
+  const t = textoDoGesto();
+  $('m-tirar-aqui').hidden = !t;
+  if (t) $('m-tirar-aqui').textContent = t;
+}
+$('m-tirar-aqui').onclick = () => { if (!tirarDoGesto()) falar('Não há carta para tirar agora.', true); };
+$('pg-ajustes').onclick = () => {
+  ir('ajustes');
+  setTimeout(() => { const h = $('cf-pagamentos-titulo'); if (h) { h.scrollIntoView(); h.focus(); } }, 150);
+};
+// enquanto a pessoa digita (teclado em braile do TalkBack, por exemplo), os gestos de movimento ficam parados
+let ultimaDigitacao = 0;
+document.addEventListener('input', (e) => { if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') ultimaDigitacao = performance.now(); }, true);
+const digitando = () => performance.now() - ultimaDigitacao < 2500;
+
 $('m-apagar').onclick = async () => {
   if (!(await perguntar('Apagar esta tiragem guardada?', { sim: 'Apagar' }))) return;
   historico = historico.filter((h) => h.id !== leituraNaMesa.id); guardar('tarot.historico', historico);
@@ -1300,7 +1389,12 @@ const FUNDOS = {
 function textoLegenda(l) {
   if (l.tiragem.montes) return textoLegendaMontes(l);
   const linhas = [l.tiragem.nome + (l.cliente ? ' para ' + l.cliente : '') + ' (' + new Date(l.data).toLocaleDateString('pt-BR') + ')'];
-  l.cartas.forEach((c, i) => { const p = l.tiragem.pos[i]; if (c) linhas.push((i + 1) + '. ' + (p && p.papel ? p.papel + ': ' : '') + c.nome + (c.inv ? ' (invertida)' : '')); });
+  l.cartas.forEach((c, i) => { const p = l.tiragem.pos[i]; if (c && !ehClar(l, i)) linhas.push(numeroNaMesa(l, i) + '. ' + (p && p.papel ? p.papel + ': ' : '') + c.nome + (c.inv ? ' (invertida)' : '')); });
+  const clar = l.cartas.map((c, i) => (c && ehClar(l, i) ? i : -1)).filter((i) => i >= 0);
+  if (clar.length) {
+    linhas.push('', papelClar(l, l.tiragem.pos[clar[0]]) + ':');
+    clar.forEach((i) => { const c = l.cartas[i]; linhas.push(numeroNaMesa(l, i) + '. ' + baralhoDaPosClar(l, i) + ': ' + c.nome + (c.inv ? ' (invertida)' : '')); });
+  }
   return linhas.join('\n');
 }
 
@@ -1357,11 +1451,12 @@ async function desenharTiragem(l) {
   if (temRotulo) {
     pos.forEach((p, i) => {
       const c = l.cartas[i];
-      let t = CFG.numeros ? String(i + 1) + (CFG.nomes ? '. ' : '') : '';
+      let t = CFG.numeros ? String(numeroNaMesa(l, i)) + (CFG.nomes ? '. ' : '') : '';
       if (CFG.nomes) t += c ? c.nome + (c.inv ? ' (invertida)' : '') : '';
       const alvo = p.sobre != null ? p.sobre : i;
-      // posição com nome (Templo de Afrodite): o nome curto vem antes, na primeira carta de cada posição
-      if (p.curto) rotulos[alvo].push(...quebrar(ctx, p.curto, CW * 1.12));
+      // posição com nome (Templo de Afrodite): o nome curto vem antes; na clarificação, o nome do baralho (o espaço tem título)
+      const curto = p.segundo ? baralhoDaPosClar(l, i) : p.curto;
+      if (curto) rotulos[alvo].push(...quebrar(ctx, curto, CW * 1.12));
       rotulos[alvo].push(...quebrar(ctx, t, CW * 1.12));
     });
   }
@@ -1370,11 +1465,16 @@ async function desenharTiragem(l) {
   const gapX = Math.round(CW * 0.2), gapY = Math.round(CW * 0.16);
   const celW = CW + gapX, celH = CH + rotuloH + gapY;
   const minX = Math.min(...xs), minY = Math.min(...ys);
+  // espaço 2 (clarificação): uma linha e o título entre a tiragem e as cartas dele
+  const temClar = pos.some((p) => p.segundo) && pos.some((p) => !p.segundo);
+  const tituloClarH = temClar ? Math.round(fonte * 2.6) : 0;
+  const yClar = temClar ? Math.min(...pos.filter((p) => p.segundo).map((p) => p.y)) : Infinity;
+  const topoDe = (p) => (p.y - minY) * celH + (p.segundo ? tituloClarH : 0);
 
   // limites de tudo
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   pos.forEach((p, i) => {
-    const left = (p.x - minX) * celW, top = (p.y - minY) * celH;
+    const left = (p.x - minX) * celW, top = topoDe(p);
     const meiaRot = (CW * 1.12 - CW) / 2;
     x0 = Math.min(x0, left - meiaRot); x1 = Math.max(x1, left + CW + meiaRot);
     y0 = Math.min(y0, top); y1 = Math.max(y1, top + CH + (rotulos[i].length ? rotuloH : 0));
@@ -1410,7 +1510,7 @@ async function desenharTiragem(l) {
   const raio = Math.round(CW * 0.045);
   const desenharCarta = (i) => {
     const p = pos[i], c = l.cartas[i], im = imagens[i];
-    const left = (p.x - minX) * celW + dx, top = (p.y - minY) * celH + dy;
+    const left = (p.x - minX) * celW + dx, top = topoDe(p) + dy;
     const cx = left + CW / 2, cy = top + CH / 2;
     ctx.save();
     ctx.translate(cx, cy);
@@ -1447,6 +1547,13 @@ async function desenharTiragem(l) {
       rotulos[i].forEach((t, k) => ctx.fillText(t, cx, top + CH + Math.round(fonte * 0.4) + k * linhaH));
     }
   };
+  if (temClar) {
+    const yLinha = (yClar - minY) * celH + dy - gapY / 2;
+    ctx.strokeStyle = corDestaque; ctx.lineWidth = Math.max(2, CW * 0.008);
+    ctx.beginPath(); ctx.moveTo(x0 + dx, yLinha); ctx.lineTo(x1 + dx, yLinha); ctx.stroke();
+    ctx.fillStyle = corDestaque; ctx.font = '700 ' + Math.round(fonte * 1.2) + 'px sans-serif';
+    ctx.fillText(papelClar(l, pos.find((p) => p.segundo)), W / 2, yLinha + Math.round(fonte * 0.5));
+  }
   // as deitadas por último, por cima
   pos.forEach((p, i) => { if (!p.r) desenharCarta(i); });
   pos.forEach((p, i) => { if (p.r) desenharCarta(i); });

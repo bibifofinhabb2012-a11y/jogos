@@ -69,6 +69,10 @@
   /* economia de bateria: nada se mexendo sem parar */
   body.economia #ceu i.pisca { animation: none !important; }
   body.economia button.principal::after { animation: none !important; display: none; }
+  .abas { display: flex; gap: 0.3rem; margin: 0.6rem 0; position: sticky; top: 0; z-index: 5; background: var(--fundo); padding: 0.3rem 0; }
+  .abas [role=tab] { flex: 1; margin: 0; padding: 0.6rem 0.3rem; border-radius: 0.6rem 0.6rem 0 0; opacity: 0.75; }
+  .abas [role=tab][aria-selected=true] { opacity: 1; background: var(--borda); color: var(--principal-texto); font-weight: 700; }
+  .espaco-titulo { margin-top: 1rem; }
   .caixa { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
   ol.lista, ul.lista { padding-left: 0; list-style: none; margin: 0.4rem 0; }
   ol.lista li, ul.lista li { margin: 0; }
@@ -275,6 +279,12 @@
 <section class="tela" id="tela-mesa" hidden>
   <h2 tabindex="-1" id="mesa-titulo">Mesa</h2>
   <p id="mesa-resumo"></p>
+  <div role="tablist" id="mesa-abas" aria-label="Partes da mesa" class="abas">
+    <button role="tab" id="aba-cartas" aria-controls="painel-cartas" aria-selected="true">Cartas</button>
+    <button role="tab" id="aba-consulente" aria-controls="painel-consulente" aria-selected="false" tabindex="-1">Consulente</button>
+    <button role="tab" id="aba-cobranca" aria-controls="painel-cobranca" aria-selected="false" tabindex="-1">Cobrança</button>
+  </div>
+  <div role="tabpanel" id="painel-cartas" aria-labelledby="aba-cartas">
   <div id="mesa-visual" class="mesa-visual" aria-hidden="true"></div>
   <div id="mesa-tirar">
     <p id="mesa-gesto" class="ajuda explica"></p>
@@ -309,8 +319,10 @@
     <button id="m-car-ver">Mostrar o carrossel aqui (para quem enxerga conferir)</button>
     <div id="m-car-previa" hidden></div>
   </div>
-  <h3>Cartas na mesa</h3>
+  <h3 id="mesa-cartas-titulo">Cartas na mesa</h3>
   <ul class="lista posicoes" id="mesa-lista"></ul>
+  <h3 id="mesa-clar-titulo" class="espaco-titulo" hidden>Espaço 2: Clarificação</h3>
+  <ul class="lista posicoes" id="mesa-lista-clar" hidden></ul>
   <h3>Imagem para mandar</h3>
   <button class="principal" id="m-mandar">Mandar a imagem da tiragem</button>
   <label class="marca"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
@@ -334,6 +346,15 @@
   <label for="m-notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
   <textarea id="m-notas" rows="4"></textarea>
   <button id="m-pdf">Inserir esta tiragem num material em PDF</button>
+  <button id="m-nova">Recomeçar a tiragem (as cartas voltam aos montes; ou balance o celular por 4 segundos na mesa)</button>
+  <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
+  <button class="voltar">Voltar</button>
+  </div>
+  <div role="tabpanel" id="painel-consulente" aria-labelledby="aba-consulente" hidden>
+    <div class="caixa" id="m-consulente-cartas">
+      <p id="m-ultima" class="ajuda"></p>
+      <button id="m-tirar-aqui">Tirar a próxima carta</button>
+    </div>
   <div id="m-link-caixa">
     <h3>Para o consulente ver pelo navegador</h3>
     <p class="ajuda" id="m-link-estado"></p>
@@ -361,22 +382,6 @@
       <button id="ch-mudo" hidden>Silenciar o meu microfone</button>
       <button id="ch-encerrar" class="perigo" hidden>Encerrar a chamada</button>
     </div>
-    <div id="pg-caixa">
-      <h3>Cobrança</h3>
-      <p class="ajuda explica">Cobre a entrada na mesa ou uma pergunta extra. Pix manual: o consulente recebe no link o Pix copia e cola com o valor, e você toca em Pagamento recebido depois de conferir no banco. Mercado Pago: o consulente paga pelo link do Mercado Pago (Pix ou cartão) e o app libera sozinho. Com a entrada esperando pagamento, o link não mostra as cartas e a chamada não convida. O valor e o jeito ficam lembrados para cada tiragem.</p>
-      <div id="pg-lista"></div>
-      <label for="pg-tipo">Cobrar</label>
-      <select id="pg-tipo"><option value="entrada">A entrada na mesa (as cartas só aparecem no link depois do pagamento)</option><option value="extra">Uma pergunta extra</option></select>
-      <div id="pg-desc-caixa" hidden>
-        <label for="pg-desc">Qual pergunta (opcional, aparece para o consulente)</label>
-        <input type="text" id="pg-desc" maxlength="80" autocomplete="off">
-      </div>
-      <label for="pg-valor">Valor em reais</label>
-      <input type="text" id="pg-valor" inputmode="decimal" autocomplete="off">
-      <label for="pg-jeito">Jeito de cobrar</label>
-      <select id="pg-jeito"><option value="pix">Pix manual: eu confiro no banco</option><option value="mp">Mercado Pago: libera sozinho</option></select>
-      <button id="pg-gerar" data-icone="seta">Gerar a cobrança</button>
-    </div>
     <div id="chat-caixa" hidden>
       <h3>Conversa por escrito com o consulente</h3>
       <p class="ajuda explica">Sem som nem vídeo: o consulente escreve no próprio link da mesa, e você responde aqui. Cada mensagem que chega é lida em voz alta. A conversa fica guardada com a tiragem e pode ir para o material em PDF.</p>
@@ -388,9 +393,26 @@
       <button id="chat-mandar" data-icone="seta">Mandar mensagem</button>
     </div>
   </div>
-  <button id="m-nova">Recomeçar a tiragem (as cartas voltam aos montes; ou balance o celular por 4 segundos na mesa)</button>
-  <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
-  <button class="voltar">Voltar</button>
+  </div>
+  <div role="tabpanel" id="painel-cobranca" aria-labelledby="aba-cobranca" hidden>
+  <div id="pg-caixa">
+    <h3>Cobrança</h3>
+    <p class="ajuda explica">Cobre a entrada na mesa ou uma pergunta extra. Pix manual: o consulente recebe no link o Pix copia e cola com o valor, e você toca em Pagamento recebido depois de conferir no banco. Mercado Pago: o consulente paga pelo link do Mercado Pago (Pix ou cartão) e o app libera sozinho. Com a entrada esperando pagamento, o link não mostra as cartas e a chamada não convida. O valor e o jeito ficam lembrados para cada tiragem.</p>
+    <div id="pg-lista"></div>
+    <label for="pg-tipo">Cobrar</label>
+    <select id="pg-tipo"><option value="entrada">A entrada na mesa (as cartas só aparecem no link depois do pagamento)</option><option value="extra">Uma pergunta extra</option></select>
+    <div id="pg-desc-caixa" hidden>
+      <label for="pg-desc">Qual pergunta (opcional, aparece para o consulente)</label>
+      <input type="text" id="pg-desc" maxlength="80" autocomplete="off">
+    </div>
+    <label for="pg-valor">Valor em reais</label>
+    <input type="text" id="pg-valor" inputmode="decimal" autocomplete="off">
+    <label for="pg-jeito">Jeito de cobrar</label>
+    <select id="pg-jeito"><option value="pix">Pix manual: eu confiro no banco</option><option value="mp">Mercado Pago: libera sozinho</option></select>
+    <button id="pg-gerar" data-icone="seta">Gerar a cobrança</button>
+  </div>
+    <button id="pg-ajustes" data-icone="engrenagem">Ajustes de pagamento: chave Pix e Mercado Pago</button>
+  </div>
 </section>
 
 <!-- ===================== Histórico ===================== -->
@@ -995,7 +1017,7 @@
   <button id="cs-mandar">Mandar cópia de segurança (Google Drive, WhatsApp, e-mail)</button>
   <button id="cs-restaurar">Restaurar uma cópia de segurança</button>
   <label class="marca"><input type="checkbox" id="cs-lembrar"> Lembrar de fazer a cópia (ao abrir o app, no máximo uma vez por mês)</label>
-  <h3>Pagamentos</h3>
+  <h3 id="cf-pagamentos-titulo" tabindex="-1">Pagamentos</h3>
   <p class="ajuda explica">Para cobrar pelo link da mesa. Pix manual: a sua chave Pix, o nome e a cidade como estão no banco; o app monta o Pix copia e cola com o valor de cada cobrança. Mercado Pago: cole o token de acesso de produção (Access Token) da sua conta; ele fica só neste celular e não vai na cópia de segurança. Para pegar o token: no painel de desenvolvedor do Mercado Pago, crie uma aplicação e copie as credenciais de produção.</p>
   <label for="cf-pix-tipo">Tipo da chave Pix</label>
   <select id="cf-pix-tipo" data-padrao="aleatoria"><option value="aleatoria">Chave aleatória</option><option value="cpf">CPF ou CNPJ</option><option value="telefone">Telefone</option><option value="email">E-mail</option></select>

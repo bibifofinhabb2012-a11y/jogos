@@ -28,6 +28,8 @@
   .carta img { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
   .carta.vazia { background: transparent; border: 2px dashed color-mix(in srgb, var(--texto) 55%, transparent); color: var(--texto); box-shadow: none; font-size: 1.3rem; font-weight: 700; }
   .carta.nova { animation: virar 0.8s ease-out; }
+  .titulo-espaco { position: absolute; text-align: center; font-family: Georgia, serif; color: var(--borda); font-weight: 600; border-top: 1px solid var(--borda); padding-top: 4px; }
+  li.espaco { font-weight: 700; color: var(--borda); margin-top: 0.8rem; }
   .rotulo { position: absolute; text-align: center; font-size: 0.78rem; line-height: 1.2; }
   @keyframes virar { from { transform: rotateY(90deg) scale(0.8); opacity: 0.3; } to { transform: none; opacity: 1; } }
   @keyframes surge { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -129,7 +131,7 @@ function falar(t) { $('anuncio').textContent = ''; setTimeout(() => { $('anuncio
 const nomeCarta = (c) => c ? c.nome + (c.inv ? ', invertida' : '') : 'ainda vazia';
 function textoPos(e, i) {
   const p = e.pos[i] || {};
-  return (p.extra ? 'Extra, posição ' : 'Posição ') + (i + 1) + (p.papel ? ', ' + p.papel : '') + ': ' + nomeCarta(e.cartas[i]) + (p.sobre != null ? ' (cruzando a ' + (p.sobre + 1) + ')' : '');
+  return (p.rot || ((p.extra ? 'Extra, posição ' : 'Posição ') + (i + 1))) + (p.papel ? ', ' + p.papel : '') + ': ' + nomeCarta(e.cartas[i]) + (p.sobre != null ? ' (cruzando a ' + (p.sobre + 1) + ')' : '');
 }
 
 async function carregar() {
@@ -242,7 +244,12 @@ function desenhar(primeira) {
   $('resumo').textContent = feitas + ' de ' + e.cartas.length + ' cartas na mesa.' + (e.explica ? ' ' + e.explica : '');
   if (e.bloqueada) $('resumo').textContent = 'A mesa abre aqui depois do pagamento da entrada. As cartas aparecem logo em seguida.';
   const ol = $('lista'); ol.innerHTML = '';
-  e.cartas.forEach((c, i) => { const li = document.createElement('li'); li.textContent = textoPos(e, i); if (!c) li.className = 'vazia'; ol.appendChild(li); });
+  // espaço 2 (clarificação, desde a 1.27): título próprio na lista
+  let tituloClar = false;
+  e.cartas.forEach((c, i) => {
+    if (e.pos[i] && e.pos[i].segundo && !tituloClar) { tituloClar = true; const h = document.createElement('li'); h.className = 'espaco'; h.textContent = e.pos[i].espaco || 'Clarificação'; ol.appendChild(h); }
+    const li = document.createElement('li'); li.textContent = textoPos(e, i); if (!c) li.className = 'vazia'; ol.appendChild(li);
+  });
   // o que mudou desde a última vez: cada carta nova é anunciada
   const novas = [];
   if (!primeira && anterior) {
@@ -252,7 +259,7 @@ function desenhar(primeira) {
     });
     const voltaram = anterior.cartas.map((a, i) => (a && !e.cartas[i] ? i : -1)).filter((i) => i >= 0);
     let fala = novas.map((i) => 'Nova carta. ' + textoPos(e, i) + '.').join(' ');
-    if (voltaram.length) fala += ' ' + voltaram.map((i) => 'A carta da posição ' + (i + 1) + ' voltou ao monte.').join(' ');
+    if (voltaram.length) fala += ' ' + voltaram.map((i) => 'A carta ' + ((anterior.pos[i] || {}).rot || 'da posição ' + (i + 1)) + ' voltou ao monte.').join(' ');
     if (novas.length && e.cartas.indexOf(null) < 0) fala += ' Tiragem completa.';
     if (fala.trim()) falar(fala.trim());
   } else if (primeira) {
@@ -267,16 +274,25 @@ function desenharMesa(e, novas) {
   const pos = e.pos; if (!pos.length) return;
   const xs = pos.map((p) => p.x), ys = pos.map((p) => p.y);
   const minX = Math.min(...xs), minY = Math.min(...ys), cols = Math.max(...xs) - minX + 1, lins = Math.max(...ys) - minY + 1;
+  const temClar = pos.some((p) => p.segundo) && pos.some((p) => !p.segundo);
   const prop = e.prop || 0.6;
   const largura = Math.min(mesa.parentElement.clientWidth, 900);
   const cw = Math.min(150, Math.floor(largura / (cols * 1.22)));
   const ch = Math.round(cw / prop), rot = 30;
   const celW = cw * 1.22, celH = ch + rot + cw * 0.18;
-  mesa.style.width = Math.ceil(cols * celW) + 'px'; mesa.style.height = Math.ceil(lins * celH) + 'px';
+  const tituloH = temClar ? 34 : 0;
+  mesa.style.width = Math.ceil(cols * celW) + 'px'; mesa.style.height = Math.ceil(lins * celH + tituloH) + 'px';
+  if (temClar) {
+    const yc = Math.min(...pos.filter((p) => p.segundo).map((p) => p.y));
+    const t = document.createElement('div'); t.className = 'titulo-espaco';
+    Object.assign(t.style, { left: 0, top: ((yc - minY) * celH) + 'px', width: '100%' });
+    t.textContent = (pos.find((p) => p.segundo) || {}).espaco || 'Clarificação';
+    mesa.appendChild(t);
+  }
   const ordem = pos.map((p, i) => i).sort((a, b) => (pos[a].r ? 1 : 0) - (pos[b].r ? 1 : 0));
   ordem.forEach((i) => {
     const p = pos[i], c = e.cartas[i];
-    const left = (p.x - minX) * celW + (celW - cw) / 2, top = (p.y - minY) * celH;
+    const left = (p.x - minX) * celW + (celW - cw) / 2, top = (p.y - minY) * celH + (p.segundo ? tituloH : 0);
     const d = document.createElement('div');
     d.className = 'carta' + (c ? '' : ' vazia') + (novas.has(i) ? ' nova' : '');
     Object.assign(d.style, { left: left + 'px', top: top + 'px', width: cw + 'px', height: ch + 'px' });
@@ -288,7 +304,7 @@ function desenharMesa(e, novas) {
     if (c && !p.r) {
       const r = document.createElement('div'); r.className = 'rotulo';
       Object.assign(r.style, { left: (left - cw * 0.1) + 'px', top: (top + ch + 3) + 'px', width: (cw * 1.2) + 'px' });
-      r.textContent = (i + 1) + '. ' + c.nome + (c.inv ? ' (inv.)' : '');
+      r.textContent = (p.rot ? (p.rot.match(/\d+/) || [i + 1])[0] : i + 1) + '. ' + c.nome + (c.inv ? ' (inv.)' : '');
       mesa.appendChild(r);
     }
   });

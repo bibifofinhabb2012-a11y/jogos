@@ -141,6 +141,7 @@ window.chatChegou = (d) => {
   l.chat.sort((a, b) => a.n - b.n);
   guardarNaMesa(l);
   if (leituraNaMesa === l && telaAtual === 'mesa') mostrarConversaNoApp();
+  if (leituraNaMesa === l && window.avisarAbaConsulente) avisarAbaConsulente(novas.filter((m) => m.de === 'c').length || 0);
   // só as que chegaram agora, de quem consulta, são lidas em voz alta
   if (d.chat && d.chat.de === 'c') {
     if (CFG.vibrar) vibrarFx('virou', 30);

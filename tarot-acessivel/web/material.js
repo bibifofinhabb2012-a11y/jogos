@@ -75,8 +75,9 @@ function paginasDasCartas(l) {
   l.cartas.forEach((c, i) => {
     if (!c) return;
     const p = l.tiragem.pos[i] || {};
-    lista.push({ tipo: 'carta', titulo: p.papel ? p.papel.replace(/ \(.*\)/, '') : 'Carta ' + (i + 1), texto: '',
-      carta: { baralhoId: c.b || l.baralhoId, id: c.id, nome: c.nome, inv: !!c.inv, posicao: i + 1, papel: p.papel || '', tiragem: l.tiragem.nome } });
+    const n = numeroNaMesa(l, i);
+    lista.push({ tipo: 'carta', titulo: p.segundo ? papelClar(l, p) + ' ' + n : p.papel ? p.papel.replace(/ \(.*\)/, '') : 'Carta ' + n, texto: '',
+      carta: { baralhoId: c.b || l.baralhoId, id: c.id, nome: c.nome, inv: !!c.inv, posicao: n, papel: p.segundo ? papelClar(l, p) + ' (' + baralhoDaPosClar(l, i) + ')' : p.papel || '', tiragem: l.tiragem.nome } });
   });
   return lista;
 }

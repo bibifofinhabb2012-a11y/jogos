@@ -778,7 +778,7 @@ function estadoParaCliente(l) {
   return {
     titulo: l.tiragem.nome, cliente: l.cliente || '', oraculista: (CFG.oraculista || '').trim(), data: l.data,
     baralho: l.baralhoNome, prop: b ? b.proporcao : 0.6, explica: l.tiragem.explica || '',
-    pos: l.tiragem.pos.map((p, i) => ({ x: p.x, y: p.y, r: p.r || 0, sobre: p.sobre, papel: papelDaPosicao(l, i), extra: !!p.extra })),
+    pos: l.tiragem.pos.map((p, i) => ({ x: p.x, y: p.y, r: p.r || 0, sobre: p.sobre, papel: p.segundo ? '' : papelDaPosicao(l, i), extra: !!p.extra, rot: prefixoPosicao(l, i), segundo: !!p.segundo, espaco: p.segundo ? papelClar(l, p) : '' })),
     cartas: l.cartas.map((c) => (c ? { nome: c.nome, inv: !!c.inv, img: img(c) } : null)),
     som: CFG.somAbertura === 'meu' ? (L.enviados && L.enviados.som ? 'meu' : 'tigela-eletronica') : CFG.somAbertura,
     volume: Number(CFG.volumeAbertura) / 100,

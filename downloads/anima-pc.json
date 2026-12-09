@@ -1,8 +1,8 @@
 {
- "versionCode": 6,
- "versionName": "1.25.6",
+ "versionCode": 8,
+ "versionName": "1.26.8",
  "url": "https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/anima-pc/Anima-instalar.exe",
- "sha256": "4fb6fb6b52880b00e831364297b85600158c7db4741c5d7efa4966ffffca3836",
- "tamanho": 117217750,
- "novidades": "Ânima 1.25: o antigo segundo baralho virou Clarificação. Dá para adicionar vários baralhos e tirar quantas cartas quiser de cada um. Com a tiragem completa, o gesto de tirar tira do baralho de clarificação embaralhado. Balançar o celular por 4 segundos na mesa pergunta se recomeça a tiragem, e a pergunta também aparece quando todas as cartas voltam para os montes. Na tiragem livre, o padrão agora é sem número fixo: tire quantas cartas quiser, até acabar o baralho."
+ "sha256": "ea24653e00077f328a13dadb36db4cc2974044d275cfa866449eeace5c2ff85d",
+ "tamanho": 117217838,
+ "novidades": "Ânima 1.26: na tiragem livre, o gesto de tirar volta a funcionar depois da primeira carta (o sensor desligava). Gesto novo para trocar de baralho na mesa: ele passa o gesto de tirar para o próximo baralho (o principal ou um de clarificação); escolha qual nos Ajustes, em Gestos. Todos os baralhos começam na tiragem livre, sem número fixo, até acabar o baralho. Recomeçar balançando agora pede um balanço forte e contínuo de 4 segundos."
 }

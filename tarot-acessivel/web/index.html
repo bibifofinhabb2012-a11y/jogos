@@ -68,8 +68,11 @@
   /* economia de bateria: nada se mexendo sem parar */
   body.economia #ceu i.pisca { animation: none !important; }
   body.economia button.principal::after { animation: none !important; display: none; }
-  .abas { display: flex; gap: 0.3rem; margin: 0.6rem 0; position: sticky; top: 0; z-index: 5; background: var(--fundo); padding: 0.3rem 0; }
-  .abas [role=tab] { flex: 1; margin: 0; padding: 0.6rem 0.3rem; border-radius: 0.6rem 0.6rem 0 0; opacity: 0.75; }
+  /* abas da mesa: barra fixa na parte de baixo da tela (fácil de achar com o dedo); some do caminho ao digitar */
+  .abas { display: flex; gap: 0.3rem; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--fundo); border-top: 1px solid var(--borda); padding: 0.3rem 0.5rem calc(0.3rem + env(safe-area-inset-bottom, 0px)); margin: 0; }
+  #tela-mesa { padding-bottom: 4.5rem; }
+  body.digitando-mesa .abas { position: static; border-top: 0; padding: 0.3rem 0; }
+  .abas [role=tab] { flex: 1; margin: 0; padding: 0.6rem 0.3rem; border-radius: 0 0 0.6rem 0.6rem; opacity: 0.75; }
   .abas [role=tab][aria-selected=true] { opacity: 1; background: var(--borda); color: var(--principal-texto); font-weight: 700; }
   .espaco-titulo { margin-top: 1rem; }
   .lista-conversa { list-style: none; padding: 0.4rem; margin: 0.4rem 0; max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem;
@@ -285,25 +288,21 @@
 <section class="tela" id="tela-mesa" hidden>
   <h2 tabindex="-1" id="mesa-titulo">Mesa</h2>
   <p id="mesa-resumo"></p>
-  <div role="tablist" id="mesa-abas" aria-label="Partes da mesa" class="abas">
-    <button role="tab" id="aba-cartas" aria-controls="painel-cartas" aria-selected="true">Cartas</button>
-    <button role="tab" id="aba-consulente" aria-controls="painel-consulente" aria-selected="false" tabindex="-1">Consulente</button>
-    <button role="tab" id="aba-cobranca" aria-controls="painel-cobranca" aria-selected="false" tabindex="-1">Cobrança</button>
-  </div>
   <div role="tabpanel" id="painel-cartas" aria-labelledby="aba-cartas">
   <div id="mesa-visual" class="mesa-visual" aria-hidden="true"></div>
   <div id="mesa-tirar">
     <p id="mesa-gesto" class="ajuda explica"></p>
     <button class="principal" id="m-proxima">Tirar a próxima carta</button>
-    <div class="caixa">
+    <button id="m-trocar" data-op="trocar" hidden>Trocar o baralho do gesto</button>
+    <div class="caixa" data-op="numero">
       <label for="m-numero" id="m-numero-rotulo">Tirar pelo número (quem consulta escolhe um número do monte)</label>
       <input type="number" id="m-numero" min="1" inputmode="numeric">
       <button id="m-pelo-numero">Tirar a carta deste número</button>
     </div>
-    <button id="m-todas">Tirar todas as que faltam</button>
-    <button id="m-extra">Tirar mais uma carta (extra)</button>
-    <button id="m-desfazer">Devolver a última carta ao monte</button>
-    <div class="caixa" id="m-segundo">
+    <button id="m-todas" data-op="todas">Tirar todas as que faltam</button>
+    <button id="m-extra" data-op="extra">Tirar mais uma carta (extra)</button>
+    <button id="m-desfazer" data-op="desfazer">Devolver a última carta ao monte</button>
+    <div class="caixa" id="m-segundo" data-op="clar">
       <h3>Clarificação</h3>
       <p class="ajuda explica">Outros baralhos para tirar cartas de clarificação, sem limite. Elas ficam no Espaço 2 da mesa.</p>
       <label for="m-seg-papel">Nome do espaço</label>
@@ -329,15 +328,15 @@
   <ul class="lista posicoes" id="mesa-lista"></ul>
   <h3 id="mesa-clar-titulo" class="espaco-titulo" hidden>Espaço 2: Clarificação</h3>
   <ul class="lista posicoes" id="mesa-lista-clar" hidden></ul>
-  <h3>Imagem para mandar</h3>
-  <button class="principal" id="m-mandar">Mandar a imagem da tiragem</button>
-  <label class="marca"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
-  <button id="m-guardar">Guardar a imagem na galeria</button>
-  <button id="m-ver">Mostrar a imagem aqui (para quem enxerga conferir)</button>
+  <h3 data-op="imagem">Imagem para mandar</h3>
+  <button class="principal" id="m-mandar" data-op="imagem">Mandar a imagem da tiragem</button>
+  <label class="marca" data-op="imagem"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
+  <button id="m-guardar" data-op="imagem">Guardar a imagem na galeria</button>
+  <button id="m-ver" data-op="ver">Mostrar a imagem aqui (para quem enxerga conferir)</button>
   <img class="previa" id="m-previa" hidden alt="">
-  <label for="m-cliente">Nome de quem recebe (título da imagem)</label>
-  <input type="text" id="m-cliente" autocomplete="off">
-  <details id="m-consulta">
+  <label for="m-cliente" data-op="cliente">Nome de quem recebe (título da imagem)</label>
+  <input type="text" id="m-cliente" autocomplete="off" data-op="cliente">
+  <details id="m-consulta" data-op="consulta">
     <summary>Dados da consulta: nome completo, datas e pergunta</summary>
     <label for="m-nome-completo">Nome completo do consulente</label>
     <input type="text" id="m-nome-completo" autocomplete="off">
@@ -349,9 +348,9 @@
     <textarea id="m-pergunta" rows="3"></textarea>
     <label class="marca"><input type="checkbox" id="m-pergunta-imagem"> Mandar a pergunta junto com a imagem (no texto da mensagem)</label>
   </details>
-  <label for="m-notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
-  <textarea id="m-notas" rows="4"></textarea>
-  <button id="m-pdf">Inserir esta tiragem num material em PDF</button>
+  <label for="m-notas" data-op="notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
+  <textarea id="m-notas" rows="4" data-op="notas"></textarea>
+  <button id="m-pdf" data-op="pdf">Inserir esta tiragem num material em PDF</button>
   <button id="m-nova">Recomeçar a tiragem</button>
   <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
   <button class="voltar">Voltar</button>
@@ -418,6 +417,11 @@
     <button id="pg-gerar" data-icone="seta">Gerar a cobrança</button>
   </div>
     <button id="pg-ajustes" data-icone="engrenagem">Ajustes de pagamento: chave Pix e Mercado Pago</button>
+  </div>
+  <div role="tablist" id="mesa-abas" aria-label="Partes da mesa" class="abas">
+    <button role="tab" id="aba-cartas" aria-controls="painel-cartas" aria-selected="true">Cartas</button>
+    <button role="tab" id="aba-consulente" aria-controls="painel-consulente" aria-selected="false" tabindex="-1" data-op="aba-consulente">Consulente</button>
+    <button role="tab" id="aba-cobranca" aria-controls="painel-cobranca" aria-selected="false" tabindex="-1" data-op="aba-cobranca">Cobrança</button>
   </div>
 </section>
 
@@ -882,6 +886,8 @@
   <label class="marca"><input type="checkbox" id="cf-oraculista-pdf"> Inserir o nome na capa e no rodapé dos PDFs</label>
   <button id="cf-perfis" data-icone="perfil">Perfis de oraculista</button>
   <button class="principal" id="cf-aparencia" data-icone="pincel">Aparência e artes</button>
+  <h3>Mesa</h3>
+  <button id="cf-mesa" data-icone="engrenagem">Ajustes da mesa: o que aparece, sons e teclas de volume</button>
   <h3>Abertura do app</h3>
   <label for="cf-abertura">Ao abrir o app</label>
   <select id="cf-abertura">
@@ -1055,6 +1061,28 @@
 </section>
 
 <!-- ===================== Perfis ===================== -->
+<section class="tela" id="tela-ajustes-mesa" hidden>
+  <h2 tabindex="-1">Ajustes da mesa</h2>
+  <p class="ajuda explica">Escolha o que aparece na mesa. O que você desmarcar só fica escondido: volta quando marcar de novo.</p>
+  <h3>O que aparece na mesa</h3>
+  <div id="am-opcoes"></div>
+  <h3>Sons</h3>
+  <label for="am-som-mesa">Som ao abrir a mesa</label>
+  <select id="am-som-mesa"></select>
+  <button id="am-ouvir-mesa" data-icone="som">Ouvir o som da mesa</button>
+  <label class="marca"><input type="checkbox" id="am-som-chamada"> Tocar o som de chamando enquanto ninguém atende a chamada</label>
+  <label class="marca"><input type="checkbox" id="am-som-entrou"> Tocar um aviso quando alguém entra na chamada ou manda mensagem</label>
+  <div id="am-volume-caixa">
+    <h3>Teclas de volume na mesa</h3>
+    <label for="am-teclas">As teclas de volume, na mesa</label>
+    <select id="am-teclas">
+      <option value="nada">Mudam o volume, como sempre</option>
+      <option value="tirar-trocar">Para cima tira a carta, para baixo troca o baralho do gesto</option>
+      <option value="tirar">As duas tiram a carta</option>
+    </select>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
 <section class="tela" id="tela-perfis" hidden>
   <h2 tabindex="-1">Perfis de oraculista</h2>
   <p class="ajuda explica" id="pf-explica">Cada perfil tem o seu nome, aparência, artes, som de abertura, tiragens e materiais.</p>
@@ -1215,6 +1243,7 @@
 <script src="pagamento.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>
+<script src="mesa-ajustes.js"></script>
 <script src="pc.js"></script>
 </body>
 </html>

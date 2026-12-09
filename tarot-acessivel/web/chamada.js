@@ -147,6 +147,8 @@ async function entrarNaChamada(id, s) {
         pessoa.conectada = true;
         falar('Uma pessoa entrou na chamada' + (pessoa.mic ? ' e pode falar com você.' : ', só ouvindo.') + (conectadas() > 1 ? ' Agora são ' + conectadas() + '.' : ''), true);
         if (CFG.vibrar) A.vibrar(40);
+        if (window.chamandoParar) chamandoParar();
+        if (window.somDeAviso) somDeAviso();
         mostrarChamadaNoApp();
       }
       if (pc.connectionState === 'failed') {
@@ -214,10 +216,13 @@ async function ligarChamada() {
   mostrarChamadaNoApp();
   falar('Chamada ligada' + (CH.video ? ' com a câmera ' + (cam === 'traseira' ? 'de trás' : 'da frente') : '') + '. Quem estiver no link recebe o aviso para atender. Eu aviso quando alguém entrar.', true);
   setTimeout(() => $('ch-encerrar').focus(), 150);
+  // o som de chamando, até alguém entrar
+  if (window.chamandoComecar && !conectadas()) chamandoComecar();
 }
 
 function encerrarChamadaDoApp(avisar) {
   if (!CH.ativa) return;
+  if (window.chamandoParar) chamandoParar();
   mandarSinal('todos', { tipo: 'fim' });
   Object.keys(CH.pessoas).forEach((id) => fecharPessoa(id, false));
   CH.ativa = false;

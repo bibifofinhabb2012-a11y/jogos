@@ -153,7 +153,7 @@ const pilha = [];
 function ir(nome, semPilha) {
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
   if (telaAtual === 'embaralhar' && nome !== 'embaralhar') { pararSensor(); if (monte && baralhoDoMonte) salvarMonte(baralhoDoMonte, monte); }
-  if (telaAtual === 'mesa' && nome !== 'mesa') pararSensor();
+  if (telaAtual === 'mesa' && nome !== 'mesa') { pararSensor(); if (window.aoSairDaMesa) window.aoSairDaMesa(); }
   if (!semPilha && telaAtual !== nome) pilha.push(telaAtual);
   document.querySelectorAll('.tela').forEach((t) => { t.hidden = t.id !== 'tela-' + nome; });
   telaAtual = nome;
@@ -964,8 +964,10 @@ PREPARAR.mesa = () => {
   sacudindoDesde = 0;
   // tiragem nova (ou outra guardada): começa na aba Cartas
   const chaveAba = l.id + (mesaSoLeitura ? ':g' : '');
-  if (chaveAba !== abaDaLeitura) { abaDaLeitura = chaveAba; novasConsulente = 0; mostrarAba('cartas'); }
+  const leituraNova = chaveAba !== abaDaLeitura;
+  if (leituraNova) { abaDaLeitura = chaveAba; novasConsulente = 0; mostrarAba('cartas'); }
   prepararClar();
+  if (window.aoAbrirMesa) window.aoAbrirMesa(leituraNova);
   atualizarMesa();
   // na mesa o sensor fica ligado: o gesto tira cartas (do principal ou da clarificação) e balançar 4 segundos pergunta se recomeça
   if (!mesaSoLeitura && baralhoDoMonte && CFG.gestos !== false && A.temAcelerometro()) ligarSensor('mesa');

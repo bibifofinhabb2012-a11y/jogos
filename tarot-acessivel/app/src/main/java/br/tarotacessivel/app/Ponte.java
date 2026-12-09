@@ -84,6 +84,8 @@ class Ponte {
     @JavascriptInterface public void vibracaoIntensidade(int pct) { tela.sacudir.intensidade(pct); }
     /** Chamada com o consulente: enquanto durar, o som e a câmera seguem com o app escondido. */
     @JavascriptInterface public void chamadaAtiva(boolean sim) { tela.chamada(sim); }
+    /** Na mesa, com a opção ligada: as teclas de volume vão para a página (window.teclaVolume). */
+    @JavascriptInterface public void teclasVolume(boolean sim) { tela.teclasVolume = sim; }
     /** TalkBack ligado: a página mostra todas as explicações; desligado, guarda atrás de um botão "?". */
     @JavascriptInterface public boolean leitorDeTela() { return tela.leitorLigado(); }
     /** Economia de bateria: tela a 60 quadros por segundo. */

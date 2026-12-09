@@ -49,6 +49,7 @@ class Sacudir implements SensorEventListener {
 
     // batidinhas
     private int batidasContadas = 0;
+    private boolean giroVirou = false;
     private long primeiraBatida = 0, ultimaBatidaZ = 0, calmoDesde = 0, ultimoGesto = 0;
 
     // virar
@@ -219,7 +220,12 @@ class Sacudir implements SensorEventListener {
 
     /** g: o gesto reconhecido; na mesa, ele diz se é o de tirar ou o de trocar de baralho. */
     private void gesto(String g) {
-        ultimoGesto = System.currentTimeMillis();
+        long agora = System.currentTimeMillis();
+        // na mesa, um gesto de cada vez: virar o celular também gira o pulso, e os dois disparavam juntos
+        // (trocava de baralho e já tirava uma carta)
+        if ("mesa".equals(modo) && agora - ultimoGesto < 1500) return;
+        ultimoGesto = agora;
+        if ("mesa".equals(modo)) { batidasContadas = 0; giroFoi = false; anguloGiro = 0; puxaoEm = 0; inclinado = false; }
         if (!"mesa".equals(modo)) tela.js("window.batidinhas && window.batidinhas()");
         else if (g.equals(gTirar)) tela.js("window.virouCarta && window.virouCarta()");
         else if (g.equals(gTrocar)) tela.js("window.trocouBaralho && window.trocouBaralho()");
@@ -315,13 +321,15 @@ class Sacudir implements SensorEventListener {
         float dt = giroUltimo == 0 ? 0 : Math.min(0.1f, (agora - giroUltimo) / 1000f);
         giroUltimo = agora;
         if (Math.abs(w) < 0.4f && !giroFoi) { anguloGiro = 0; return; }
-        if (anguloGiro == 0) giroComecou = agora;
+        if (anguloGiro == 0) { giroComecou = agora; giroVirou = false; }
+        // girar é uns 45 graus com a tela para cima; se a tela foi para baixo, é o gesto de virar
+        if (gz < 2f || deBrucos || brucosDesde != 0) giroVirou = true;
         anguloGiro += (float) Math.toDegrees(w * dt);
         float precisa = 60f - 30f * u(sens);
         if (!giroFoi && Math.abs(anguloGiro) >= precisa) giroFoi = true;
         if (giroFoi && Math.abs(anguloGiro) < precisa * 0.35f) {
             giroFoi = false; anguloGiro = 0;
-            if (agora - giroComecou <= 1200 && agora - ultimoGesto > 1000) gesto("girar");
+            if (agora - giroComecou <= 1200 && agora - ultimoGesto > 1000 && !giroVirou) gesto("girar");
         }
         if (agora - giroComecou > 2000) { giroFoi = false; anguloGiro = 0; }
     }

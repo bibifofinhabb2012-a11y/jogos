@@ -42,6 +42,8 @@ final class Leve {
         l.add(modo(ModoIA.SACUDIR, "Sacudir para falar", true));
         l.add(new Item("botoes", "Dar nome a botões sem nome", true,
                 c -> Ajudante.prefs(c).getBoolean("botoes", false), (c, v) -> Ajudante.prefs(c).edit().putBoolean("botoes", v).apply()));
+        l.add(new Item("figurinhas", "Descrever figurinhas sozinho", true, c -> Ajudante.ligado(c) && "auto".equals(Ajudante.modoFigurinhas(c)),
+                (c, v) -> Ajudante.prefs(c).edit().putString("figurinhas", v ? "auto" : "pedir").apply()));
         l.add(new Item("golpe", "Avisar golpe", true, Anuncios::golpe, (c, v) -> Anuncios.prefs(c).edit().putBoolean("golpe", v).apply()));
         l.add(new Item("animacao", "Animações", true, c -> Visual.animacao(c) != 0, (c, v) -> {
             SharedPreferences p = Visual.prefs(c);

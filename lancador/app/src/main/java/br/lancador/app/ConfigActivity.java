@@ -438,6 +438,13 @@ public class ConfigActivity extends TelaBase {
                 Ajudante.atalhoVolume(this), v -> Ajudante.prefs(this).edit().putBoolean("volume", v).apply());
         interruptor("Dar nome a botões sem nome", null,
                 Ajudante.prefs(this).getBoolean("botoes", false), v -> { Ajudante.prefs(this).edit().putBoolean("botoes", v).apply(); if (v && IA.chave(this).isEmpty()) falar("Precisa da chave da IA, em Funções de IA."); });
+        int kf = java.util.Arrays.asList(Ajudante.MODOS_FIGURINHAS).indexOf(Ajudante.modoFigurinhas(this));
+        entrada("Descrever figurinhas", Ajudante.NOMES_FIGURINHAS[Math.max(0, kf)], () -> escolher("Descrever figurinhas", Ajudante.NOMES_FIGURINHAS, kf, k -> {
+            Ajudante.prefs(this).edit().putString("figurinhas", Ajudante.MODOS_FIGURINHAS[k]).apply();
+            if (k < 2 && IA.chave(this).isEmpty()) falar("Precisa da chave da IA, em Funções de IA.");
+        }));
+        int nf = Ajudante.quantasFigurinhas(this);
+        if (nf > 0) linha("Esquecer descrições de figurinhas", "Esquecer descrições de figurinhas, " + nf, () -> { Ajudante.esquecerFigurinhas(this); falar("Esquecidas."); desenhar(); }, null);
         Map<String, Integer> comNomes = Ajudante.appsComBotoes(this);
         entrada("Em quais apps dar nome a botões", comNomes.isEmpty() ? null : comNomes.size() + (comNomes.size() == 1 ? " app com nomes" : " apps com nomes"), () -> abrir("ajudante_apps"));
         for (String[] a : Ajudante.AJUDAS) {

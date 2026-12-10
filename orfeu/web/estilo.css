@@ -1,0 +1,27 @@
+:root { --fundo:#120f24; --cartao:#1e1a3a; --borda:#3a3366; --texto:#f2eefc; --suave:#c9c2e6; --ouro:#ffc850; --foco:#ffd97a; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, sans-serif; font-size: 18px; line-height:1.45; color:var(--texto);
+  background: linear-gradient(160deg, #0d0b1c 0%, #1b1440 55%, #2a1440 100%) fixed; min-height:100vh; }
+header { padding: 12px 14px 4px; }
+h1 { margin: 4px 0 10px; font-size: 1.6em; color: var(--ouro); letter-spacing: .02em; }
+h2 { font-size: 1.25em; margin: 18px 0 8px; color: var(--ouro); }
+h3 { font-size: 1.08em; margin: 14px 0 6px; }
+nav { display:flex; flex-wrap:wrap; gap:6px; }
+nav button { flex: 1 1 auto; }
+main { padding: 4px 14px 90px; }
+button, .botao { font: inherit; color: var(--texto); background: linear-gradient(180deg,#3a2f74,#2a2357); border:1px solid var(--borda);
+  border-radius: 14px; padding: 12px 14px; min-height: 48px; cursor:pointer; }
+button.principal { background: linear-gradient(180deg,#e0a92a,#b97f10); color:#1a1205; font-weight:700; border-color:#ffd97a; }
+button[aria-current="page"] { outline: 2px solid var(--ouro); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.cartao { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03)); border:1px solid var(--borda);
+  border-radius: 18px; padding: 12px 14px; margin: 10px 0; }
+.linha { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.suave { color: var(--suave); }
+label { display:block; margin: 12px 0 4px; }
+input[type=text], input[type=password], textarea, select { width:100%; font:inherit; color:var(--texto); background:#14112a; border:1px solid var(--borda); border-radius:12px; padding:10px; }
+textarea { min-height: 96px; }
+input[type=range] { width:100%; height: 40px; accent-color: var(--ouro); }
+.aviso { position: fixed; left: 10px; right: 10px; bottom: 10px; background:#2b2160; border:1px solid var(--ouro); border-radius:14px; padding:10px 14px; display:none; }
+.aviso.visivel { display:block; }
+progress { width:100%; height: 14px; accent-color: var(--ouro); }

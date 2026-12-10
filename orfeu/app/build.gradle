@@ -1,0 +1,70 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.orfeu.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.orfeu.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+        // o Poco e quase todos os celulares de hoje são arm64; o Phonon só existe para arm64
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    // a página vem direto de web/: a mesma do programa de Windows
+    sourceSets {
+        main {
+            assets.srcDirs = ['../web', 'src/main/assets']
+        }
+    }
+
+    // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).
+    signingConfigs {
+        fixa {
+            def ks = System.getenv('VOZ_CHAVE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('VOZ_CHAVE_SENHA')
+                keyAlias 'voz'
+                keyPassword System.getenv('VOZ_CHAVE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('VOZ_CHAVE') ? signingConfigs.fixa : signingConfigs.debug
+        }
+    }
+
+    packagingOptions {
+        jniLibs {
+            pickFirsts += ['**/libc++_shared.so', '**/libonnxruntime.so']
+            useLegacyPackaging true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // sherpa-onnx (Supertonic, Piper, Kokoro, Pocket, ZipVoice): o fluxo baixa o .aar da versão abaixo para app/libs/
+    implementation files('libs/sherpa-onnx.aar')
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+    implementation 'com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1'
+    // Phonon (Gradium): libptts_ffi.so, compilada no fluxo, chamada pelo JNA
+    implementation 'net.java.dev.jna:jna:5.17.0@aar'
+    // abrir os pacotes .tar.bz2 das vozes
+    implementation 'org.apache.commons:commons-compress:1.27.1'
+    implementation 'androidx.core:core:1.13.1'
+}

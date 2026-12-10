@@ -67,8 +67,8 @@ jobs:
         run: npx wrangler deploy
       - name: TURN (chave do caminho de reserva das ligações)
         env:
-          TURN_ID: ${{ secrets.TURN_KEY_ID }}
-          TURN_SEGREDO: ${{ secrets.TURN_KEY_API_TOKEN }}
+          TURN_ID: ${{ secrets.TURN_KEY_ID || secrets.TURN_API_ID }}
+          TURN_SEGREDO: ${{ secrets.TURN_KEY_API_TOKEN || secrets.TURN_API_KEY }}
         run: |
           if [ -n "$TURN_ID" ] && [ -n "$TURN_SEGREDO" ]; then
             printf '%s' "$TURN_ID" | npx wrangler secret put TURN_KEY_ID

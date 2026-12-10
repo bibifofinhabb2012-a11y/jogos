@@ -36,7 +36,15 @@ function vozApagar(id) {
   vozesSalvar(l.filter((x) => x.id !== id));
 }
 
-function modeloPasta(m) { return path.join(DADOS, 'modelos', m.id); }
+// Orfeu completo: os motores vêm abertos dentro do programa (resources/modelos), prontos sem baixar
+const EMBUTIDOS = path.join(RECURSOS, 'modelos');
+const embutido = (m) => fs.existsSync(path.join(EMBUTIDOS, m.id, '.pronto'));
+function modeloPasta(m) {
+  const meu = path.join(DADOS, 'modelos', m.id);
+  if (!fs.existsSync(path.join(meu, '.pronto')) && embutido(m)) return path.join(EMBUTIDOS, m.id);
+  return meu;
+}
+const fixo = (m) => modeloPasta(m) === path.join(EMBUTIDOS, m.id);
 const baixado = (m) => fs.existsSync(path.join(modeloPasta(m), '.pronto'));
 
 function padrao() {
@@ -354,12 +362,16 @@ const ACOES = {
     return {
       id: m.id, nome: m.nome, motor: m.motor, descricao: m.descricao, mb: m.mb, baixado: b, naFila: baixando.has(m.id),
       pct: baixando.has(m.id) ? baixando.get(m.id) : -1, ocupa: b ? Math.round(tamanho(modeloPasta(m)) / 1048576) : 0, clona: m.clona, precisaToken: m.precisaToken,
-      precisaTexto: m.precisaTexto, lingua: m.lingua, mistura: m.motor === 'kokoro' || m.motor === 'supertonic',
+      embutido: embutido(m), fixo: b && fixo(m), precisaTexto: m.precisaTexto, lingua: m.lingua, mistura: m.motor === 'kokoro' || m.motor === 'supertonic',
       disponivel: m.motor === 'phonon' ? fs.existsSync(DLL_PHONON) : (!m.fonemas || fs.existsSync(FONEMAS)), vozes: m.vozes,
     };
   }),
   baixar: (x) => { const m = catalogo.achar(x.id); if (!m) throw new Error('motor desconhecido'); baixarUm(m); },
-  apagarModelo: async (x) => { const m = catalogo.achar(x.id); await soltarMotor(); fs.rmSync(modeloPasta(m), { recursive: true, force: true }); },
+  apagarModelo: async (x) => {
+    const m = catalogo.achar(x.id);
+    if (fixo(m)) throw new Error('este motor vem junto com o Orfeu e não pode ser apagado');
+    await soltarMotor(); fs.rmSync(modeloPasta(m), { recursive: true, force: true });
+  },
   vozes: () => {
     const p = padrao(), en = prefs().padrao_en || '';
     return vozesLista().map((v) => { const m = catalogo.achar(v.modelo); return Object.assign({}, v, { motorNome: m ? m.nome : '?', pronta: !!m && baixado(m), padrao: v.id === p, padraoEn: v.id === en, lingua: m ? m.lingua : '' }); });
@@ -505,6 +517,12 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media'));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'media');
   // arquivo aberto com o Orfeu (Abrir com): vira amostra para clonar
+  // vozes prontas dos motores que vêm no programa (uma vez por motor: se a pessoa apagar a voz, ela não volta)
+  try {
+    const p = prefs(), feitos = p.embutidos || [];
+    const novos = catalogo.TODOS.filter((m) => embutido(m) && !feitos.includes(m.id));
+    if (novos.length) { novos.forEach(criarProntas); prefsPor({ embutidos: feitos.concat(novos.map((m) => m.id)) }); }
+  } catch (e) { console.error(e); }
   criarJanela();
 });
 app.on('window-all-closed', () => app.quit());

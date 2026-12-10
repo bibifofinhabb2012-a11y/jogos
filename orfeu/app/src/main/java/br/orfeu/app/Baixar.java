@@ -98,7 +98,11 @@ public class Baixar extends Service {
         File tmp = new File(Modelos.raiz(this), m.id + ".parcial");
         Modelos.apagar(tmp);
         tmp.mkdirs();
-        if (m.pacote != null) {
+        if (Modelos.embutido(this, m)) {
+            copiarDoApp(m, tmp);
+            Modelos.apagar(destino);
+            if (!tmp.renameTo(destino)) throw new Exception("não consegui guardar o motor");
+        } else if (m.pacote != null) {
             File pac = new File(getCacheDir(), m.id + ".tar.bz2");
             baixar(m.pacote, pac, null, m.id, 0, m.extra != null ? 85 : 90);
             avisar(m.id, m.extra != null ? 85 : 90, "abrindo o pacote");
@@ -126,6 +130,26 @@ public class Baixar extends Service {
             if (!tmp.renameTo(destino)) throw new Exception("não consegui guardar o motor");
         }
         new File(destino, ".pronto").createNewFile();
+    }
+
+    /** Orfeu completo: copia o motor de dentro do APK, sem internet. */
+    private void copiarDoApp(Catalogo.Modelo m, File para) throws Exception {
+        org.json.JSONArray l = Modelos.arquivosEmbutidos(this, m);
+        String base = para.getCanonicalPath() + File.separator;
+        byte[] b = new byte[1 << 16];
+        long ultimoAviso = 0;
+        for (int k = 0; k < l.length(); k++) {
+            String a = l.getString(k);
+            File f = new File(para, a);
+            if (!f.getCanonicalPath().startsWith(base)) continue;
+            f.getParentFile().mkdirs();
+            try (InputStream in = getAssets().open("modelos/" + m.id + "/" + a); OutputStream o = new FileOutputStream(f)) {
+                int n; while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            }
+            long agora = System.currentTimeMillis();
+            if (agora - ultimoAviso > 1000) { ultimoAviso = agora; avisar(m.id, k * 99 / l.length(), "preparando"); }
+        }
+        if (m.pacote == null) new File(para, "voices").mkdirs();
     }
 
     /** Baixa um arquivo, falando o andamento entre de% e ate%. */

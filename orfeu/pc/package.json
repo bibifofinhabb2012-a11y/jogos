@@ -75,6 +75,10 @@
       {
         "from": "fonemas",
         "to": "fonemas"
+      },
+      {
+        "from": "modelos",
+        "to": "modelos"
       }
     ],
     "asarUnpack": [

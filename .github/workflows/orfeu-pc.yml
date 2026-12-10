@@ -60,6 +60,7 @@ jobs:
           v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" ../app/build.gradle)
           npm pkg set version="$v.${GITHUB_RUN_NUMBER}"
           echo "versão: $v.${GITHUB_RUN_NUMBER}"
+          mkdir -p modelos
           npm run pacote
           ls -la dist
       # confere que o motor carrega no Windows de verdade (sem baixar modelos: só os módulos nativos)
@@ -74,6 +75,18 @@ jobs:
         shell: bash
         working-directory: orfeu/pc
         run: node teste-baixar.js
+      # Orfeu completo: o mesmo programa com todos os motores já dentro (não precisa baixar nada).
+      # Os Phonon de 40m só entram com o segredo HF_TOKEN (pedem conta no Hugging Face).
+      - name: Montar o Orfeu completo
+        shell: bash
+        working-directory: orfeu/pc
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          node ../ferramentas/juntar-modelos.js modelos
+          du -sh modelos
+          npx electron-builder --win --x64 --publish never -c.nsis.artifactName=Orfeu-completo-instalar.exe
+          ls -la dist
       - uses: actions/upload-artifact@v4
         with:
           name: orfeu-windows
@@ -87,6 +100,8 @@ jobs:
         run: |
           gh release view orfeu-pc >/dev/null 2>&1 || gh release create orfeu-pc --target "$GITHUB_SHA" --title "Orfeu para Windows" --notes "Instalador do Orfeu para Windows. Baixe Orfeu-instalar.exe e abra: instala e já abre."
           gh release upload orfeu-pc orfeu/pc/dist/Orfeu-instalar.exe --clobber
+          gh release upload orfeu-pc orfeu/pc/dist/Orfeu-completo-instalar.exe --clobber
+          gh release edit orfeu-pc --notes "Orfeu para Windows. Orfeu-completo-instalar.exe já traz todos os motores de voz (é grande, mas não precisa baixar nada depois). Orfeu-instalar.exe é o pequeno: baixa os motores pelo programa."
       - name: Avisar a versão nova
         if: github.ref == 'refs/heads/main'
         shell: bash

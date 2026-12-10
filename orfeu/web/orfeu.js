@@ -59,7 +59,7 @@ function avisar(t) {
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function seg(s) { s = Math.round(s); return s < 60 ? s + ' segundos' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; }
 function nomeMotor(id) { const m = catalogo.find(x => x.id === id); return m ? m.nome : id; }
-function textoAndamento(d) { return d.pct >= 0 && d.pct < 100 ? 'Baixando: ' + d.pct + '%' : d.estado === 'pronto' ? 'Baixado' : d.estado; }
+function textoAndamento(d) { return d.pct >= 0 && d.pct < 100 ? (d.estado === 'preparando' ? 'Preparando: ' : 'Baixando: ') + d.pct + '%' : d.estado === 'pronto' ? 'Pronto' : d.estado; }
 async function tentar(f, msgOk) {
   try { const r = await f(); if (msgOk) avisar(msgOk); return r; }
   catch (e) { avisar('Não deu: ' + e.message); return undefined; }
@@ -200,13 +200,13 @@ TELAS.motores = () => {
     const c = document.createElement('div'); c.className = 'cartao';
     const d = andamento[m.id] || (m.naFila ? { pct: m.pct, estado: 'na fila' } : null);
     c.innerHTML = `<h3>${esc(m.nome)}</h3><p>${esc(m.descricao)}</p>
-      <p class="suave" id="and-${m.id}">${m.baixado ? 'Baixado, ocupa ' + m.ocupa + ' MB' : d ? textoAndamento(d) : 'Uns ' + m.mb + ' MB'}${m.disponivel ? '' : '. Este motor não veio nesta versão do app.'}</p>`;
+      <p class="suave" id="and-${m.id}">${m.fixo ? 'Já vem com o Orfeu, pronto para usar' : m.baixado ? (m.embutido ? 'Pronto, ocupa ' : 'Baixado, ocupa ') + m.ocupa + ' MB' : d ? textoAndamento(d) : m.embutido ? 'Já vem no app: é só preparar, sem internet' : 'Uns ' + m.mb + ' MB'}${m.disponivel ? '' : '. Este motor não veio nesta versão do app.'}</p>`;
     const linha = document.createElement('div'); linha.className = 'linha';
-    if (!m.baixado && m.disponivel) linha.append(botao('Baixar', async () => {
-      if (m.precisaToken && !estado.hf) { avisar('Este motor pede o código do Hugging Face. Ponha em Mais, Chaves.'); return; }
-      await tentar(() => pedir('baixar', { id: m.id }), 'Baixando ' + m.nome + '. Eu aviso quando terminar.');
+    if (!m.baixado && m.disponivel) linha.append(botao(m.embutido ? 'Preparar' : 'Baixar', async () => {
+      if (!m.embutido && m.precisaToken && !estado.hf) { avisar('Este motor pede o código do Hugging Face. Ponha em Mais, Chaves.'); return; }
+      await tentar(() => pedir('baixar', { id: m.id }), (m.embutido ? 'Preparando ' : 'Baixando ') + m.nome + '. Eu aviso quando terminar.');
     }, 'principal'));
-    if (m.baixado) linha.append(botao('Apagar do aparelho', async () => { if (!confirm('Apagar ' + m.nome + '? As vozes dele param de funcionar até baixar de novo.')) return; await tentar(() => pedir('apagarModelo', { id: m.id }), 'Apagado.'); ir('motores', true); }));
+    if (m.baixado && !m.fixo) linha.append(botao('Apagar do aparelho', async () => { if (!confirm('Apagar ' + m.nome + '? ' + (m.embutido ? 'Ele continua dentro do app e dá para preparar de novo sem internet.' : 'As vozes dele param de funcionar até baixar de novo.'))) return; await tentar(() => pedir('apagarModelo', { id: m.id }), 'Apagado.'); ir('motores', true); }));
     c.append(linha); l.append(c);
   }
 };

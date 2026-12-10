@@ -70,7 +70,30 @@ jobs:
           fi
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew assembleRelease
-      - run: cp app/build/outputs/apk/release/app-release.apk orfeu.apk && rm -f "$RUNNER_TEMP/voz.p12"
+      - run: cp app/build/outputs/apk/release/app-release.apk orfeu.apk
+      # Orfeu completo: o mesmo app com todos os motores dentro (grande demais para downloads/: vai para a release orfeu-apk).
+      # Os Phonon de 40m só entram com o segredo HF_TOKEN (pedem conta no Hugging Face).
+      - name: Montar o Orfeu completo
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          node ferramentas/juntar-modelos.js "$RUNNER_TEMP/emb/modelos"
+          du -sh "$RUNNER_TEMP/emb/modelos"
+          ./gradlew assembleRelease -PorfeuModelos="$RUNNER_TEMP/emb"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/orfeu-completo.apk"
+          ls -la "$RUNNER_TEMP/orfeu-completo.apk"
+          rm -rf "$RUNNER_TEMP/emb"
+      - run: rm -f "$RUNNER_TEMP/voz.p12"
+        if: always()
+      - name: Publicar o Orfeu completo
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if grep -q "depuração" chave.txt; then echo "::warning::Sem a chave fixa: o completo não é publicado."; exit 0; fi
+          gh release view orfeu-apk >/dev/null 2>&1 || gh release create orfeu-apk --target "$GITHUB_SHA" --title "Orfeu para Android" --notes "Orfeu completo para Android."
+          gh release upload orfeu-apk "$RUNNER_TEMP/orfeu-completo.apk" --clobber
+          gh release edit orfeu-apk --notes "Orfeu para Android. orfeu-completo.apk já traz todos os motores de voz: na primeira vez que abre, ele prepara tudo sem internet. É o mesmo app do orfeu.apk (instala um por cima do outro)."
       - uses: actions/upload-artifact@v4
         with:
           name: orfeu-apk

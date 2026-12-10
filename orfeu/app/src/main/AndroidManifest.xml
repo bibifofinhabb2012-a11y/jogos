@@ -40,6 +40,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="audio/*" />
             </intent-filter>
+            <!-- receber um vídeo compartilhado: o Orfeu usa só o som para clonar -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
             <!-- receber um card de voz do Phonon (.safetensors) pelo WhatsApp ou pelos arquivos -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

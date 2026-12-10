@@ -177,7 +177,8 @@ public class MainActivity extends Activity {
                 case "gravarComecar": gravarComecar(id); break;
                 case "gravarNivel": volta(id, true, obj("nivel", gravador == null ? 0 : gravador.nivel, "segundos", gravador == null ? 0 : gravador.segundos())); break;
                 case "gravarParar": rodar(rede, id, () -> gravarParar(x)); break;
-                case "abrirAudio": pedidoArquivo = id; startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), ABRIR_AUDIO); break;
+                case "abrirAudio": pedidoArquivo = id; startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                        .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"}), ABRIR_AUDIO); break; // de um vídeo, só o som
                 case "importarVoz": pedidoArquivo = id; startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ABRIR_VOZ); break;
                 case "ouvirAmostra": pararDeTocar(); rodar(fila, id, () -> { Audio.Som s = Audio.lerWav(new File(x.getString("amostra"))); tocar(s.amostras, s.taxa); return null; }); break;
                 case "clonar": rodar(fila, id, () -> clonar(x)); break;
@@ -450,7 +451,7 @@ public class MainActivity extends Activity {
     /** Um card de voz do Phonon? (pelo nome ou pelos primeiros bytes) */
     private boolean ehVozPhonon(Uri u, String tipo) {
         if (nomeDo(u).toLowerCase(java.util.Locale.ROOT).endsWith(".safetensors")) return true;
-        if (tipo != null && tipo.startsWith("audio/")) return false;
+        if (tipo != null && (tipo.startsWith("audio/") || tipo.startsWith("video/"))) return false;
         try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
             byte[] b = new byte[16];
             int n = in.read(b);

@@ -61,11 +61,15 @@ function gravarFim() {
 
 // ---------------------------------------------------------------- abrir áudio (qualquer formato que o Chromium toca)
 async function abrirAudio() {
-  const bytes = await ipcRenderer.invoke('escolherAudio');
+  let bytes;
+  try { bytes = await ipcRenderer.invoke('escolherAudio'); }
+  catch (e) { throw new Error(String(e.message).replace(/^.*Error: /, '')); }
   if (!bytes) throw new Error('nenhum arquivo escolhido');
   const tmp = new AudioContext();
-  const som = await tmp.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-  tmp.close();
+  let som;
+  try { som = await tmp.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); }
+  catch (e) { throw new Error('não consegui tirar o som deste arquivo. Tente MP4, MOV, MKV, WebM ou um áudio'); }
+  finally { tmp.close(); }
   const off = new OfflineAudioContext(1, Math.ceil(som.duration * TAXA), TAXA);
   const s = off.createBufferSource();
   s.buffer = som;

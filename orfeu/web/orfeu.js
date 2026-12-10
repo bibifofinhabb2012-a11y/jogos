@@ -281,7 +281,7 @@ TELAS.clonar = () => {
     }
   }, 'principal');
   am.append(bGravar);
-  am.append(botao('Escolher um áudio (WhatsApp, gravador)', async () => {
+  am.append(botao('Escolher um áudio ou vídeo (WhatsApp, gravador, galeria)', async () => {
     const r = await tentar(() => pedir('abrirAudio'));
     if (r) { amostra = r; $('#c-amostra').textContent = 'Amostra pronta: ' + seg(r.segundos) + ' de fala.'; avisar('Amostra com ' + seg(r.segundos) + '.'); }
   }));

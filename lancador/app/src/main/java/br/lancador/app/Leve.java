@@ -51,7 +51,8 @@ final class Leve {
             else p.edit().putInt("animacao_antes", Visual.animacao(c)).putInt("animacao", 0).apply();
         }));
         // leves: aparecem na lista, mas o modo leve não mexe
-        l.add(modo(ModoIA.RESUMO, "Resumir o que chegou", false));
+        l.add(new Item("resumo", "Resumo do que chegou sozinho", false, c -> Resumo.intervalo(c) > 0 && Widgets.ligado(c, "resumo"),
+                (c, v) -> Resumo.prefs(c).edit().putInt("intervalo", v ? 60 : 0).apply()));
         l.add(modo(ModoIA.RESPOSTAS, "Sugerir respostas", false));
         l.add(modo(Transcricoes.FALAR, "Falar a transcrição", false));
         l.add(new Item("fone", "Falar as mensagens com fone", false, Anuncios::comFone, (c, v) -> Anuncios.prefs(c).edit().putBoolean("fone", v).apply()));
@@ -63,7 +64,6 @@ final class Leve {
                     else p.edit().putString("perguntar_antes", Perguntador.modo(c)).putString("perguntar", "nunca").apply();
                 }));
         l.add(new Item("atendimento", "Atendimento dos clientes", false, Atendimento::ligado, (c, v) -> Atendimento.prefs(c).edit().putBoolean("ligado", v).apply()));
-        l.add(new Item("volume", "Atalho do volume", false, c -> Ajudante.ligado(c) && Ajudante.atalhoVolume(c), (c, v) -> Ajudante.prefs(c).edit().putBoolean("volume", v).apply()));
         for (String[] a : Ajudante.AJUDAS) {
             final String id = a[0];
             l.add(new Item("faz_" + id, a[1], false, c -> Ajudante.ligado(c) && Ajudante.faz(c, id), (c, v) -> Ajudante.fazer(c, id, v)));

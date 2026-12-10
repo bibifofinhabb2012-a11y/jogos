@@ -37,7 +37,7 @@ public class DescreverActivity extends Activity {
         boolean audio = Intent.ACTION_SEND.equals(acao) && i.getType() != null && i.getType().startsWith("audio/");
         if (audio ? IA.chaveGroq(this).isEmpty() && IA.chaveGemini(this).isEmpty() : IA.chave(this).isEmpty()) {
             new AlertDialog.Builder(this).setTitle("Falta a chave da IA")
-                    .setMessage("Para a IA funcionar, abra o Lançador Acessível: Configurações, Funções de IA, Serviço e chave (Groq ou Gemini). Os dois têm uso grátis.")
+                    .setMessage("Para a IA funcionar, abra o Lançador Acessível: Configurações, IA e assistente, Serviços e chaves. Gemini e Groq têm uso grátis.")
                     .setPositiveButton("Fechar", null).setOnDismissListener(x -> finish()).show();
             return;
         }

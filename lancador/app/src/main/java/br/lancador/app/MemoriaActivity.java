@@ -7,7 +7,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Memória (1.5): o que a pessoa guardou para o Falar com o Lançador lembrar. */
+/** Memória (1.5): o que a pessoa guardou para o Falar com a assistente lembrar. */
 public class MemoriaActivity extends TelaBase {
     @Override
     protected void onCreate(Bundle b) {
@@ -23,7 +23,7 @@ public class MemoriaActivity extends TelaBase {
 
     private void desenhar() {
         limpar();
-        texto("Peça ao Falar com o Lançador: lembra que a chave reserva está na gaveta azul. Depois: onde está a chave reserva? "
+        texto("Peça à assistente: lembra que a chave reserva está na gaveta azul. Depois: onde está a chave reserva? "
                 + "Tudo fica no celular e vai junto com o pedido à IA.");
         List<JSONObject> l = Memoria.lista(this);
         if (l.isEmpty()) texto("Nada guardado ainda.");

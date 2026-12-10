@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * Ajuda (2.0): o manual do Lançador fica em assets/ajuda.md, dividido em seções ("## Título").
  * A tela Ajuda mostra cada seção como um botão curto; a IA usa o manual inteiro para responder dúvidas
- * (Perguntar sobre o Lançador, e o Falar com o Lançador com a ação "ajuda").
+ * (Perguntar sobre o Lançador, e o Falar com a assistente com a ação "ajuda").
  * Os textos longos de explicação ficam aqui, e não nas telas de ajustes.
  */
 final class Ajuda {
@@ -54,7 +54,7 @@ final class Ajuda {
 
     static final String INSTR = "Você responde dúvidas sobre o Lançador Acessível, um lançador de Android para quem usa leitor de tela, "
             + "em português do Brasil. Use só o manual abaixo. Responda curto e direto, dizendo o caminho exato (por exemplo: "
-            + "Configurações, Funções de IA, Mensagens). Se o manual não disser, diga que não sabe e sugira onde procurar. "
+            + "Configurações, IA e assistente, O que faz sozinha). Se o manual não disser, diga que não sabe e sugira onde procurar. "
             + "Não use markdown nem listas com símbolos. Não suponha o gênero de quem pergunta.\n\nMANUAL:\n";
 
     /** Pergunta à IA com o manual como base. Chamar fora da linha principal. */

@@ -56,13 +56,72 @@ class Visual {
             case 1: return 0x80E8ECF8;
             case 2: return 0x00000000;
             case 3: return docaCor(c);
-            default: return padrao;
+            default: return tingir(c, padrao);
         }
+    }
+
+    // ---------------------------------------------------------------- 2.2: cores que seguem o papel de parede (como o Material You)
+
+    static boolean corDoPapel(Context c) { return prefs(c).getBoolean("corPapel", true); }
+    private static int corCache = 0;
+    private static long corEm = 0;
+
+    /** A cor principal do papel de parede (0 = desligado ou sem cor). Guardada por 30 segundos. */
+    static int corPapel(Context c) {
+        if (!corDoPapel(c) || android.os.Build.VERSION.SDK_INT < 27) return 0;
+        long agora = System.currentTimeMillis();
+        if (agora - corEm < 30000) return corCache;
+        int cor = 0;
+        try {
+            android.app.WallpaperColors w = WallpaperManager.getInstance(c).getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
+            if (w != null) cor = w.getPrimaryColor().toArgb() | 0xFF000000;
+        } catch (Exception e) { cor = 0; }
+        corCache = cor;
+        corEm = agora;
+        return cor;
+    }
+
+    static void esquecerCorPapel() { corEm = 0; }
+
+    /** Mistura duas cores (t = quanto de b). */
+    static int misturar(int a, int b, float t) {
+        int ra = (a >> 16) & 255, ga = (a >> 8) & 255, ba = a & 255;
+        int rb = (b >> 16) & 255, gb = (b >> 8) & 255, bb = b & 255;
+        return (a & 0xFF000000) | (Math.round(ra + (rb - ra) * t) << 16) | (Math.round(ga + (gb - ga) * t) << 8) | Math.round(ba + (bb - ba) * t);
+    }
+
+    /** Puxa uma cor escura para o tom do papel de parede, sem clarear (o texto branco continua legível). */
+    static int tingir(Context c, int cor) {
+        int p = corPapel(c);
+        if (p == 0) return cor;
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(p, hsv);
+        hsv[1] = Math.min(hsv[1], 0.6f);
+        hsv[2] = Math.min(hsv[2], 0.28f); // escuro, para o contraste com o branco
+        return misturar(cor, android.graphics.Color.HSVToColor(hsv), 0.55f);
+    }
+
+    /** O degradê do fundo das janelas, no tom do papel de parede (ou o azul-noite de sempre). */
+    static int[] fundoJanelas(Context c) {
+        int[] padrao = {0xFF0B0F1C, 0xFF121A33, 0xFF1E1538};
+        if (corPapel(c) == 0) return padrao;
+        return new int[]{tingir(c, padrao[0]), tingir(c, padrao[1]), tingir(c, padrao[2])};
+    }
+
+    /** Uma cor de destaque clara, do papel de parede (para enfeites; o contorno de foco continua o escolhido). */
+    static int destaque(Context c) {
+        int p = corPapel(c);
+        if (p == 0) return 0xFF8FB4FF;
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(p, hsv);
+        hsv[1] = Math.max(0.35f, Math.min(hsv[1], 0.7f));
+        hsv[2] = 0.95f;
+        return android.graphics.Color.HSVToColor(hsv);
     }
 
     static final String[] NOMES_CARTAO = {"Sem fundo", "Leve", "Médio (padrão)", "Forte", "Quase sólido"};
     static final int[] ALFA_CARTAO = {0x00, 0x22, 0x38, 0x70, 0xD0};
-    static int fundoCartao(Context c) { return (ALFA_CARTAO[Math.max(0, Math.min(4, prefs(c).getInt("cartao", 2)))] << 24) | 0x101830; }
+    static int fundoCartao(Context c) { return tingir(c, (ALFA_CARTAO[Math.max(0, Math.min(4, prefs(c).getInt("cartao", 2)))] << 24) | 0x101830); }
 
     static final String[] NOMES_ESCURO = {"Não escurecer", "Escurecer um pouco", "Escurecer bastante"};
     static int escurecer(Context c) { return new int[]{0, 0x55000000, 0x99000000}[Math.max(0, Math.min(2, prefs(c).getInt("escuro", 0)))]; }

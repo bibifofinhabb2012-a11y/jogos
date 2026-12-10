@@ -63,7 +63,7 @@ final class Lugares {
 
     /** Onde o celular está agora (espera o GPS até 20 segundos). Chamar fora da linha principal. */
     static Location agora(Context c) throws Exception {
-        if (!permitido(c)) throw new Exception("Falta a permissão da localização. Abra Lugares nas Funções de IA para permitir.");
+        if (!permitido(c)) throw new Exception("Falta a permissão da localização. Abra Lugares, na tela da assistente, para permitir.");
         LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
         if (lm == null) throw new Exception("este celular não tem localização.");
         if (!lm.isLocationEnabled()) throw new Exception("a localização do celular está desligada. Peça: ligue a localização.");

@@ -7,7 +7,7 @@ Permissões: Configurações, Permissões pede tudo de uma vez.
 
 ## Gestos e o título da tela
 Na tela inicial, com o TalkBack, deslize com dois dedos (sem o TalkBack, com um).
-Para os lados: troca de tela. Antes da primeira tela fica O que chegou; depois da última, Funções de IA.
+Para os lados: troca de tela. Antes da primeira tela fica O que chegou; depois da última, a tela da assistente.
 Para baixo, com a lista no alto: Central de controle.
 Para cima, com a lista no fim: Todos os apps.
 Nas outras janelas, deslizar para o lado de volta fecha a janela.
@@ -20,78 +20,90 @@ Com o TalkBack, use as ações do item: mover uma casa, uma linha, para o começ
 Mover pega o item; depois, em outro item: Soltar antes, Soltar depois ou Juntar numa pasta.
 Apagar e mudar não pedem confirmação: tudo se desfaz com Desfazer a última mudança, nas ações do título.
 Quem enxerga: segure um ícone e arraste. Soltar no meio de outro junta numa pasta.
-Organizar as telas em pastas com a IA: Funções de IA, Organizar as telas em pastas. A IA propõe; você ouve e decide.
+Organizar as telas em pastas com a IA: na tela da assistente, Organizar as telas em pastas. A IA propõe; você ouve e decide.
 
 ## Chave da IA
-A IA usa o Groq ou o Gemini, com uma chave sua. Os dois têm uso grátis.
-Configurações, Funções de IA, Serviço e chave. Toque em Obter a chave: o site abre. Copie a chave, volte e toque em Colar a chave copiada.
-Groq: muito rápido e transcreve áudio. Gemini: entende melhor imagens, tem voz própria e a conversa ao vivo.
-A chave fica só neste celular.
+A IA usa um serviço com uma chave sua. Pode ter mais de um: se um falhar ou ficar sem cota, o próximo entra no lugar, sozinho.
+Gemini, da Google: grátis, entende bem imagens, tem voz natural e a conversa ao vivo.
+Groq, com Q: grátis, muito rápido, transcreve áudio.
+Claude, da Anthropic: pago, muito bom para conversar e para as tarefas nos apps.
+GPT, da OpenAI: pago, também transcreve áudio.
+Grok, com K, da xAI: pago. Não confunda com o Groq.
+Configurações, IA e assistente, Serviços e chaves. Abra o serviço, toque em Obter a chave: o site abre. Copie a chave, volte e toque em Colar a chave copiada. Também dá para usar Colar uma chave copiada, na lista: o Lançador descobre de qual serviço é.
+Qual IA para quê: escolha qual serviço vai primeiro na conversa, nas imagens e nos áudios. Automático usa o primeiro que tiver chave.
+As chaves ficam só neste celular e não vão na cópia de segurança.
 
-## Funções de IA
-É a página depois da última tela. Tudo o que a IA faz quando você pede: conversar, perguntar, descrever fotos, ler textos, transcrever áudios, câmera ao vivo, lugares, resumir o que chegou, organizar as telas.
-Os ajustes ficam em Configurações, Funções de IA, separados por assunto:
-Serviço e chave.
-Mensagens: resumir o que chegou, sugerir respostas, avisar golpe, transcrever os áudios do WhatsApp e falar a transcrição.
-Ícones e fotos: descrever os ícones e as fotos dos Arquivos.
-Resumo ao desbloquear: hora, tempo, agenda e o que chegou, no máximo a cada 3 horas.
-Sacudir para falar: sacudir o celular, com o Lançador na frente, abre o Falar com o Lançador.
+## IA e assistente
+A assistente se chama Ágata, se você não der outro nome. É uma só: a mesma que conversa, descreve, resume e trabalha nos outros apps.
+Configurações, IA e assistente tem tudo num lugar: Serviços e chaves, Qual IA para quê, nome, jeito e voz, O que ela faz sozinha, ela nos outros apps e a IA local.
+O que ela faz sozinha, numa lista só: resumo ao desbloquear, perguntar se quer responder, sugerir respostas, avisar golpe, transcrever os áudios do WhatsApp, falar a transcrição, descrever os ícones e as fotos dos Arquivos, e de quanto em quanto tempo atualizar o resumo do que chegou.
 Tudo começa desligado. As funções do celular todo (ícones, fotos dos arquivos) só rodam no Wi-Fi.
+A tela da assistente fica depois da última tela, com o nome dela. Grupos: Conversar, Ver, Ouvir, Organizar e Lugares.
+Sacudir para falar fica em Configurações, Gestos e botões.
 
 ## Mensagens com IA
-Resumir o que chegou: ao abrir O que chegou, um resumo no alto; primeiro o importante, propaganda no fim.
 Sugerir respostas: ao responder uma mensagem, três respostas prontas para escolher.
 Avisar golpe: Pix com pressa, número novo de parente, link para regularizar conta. A IA confere e avisa.
 Transcrever os áudios do WhatsApp: quando chega uma mensagem de voz, a IA escreve o que foi dito e põe em O que chegou. Precisa do acesso a todos os arquivos.
 Falar a transcrição: lê em voz alta assim que fica pronta.
 
+## Resumo do que chegou
+Um resumo das notificações feito pela IA: primeiro o importante, propaganda no fim.
+Três jeitos: a ação do título Resumo do que chegou abre uma janela com Atualizar e Fechar; o widget Resumo do que chegou, na tela inicial, tem o botão Atualizar o resumo (e a ação do TalkBack Atualizar o resumo agora); ou peça à assistente: me resume as notificações.
+O widget liga em Configurações, Widgets. Lá também se escolhe se ele atualiza sozinho a cada 30 minutos, 1 hora ou 3 horas, ou só quando você pede.
+
+## Agora
+Uma tela com cartões grandes: hora, tempo, próximo compromisso, resumo do que chegou e bateria. Cada cartão é lido de uma vez; tocar abre o detalhe.
+Abre pela ação do título Agora, em Configurações, Widgets, ou pedindo à assistente.
+
 ## Ícones e fotos
 Descrever os ícones: a IA conta o desenho de cada ícone e para que o app serve. Fica guardado e é lido junto com o nome.
 Descrever fotos nos Arquivos: as imagens de cada pasta ganham uma descrição curta.
-Para descrever todos os ícones agora: Funções de IA, Descrever os ícones agora.
+Para descrever todos os ícones agora: na tela da assistente, Descrever os ícones agora.
 
-## Falar com o Lançador
+## Falar com a assistente
 Peça falando: abrir o WhatsApp, mandar mensagem para alguém, ligar o Bluetooth, lanterna, volume em 60, alarme às 7, pôr um app na tela 2, como chegar num lugar, ou uma pergunta.
-Onde fica: nas ações do título, nas Funções de IA, segurando o volume para baixo (com o Ajudante), no bloco dos ajustes rápidos e, se ligar, sacudindo o celular.
+Onde fica: nas ações do título, na tela da assistente, no gesto ou botão de acessibilidade, no botão de ligar (com o Lançador como assistente do Android), no bloco dos ajustes rápidos e, se ligar, sacudindo o celular.
 Também dá para perguntar como usar o Lançador: a resposta vem desta Ajuda.
 
 ## Assistente
-Configurações, Assistente: nome, jeito de falar, como chamar você e a voz.
+Configurações, IA e assistente, nome, jeito e voz: nome, jeito de falar, como chamar você e a voz.
 Vozes: a do leitor de tela, as instaladas no Android (inclusive as do Orfeu), as do Gemini ou as do ElevenLabs (com clonagem).
-Conversa ao vivo: como uma ligação com a assistente, pelo Gemini Live. Precisa da chave do Gemini.
-Quando chega uma mensagem, ela pode perguntar se você quer responder, com três respostas prontas.
+Conversa com a voz da assistente: uma conversa falada, por turnos, com a voz escolhida (a do Orfeu também). Ela ouve, responde, faz o que você pedir e volta a ouvir. Interromper e falar corta a fala dela.
+Conversa ao vivo pelo Gemini: a mais rápida, como uma ligação, mas sempre com uma voz do Gemini. Precisa da chave do Gemini.
+Em Assistente nos outros apps, escolha o que o gesto, o botão de ligar e o bloco abrem: Falar com a assistente, a conversa com a voz dela ou a conversa ao vivo.
 
-## Ajudante
-É um serviço de acessibilidade do Lançador. Trabalha junto com o TalkBack, sem tomar o lugar dele.
-Ligar: Configurações, Ajudante e atalhos, Ligar o Ajudante.
-Segurar o volume para baixo: Falar com o Lançador (ou parar uma tarefa). Segurar o volume para cima: o que tem na tela; com o foco numa figurinha do WhatsApp, descreve a figurinha.
-Se o volume não chegar ao Ajudante, use Testar o atalho do volume, ou o Atalho de acessibilidade do Android.
-Cada ajuda liga e desliga em O que o Ajudante faz: atalho do volume, dar nome a botões sem nome, ler a tela, tarefas nos apps, rotinas, perceber quando você atende no WhatsApp e o botão de acessibilidade.
-Desde a 2.0, o Ajudante só acompanha o que as ajudas ligadas precisam, para não pesar no celular.
+## Assistente nos outros apps
+É a assistente dentro dos outros apps, por um serviço de acessibilidade do Lançador (nos ajustes do Android aparece como Assistente do Lançador nos outros apps). Trabalha junto com o TalkBack, sem tomar o lugar dele.
+Ligar: Configurações, IA e assistente, Assistente nos outros apps, Ligar.
+Como chamar: o gesto ou botão de acessibilidade do Android (com o TalkBack, deslizar três dedos de baixo para cima), o bloco Falar com a assistente e o bloco Descrever o foco ou a tela, nos ajustes rápidos, ou pedindo.
+Os botões de volume não fazem nada no Lançador: no HyperOS, com o TalkBack, eles não chegavam.
+Cada ajuda liga e desliga em O que faz nos outros apps: dar nome a botões sem nome, descrever figurinhas, ler a tela, tarefas nos apps, rotinas, perceber quando você atende no WhatsApp e o botão de acessibilidade.
+Ela só acompanha o que as ajudas ligadas precisam, para não pesar no celular.
 
 ## Botões sem nome
 Quando o leitor para num botão sem nome, a IA olha o desenho e fala o que parece. O nome fica guardado.
-Ligar: Ajudante e atalhos, O que o Ajudante faz, Dar nome a botões sem nome. Precisa da chave da IA.
+Ligar: Configurações, IA e assistente, Assistente nos outros apps, O que faz nos outros apps, Dar nome a botões sem nome. Precisa da chave da IA.
 Em quais apps dar nome a botões: desligue os apps que já falam tudo direito.
 
 ## Figurinhas
 O Lançador descreve as figurinhas do WhatsApp com a IA: quem ou o que aparece, a expressão e o texto escrito nelas.
-Dois jeitos. Sozinho: quando o leitor para numa figurinha, o Lançador fala a descrição. Quando eu pedir: com o foco na figurinha, segure o volume para cima.
+Dois jeitos. Sozinho: quando o leitor para numa figurinha, a assistente fala a descrição. Quando eu pedir: com o foco na figurinha, use o gesto de acessibilidade, o bloco Descrever o foco ou a tela, ou pergunte à assistente: o que é essa figurinha?
 A descrição fica guardada: a mesma figurinha não gasta a IA de novo.
-Escolha o jeito em Configurações, Ajudante e atalhos, O que o Ajudante faz, Descrever figurinhas. Precisa do Ajudante e da chave da IA.
+Escolha o jeito em O que faz nos outros apps, Descrever figurinhas. Precisa da assistente nos outros apps e da chave da IA.
 
 ## Tarefas nos apps
-Peça ao Falar com o Lançador, como: manda no WhatsApp para a Ana que vou atrasar.
-O Lançador toca nos apps por você e fala cada passo. Antes de enviar, pagar, apagar ou confirmar, sempre pergunta.
-Segure o volume para baixo para parar. Precisa do Ajudante.
+Peça à assistente, como: manda no WhatsApp para a Ana que vou atrasar.
+Ela toca nos apps por você e fala cada passo. Antes de enviar, pagar, apagar ou confirmar, sempre pergunta.
+Para parar, use o gesto de acessibilidade. Precisa da assistente nos outros apps.
 
 ## Rotinas
 Peça como: quando o fone conectar, ponha o volume em 60; ou todo dia às 7, me diga o resumo do dia.
-Ficam em Funções de IA, Rotinas. Com o Lançador fechado, precisam do Ajudante.
+Ficam na tela da assistente, Rotinas. Com o Lançador fechado, precisam da assistente nos outros apps.
 
 ## Câmera ao vivo e lugares
 Câmera ao vivo: descreve o que está na frente, lê texto, procura uma coisa, reconhece dinheiro, cor, luz e produtos. Deslize dois dedos para cima ou para baixo para trocar de modo.
-Lugares: pergunte onde estou, salve lugares, peça o caminho. A bússola vibra quando aponta para o lugar.
+Lugares: pergunte onde estou, salve lugares, peça o caminho. A bússola (na Central de controle ou pedindo) vibra quando aponta para o lugar.
 
 ## O que chegou e notificações
 O que chegou fica antes da primeira tela. Junta as notificações por app e por pessoa.
@@ -100,11 +112,11 @@ Falar as mensagens com fone, pessoas importantes e falar quem está ligando tamb
 No HyperOS (Poco, Xiaomi, Redmi), para os números não pararem: Configurações, Bateria sem restrições, e ligue Início automático na tela do app.
 
 ## Atendimento dos clientes
-Responde no WhatsApp com mensagens prontas e IA, e marca consultas. Fica em Funções de IA, Atendimento dos clientes.
+Responde no WhatsApp com mensagens prontas e IA, e marca consultas. Fica na tela da assistente, Atendimento dos clientes.
 Com o app Atendente ligado, o Atendimento do Lançador fica quieto e o Lançador fala os avisos do Atendente.
 
 ## Central de controle e Shizuku
-Central de controle: Wi-Fi, Bluetooth, lanterna, volume, brilho e mais. Deslize para baixo na tela inicial.
+Central de controle: Wi-Fi, Bluetooth, lanterna, volume, brilho e mais, além da bússola e do relatório de bateria e espaço. Deslize para baixo na tela inicial.
 Com o Shizuku, sem root, o Lançador liga e desliga coisas que normalmente pedem para abrir os Ajustes.
 O Shizuku precisa ser iniciado de novo depois de cada reinício do celular.
 
@@ -114,7 +126,7 @@ Conectar ao computador: o celular vira um endereço que o computador abre pelo W
 
 ## IA local
 Um modelo pequeno que roda no celular, sem internet. Mais lento e menos esperto, mas funciona sem chave.
-Configurações, Funções de IA, IA local.
+Configurações, IA e assistente, IA local.
 
 ## Deixar mais leve
 Configurações, O que está ligado: mostra tudo o que roda sozinho, com um interruptor para cada coisa.
@@ -122,5 +134,6 @@ Modo leve desliga de uma vez o que mais pesa: descrever ícones e fotos sozinho,
 
 ## Cópia de segurança e atualizações
 Cópia de segurança: guarda e restaura telas, doca e ajustes.
+Aparência: as cores podem seguir o papel de parede (Cores que seguem o papel de parede): o cartão, a doca e as janelas ganham o tom dele.
 Atualizações: o Lançador procura sozinho e avisa; também em Configurações, Atualizações.
 Mais apps: outros apps acessíveis para baixar, instalar e atualizar daqui, como o Atendente, o Ânima, o Linear Video, o Orfeu e o Figurinhas Acessíveis.

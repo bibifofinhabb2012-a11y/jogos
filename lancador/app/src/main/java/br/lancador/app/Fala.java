@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Voz própria do Lançador (1.5), para falar de fora de uma janela: o ajudante (atalho do volume, botões sem nome,
+ * Voz própria do Lançador (1.5), para falar de fora de uma janela: o ajudante (botões sem nome,
  * agente), rotinas, anúncios no fone, quem está ligando. Usa o volume do leitor de tela (acessibilidade), para não
  * ficar mais alto nem mais baixo que o TalkBack. Dentro das janelas do Lançador, o texto vai pelo próprio leitor.
  */
@@ -64,6 +64,9 @@ final class Fala {
         if (t != tts) t.shutdown();
         return l;
     }
+
+    /** 2.2: ainda falando (ou com fala esperando a voz ficar pronta)? A conversa com a voz espera acabar para ouvir de novo. */
+    static synchronized boolean falando() { return (!pronta && !fila.isEmpty()) || (tts != null && pronta && tts.isSpeaking()); }
 
     static synchronized void calar() { if (tts != null) tts.stop(); fila.clear(); }
 

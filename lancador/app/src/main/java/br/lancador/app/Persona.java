@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 /**
  * A assistente (1.6): nome, jeito de falar, como chamar a pessoa e voz. A pessoa escolhe tudo em Configurações,
- * Assistente. O nome e o jeito vão junto com os pedidos à IA que falam com a pessoa (Falar com o Lançador, conversa
+ * Assistente. O nome e o jeito vão junto com os pedidos à IA que falam com a pessoa (Falar com a assistente, conversa
  * ao vivo, "quer responder?").
  */
 final class Persona {
@@ -35,16 +35,27 @@ final class Persona {
             "gentil", "delicada", "alegre", "informativa", "empolgada", "firme e grave", "sussurrada", "clara e grave", "descontraída", "macia e grave",
             "rouca", "informativa", "firme", "equilibrada", "madura", "simpática", "amigável", "casual", "conhecedora", "grave e calma"};
 
-    static String nome(Context c) { String n = prefs(c).getString("nome", "").trim(); return n.isEmpty() ? "Lançador" : n; }
+    /** 2.2: sem nome escolhido, a assistente se chama Ágata (antes era "Lançador", e parecia outra coisa). */
+    static final String NOME_PADRAO = "Ágata";
+    static String nome(Context c) { String n = prefs(c).getString("nome", "").trim(); return n.isEmpty() ? NOME_PADRAO : n; }
+    /** "Falar com Ágata": o nome do botão que chama a assistente. */
+    static String falarCom(Context c) { return "Falar com " + nome(c); }
+    /** O Ajudante (serviço de acessibilidade), como aparece para a pessoa: "Ágata nos outros apps". */
+    static String nosOutrosApps(Context c) { return nome(c) + " nos outros apps"; }
     static boolean temNome(Context c) { return !prefs(c).getString("nome", "").trim().isEmpty(); }
     static String jeito(Context c) { return prefs(c).getString("jeito", "carinhoso"); }
     static String chamarDe(Context c) { return prefs(c).getString("chamar_de", "").trim(); }
     static String voz(Context c) { return prefs(c).getString("voz", "leitor"); }
     static boolean vozPropria(Context c) { return !voz(c).equals("leitor"); }
     static String vozGemini(Context c) { return prefs(c).getString("voz_gemini", "Aoede"); }
-    /** Segurar o volume, o botão de ligar e o bloco abrem: "comando" (Falar com o Lançador) ou "conversa" (ao vivo). */
+    /** O gesto de acessibilidade, o botão de ligar e o bloco abrem: "comando" (Falar com a assistente) ou "conversa" (ao vivo). */
     static String atalho(Context c) { return prefs(c).getString("atalho", "comando"); }
-    static Class<?> telaDoAtalho(Context c) { return atalho(c).equals("conversa") && !IA.chaveGemini(c).isEmpty() ? ConversaActivity.class : ComandoActivity.class; }
+    static Class<?> telaDoAtalho(Context c) {
+        String a = atalho(c);
+        if (a.equals("conversa") && !IA.chaveGemini(c).isEmpty()) return ConversaActivity.class;
+        if (a.equals("voz")) return ConversaVozActivity.class;
+        return ComandoActivity.class;
+    }
     static boolean somAntes(Context c) { return prefs(c).getBoolean("som_antes", true); }
 
     static int indice(String[] l, String v) { for (int k = 0; k < l.length; k++) if (l[k].equals(v)) return k; return 0; }

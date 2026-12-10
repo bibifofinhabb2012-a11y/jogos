@@ -47,7 +47,7 @@ public class OrganizarActivity extends TelaBase {
 
     private void escolherEscopo() {
         limpar();
-        if (IA.chave(this).isEmpty()) { texto("Falta a chave da IA: Configurações, Funções de IA, Serviço e chave."); return; }
+        if (IA.chave(this).isEmpty()) { texto("Falta a chave da IA: Configurações, IA e assistente, Serviços e chaves."); return; }
         texto("A IA olha os apps e propõe pastas. Você ouve a proposta antes; nada muda até tocar em Aplicar. A doca fica como está.");
         linha("Organizar todas as telas", "Organizar todas as telas: juntas viram uma tela só, com as pastas", () -> pedir(-1), null);
         for (int k = 0; k < d.telas.size(); k++) {

@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Funções de IA que trabalham sozinhas (1.4). Cada uma tem o seu interruptor em Configurações, Funções de IA,
+ * Funções de IA que trabalham sozinhas (1.4). Cada uma tem o seu interruptor em Configurações, IA e assistente,
  * e todas começam desligadas: mandam textos ou imagens para o Groq ou o Gemini, com a chave da própria pessoa.
  * As descrições ficam guardadas no celular, para não gastar a IA duas vezes com a mesma coisa.
  */

@@ -41,3 +41,4 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
 ## Feitas
 
 - **Criador de figurinhas acessíveis, sem som** (pedida em 10/12/2026): virou o app Figurinhas Acessíveis 0.1 (nome provisório), e o Lançador 2.1 descreve figurinhas no WhatsApp.
+- **Lançador: IA mais clara, Ágata única, IAs pagas, sem volume, resumo em widget, tela Agora e cores do papel** (pedida em 10/12/2026): entrou na versão 2.2 do Lançador.

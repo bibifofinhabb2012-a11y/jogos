@@ -350,7 +350,7 @@ public class CameraActivity extends TelaBase {
     /** Manda o quadro para a IA no modo de agora e fala a resposta. repetindo: não repete o que já disse. */
     private void olhar(boolean repetindo) {
         if (ocupado) return;
-        if (IA.chave(this).isEmpty()) { dizer("Falta a chave da IA. Configurações, Funções de IA.", true); rodando = false; return; }
+        if (IA.chave(this).isEmpty()) { dizer("Falta a chave da IA. Configurações, IA e assistente, Serviços e chaves.", true); rodando = false; return; }
         Bitmap b = foto();
         if (b == null) return;
         ocupado = true;

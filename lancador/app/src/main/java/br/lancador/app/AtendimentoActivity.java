@@ -131,7 +131,7 @@ public class AtendimentoActivity extends TelaBase {
         cabecalho("Bom saber");
         texto("O atendimento só responde quando a notificação do WhatsApp tem o campo de resposta. Deixe as notificações do WhatsApp ligadas, "
                 + "com o conteúdo à mostra, e o Lançador sem restrição de bateria (no Poco: Configurações, Apps, Lançador, Economia de bateria, Sem restrições). "
-                + "Com o Ajudante ligado, quando você começa a escrever numa conversa, ela fica com você sozinha. "
+                + "Com a assistente nos outros apps ligada, quando você começa a escrever numa conversa, ela fica com você sozinha. "
                 + "Na notificação de cada aviso tem o botão Assumir a conversa.");
     }
 

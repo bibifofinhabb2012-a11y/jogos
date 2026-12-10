@@ -28,7 +28,7 @@ public class AudiosActivity extends TelaBase {
     private void desenhar() {
         limpar();
         if (!ModoIA.marcado(this, Transcricoes.LIGADO)) {
-            texto("A transcrição sozinha está desligada. Ligue em Configurações, Funções de IA, Transcrever áudios do WhatsApp.");
+            texto("A transcrição sozinha está desligada. Ligue em Configurações, IA e assistente, O que faz sozinha, Transcrever áudios do WhatsApp.");
         }
         if (!ArquivosActivity.temAcessoTotal()) {
             texto("Para achar os áudios do WhatsApp, o Lançador precisa do Acesso a todos os arquivos.");

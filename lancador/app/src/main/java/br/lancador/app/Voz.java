@@ -33,6 +33,10 @@ final class Voz {
     private static Thread fio;
     private static volatile AudioTrack tocando;
     private static volatile long geracao = 0;
+    private static volatile boolean ocupada = false;
+
+    /** 2.2: ainda falando (fila, síntese, som tocando ou a voz do Android)? */
+    static boolean falando() { return !fila.isEmpty() || ocupada || tocando != null || Fala.falando(); }
 
     /** Fala com a voz da assistente. interromper: corta o que estava falando. */
     static void dizer(Context c, String t) { dizer(c, t, false); }
@@ -66,6 +70,7 @@ final class Voz {
             String t = (String) x[1];
             long g = (long) x[2];
             if (g != geracao) continue;
+            ocupada = true;
             try {
                 byte[] pcm = sintetizar(c, t);
                 if (g != geracao) continue;
@@ -73,7 +78,7 @@ final class Voz {
                 tocar(c, pcm, g);
             } catch (Exception e) {
                 if (g == geracao) Fala.falar(c, t);
-            }
+            } finally { ocupada = false; }
         }
     }
 

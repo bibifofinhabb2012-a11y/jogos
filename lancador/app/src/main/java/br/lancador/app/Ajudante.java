@@ -25,8 +25,9 @@ import java.util.List;
 /**
  * Ajudante do Lançador (1.5): um serviço de acessibilidade que trabalha ao lado do TalkBack (ou de outro leitor), sem
  * tomar o lugar dele. Ele:
- *  - atalho global: segurar o volume para baixo chama Falar com o Lançador; segurar o volume para cima descreve a tela.
- *    Um toque curto continua mudando o volume (o ajudante muda por conta própria);
+ *  - 2.2: aparece para a pessoa como "a assistente nos outros apps" (é o mesmo serviço; o nome vem da Persona). O atalho
+ *    do volume (1.5 a 2.1) saiu: no HyperOS com o TalkBack ele não funcionava. Para chamar: o botão ou gesto de
+ *    acessibilidade, o bloco dos ajustes rápidos, o assistente do Android ou pedindo à assistente;
  *  - botões sem nome: quando o leitor para num botão sem nome, a IA olha o desenho e fala o que ele parece fazer;
  *  - lê a tela de qualquer app (a árvore de acessibilidade) e tira a foto da tela sem pedir permissão a cada vez
  *    (Android 11+), para "O que tem nesta tela?" e para o agente que usa os apps;
@@ -43,19 +44,18 @@ public class Ajudante extends AccessibilityService {
     }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("ajudante", Context.MODE_PRIVATE); }
-    static boolean atalhoVolume(Context c) { return prefs(c).getBoolean("volume", true); }
     static boolean nomearBotoes(Context c) { return prefs(c).getBoolean("botoes", false) && !IA.chave(c).isEmpty(); }
 
     /**
-     * 1.9.1: o que o Ajudante faz (Configurações, Ajudante e atalhos, O que o Ajudante faz). Cada ajuda se liga e desliga sozinha;
+     * 1.9.1: o que o Ajudante faz (Configurações, IA e assistente, Assistente nos outros apps, O que faz nos outros apps). Cada ajuda se liga e desliga sozinha;
      * "volume" e "botoes" já existiam com essas chaves. As outras começam ligadas.
      */
     static final String[][] AJUDAS = {
-            {"tela", "Ler e descrever a tela", "segurar o volume para cima, o pedido falado e o bloco dos ajustes rápidos: a IA conta o que tem na tela"},
+            {"tela", "Ler e descrever a tela", "pedindo à assistente ou pelo bloco dos ajustes rápidos: a IA conta o que tem na tela"},
             {"agente", "Tarefas nos apps", "o agente que mexe nos apps por você, sempre perguntando antes de enviar, pagar ou apagar"},
             {"rotinas", "Rotinas com o Lançador fechado", "carregador, fone, Bluetooth, desbloquear e ligações disparam as suas rotinas"},
             {"whatsapp", "Perceber quando você atende no WhatsApp", "o Atendimento do Lançador fica quieto na conversa que você abriu ou está escrevendo"},
-            {"botao", "Botão ou gesto de acessibilidade", "o botão de acessibilidade do Android abre o Falar com o Lançador"},
+            {"botao", "Botão ou gesto de acessibilidade", "abre a assistente; com o foco numa figurinha, descreve a figurinha"},
     };
     static boolean faz(Context c, String ajuda) { return prefs(c).getBoolean("faz_" + ajuda, true); }
     static void fazer(Context c, String ajuda, boolean v) {
@@ -118,10 +118,14 @@ public class Ajudante extends AccessibilityService {
         prefs(this).registerOnSharedPreferenceChangeListener(mudouAjuste);
         Atendimento.prefs(this).registerOnSharedPreferenceChangeListener(mudouAjuste);
         IA.prefs(this).registerOnSharedPreferenceChangeListener(mudouAjuste);
-        // botão de acessibilidade (ou gesto de acessibilidade do Android): Falar com o Lançador
+        // botão de acessibilidade (ou gesto de acessibilidade do Android): Falar com a assistente
         try {
             getAccessibilityButtonController().registerAccessibilityButtonCallback(new AccessibilityButtonController.AccessibilityButtonCallback() {
-                @Override public void onClicked(AccessibilityButtonController c) { if (faz(Ajudante.this, "botao")) abrir(Persona.telaDoAtalho(Ajudante.this)); }
+                @Override public void onClicked(AccessibilityButtonController c) {
+                    if (Agente.rodando) { Agente.parar(Ajudante.this); return; }
+                    if (!faz(Ajudante.this, "botao")) return;
+                    if (!figurinhaComFoco(false)) abrir(Persona.telaDoAtalho(Ajudante.this));
+                }
             });
         } catch (Throwable e) { /* nada */ }
         if (faz(this, "rotinas")) Gatilhos.ligar(this);
@@ -142,11 +146,10 @@ public class Ajudante extends AccessibilityService {
         if (i == null) return;
         boolean agente = Agente.rodando;
         int ev = 0;
-        if (nomearBotoes(this) || "auto".equals(modoFigurinhas(this))) ev |= AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED;
+        if (nomearBotoes(this) || !"nao".equals(modoFigurinhas(this))) ev |= AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED;
         if (faz(this, "whatsapp") && Atendimento.ligado(this)) ev |= AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED;
         if (agente) ev |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
         int f = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
-        if (atalhoVolume(this)) f |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
         if (faz(this, "botao")) f |= AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
         if (agente || leituraCompleta > 0) f |= AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
         i.eventTypes = ev;
@@ -177,54 +180,14 @@ public class Ajudante extends AccessibilityService {
         catch (Exception e) { Fala.falar(this, "Não consegui abrir."); }
     }
 
-    // ---------------------------------------------------------------- Atalho do volume
+    // ---------------------------------------------------------------- Descrever o que está no foco (2.2)
 
-    private boolean segurando = false, disparou = false;
-    private int teclaSegurada = 0;
-    private final Runnable longo = () -> {
-        disparou = true;
-        vibrar();
-        if (teclaSegurada == KeyEvent.KEYCODE_VOLUME_DOWN && Agente.rodando) { Agente.parar(this); return; }
-        if (teclaSegurada == KeyEvent.KEYCODE_VOLUME_DOWN) abrir(Persona.telaDoAtalho(this));
-        else if (!figurinhaComFoco()) descreverTela(false);
-    };
-
-    /** 1.8, diagnóstico do atalho: quando chegou a última tecla de volume e por que foi ignorada (vazio = usada). */
-    static volatile long ultimaTecla = 0;
-    static volatile String ignorou = "";
-
-    @Override
-    protected boolean onKeyEvent(KeyEvent e) {
-        int k = e.getKeyCode();
-        if (k != KeyEvent.KEYCODE_VOLUME_DOWN && k != KeyEvent.KEYCODE_VOLUME_UP) return false;
-        ultimaTecla = System.currentTimeMillis();
-        if (!atalhoVolume(this)) { ignorou = "o atalho do volume está desligado"; return false; }
-        // as duas teclas juntas são o atalho de acessibilidade do Android (ligar e desligar o TalkBack): não mexe
-        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        if (am != null && (am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION)) {
-            ignorou = "o celular está em modo de ligação (algum app de chamada deixou o som assim)";
-            return false;
-        }
-        ignorou = "";
-        if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            if (segurando && teclaSegurada != k) { h.removeCallbacks(longo); segurando = false; return false; }
-            if (e.getRepeatCount() == 0) {
-                segurando = true; disparou = false; teclaSegurada = k;
-                h.postDelayed(longo, 650);
-            }
-            return true;
-        }
-        if (e.getAction() == KeyEvent.ACTION_UP && segurando && teclaSegurada == k) {
-            segurando = false;
-            h.removeCallbacks(longo);
-            if (!disparou && am != null) {
-                // toque curto: muda o volume como sempre (o leitor de tela também ouve a mudança)
-                am.adjustSuggestedStreamVolume(k == KeyEvent.KEYCODE_VOLUME_UP ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
-                        AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
-            }
-            return true;
-        }
-        return false;
+    /**
+     * Do bloco dos ajustes rápidos ou do pedido à assistente: se o foco do leitor está (ou acabou de estar) numa figurinha,
+     * descreve a figurinha; senão, descreve a tela. Espera a janela da assistente ou o painel fecharem.
+     */
+    void descreverFoco() {
+        h.postDelayed(() -> { if (!figurinhaComFoco(true)) descreverTela(false); }, 900);
     }
 
     private void vibrar() {
@@ -317,8 +280,8 @@ public class Ajudante extends AccessibilityService {
 
     /** "O que tem nesta tela?": foto + árvore para a IA; a resposta abre na janela de respostas. */
     void descreverTela(boolean lerTexto) {
-        if (!faz(this, "tela")) { Fala.falar(this, "Ler e descrever a tela está desligado. Configurações, Ajudante e atalhos, O que o Ajudante faz."); return; }
-        if (IA.chave(this).isEmpty()) { Fala.falar(this, "Falta a chave da IA. Configurações, Funções de IA."); return; }
+        if (!faz(this, "tela")) { Fala.falar(this, "Ler e descrever a tela está desligado. Configurações, IA e assistente, Assistente nos outros apps, O que faz nos outros apps."); return; }
+        if (IA.chave(this).isEmpty()) { Fala.falar(this, "Falta a chave da IA. Configurações, IA e assistente, Serviços e chaves."); return; }
         Fala.falar(this, "Olhando a tela.", true);
         List<AccessibilityNodeInfo> nos = new ArrayList<>();
         lerTudo(true);
@@ -343,10 +306,10 @@ public class Ajudante extends AccessibilityService {
 
     // ---------------------------------------------------------------- 2.1: Descrever figurinhas
 
-    /** auto: quando o leitor para numa figurinha; pedir: segurando o volume para cima com o foco nela; nao: desligado. */
+    /** auto: quando o leitor para numa figurinha; pedir: pelo gesto de acessibilidade, o bloco ou a assistente; nao: desligado. */
     static String modoFigurinhas(Context c) { return prefs(c).getString("figurinhas", "pedir"); }
     static final String[] MODOS_FIGURINHAS = {"auto", "pedir", "nao"};
-    static final String[] NOMES_FIGURINHAS = {"Sozinho, quando o leitor para nela", "Quando eu pedir, segurando o volume para cima", "Desligado"};
+    static final String[] NOMES_FIGURINHAS = {"Sozinho, quando o leitor para nela", "Quando eu pedir (gesto de acessibilidade, bloco ou pedindo)", "Desligado"};
 
     static final String INSTR_FIGURINHA = "Você descreve figurinhas do WhatsApp para uma pessoa cega, em português do Brasil. "
             + "Uma frase curta, de até 25 palavras: quem ou o que aparece, a expressão e o que está fazendo. "
@@ -362,22 +325,32 @@ public class Ajudante extends AccessibilityService {
         return d.contains("figurinha") || d.contains("sticker") || id.contains("sticker");
     }
 
-    /** Volume para cima: se o foco do leitor está numa figurinha, descreve só ela. */
-    private boolean figurinhaComFoco() {
+    /** A figurinha em que o leitor parou por último (para o pedido que vem depois, de outra janela). */
+    private AccessibilityNodeInfo focoFigurinha;
+    private long focoFigurinhaQuando = 0;
+
+    /**
+     * Se o foco do leitor está numa figurinha, descreve só ela. recente: vale também a última em que ele parou há pouco
+     * (o bloco e a assistente tiram o foco dela).
+     */
+    private boolean figurinhaComFoco(boolean recente) {
         if ("nao".equals(modoFigurinhas(this))) return false;
         try {
             AccessibilityNodeInfo f = findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
-            if (f == null || !ehFigurinha(f)) return false;
-            descreverFigurinha(f, true);
-            return true;
-        } catch (Exception e) { return false; }
+            if (f != null && ehFigurinha(f)) { descreverFigurinha(f, true); return true; }
+            if (recente && focoFigurinha != null && System.currentTimeMillis() - focoFigurinhaQuando < 120000 && focoFigurinha.refresh()) {
+                descreverFigurinha(focoFigurinha, true);
+                return true;
+            }
+        } catch (Exception e) { /* nada */ }
+        return false;
     }
 
     private long ultimaFigurinha = 0;
     private String ultimaFigurinhaLugar = "";
 
     void descreverFigurinha(AccessibilityNodeInfo n, boolean pedido) {
-        if (IA.chave(this).isEmpty()) { if (pedido) Fala.falar(this, "Falta a chave da IA. Configurações, Funções de IA."); return; }
+        if (IA.chave(this).isEmpty()) { if (pedido) Fala.falar(this, "Falta a chave da IA. Configurações, IA e assistente, Serviços e chaves."); return; }
         Rect r = new Rect();
         n.getBoundsInScreen(r);
         if (r.width() < 16 || r.height() < 16) return;
@@ -446,9 +419,15 @@ public class Ajudante extends AccessibilityService {
         if (t == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) Agente.telaMudou();
         if (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { if (!faz(this, "whatsapp")) return; try { Atendimento.digitando(this, e); } catch (Throwable x) { /* nada */ } return; }
         if (t != AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) return;
-        if ("auto".equals(modoFigurinhas(this))) {
+        String mf = modoFigurinhas(this);
+        if (!"nao".equals(mf)) {
             AccessibilityNodeInfo fn = e.getSource();
-            if (fn != null && ehFigurinha(fn)) { descreverFigurinha(fn, false); return; }
+            if (fn != null && ehFigurinha(fn)) {
+                if ("auto".equals(mf)) { descreverFigurinha(fn, false); return; }
+                focoFigurinha = AccessibilityNodeInfo.obtain(fn);
+                focoFigurinhaQuando = System.currentTimeMillis();
+                return;
+            }
         }
         if (!nomearBotoes(this)) return;
         AccessibilityNodeInfo n = e.getSource();

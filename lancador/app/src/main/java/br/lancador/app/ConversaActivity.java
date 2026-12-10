@@ -74,7 +74,7 @@ public class ConversaActivity extends TelaBase {
         lista.addView(avatar, 0, new LinearLayout.LayoutParams(-1, dp(170)));
         estado = texto("Conectando…");
         if (IA.chaveGemini(this).isEmpty()) {
-            estado.setText("A conversa ao vivo usa o Gemini. Falta a chave do Gemini em Configurações, Funções de IA, Serviço e chave.");
+            estado.setText("A conversa ao vivo usa o Gemini. Falta a chave do Gemini em Configurações, IA e assistente, Serviços e chaves.");
             linha("Abrir Serviço e chave", null, () -> startActivity(new android.content.Intent(this, ConfigActivity.class).putExtra("secao", "chave")), null);
         }
     }

@@ -60,7 +60,7 @@ public class LugaresActivity extends TelaBase {
             entrada("Localização o tempo todo", "para as rotinas de chegar e sair funcionarem com o Lançador fechado: escolha Permitir o tempo todo",
                     () -> requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, P_FUNDO));
         List<JSONObject> l = Lugares.lista(this);
-        if (l.isEmpty()) { texto("Nenhum lugar salvo. Vá até o lugar e toque em Salvar aqui, ou diga ao Falar com o Lançador: salve este lugar como casa."); return; }
+        if (l.isEmpty()) { texto("Nenhum lugar salvo. Vá até o lugar e toque em Salvar aqui, ou peça à assistente: salve este lugar como casa."); return; }
         cabecalho("Lugares salvos");
         for (int k = 0; k < l.size(); k++) {
             JSONObject o = l.get(k);

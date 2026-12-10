@@ -150,7 +150,7 @@ final class AtendenteApp {
         return "Atendente: " + (texto.length() > 300 ? texto.substring(0, 300) + "…" : texto);
     }
 
-    /** Ação "atendente" de Falar com o Lançador. Devolve a frase para falar. */
+    /** Ação "atendente" de Falar com a assistente. Devolve a frase para falar. */
     static String fazer(Context c, JSONObject x) throws Exception {
         String f = x.optString("fazer", "estado");
         int pedido = x.optInt("pedido", 0);
@@ -189,7 +189,7 @@ final class AtendenteApp {
     /** Manda ao Atendente as chaves e os modelos de IA do Lançador (o painel dele passa a usar a mesma IA). */
     static String mandarIA(Context c) throws Exception {
         String g = IA.chaveGemini(c), q = IA.chaveGroq(c);
-        if (g.isEmpty() && q.isEmpty()) throw new Exception("O Lançador ainda não tem chave de IA. Ponha em Configurações, Funções de IA.");
+        if (g.isEmpty() && q.isEmpty()) throw new Exception("O Lançador ainda não tem chave de IA. Ponha em Configurações, IA e assistente, Serviços e chaves.");
         JSONObject corpo = new JSONObject().put("modeloGemini", IA.modelo(c)).put("modeloGroq", IA.modeloGroq(c));
         if (!g.isEmpty()) corpo.put("gemini", g);
         if (!q.isEmpty()) corpo.put("groq", q);

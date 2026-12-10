@@ -47,7 +47,7 @@ public class ChegouActivity extends TelaBase {
 
     private void resumir() {
         if (resumindo) return;
-        if (!IA.temTexto(this)) { falar("Falta a chave da IA: Configurações, Funções de IA."); return; }
+        if (!IA.temTexto(this)) { falar("Falta a chave da IA: Configurações, IA e assistente, Serviços e chaves."); return; }
         resumindo = true;
         resumo = "A IA está resumindo…";
         desenhar();
@@ -73,7 +73,8 @@ public class ChegouActivity extends TelaBase {
         Avisos.aoMudarLista = mudou;
         Transcricoes.aoChegar = () -> falar("Chegou a transcrição de um áudio. Para ver, toque em Atualizar.");
         desenhar();
-        if (resumo == null && Avisos.permitido(this) && (getIntent().getBooleanExtra("resumir", false) || ModoIA.ligado(this, ModoIA.RESUMO)) && !filtradas().isEmpty()) resumir();
+        // 2.2: o resumo geral saiu daqui (ação Resumo do que chegou, widget e tela Agora); aqui fica só o de um app, quando pedido
+        if (resumo == null && Avisos.permitido(this) && getIntent().getBooleanExtra("resumir", false) && !filtradas().isEmpty()) resumir();
     }
 
     @Override protected void onPause() { super.onPause(); if (Avisos.aoMudarLista == mudou) Avisos.aoMudarLista = null; Transcricoes.aoChegar = null; }
@@ -131,7 +132,7 @@ public class ChegouActivity extends TelaBase {
             cabecalho("Notificações");
         }
         if (resumo != null) { cabecalho("Resumo da IA"); vistaResumo = texto(resumo); cabecalho("Todas"); }
-        else if (IA.temTexto(this)) linha("Resumir com a IA", null, this::resumir, null);
+        else if (IA.temTexto(this)) linha("Resumo do que chegou", null, () -> Resumo.mostrar(this, null), null);
         for (StatusBarNotification s : l) {
             String app = nomeDoApp(s.getPackageName());
             String[] tt = textos(s);

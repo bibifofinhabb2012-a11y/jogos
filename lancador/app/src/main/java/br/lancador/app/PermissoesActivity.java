@@ -53,7 +53,7 @@ public class PermissoesActivity extends TelaBase {
     /** Acessos especiais, cada um numa tela do Android: {chave, nome, para que serve}. */
     static final String[][] ESPECIAIS = {
             {"notificacoes", "Acesso às notificações", "O que chegou, números nos ícones, quer responder e atendimento"},
-            {"ajudante", "Ajudante (acessibilidade)", "atalho do volume, ler a tela, botões sem nome, tarefas nos apps"},
+            {"ajudante", "Assistente nos outros apps (acessibilidade)", "descrever a tela e as figurinhas, botões sem nome, tarefas nos apps"},
             {"bateria", "Bateria sem restrições", "para o HyperOS não parar o Lançador com a tela desligada"},
             {"arquivos", "Acesso a todos os arquivos", "gerenciador de arquivos e conexão com o computador"},
             {"ajustes", "Mudar ajustes do sistema", "brilho e rotação pela Central de controle"},
@@ -133,7 +133,7 @@ public class PermissoesActivity extends TelaBase {
             linha("Pedir tudo agora", "Pedir tudo agora, " + (falta == 1 ? "falta 1" : "faltam " + falta), this::pedirTudo, null);
             if (Privilegio.pronto()) linha("Liberar tudo com o Shizuku", "Liberar tudo com o Shizuku, sem abrir telas", this::comShizuku, null);
             if (Build.VERSION.SDK_INT >= 33 && (!Avisos.permitido(this) || !Ajudante.ligado(this)))
-                linha("Se aparecer Configuração restrita", "Se o Android disser Configuração restrita ao ligar as notificações ou o Ajudante: toque aqui, depois em Mais opções, no alto, e em Permitir configurações restritas. Depois volte e tente de novo.",
+                linha("Se aparecer Configuração restrita", "Se o Android disser Configuração restrita ao ligar as notificações ou a assistente nos outros apps: toque aqui, depois em Mais opções, no alto, e em Permitir configurações restritas. Depois volte e tente de novo.",
                         () -> abrirTela(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))), null);
         }
         cabecalho("Comuns");

@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  * O agente que usa os apps (1.5): a pessoa pede ("manda no WhatsApp para a Ana que vou atrasar", "vê meu saldo no
  * app do banco") e o Lançador faz os toques no lugar dela, pelo Ajudante: lê a tela (árvore de acessibilidade e foto),
  * pergunta à IA o próximo passo, toca, escreve, rola, volta. Fala o que está fazendo. Antes de qualquer coisa que
- * envia, paga, compra, apaga ou confirma, PARA e pergunta (ConfirmarActivity). Segurar o volume para baixo para o agente.
+ * envia, paga, compra, apaga ou confirma, PARA e pergunta (ConfirmarActivity). O gesto de acessibilidade para o agente.
  */
 final class Agente {
     private Agente() {}
@@ -61,9 +61,9 @@ final class Agente {
 
     /** Começa uma tarefa (fora da linha principal). */
     static void comecar(Context c, String pedido) throws Exception {
-        if (Ajudante.ativo == null) throw new Exception("Para usar outros apps por você, ligue o Ajudante em Configurações.");
-        if (!Ajudante.faz(c, "agente")) throw new Exception("Tarefas nos apps está desligado. Configurações, Ajudante e atalhos, O que o Ajudante faz.");
-        if (IA.chave(c).isEmpty()) throw new Exception("Falta a chave da IA. Configurações, Funções de IA.");
+        if (Ajudante.ativo == null) throw new Exception("Para usar outros apps por você, ligue a assistente nos outros apps, em Configurações, IA e assistente.");
+        if (!Ajudante.faz(c, "agente")) throw new Exception("Tarefas nos apps está desligado. Configurações, IA e assistente, Assistente nos outros apps, O que faz nos outros apps.");
+        if (IA.chave(c).isEmpty()) throw new Exception("Falta a chave da IA. Configurações, IA e assistente, Serviços e chaves.");
         if (pedido == null || pedido.trim().isEmpty()) throw new Exception("Não entendi a tarefa.");
         if (rodando) parar(c);
         rodando = true;
@@ -80,15 +80,15 @@ final class Agente {
     }
 
     private static void trabalhar(Context c, String pedido) throws Exception {
-        Fala.falar(c, "Certo, vou fazer. Segure o volume para baixo para parar.", true);
-        Thread.sleep(1800); // deixa a janela do Falar com o Lançador fechar
+        Fala.falar(c, "Certo, vou fazer. Para parar, use o gesto de acessibilidade.", true);
+        Thread.sleep(1800); // deixa a janela do Falar com a assistente fechar
         List<String> feitos = new ArrayList<>();
         String ultimo = "";
         int repetidos = 0;
         for (int passo = 0; passo < MAX_PASSOS && rodando; passo++) {
             esperarCalmo();
             Ajudante a = Ajudante.ativo;
-            if (a == null) throw new Exception("o Ajudante foi desligado.");
+            if (a == null) throw new Exception("a assistente nos outros apps foi desligada.");
             List<AccessibilityNodeInfo> nos = new ArrayList<>();
             String tela = a.telaEmTexto(nos);
             List<Object> partes = new ArrayList<>();

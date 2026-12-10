@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.service.quicksettings.TileService;
 
-/** Bloco "Falar com o Lançador" nos ajustes rápidos (1.5). */
+/** Bloco "Falar com a assistente" nos ajustes rápidos (1.5). */
 public class BlocoFalar extends TileService {
     @Override
     public void onClick() {

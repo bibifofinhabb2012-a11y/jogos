@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * As ações que o Lançador sabe fazer (1.5), as mesmas para Falar com o Lançador, para as rotinas e para o agente.
+ * As ações que o Lançador sabe fazer (1.5), as mesmas para Falar com a assistente, para as rotinas e para o agente.
  * Funcionam de qualquer lugar (janela, ajudante, alarme); abrir telas de fora de uma janela só dá com o Ajudante ligado,
  * que o Android deixa abrir apps a qualquer hora.
  */
@@ -32,7 +32,7 @@ final class Acoes {
 
     interface Saida { void dizer(String t); }
 
-    /** A lista para a IA (Falar com o Lançador e rotinas usam a mesma). */
+    /** A lista para a IA (Falar com a assistente e rotinas usam a mesma). */
     static final String LISTA = "Ações possíveis (use só estas, com estes campos):\n"
             + "{\"tipo\":\"abrir_app\",\"app\":\"nome do app\"}\n"
             + "{\"tipo\":\"ligar\",\"contato\":\"nome\"} ou {\"tipo\":\"ligar\",\"numero\":\"...\"}\n"
@@ -47,7 +47,7 @@ final class Acoes {
             + "{\"tipo\":\"ajuste\",\"item\":\"wifi|dados|bluetooth|aviao|localizacao|nfc|economia|lanterna|nao_perturbe|rotacao\",\"ligar\":true}\n"
             + "{\"tipo\":\"brilho\",\"porcento\":50}\n"
             + "{\"tipo\":\"volume\",\"porcento\":50,\"de\":\"midia|toque|alarme|notificacao\"}\n"
-            + "{\"tipo\":\"abrir\",\"tela\":\"chegou|resumo_chegou|central|arquivos|procurar|configuracoes|apps|funcoes_ia|organizar|rotinas|camera|audios|memoria|lugares|relatorio|conversa|ajuda|ajustes_ia|o_que_esta_ligado\"} (conversa: conversa ao vivo por voz com a assistente)\n"
+            + "{\"tipo\":\"abrir\",\"tela\":\"chegou|resumo_chegou|central|arquivos|procurar|configuracoes|apps|funcoes_ia|organizar|rotinas|camera|audios|memoria|lugares|relatorio|conversa|conversa_voz|agora|ajuda|ajustes_ia|o_que_esta_ligado\"} (conversa: conversa ao vivo pelo Gemini; conversa_voz: conversa falada com a voz escolhida da assistente; agora: hora, tempo, agenda e resumo em cartões grandes)\n"
             + "{\"tipo\":\"ir_para_tela\",\"numero\":1}\n"
             + "{\"tipo\":\"por_na_tela\",\"app\":\"nome\",\"numero\":1}\n"
             + "{\"tipo\":\"procurar\",\"texto\":\"...\"} (apps, contatos, arquivos e ajustes do celular)\n"
@@ -59,7 +59,7 @@ final class Acoes {
             + "{\"tipo\":\"tocar\",\"texto\":\"música, artista ou podcast\"}\n"
             + "{\"tipo\":\"bloquear_tela\"}\n"
             + "{\"tipo\":\"falar\",\"texto\":\"...\"} (o Lançador fala em voz alta)\n"
-            + "{\"tipo\":\"ler_notificacoes\",\"app\":\"nome do app ou vazio para todas\",\"resumir\":true}\n"
+            + "{\"tipo\":\"ler_notificacoes\",\"app\":\"nome do app ou vazio para todas\",\"resumir\":true} (também 'me resume as notificações', 'o que chegou?')\n"
             + "{\"tipo\":\"resumir_conversa\",\"nome\":\"pessoa ou grupo\"} (pelas notificações que chegaram)\n"
             + "{\"tipo\":\"lembrar\",\"texto\":\"o que guardar na memória\"}\n"
             + "{\"tipo\":\"esquecer\",\"texto\":\"o que tirar da memória\"}\n"
@@ -70,7 +70,7 @@ final class Acoes {
             + "{\"tipo\":\"relatorio\",\"de\":\"bateria|espaco\"}\n"
             + "{\"tipo\":\"tarefa\",\"pedido\":\"...\"} (para fazer DENTRO de outro app, com vários toques: o agente usa o app pela pessoa, "
             + "como mandar áudio, ver saldo, pedir corrida, curtir, procurar no app. Use só quando nenhuma ação acima resolve)\n"
-            + "{\"tipo\":\"descrever_tela\"} (o que está na tela agora)\n"
+            + "{\"tipo\":\"descrever_tela\"} (o que está na tela agora; também 'o que é essa figurinha?': descreve a figurinha em que o leitor parou)\n"
             + "{\"tipo\":\"ajuda\",\"pergunta\":\"...\"} (dúvida sobre como usar o próprio Lançador, os ajustes ou as funções dele: a resposta vem do manual)\n"
             + "{\"tipo\":\"criar_rotina\",\"pedido\":\"...\"} (quando a pessoa pede algo automático: 'quando eu chegar em casa...', 'todo dia às 7...', 'quando o fone conectar...')\n";
 
@@ -200,7 +200,7 @@ final class Acoes {
             }
             case "bloquear_tela":
                 if (Ajudante.ativo != null) { Ajudante.ativo.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN); return false; }
-                if (!Privilegio.pronto()) throw new Exception("Para bloquear a tela, ligue o Ajudante ou o Shizuku.");
+                if (!Privilegio.pronto()) throw new Exception("Para bloquear a tela, ligue a assistente nos outros apps ou o Shizuku.");
                 new Thread(() -> Privilegio.rodar("input keyevent 223")).start();
                 return false;
             case "falar": Voz.dizer(c, x.optString("texto")); return false;
@@ -213,7 +213,11 @@ final class Acoes {
                     l.removeIf(n -> { try { return !simples(pm.getApplicationLabel(pm.getApplicationInfo(n.getPackageName(), 0)).toString()).contains(alvo); } catch (Exception e) { return true; } });
                 }
                 if (l.isEmpty()) { s.dizer(app.isEmpty() ? "Nenhuma notificação." : "Nada de " + app + "."); return false; }
-                if (x.optBoolean("resumir", true) && !IA.chave(c).isEmpty()) s.dizer(ModoIA.resumir(c, l));
+                if (x.optBoolean("resumir", true) && !IA.chave(c).isEmpty()) {
+                    String r = ModoIA.resumir(c, l);
+                    if (app.isEmpty()) Resumo.guardar(c, r); // 2.2: o mesmo resumo vai para o widget e a tela Agora
+                    s.dizer(r);
+                }
                 else s.dizer(ModoIA.textoDasNotificacoes(c, l).replace("- ", "").replace("\n", ". "));
                 return false;
             }
@@ -229,8 +233,8 @@ final class Acoes {
             case "criar_rotina": abrir(c, new Intent(c, RotinasActivity.class).putExtra("pedido", x.optString("pedido"))); return true;
             case "ajuda": s.dizer(Ajuda.responder(c, x.optString("pergunta"))); return false;
             case "descrever_tela":
-                if (Ajudante.ativo == null) throw new Exception("Para descrever a tela, ligue o Ajudante em Configurações.");
-                Ajudante.ativo.descreverTela(false);
+                if (Ajudante.ativo == null) throw new Exception("Para descrever a tela, ligue " + Persona.nome(c) + " nos outros apps, em Configurações, IA e assistente.");
+                Ajudante.ativo.descreverFoco();
                 return true;
         }
         throw new Exception("Não sei fazer " + tipo + ".");
@@ -257,7 +261,7 @@ final class Acoes {
         Intent i;
         switch (t) {
             case "chegou": i = new Intent(c, ChegouActivity.class); break;
-            case "resumo_chegou": i = new Intent(c, ChegouActivity.class).putExtra("resumir", true); break;
+            case "resumo_chegou": case "agora": i = new Intent(c, AgoraActivity.class).putExtra("resumir", "resumo_chegou".equals(t)); break;
             case "central": i = new Intent(c, CentralActivity.class); break;
             case "arquivos": i = new Intent(c, ArquivosActivity.class); break;
             case "procurar": i = new Intent(c, BuscaActivity.class); break;
@@ -274,6 +278,7 @@ final class Acoes {
             case "lugares": i = new Intent(c, LugaresActivity.class); break;
             case "relatorio": i = new Intent(c, RelatorioActivity.class); break;
             case "conversa": i = new Intent(c, ConversaActivity.class); break;
+            case "conversa_voz": i = new Intent(c, ConversaVozActivity.class); break;
             case "apps": i = new Intent(c, MainActivity.class).putExtra("fazer", "gaveta"); break;
             default: return false;
         }

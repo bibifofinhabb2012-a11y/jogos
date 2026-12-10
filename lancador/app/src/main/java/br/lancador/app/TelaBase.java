@@ -47,7 +47,7 @@ abstract class TelaBase extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         // 1.9.1: fundo com degradê azul-noite para roxo, em vez de uma cor lisa
-        col.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF0B0F1C, 0xFF121A33, 0xFF1E1538}));
+        col.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Visual.fundoJanelas(this))); // 2.2: no tom do papel de parede
         titulo = new TextView(this);
         titulo.setTextColor(Color.WHITE);
         titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22 * Visual.escalaLetra(this));

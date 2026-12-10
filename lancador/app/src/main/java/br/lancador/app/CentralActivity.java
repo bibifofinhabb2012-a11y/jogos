@@ -138,6 +138,9 @@ public class CentralActivity extends TelaBase {
             String t = l.m.montar(l.acoes);
             l.b = linha(t, null, () -> { if (!l.acoes.isEmpty()) ((Runnable) l.acoes.get(0)[1]).run(); }, l.acoes);
         }
+        // 2.2: vieram da tela da assistente
+        linha("Bateria e espaço: relatório", null, () -> startActivity(new Intent(this, RelatorioActivity.class)), null);
+        linha("Bússola", null, () -> startActivity(new Intent(this, BussolaActivity.class)), null);
     }
 
     /** Lê de novo o estado de tudo e troca só o texto das linhas (o foco do leitor de tela fica onde está). */

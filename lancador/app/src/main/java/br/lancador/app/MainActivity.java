@@ -103,7 +103,11 @@ public class MainActivity extends Activity {
     // 1.3: relógio, widgets de texto, barra de atalhos (Procurar, Central, O que chegou, Arquivos), fundo escurecido
     private android.widget.TextClock hora, dataTopo;
     private LinearLayout coluna, caixaWidgets, barraAtalhos;
-    private TextView wBateria, wTempo, wAgenda;
+    private TextView wBateria, wTempo, wAgenda, wResumo;
+    private LinearLayout linhaResumo;
+    private static final int A_ATUALIZAR_RESUMO = 0x7f0b7001;
+    /** 2.2: confere o resumo do que chegou a cada minuto, com a tela inicial aberta (só atualiza se passou o intervalo escolhido). */
+    private final Runnable tiqueResumo = new Runnable() { @Override public void run() { if (naFrente) { resumoSozinho(); h.postDelayed(this, 60000); } } };
     private Button botaoChegou;
 
     // Todos os apps (1.1): 0 normal; 1 marcar vários para inserir numa tela; 2 escolher o app de um lugar da doca
@@ -196,6 +200,8 @@ public class MainActivity extends Activity {
         procurarSeFaz();
         Avisos.aoMudar = this::atualizarContagens;
         atualizarWidgets();
+        h.removeCallbacks(tiqueResumo);
+        h.postDelayed(tiqueResumo, 60000);
         ligarSacudir();
         if (desbloqueou) { desbloqueou = false; resumoAoDesbloquear(); }
         h.postDelayed(descreverIconesSozinho, 4000);
@@ -207,6 +213,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         h.removeCallbacks(talvezInstalar);
+        h.removeCallbacks(tiqueResumo);
         naFrente = false;
         desligarSacudir();
         h.removeCallbacks(descreverIconesSozinho);
@@ -291,6 +298,7 @@ public class MainActivity extends Activity {
         wBateria = textoWidget(() -> startActivity(new Intent(this, CentralActivity.class)));
         wTempo = textoWidget(this::verTempo);
         wAgenda = textoWidget(this::abrirAgenda);
+        montarWidgetResumo();
         topo.addView(caixaWidgets);
         // barra de atalhos (1.3): Procurar, Central de controle, O que chegou, Arquivos
         barraAtalhos = new LinearLayout(this);
@@ -497,13 +505,13 @@ public class MainActivity extends Activity {
         // Quem enxerga e arrasta um ícone ainda ganha Anterior e Próxima, para trocar de tela arrastando.
         if (Visual.botoesFixos(this) || arrastando) {
             Button ant = botaoDoca("◀", "Anterior", telaAtual > 0 ? "Tela anterior" : "O que chegou", v -> deslizarPara(telaAtual - 1));
-            Button prox = botaoDoca("▶", "Próxima", telaAtual < d.telas.size() - 1 ? "Próxima tela" : "Funções de IA", v -> deslizarPara(telaAtual + 1));
+            Button prox = botaoDoca("▶", "Próxima", telaAtual < d.telas.size() - 1 ? "Próxima tela" : Persona.nome(this), v -> deslizarPara(telaAtual + 1));
             trocaAoArrastar(ant, -1);
             trocaAoArrastar(prox, +1);
             naBarra(barraBaixo, ant);
             if (!arrastando) {
                 naBarra(barraBaixo, botaoDoca("▦", "Apps", "Todos os apps", v -> abrirGaveta(0)));
-                naBarra(barraBaixo, botaoDoca("✦", "IA", "Funções de IA", v -> abrirFuncoesIA()));
+                naBarra(barraBaixo, botaoDoca("✦", Persona.nome(this), Persona.nome(this) + ": conversar, ver, ouvir e organizar", v -> abrirFuncoesIA()));
                 naBarra(barraBaixo, botaoDoca("⚙", "Ajustes", "Configurações", v -> startActivity(new Intent(this, ConfigActivity.class))));
             }
             naBarra(barraBaixo, prox);
@@ -1717,8 +1725,10 @@ public class MainActivity extends Activity {
         int antes = aj.getInt("papelId", Integer.MIN_VALUE);
         if (antes == agora) return;
         aj.edit().putInt("papelId", agora).remove("papelDesc").apply();
+        Visual.esquecerCorPapel(); // 2.2: o tom das cores segue o papel novo
+        if (Visual.corDoPapel(this)) h.post(() -> aplicarVisual(false));
         if (antes == Integer.MIN_VALUE) return; // primeira vez: só guarda
-        h.postDelayed(() -> falar("O papel de parede mudou." + (IA.chave(this).isEmpty() ? "" : " Para ouvir como ele é: Funções de IA, Descrever o papel de parede.")), 700);
+        h.postDelayed(() -> falar("O papel de parede mudou." + (IA.chave(this).isEmpty() ? "" : " Para ouvir como ele é: na tela da assistente, Descrever o papel de parede.")), 700);
     }
 
     private void usarPapel(android.net.Uri u) {
@@ -1918,20 +1928,21 @@ public class MainActivity extends Activity {
             op.add(new Object[]{"Desfazer a pasta", (Runnable) () -> desfazerPasta(p)});
             return op;
         }
-        // 1.9.1: nas pontas, Próxima e Anterior repetiam "Funções de IA" e "O que chegou", que já estão logo abaixo
+        // 1.9.1: nas pontas, Próxima e Anterior repetiam "a tela da assistente" e "O que chegou", que já estão logo abaixo
         if (telaAtual < d.telas.size() - 1) op.add(new Object[]{"Próxima tela", (Runnable) () -> deslizarPara(telaAtual + 1)});
         if (telaAtual > 0) op.add(new Object[]{"Tela anterior", (Runnable) () -> deslizarPara(telaAtual - 1)});
         op.add(new Object[]{"Todos os apps", (Runnable) () -> abrirGaveta(0)});
-        op.add(new Object[]{"Falar com o Lançador", (Runnable) () -> startActivity(new Intent(this, ComandoActivity.class))});
+        // 2.2: uma assistente só (a Ágata, ou o nome escolhido); o resumo do que chegou virou ação própria
+        op.add(new Object[]{Persona.falarCom(this), (Runnable) () -> startActivity(new Intent(this, Persona.telaDoAtalho(this)))});
         int n = Avisos.total();
+        op.add(new Object[]{"Resumo do que chegou", (Runnable) () -> Resumo.mostrar(this, () -> atualizarWidgets())});
         op.add(new Object[]{"O que chegou" + (n > 0 ? ", " + textoNotificacoes(n) : ""), (Runnable) this::abrirChegou});
+        op.add(new Object[]{"Agora: hora, tempo, agenda e resumo", (Runnable) () -> startActivity(new Intent(this, AgoraActivity.class))});
+        op.add(new Object[]{Persona.nome(this) + ": conversar, ver, ouvir e organizar", (Runnable) this::abrirFuncoesIA});
         op.add(new Object[]{"Central de controle", (Runnable) this::abrirCentral});
-        op.add(new Object[]{"Funções de IA", (Runnable) this::abrirFuncoesIA});
         op.add(new Object[]{"Procurar", (Runnable) () -> startActivity(new Intent(this, BuscaActivity.class))});
         op.add(new Object[]{"Arquivos", (Runnable) () -> startActivity(new Intent(this, ArquivosActivity.class))});
         op.add(new Object[]{"Configurações", (Runnable) () -> startActivity(new Intent(this, ConfigActivity.class))});
-        op.add(new Object[]{"Ajustes da IA", (Runnable) () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ia"))});
-        op.add(new Object[]{"Ajuda", (Runnable) () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajuda"))});
         if (d.podeDesfazer()) op.add(new Object[]{"Desfazer a última mudança", (Runnable) () -> {
             if (d.desfazer()) { sincronizar(); falar("Desfeito."); desenhar(); } }});
         if (d.telas.size() > 1) op.add(new Object[]{"Ir para outra tela", (Runnable) this::escolherIrParaTela});
@@ -1961,7 +1972,7 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- 1.4: páginas dos lados, pedidos de outras janelas
 
-    /** Troca de tela; antes da primeira abre O que chegou, depois da última, Funções de IA. */
+    /** Troca de tela; antes da primeira abre O que chegou, depois da última, a tela da assistente. */
     private void deslizarPara(int k) {
         if (k < 0) abrirChegou();
         else if (k >= d.telas.size()) abrirFuncoesIA();
@@ -1983,7 +1994,7 @@ public class MainActivity extends Activity {
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
-    /** Pedidos de Configurações, Funções de IA e Falar com o Lançador (extra "fazer"). */
+    /** Pedidos de Configurações, IA e assistente e Falar com a assistente (extra "fazer"). */
     private void fazerPedido(Intent i) {
         String f = i.getStringExtra("fazer");
         i.removeExtra("fazer");
@@ -2078,7 +2089,7 @@ public class MainActivity extends Activity {
         if (!falta.isEmpty()) rodarIcones(falta, 20, false);
     };
 
-    /** Pedido em Funções de IA: todos os que faltam, contando em voz alta; liga a leitura das descrições. */
+    /** Pedido em a tela da assistente: todos os que faltam, contando em voz alta; liga a leitura das descrições. */
     private void descreverTodosOsIcones() {
         if (precisaChave()) return;
         ModoIA.marcar(this, ModoIA.ICONES, true);
@@ -2544,8 +2555,72 @@ public class MainActivity extends Activity {
         if (tudo) { limparIcones(); desenhar(); }
     }
 
+    /** 2.2: widget do resumo do que chegou: o texto (tocar abre a janela do resumo) e o botão Atualizar o resumo. */
+    private void montarWidgetResumo() {
+        linhaResumo = new LinearLayout(this);
+        linhaResumo.setOrientation(LinearLayout.HORIZONTAL);
+        linhaResumo.setGravity(Gravity.CENTER_VERTICAL);
+        linhaResumo.setPadding(dp(12), dp(8), dp(6), dp(8));
+        linhaResumo.setBackground(Visual.vidro(0x40101830, dp(18), dp(1)));
+        wResumo = new TextView(this);
+        wResumo.setTextColor(0xFFF2F4FA);
+        wResumo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14 * Visual.escalaLetra(this));
+        wResumo.setShadowLayer(6, 0, 1, 0x99000000);
+        wResumo.setMaxLines(4);
+        wResumo.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        wResumo.setFocusable(true);
+        wResumo.setClickable(true);
+        wResumo.setOnClickListener(x -> Resumo.mostrar(this, this::atualizarWidgets));
+        // o texto inteiro vai para o leitor de tela, mesmo cortado na tela
+        wResumo.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(v, info);
+                info.setText(Resumo.textoWidget(MainActivity.this));
+                info.addAction(new AccessibilityAction(A_ATUALIZAR_RESUMO, "Atualizar o resumo agora"));
+            }
+            @Override public boolean performAccessibilityAction(View v, int acao, Bundle a) {
+                if (acao == A_ATUALIZAR_RESUMO) { pedirResumo(); return true; }
+                return super.performAccessibilityAction(v, acao, a);
+            }
+        });
+        Button b = new Button(this);
+        b.setText("↻");
+        b.setContentDescription("Atualizar o resumo");
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        b.setBackground(Visual.vidro(0x60202A48, dp(24), dp(1)));
+        b.setMinWidth(dp(48)); b.setMinimumWidth(dp(48)); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48));
+        b.setOnClickListener(x -> pedirResumo());
+        linhaResumo.addView(wResumo, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams lb = new LinearLayout.LayoutParams(dp(48), dp(48));
+        lb.setMargins(dp(8), 0, 0, 0);
+        linhaResumo.addView(b, lb);
+        linhaResumo.setVisibility(View.GONE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(6), 0, dp(2));
+        caixaWidgets.addView(linhaResumo, lp);
+    }
+
+    private void pedirResumo() {
+        falar(Persona.nome(this) + " está resumindo…");
+        wResumo.setText(Resumo.textoWidget(this));
+        Resumo.atualizar(this, (t, ok) -> { atualizarWidgets(); falar(t); });
+        wResumo.setText(Resumo.textoWidget(this));
+    }
+
+    /** Sozinho, sem falar: só se o widget estiver ligado e o intervalo tiver passado. */
+    private void resumoSozinho() {
+        if (wResumo == null || !Widgets.ligado(this, "resumo") || !Resumo.velho(this) || Resumo.fazendo) return;
+        if (!Avisos.permitido(this) || !IA.temTexto(this) || Avisos.lista().isEmpty()) return;
+        Resumo.atualizar(this, (t, ok) -> { if (wResumo != null) wResumo.setText(Resumo.textoWidget(this)); });
+        wResumo.setText(Resumo.textoWidget(this));
+    }
+
     private void atualizarWidgets() {
         if (wBateria == null) return;
+        boolean res = Widgets.ligado(this, "resumo");
+        linhaResumo.setVisibility(res ? View.VISIBLE : View.GONE);
+        if (res) { wResumo.setText(Resumo.textoWidget(this)); resumoSozinho(); }
         boolean b = Widgets.ligado(this, "bateria"), t = Widgets.ligado(this, "tempo"), a = Widgets.ligado(this, "agenda");
         wBateria.setVisibility(b ? View.VISIBLE : View.GONE);
         wTempo.setVisibility(t ? View.VISIBLE : View.GONE);
@@ -2711,7 +2786,7 @@ public class MainActivity extends Activity {
 
     /**
      * Raiz que percebe o deslizar (um dedo; com o TalkBack, dois) sem atrapalhar o toque nos itens.
-     * 1.4: para os lados troca de tela (antes da primeira, O que chegou; depois da última, Funções de IA);
+     * 1.4: para os lados troca de tela (antes da primeira, O que chegou; depois da última, a tela da assistente);
      * para baixo com a lista no alto, Central de controle; para cima com a lista no fim, Todos os apps.
      */
     private class Raiz extends FrameLayout {

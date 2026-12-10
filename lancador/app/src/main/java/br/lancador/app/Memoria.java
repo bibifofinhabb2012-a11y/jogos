@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Memória pessoal (1.5): o que a pessoa pede para guardar ("lembra que a chave reserva está na gaveta azul").
- * Vai junto com cada pedido ao Falar com o Lançador, que responde "onde está a chave reserva?". Só no celular
+ * Vai junto com cada pedido ao Falar com a assistente, que responde "onde está a chave reserva?". Só no celular
  * (e no pedido à IA, como o resto da conversa).
  */
 final class Memoria {

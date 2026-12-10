@@ -9,7 +9,7 @@ import android.service.voice.VoiceInteractionSessionService;
 
 /**
  * Assistente padrão (1.5): com o Lançador escolhido como app de assistente do Android, segurar o botão de ligar
- * (ou o gesto de assistente do HyperOS) abre o Falar com o Lançador, de qualquer lugar.
+ * (ou o gesto de assistente do HyperOS) abre o Falar com a assistente, de qualquer lugar.
  */
 public class Assistente extends VoiceInteractionService {
 
@@ -32,7 +32,7 @@ public class Assistente extends VoiceInteractionService {
         return escolhido(c);
     }
 
-    /** As sessões: cada uma só abre o Falar com o Lançador e some. */
+    /** As sessões: cada uma só abre o Falar com a assistente e some. */
     public static class Sessoes extends VoiceInteractionSessionService {
         @Override public VoiceInteractionSession onNewSession(Bundle b) { return new Sessao(this); }
     }

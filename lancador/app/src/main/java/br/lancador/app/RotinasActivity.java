@@ -49,7 +49,7 @@ public class RotinasActivity extends TelaBase {
     }
 
     private void criar(String pedido) {
-        if (!IA.temTexto(this)) { falar("Falta a chave da IA. Configurações, Funções de IA."); return; }
+        if (!IA.temTexto(this)) { falar("Falta a chave da IA. Configurações, IA e assistente, Serviços e chaves."); return; }
         limpar();
         cabecalho("Montando a rotina");
         focar(texto(pedido));
@@ -78,7 +78,7 @@ public class RotinasActivity extends TelaBase {
             pendente = null;
             if (!faltam.isEmpty()) requestPermissions(faltam.toArray(new String[0]), P_PERM);
             desenhar();
-            falar("Rotina salva." + (Ajudante.ligado(this) ? "" : " Ligue o Ajudante em Configurações para ela funcionar com o Lançador fechado."));
+            falar("Rotina salva." + (Ajudante.ligado(this) ? "" : " Ligue a assistente nos outros apps, em Configurações, IA e assistente, para ela funcionar com o Lançador fechado."));
         }, null);
         linha("Testar agora", null, () -> rodarFora(() -> Acoes.fazerTodas(this, o.optJSONArray("acoes"), x -> runOnUiThread(() -> falar(x)))), null);
         linha("Falar de outro jeito", null, () -> { pendente = null; ouvir(); }, null);
@@ -91,11 +91,11 @@ public class RotinasActivity extends TelaBase {
         JSONObject g = o.optJSONObject("gatilho");
         String t = g == null ? "" : g.optString("tipo");
         if (t.endsWith("_lugar") && Lugares.coordenadas(this, g.optString("lugar")) == null)
-            return "Ainda não tem um lugar salvo com o nome " + g.optString("lugar") + ". Vá até lá e diga ao Falar com o Lançador: salve este lugar como " + g.optString("lugar") + ".";
+            return "Ainda não tem um lugar salvo com o nome " + g.optString("lugar") + ". Vá até lá e peça à assistente: salve este lugar como " + g.optString("lugar") + ".";
         if (t.endsWith("_lugar")) return "Para avisar com o Lançador fechado, deixe a localização em Permitir o tempo todo nas permissões do app.";
         if (t.equals("notificacao") && !Avisos.permitido(this)) return "Precisa do acesso às notificações (Configurações, Notificações).";
         if (t.equals("hora")) return "";
-        if (!Ajudante.ligado(this)) return "Este gatilho funciona pelo Ajudante. Ligue em Configurações, Ajudante.";
+        if (!Ajudante.ligado(this)) return "Este gatilho funciona pela assistente nos outros apps. Ligue em Configurações, IA e assistente.";
         return "";
     }
 
@@ -106,7 +106,7 @@ public class RotinasActivity extends TelaBase {
         texto("Uma rotina faz coisas sozinha quando algo acontece: uma hora do dia, chegar ou sair de um lugar, conectar o fone, "
                 + "o Wi-Fi ou o carregador, chegar uma mensagem de alguém, o telefone tocar. Exemplos: todo dia às 7 me diga o resumo do dia; "
                 + "quando o fone conectar, ponha o volume em 60; quando chegar mensagem da Ana, leia em voz alta.");
-        if (!Ajudante.ligado(this)) entrada("Ligar o Ajudante", "as rotinas precisam dele para funcionar com o Lançador fechado", () -> Ajudante.ligar(this, () -> runOnUiThread(this::desenhar)));
+        if (!Ajudante.ligado(this)) entrada("Ligar a assistente nos outros apps", "as rotinas precisam dele para funcionar com o Lançador fechado", () -> Ajudante.ligar(this, () -> runOnUiThread(this::desenhar)));
         List<JSONObject> l = Rotinas.lista(this);
         if (l.isEmpty()) { texto("Nenhuma rotina ainda."); return; }
         cabecalho("Suas rotinas");

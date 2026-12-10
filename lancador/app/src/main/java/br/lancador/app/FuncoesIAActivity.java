@@ -7,8 +7,8 @@ import android.os.Build;
 import android.os.Bundle;
 
 /**
- * Funções de IA (1.4): a página à direita da última tela (deslizar com dois dedos para a esquerda chega aqui; para a direita, volta).
- * Tudo o que a IA faz quando a pessoa pede; o que ela faz sozinha liga em Configurações, Funções de IA.
+ * A tela da assistente (antes Funções de IA; 2.2 com o nome dela): a página à direita da última tela. Tudo o que ela faz
+ * quando a pessoa pede; o que ela faz sozinha liga em Configurações, IA e assistente, O que faz sozinha.
  */
 public class FuncoesIAActivity extends TelaBase {
     private static final int P_FOTO_DESCREVER = 1, P_FOTO_LER = 2, P_CAMERA = 3, P_AUDIO = 4;
@@ -16,9 +16,9 @@ public class FuncoesIAActivity extends TelaBase {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        fixarTitulo("Funções de IA");
+        fixarTitulo(Persona.nome(this));
         botaoBarra("Voltar às telas", () -> voltarDeslizando(1));
-        botaoBarra("Ajustes da IA", () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ia")));
+        botaoBarra("Ajustes", () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ia")));
         h.postDelayed(this::focarTitulo, 200);
     }
 
@@ -27,55 +27,50 @@ public class FuncoesIAActivity extends TelaBase {
     @Override protected boolean querGestos() { return true; }
     @Override protected boolean deslizou(int dx, int dy) { if (dx > 0) { voltarDeslizando(1); return true; } return false; }
 
+    /** 2.2: a tela da assistente, em grupos: Conversar, Ver, Ouvir, Organizar, Lugares. */
     private void desenhar() {
         limpar();
-        boolean chave = !IA.chave(this).isEmpty();
-        titulo.setContentDescription("Funções de IA" + (chave ? ", com o " + IA.nomeServico(this) : ", falta a chave"));
-        if (!chave) {
-            linha("Inserir a chave da IA", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "chave")), null);
-        }
-        cabecalho("Pedir");
-        if (!IA.chaveGemini(this).isEmpty()) linha("Conversar com " + Persona.nome(this), null,
+        String n = Persona.nome(this);
+        boolean chave = IA.temTexto(this);
+        fixarTitulo(n);
+        titulo.setContentDescription(n + (chave ? ", com " + IA.resumoServicos(this) : ", falta a chave da IA"));
+        if (!chave) linha("Inserir uma chave de IA", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "chave")), null);
+        cabecalho("Conversar");
+        linha(Persona.falarCom(this), Persona.falarCom(this) + ": um pedido ou uma pergunta, falando", () -> startActivity(new Intent(this, ComandoActivity.class)), null);
+        linha("Conversa com a voz de " + n, null, () -> startActivity(new Intent(this, ConversaVozActivity.class)), null);
+        if (!IA.chaveGemini(this).isEmpty()) linha("Conversa ao vivo pelo Gemini", "Conversa ao vivo pelo Gemini: a mais rápida, com uma voz do Gemini",
                 () -> startActivity(new Intent(this, ConversaActivity.class)), null);
-        linha("Assistente", null,
-                () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "assistente")), null);
-        linha("Falar com o Lançador", null,
-                () -> startActivity(new Intent(this, ComandoActivity.class)), null);
         linha("Perguntar escrevendo", null, () -> { if (temChave()) pedirTexto("Sua pergunta", "", q -> Respostas.perguntar(this, "Resposta da IA", null, IA.PERGUNTAR, q, null)); }, null);
-        linha("Atendimento dos clientes", "Atendimento dos clientes, " + (Atendimento.ligado(this) ? "ligado" : "desligado"), () -> startActivity(new Intent(this, AtendimentoActivity.class)), null);
-        linha("Rotinas", "Rotinas, " + Rotinas.lista(this).size(),
-                () -> startActivity(new Intent(this, RotinasActivity.class)), null);
+        cabecalho("Ver");
+        for (String[] m : CameraActivity.MODOS) linha(m[1], null, () -> startActivity(new Intent(this, CameraActivity.class).putExtra("modo", m[0])), null);
+        linha("Descrever uma foto da galeria", null, () -> escolherImagem(P_FOTO_DESCREVER), null);
+        linha("Tirar uma foto e descrever", null, this::tirarFoto, null);
+        linha("Ler o texto de uma foto", null, () -> escolherImagem(P_FOTO_LER), null);
+        linha("Descrever a tela de qualquer app", null, this::ajudaTela, null);
+        linha("Descrever o papel de parede", null, () -> { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", "ouvirPapel")); }, null);
+        cabecalho("Ouvir");
+        linha("Áudios transcritos", null, () -> startActivity(new Intent(this, AudiosActivity.class)), null);
+        linha("Transcrever um áudio", null, this::escolherAudio, null);
+        cabecalho("Organizar");
+        linha("Resumo do que chegou", null, () -> Resumo.mostrar(this, null), null);
+        linha("Rotinas", "Rotinas, " + Rotinas.lista(this).size(), () -> startActivity(new Intent(this, RotinasActivity.class)), null);
         linha("Tarefa num app", null, () -> {
-            if (!Ajudante.ligado(this)) { falar("Primeiro ligue o Ajudante."); startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajudante")); return; }
+            if (!Ajudante.ligado(this)) { falar("Primeiro ligue " + Persona.nosOutrosApps(this) + "."); startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajudante")); return; }
             pedirTexto("Qual tarefa? Por exemplo: manda no WhatsApp para a Ana que vou atrasar", "", t -> {
                 try { Agente.comecar(this, t); moveTaskToBack(true); } catch (Exception e) { falar(e.getMessage()); }
             });
         }, null);
         linha("Memória", null, () -> startActivity(new Intent(this, MemoriaActivity.class)), null);
-        cabecalho("Câmera ao vivo");
-        for (String[] m : CameraActivity.MODOS) linha(m[1], null, () -> startActivity(new Intent(this, CameraActivity.class).putExtra("modo", m[0])), null);
-        cabecalho("Onde estou");
-        linha("Lugares", null, () -> startActivity(new Intent(this, LugaresActivity.class)), null);
-        linha("Bússola", null, () -> startActivity(new Intent(this, BussolaActivity.class)), null);
-        cabecalho("Ver e ouvir");
-        linha("Áudios transcritos", null, () -> startActivity(new Intent(this, AudiosActivity.class)), null);
-        linha("Descrever uma foto da galeria", null, () -> escolherImagem(P_FOTO_DESCREVER), null);
-        linha("Tirar uma foto e descrever", null, this::tirarFoto, null);
-        linha("Ler o texto de uma foto", null, () -> escolherImagem(P_FOTO_LER), null);
-        linha("Transcrever um áudio", null, this::escolherAudio, null);
-        linha("Descrever a tela de qualquer app", null, this::ajudaTela, null);
-        linha("Descrever o papel de parede", null, () -> { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", "ouvirPapel")); }, null);
-        cabecalho("Organizar e resumir");
-        linha("Resumir o que chegou", null, () -> startActivity(new Intent(this, ChegouActivity.class).putExtra("resumir", true)), null);
+        linha("Atendimento dos clientes", "Atendimento dos clientes, " + (Atendimento.ligado(this) ? "ligado" : "desligado"), () -> startActivity(new Intent(this, AtendimentoActivity.class)), null);
         linha("Organizar as telas em pastas", null, () -> startActivity(new Intent(this, OrganizarActivity.class)), null);
         int feitos = ModoIA.quantosIcones(this);
         linha("Descrever os ícones agora", "Descrever os ícones agora" + (feitos > 0 ? ", " + feitos + " já descritos" : ""),
                 () -> { if (temChave()) { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", "descreverIcones")); } }, null);
-        cabecalho("Celular");
-        linha("Bateria e espaço", null, () -> startActivity(new Intent(this, RelatorioActivity.class)), null);
-        cabecalho("Ajuda");
+        cabecalho("Lugares");
+        linha("Lugares", "Lugares: onde estou e os lugares salvos", () -> startActivity(new Intent(this, LugaresActivity.class)), null);
+        cabecalho("Ajustes e ajuda");
+        linha("IA e assistente", "Ajustes: IA e assistente", () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ia")), null);
         linha("Perguntar sobre o Lançador", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajuda")), null);
-        cabecalho("Outros assistentes");
         linha("Abrir o assistente do celular", null, this::abrirAssistente, null);
         linha("Abrir o Google Lens", null, this::abrirLens, null);
     }
@@ -138,14 +133,14 @@ public class FuncoesIAActivity extends TelaBase {
 
     private void ajudaTela() {
         if (Ajudante.ativo != null) {
-            falar("Com o Ajudante ligado: em qualquer app, segure o volume para cima. Descrevendo esta tela agora.");
+            falar("Em qualquer app, use o bloco Descrever o foco ou a tela, nos ajustes rápidos, ou peça: o que tem na tela? Descrevendo esta tela agora.");
             h.postDelayed(() -> { if (Ajudante.ativo != null) Ajudante.ativo.descreverTela(false); }, 2500);
             return;
         }
         String t = "Para a IA descrever o que está na tela de qualquer app:\n\n"
                 + "1. Abra os ajustes rápidos (no TalkBack: deslize dois dedos de cima para baixo, duas vezes).\n"
-                + "2. Toque em Editar e insira o bloco Descrever a tela, do Lançador Acessível. Só precisa fazer uma vez.\n"
-                + "3. Em qualquer app, abra os ajustes rápidos e toque em Descrever a tela. O Android pergunta se pode capturar a tela: toque em Iniciar agora.\n"
+                + "2. Toque em Editar e insira o bloco Descrever o foco ou a tela, do Lançador Acessível. Só precisa fazer uma vez.\n"
+                + "3. Em qualquer app, abra os ajustes rápidos e toque em Descrever o foco ou a tela. O Android pergunta se pode capturar a tela: toque em Iniciar agora.\n"
                 + "4. Em alguns segundos, a descrição aparece, com Perguntar mais e Copiar.\n\n"
                 + "Para uma foto ou texto de outro app: Compartilhar, Descrever com o Lançador.";
         new android.app.AlertDialog.Builder(this).setTitle("Descrever a tela").setMessage(t)
@@ -157,7 +152,7 @@ public class FuncoesIAActivity extends TelaBase {
         if (Build.VERSION.SDK_INT < 33) { falar("Neste Android, insira o bloco pelo Editar dos ajustes rápidos."); return; }
         try {
             android.app.StatusBarManager sb = getSystemService(android.app.StatusBarManager.class);
-            sb.requestAddTileService(new android.content.ComponentName(this, BlocoDescrever.class), "Descrever a tela",
+            sb.requestAddTileService(new android.content.ComponentName(this, BlocoDescrever.class), "Descrever o foco ou a tela",
                     android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher), getMainExecutor(),
                     r -> falar(r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
                             ? "O bloco Descrever a tela está nos ajustes rápidos." : "O bloco não foi adicionado."));

@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Falar com o Lançador (1.4): a pessoa fala (ou escreve) o que quer, a IA transforma em ações do próprio Lançador
+ * Falar com a assistente (1.4): a pessoa fala (ou escreve) o que quer, a IA transforma em ações do próprio Lançador
  * (abrir app, mandar mensagem, ligar, Wi-Fi, Bluetooth, lanterna, brilho, volume, alarme, ir para uma tela, pôr app numa tela...)
  * e o Lançador faz. Perguntas comuns são respondidas na tela. Mensagens e ligações abrem prontas, e a pessoa confirma no app.
  */
@@ -40,7 +40,7 @@ public class ComandoActivity extends TelaBase {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        fixarTitulo(Persona.temNome(this) ? "Falar com " + Persona.nome(this) : "Falar com o Lançador");
+        fixarTitulo(Persona.falarCom(this));
         botaoBarra("Falar", this::ouvir);
         botaoBarra("Escrever", () -> pedirTexto("O que você quer?", "", this::executar));
         if (!IA.chaveGemini(this).isEmpty()) botaoBarra("Conversa ao vivo", () -> { startActivity(new Intent(this, ConversaActivity.class)); finish(); });
@@ -48,7 +48,7 @@ public class ComandoActivity extends TelaBase {
         texto("Fale o que quer, por exemplo: abre o WhatsApp; manda mensagem para a Ana dizendo que chego às 8; liga o Bluetooth; "
                 + "lanterna; volume em 60 por cento; alarme às 6 e meia; põe o Spotify na tela 2; como chego na padaria a pé. Perguntas também.");
         if (!IA.temTexto(this)) {
-            texto("Falta a chave da IA. Toque em Configurações, Funções de IA, Serviço e chave.");
+            texto("Falta a chave da IA. Toque em Configurações, IA e assistente, Serviços e chaves.");
             linha("Abrir Serviço e chave da IA", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "chave")), null);
             return;
         }

@@ -165,7 +165,9 @@
         <activity android:name=".FuncoesIAActivity" android:exported="false" android:label="Funções de IA"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
-        <activity android:name=".ComandoActivity" android:exported="false" android:label="Falar com o Lançador"
+        <activity android:name=".Vazia" android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".ComandoActivity" android:exported="false" android:label="Falar com a assistente"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
         <activity android:name=".OrganizarActivity" android:exported="false" android:label="Organizar as telas"
@@ -211,6 +213,12 @@
         <activity android:name=".ConversaActivity" android:exported="false" android:label="Conversa"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:taskAffinity="" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".ConversaVozActivity" android:exported="false" android:label="Conversa com a voz da assistente"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:taskAffinity="" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".AgoraActivity" android:exported="false" android:label="Agora"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
         <receiver android:name=".Perguntador$Acao" android:exported="false" />
         <receiver android:name=".Atendimento$Acao" android:exported="false" />
         <receiver android:name=".IaLocal$Pronto" android:exported="true">
@@ -221,7 +229,7 @@
         <service
             android:name=".Ajudante"
             android:exported="true"
-            android:label="Ajudante do Lançador"
+            android:label="Assistente do Lançador nos outros apps"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -259,7 +267,7 @@
             android:name=".BlocoFalar"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="Falar com o Lançador"
+            android:label="Falar com a assistente"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -331,7 +339,7 @@
             android:name=".BlocoDescrever"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="Descrever a tela"
+            android:label="Descrever o foco ou a tela"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

@@ -242,7 +242,7 @@ public class ArquivosActivity extends TelaBase {
     }
 
     private void renomearPelaIA(File f) {
-        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA. Configurações, Funções de IA."); return; }
+        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA. Configurações, IA e assistente, Serviços e chaves."); return; }
         falar("A IA está olhando a imagem…");
         rodarFora(() -> {
             try {
@@ -306,7 +306,7 @@ public class ArquivosActivity extends TelaBase {
     }
 
     private void imagemIA(File f, boolean ler) {
-        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA. Configurações, Funções de IA."); return; }
+        if (IA.chave(this).isEmpty()) { falar("Falta a chave da IA. Configurações, IA e assistente, Serviços e chaves."); return; }
         rodarFora(() -> {
             try {
                 Bitmap img = IA.imagem(this, Uri.fromFile(f), 1600);
@@ -317,7 +317,7 @@ public class ArquivosActivity extends TelaBase {
     }
 
     private void transcrever(File f) {
-        if (IA.chaveGroq(this).isEmpty() && IA.chaveGemini(this).isEmpty()) { falar("Falta a chave da IA. Configurações, Funções de IA."); return; }
+        if (IA.chaveGroq(this).isEmpty() && IA.chaveGemini(this).isEmpty()) { falar("Falta a chave da IA. Configurações, IA e assistente, Serviços e chaves."); return; }
         falar("Transcrevendo…");
         rodarFora(() -> {
             try {

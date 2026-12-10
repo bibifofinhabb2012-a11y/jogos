@@ -820,6 +820,8 @@ public class ConfigActivity extends TelaBase {
         cabecalho("Leitura da tela inicial");
         interruptor("Dizer a posição dos apps", "como \"3 de 20\"; movendo um app, a posição é dita sempre",
                 Visual.prefs(this).getBoolean("posicaoFala", false), v -> { Visual.prefs(this).edit().putBoolean("posicaoFala", v).apply(); mudou(); });
+        interruptor("Dizer linha e coluna", "como \"linha 2, coluna 3\", para achar o app pelo lugar na tela",
+                Visual.prefs(this).getBoolean("linhaColuna", false), v -> { Visual.prefs(this).edit().putBoolean("linhaColuna", v).apply(); mudou(); });
         interruptor("Ao abrir uma pasta, ir para o primeiro app", "desligado, o foco vai para o nome da pasta, como antes",
                 Visual.prefs(this).getBoolean("pastaPrimeiro", true), v -> Visual.prefs(this).edit().putBoolean("pastaPrimeiro", v).apply());
         cabecalho("Na tela inicial");

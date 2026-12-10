@@ -718,6 +718,9 @@ public class MainActivity extends Activity {
         }
         // 2.4: a posição ("3 de 20") só se a pessoa ligar, ou enquanto move um item (aí ajuda a escolher onde soltar)
         if (pegado != null || Visual.prefs(this).getBoolean("posicaoFala", false)) s.append(". ").append(pos + 1).append(" de ").append(lista.size());
+        // 2.4: linha e coluna na grade, se a pessoa ligar (ajuda a achar o app pelo lugar, tocando a tela)
+        if (Visual.prefs(this).getBoolean("linhaColuna", false) && d.colunas > 0)
+            s.append(", linha ").append(pos / d.colunas + 1).append(", coluna ").append(pos % d.colunas + 1);
         return s.toString();
     }
 

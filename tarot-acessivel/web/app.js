@@ -487,6 +487,11 @@ $('b-historico').onclick = () => ir('historico');
 $('b-baralhos').onclick = () => ir('baralhos');
 $('b-ajustes').onclick = () => ir('ajustes');
 $('b-como').onclick = () => ir('como');
+// Ajustes em categorias (1.29): cada uma é uma tela, e todas preenchem os campos pelo mesmo PREPARAR.ajustes
+document.querySelectorAll('#aj-menu button[data-ir]').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
+document.querySelectorAll('#aj-menu button[data-ir]').forEach((b) => { PREPARAR[b.dataset.ir] = () => { if (PREPARAR.ajustes) PREPARAR.ajustes(); }; });
+const ehAjuste = (t) => t === 'ajustes' || String(t).startsWith('aj-');
+$('hist-materiais').onclick = () => { leituraParaPdf = null; ir('materiais'); };
 
 // ---------------------------------------------------------------- Escolher a tiragem
 function todasTiragens() {
@@ -1367,10 +1372,7 @@ function atualizarAbaConsulente() {
   if (t) $('m-tirar-aqui').textContent = t;
 }
 $('m-tirar-aqui').onclick = () => { if (!tirarDoGesto()) falar('Não há carta para tirar agora.', true); };
-$('pg-ajustes').onclick = () => {
-  ir('ajustes');
-  setTimeout(() => { const h = $('cf-pagamentos-titulo'); if (h) { h.scrollIntoView(); h.focus(); } }, 150);
-};
+$('pg-ajustes').onclick = () => ir('aj-pagamentos');
 // enquanto a pessoa digita (teclado em braile do TalkBack, por exemplo), os gestos de movimento ficam parados
 let ultimaDigitacao = 0;
 document.addEventListener('input', (e) => { if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') ultimaDigitacao = performance.now(); }, true);
@@ -2148,7 +2150,7 @@ function resumoSolo() {
   const b = acharBaralho(baralhoAberto);
   if (!b) return;
   const sem = b.cartas.filter((c) => !temFoto(b, c)).length;
-  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave ID da IA nos Ajustes, o app não lê o nome: você escolhe na lista ou escreve.');
+  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave ID da IA (Ajustes, IA), o app não lê o nome: você escolhe na lista ou escreve.');
 }
 /** Sem ajuda visual: câmera escondida e foto automática. Visível: a câmera aparece no visor e a foto é no botão. */
 function abrirCameraSolo() {
@@ -2450,7 +2452,7 @@ $('ct-brilho').onchange = () => { emSequencia = false; ajustar((a) => { a.brilho
 $('ct-contraste').onchange = () => { emSequencia = false; ajustar((a) => { a.contraste = +$('ct-contraste').value; }); falar('Mudando o contraste.'); };
 $('ct-conferir').onclick = () => {
   const b = acharBaralho(baralhoAberto), c = cartaAtual();
-  if (!CFG.chave) { falar('Para conferir, ponha a chave da IA nos Ajustes.', true); return; }
+  if (!CFG.chave) { falar('Para conferir, ponha a chave em Ajustes, IA.', true); return; }
   $('ct-conferir').disabled = true;
   falar('Mandando a foto para a IA conferir.');
   A.conferirFoto(b.id, c.id, CFG.chave, CFG.modelo || 'gemini-4-hydrogen');

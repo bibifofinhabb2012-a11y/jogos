@@ -593,7 +593,7 @@
       if (typeof materiais !== 'undefined') materiais = guardado('tarot.materiais', []);
       if (typeof aplicarAparencia === 'function') aplicarAparencia();
       carregarBaralhos();
-      if (['inicio', 'ajustes', 'perfis', 'historico', 'materiais', 'baralhos'].includes(telaAtual) && PREPARAR[telaAtual]) PREPARAR[telaAtual]();
+      if ((['inicio', 'perfis', 'historico', 'materiais', 'baralhos'].includes(telaAtual) || ehAjuste(telaAtual)) && PREPARAR[telaAtual]) PREPARAR[telaAtual]();
     } catch (e) { console.error(e); }
   }
   function sincronizarPerfis(forcar) {
@@ -638,7 +638,6 @@
       $('rm-tirar').hidden = !R.botaoTirar;
       $('rm-tirar').textContent = R.botaoTirar || 'Tirar a próxima carta';
     }
-    $('rm-sincronizar').disabled = !R.ligado;
     $('rm-desligar').hidden = !R.ligado && (PC || !R.tentando);
     const b = $('b-remoto');
     if (b) b.textContent = PC ? 'Celular como baralho e baralhos sincronizados' + (R.ligado ? ' (celular ligado)' : '') : 'Usar o celular como baralho do computador' + (R.ligado ? ' (ligado)' : '');
@@ -675,7 +674,6 @@
   $('rm-travar').onclick = () => { mandar({ t: 'acao', nome: 'travar' }); falar('Travar.'); };
   $('rm-cortar').onclick = () => { mandar({ t: 'acao', nome: 'cortar' }); };
   $('rm-tirar').onclick = () => { mandar({ t: 'acao', nome: 'tirar' }); };
-  $('rm-sincronizar').onclick = () => { S.ultimo = ''; mandarManifesto(true); sinc('Conferindo os baralhos...'); falar('Conferindo os baralhos.'); };
   $('rm-desligar').onclick = () => {
     if (PC) { mandar({ t: 'tchau' }); if (A.remotoDesligar) A.remotoDesligar(); caiu('Desligado.'); estado('Desliguei o celular. Ele pode ligar de novo com o mesmo código.', true); return; }
     R.desligado = true; R.tentando = false;

@@ -21,9 +21,7 @@ const novaLeituraAntesConsulta = novaLeitura;
 novaLeitura = function (b, tiragem, cliente, invertidas) {
   novaLeituraAntesConsulta(b, tiragem, cliente, invertidas);
   if (!$('e-cliente-caixa').hidden) {
-    const nome = $('e-nome-completo').value.trim(), nasc = $('e-nascimento').value, perg = $('e-pergunta').value.trim();
-    if (nome) leitura.nomeCompleto = nome;
-    if (nasc) leitura.nascimento = nasc;
+    const perg = $('e-pergunta').value.trim();
     if (perg) leitura.pergunta = perg;
     guardar('tarot.leitura', leitura);
   }
@@ -31,7 +29,7 @@ novaLeitura = function (b, tiragem, cliente, invertidas) {
 const prepararEscolhaAntesConsulta = PREPARAR.escolha;
 PREPARAR.escolha = () => {
   if (prepararEscolhaAntesConsulta) prepararEscolhaAntesConsulta();
-  $('e-nome-completo').value = ''; $('e-nascimento').value = ''; $('e-pergunta').value = '';
+  $('e-pergunta').value = '';
 };
 
 // Mesa: ver e mudar

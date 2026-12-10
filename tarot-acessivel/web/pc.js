@@ -76,6 +76,14 @@
     let t = rot.previousElementSibling;
     if (t && t.tagName === 'H3' && /Bateria/.test(t.textContent)) t.hidden = true;
     rot.hidden = true;
+    const ex = rot.nextElementSibling;
+    if (ex && ex.classList.contains('explica')) ex.remove();
+    const bSis = document.querySelector('#aj-menu [data-ir="aj-sistema"]');
+    if (bSis) bSis.textContent = 'Atualização';
+    const tSis = document.getElementById('aj-sistema-titulo');
+    if (tSis) tSis.textContent = 'Atualização';
+    const hAt = Array.from(document.querySelectorAll('#tela-aj-sistema h3')).find((h) => /Atualização/.test(h.textContent));
+    if (hAt) hAt.hidden = true;
   }
   const sozinha = document.getElementById('nb-jeito-sozinha');
   if (sozinha && sozinha.closest('label')) sozinha.closest('label').hidden = true;
@@ -121,7 +129,7 @@
     nova: () => { if (!naTela('inicio')) { pilha.length = 0; ir('inicio', true); } clicar('b-nova'); },
     baralhos: () => clicar('b-baralhos') || ir('baralhos'),
     remoto: () => ir('remoto'),
-    sincronizar: () => { if (!clicar('rm-sincronizar')) falar('Para sincronizar, ligue o celular primeiro: Control L.', true); },
+    sincronizar: () => document.getElementById('bar-sincronizar').click(),
     embaralhar: () => {
       if (naTela('embaralhar')) { if (!clicar('emb-uma', 'emb-de-novo')) falar('Nada para embaralhar agora.'); }
       else if (!clicar('b-continuar')) falar('Comece uma tiragem com Control N.', true);

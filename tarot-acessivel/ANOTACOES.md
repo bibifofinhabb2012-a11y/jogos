@@ -35,7 +35,7 @@ Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as ima
 
 ## Publicar
 
-- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 20, versão 1.19).
+- Suba `versionCode`/`versionName` em `app/build.gradle` (última: 30, versão 1.29).
 - Fluxo `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), assinatura fixa pela frase `VOZ_FRASE` (sal próprio: `tarot-acessivel-assinatura-1`). Confira `chave.txt`: certificado SHA-256 `baa835fb06f887fd88ad42227299c8edbd10b84fdaf76d48b3539fa4096951b8` (se vier outro, a frase mudou: não publicar). APK em `downloads/tarot-acessivel.apk`: o próprio fluxo põe lá (só com o certificado de sempre), na branch onde rodou.
 
 ## Não testado em aparelho
@@ -289,3 +289,13 @@ Pedido: a captura ainda dava problema; com ajuda visual, uma tela "Montagem do b
 - Teclas de volume: `Ponte.teclasVolume(bool)` liga `MainActivity.teclasVolume`, e `dispatchKeyEvent` manda `window.teclaVolume('cima'|'baixo')` em vez de mudar o volume. A página liga ao abrir a mesa e desliga ao sair (`window.aoSairDaMesa`). Não existe ação personalizada do TalkBack para a página (é uma WebView): por isso o botão e as teclas de volume.
 - Botão `m-trocar` ("Trocar o baralho do gesto (agora: X)"), aparece quando há baralho de clarificação.
 - Gestos na mesa (Sacudir.java): um gesto de cada vez (1,5 s entre eles) e o "girar" não vale se a tela foi para baixo no meio do giro (`giroVirou`): virar o celular também gira o pulso, e trocava de baralho e tirava carta juntos.
+
+## Versão 1.29 — organização: Ajustes em categorias, um lugar para cada coisa
+- Ajustes (`tela-ajustes`) é só o menu `#aj-menu`: botões `data-ir` para as telas `aj-perfil`, `aj-aparencia`, `aj-imagem`, `aj-sons`, `aj-gestos`, `aj-ia`, `aj-pagamentos`, `aj-copia`, `aj-sistema`, mais `cf-mesa` (tela `ajustes-mesa`). Os campos mantiveram os ids; cada categoria chama o mesmo `PREPARAR.ajustes` (a corrente de vários arquivos), e `aj-sons` também `montarAjustesMesa` (os sons da mesa saíram de Ajustes da mesa e foram para Sons e vibração). `ehAjuste(tela)` vale para o menu e as categorias (remoto.js atualiza a tela depois de sincronizar).
+- Caminhos novos: Atualizar o Ânima → `aj-sistema`; o botão da aba Cobrança → `aj-pagamentos`; Adicionar baralho → "Inserir a chave da IA" (`nb-chave`) abre `aj-ia` e, ao voltar, o formulário continua como estava (`novoBaralhoNaChave`).
+- Perfil: o campo do nome saiu dos Ajustes (`cf-oraculista-nome` só mostra); o nome muda em Perfis. Sincronizar e copiar os perfis (`sp-*`) foram para a tela Perfis. Assinatura e marca d'água foram de Imagem para Perfil e assinatura. No computador, a categoria Bateria e atualização vira só "Atualização".
+- Praticar: botão `b-praticar` no início (`modoPraticar` em praticar.js); a Nova tiragem não lista mais o Praticar, e no Praticar o campo Tiragem some e o título vira "Praticar".
+- Nova tiragem: saíram nome completo e nascimento (ficam na mesa, Dados da consulta); a pergunta continua. Adicionar baralho: saiu a tiragem padrão (fica na tela do baralho) e os botões da chave.
+- Materiais em PDF: botão `hist-materiais` no começo de Tiragens guardadas (o do início saiu na 1.27 e continua fora).
+- Tela do baralho com os títulos "Fotos das cartas" e "Este baralho". O "Sincronizar os baralhos agora" da tela do celular como baralho saiu (fica o de Baralhos; o Ctrl+S do computador clica nele).
+- Vistos e mantidos: os dois "Cortar o monte" do Embaralhar ficam em caixas que nunca aparecem juntas; os "Experimentar o gesto" já ganhavam o nome do gesto pelo `rotularBotoesTeste` (agora também no HTML).

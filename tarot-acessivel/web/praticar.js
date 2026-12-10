@@ -53,10 +53,19 @@ function aplicarTiragemPadrao() {
 TIRAGENS.splice(TIRAGENS.findIndex((t) => t.livre), 0,
   { id: 'praticar', nome: 'Praticar: tiragem de estudo ou quiz das cartas', titulo: 'Prática', praticar: true });
 
+// desde a 1.29 o Praticar tem botão próprio no início: na Nova tiragem ele não aparece na lista
+let modoPraticar = false;
+$('b-praticar').onclick = () => { modoPraticar = true; ir('escolha'); };
+$('b-nova').addEventListener('click', () => { modoPraticar = false; }, true);
 const prepararEscolhaOriginal = PREPARAR.escolha;
 PREPARAR.escolha = () => {
   prepararEscolhaOriginal();
   aplicarTiragemPadrao();
+  const st = $('e-tiragem'), op = Array.from(st.options).find((o) => o.value === 'praticar');
+  if (modoPraticar) st.value = 'praticar';
+  else { if (op) op.remove(); if (!st.value) st.value = 'livre'; }
+  st.hidden = modoPraticar; $('e-tiragem-rotulo').hidden = modoPraticar;
+  $('tela-escolha').querySelector('h2').textContent = modoPraticar ? 'Praticar' : 'Nova tiragem';
   $('e-pratica-modo').value = CFG.praticaModo || 'estudo';
   $('e-quiz-qtd').value = String(CFG.quizQtd != null ? CFG.quizQtd : 10);
   atualizarEscolha();
@@ -286,10 +295,10 @@ $('qz-de-novo').onclick = () => { QUIZ.feitas = 0; QUIZ.acertos = 0; QUIZ.usadas
 // ---------------------------------------------------------------- Adicionar um baralho (3 jeitos)
 const prepararNovoBaralhoOriginal = PREPARAR['novo-baralho'];
 PREPARAR['novo-baralho'] = () => {
+  if (novoBaralhoNaChave) { novoBaralhoNaChave = false; atualizarNovoBaralho(); return; }
   prepararNovoBaralhoOriginal();
   const jeito = CFG.jeitoBaralho || 'ia';
   document.querySelectorAll('input[name=nb-jeito]').forEach((r) => { r.checked = r.value === jeito; });
-  opcoesDeTiragem($('nb-tiragem'), '', 'Nenhuma: tiragem livre, ou a última escolhida');
   atualizarNovoBaralho();
 };
 const jeitoEscolhido = () => (document.querySelector('input[name=nb-jeito]:checked') || {}).value || 'ia';
@@ -309,13 +318,9 @@ document.querySelectorAll('input[name=nb-jeito]').forEach((r) => { r.onchange = 
 $('nb-modelo').onchange = () => {
   atualizarNovoBaralho();
 };
-$('nb-obter-chave').onclick = () => $('cf-obter-chave').click();
-$('nb-colar-chave').onclick = () => {
-  const t = (A.colar ? A.colar() : '').trim();
-  if (!t) { falar('Não há nada copiado.', true); return; }
-  CFG.chave = t; salvarCfg(); atualizarNovoBaralho();
-  falar('Chave colada, com ' + t.length + ' letras. A IA vai ler as cartas.');
-};
+// a chave da IA mora só em Ajustes, IA (1.29); ao voltar, o formulário continua como estava
+let novoBaralhoNaChave = false;
+$('nb-chave').onclick = () => { novoBaralhoNaChave = true; ir('aj-ia'); };
 $('nb-criar').onclick = () => {
   const nome = $('nb-nome').value.trim();
   if (!nome) { falar('Escreva o nome do baralho.', true); $('nb-nome').focus(); return; }
@@ -326,7 +331,7 @@ $('nb-criar').onclick = () => {
     const qtd = Math.max(1, Math.min(200, Math.round(Number($('nb-qtd').value) || 1)));
     nomes = m.nomes ? m.nomes() : Array.from({ length: qtd }, (_, i) => 'Carta ' + (i + 1));
   }
-  const b = { id: 'b' + Date.now().toString(36), nome, criado: Date.now(), prox: nomes.length + 1, cartas: nomes.map((n, i) => ({ id: 'k' + (i + 1), nome: n })), fotos: {}, tiragem: $('nb-tiragem').value };
+  const b = { id: 'b' + Date.now().toString(36), nome, criado: Date.now(), prox: nomes.length + 1, cartas: nomes.map((n, i) => ({ id: 'k' + (i + 1), nome: n })), fotos: {}, tiragem: '' };
   if (!salvarBaralho(b)) return;
   carregarBaralhos();
   baralhoAberto = b.id;

@@ -272,7 +272,7 @@ $('b-ajustes').onclick = () => ir('ajustes');
 const prepararAjustesOriginal = PREPARAR.ajustes;
 PREPARAR.ajustes = () => {
   prepararAjustesOriginal();
-  $('cf-oraculista').value = CFG.oraculista || '';
+  $('cf-oraculista-nome').textContent = 'Nome do(a) oraculista: ' + (CFG.oraculista || nomeDoPerfil(perfilAtual())) + '. Ele vai nos PDFs e, se quiser, na imagem da tiragem.';
   $('cf-oraculista-imagem').checked = CFG.oraculistaImagem !== false;
   $('cf-oraculista-pdf').checked = CFG.oraculistaPdf !== false;
   $('cf-abertura').value = CFG.abertura || 'completa';
@@ -281,10 +281,6 @@ PREPARAR.ajustes = () => {
   $('cf-falar-boas-vindas').checked = CFG.falarBoasVindas !== false;
   $('cf-gestos').checked = CFG.gestos !== false;
   estadoMeuSom();
-};
-$('cf-oraculista').onchange = () => {
-  CFG.oraculista = $('cf-oraculista').value.trim(); salvarCfg();
-  const p = perfilAtual(); p.nome = CFG.oraculista; salvarPerfis();
 };
 $('cf-oraculista-imagem').onchange = () => { CFG.oraculistaImagem = $('cf-oraculista-imagem').checked; salvarCfg(); };
 $('cf-oraculista-pdf').onchange = () => { CFG.oraculistaPdf = $('cf-oraculista-pdf').checked; salvarCfg(); };

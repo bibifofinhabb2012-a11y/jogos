@@ -105,6 +105,8 @@ function montarAjustesMesa() {
   $('am-volume-caixa').hidden = !A.teclasVolume;
 }
 PREPARAR['ajustes-mesa'] = montarAjustesMesa;
+// os sons da mesa ficam em Ajustes, Sons e vibração (1.29)
+PREPARAR['aj-sons'] = () => { if (PREPARAR.ajustes) PREPARAR.ajustes(); montarAjustesMesa(); };
 $('cf-mesa').onclick = () => ir('ajustes-mesa');
 $('am-som-mesa').onchange = () => { CFG.somMesa = $('am-som-mesa').value; salvarCfg(); };
 $('am-ouvir-mesa').onclick = () => { if (CFG.somMesa === 'nenhum') falar('Nenhum som escolhido.', true); else tocarSomAbertura(CFG.somMesa); };

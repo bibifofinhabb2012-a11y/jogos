@@ -178,11 +178,12 @@
   <button class="principal" id="b-nova" data-icone="cartas">Nova tiragem</button>
   <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
-  <button id="b-historico" data-icone="livro">Tiragens guardadas</button>
+  <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
+  <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
   <button id="b-baralhos" data-icone="baralho">Baralhos</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
   <button id="b-perfil" data-icone="perfil">Perfil</button>
-  <button id="b-ajustes" data-icone="engrenagem">Ajustes, aparência e abertura</button>
+  <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
 </section>
 
@@ -191,7 +192,7 @@
   <h2 tabindex="-1">Nova tiragem</h2>
   <label for="e-baralho">Baralho</label>
   <select id="e-baralho"></select>
-  <label for="e-tiragem">Tiragem</label>
+  <label for="e-tiragem" id="e-tiragem-rotulo">Tiragem</label>
   <select id="e-tiragem"></select>
   <p id="e-explica" class="ajuda explica"></p>
   <div id="e-montes" hidden>
@@ -252,10 +253,6 @@
   <div id="e-cliente-caixa">
   <label for="e-cliente">Nome de quem recebe a tiragem (opcional, vai no título da imagem)</label>
   <input type="text" id="e-cliente" autocomplete="off">
-  <label for="e-nome-completo">Nome completo do consulente (opcional; vai no material em PDF, não na imagem nem no link)</label>
-  <input type="text" id="e-nome-completo" autocomplete="off">
-  <label for="e-nascimento">Data de nascimento do consulente (opcional)</label>
-  <input type="date" id="e-nascimento">
   <label for="e-pergunta">Pergunta do consulente (opcional; aparece na mesa, no link e no material)</label>
   <textarea id="e-pergunta" rows="3"></textarea>
   </div>
@@ -428,6 +425,7 @@
 <!-- ===================== Histórico ===================== -->
 <section class="tela" id="tela-historico" hidden>
   <h2 tabindex="-1">Tiragens guardadas</h2>
+  <button id="hist-materiais" data-icone="livro">Materiais em PDF para o consulente</button>
   <p id="hist-vazio" class="ajuda">Nenhuma tiragem guardada ainda. Cada tiragem fica guardada aqui sozinha, assim que a primeira carta sai.</p>
   <ul class="lista" id="hist-lista"></ul>
   <button id="hist-apagar-tudo" class="perigo">Apagar todas as tiragens guardadas</button>
@@ -504,7 +502,7 @@
     <option value="centro">Centralizado</option>
   </select>
   <label class="marca"><input type="checkbox" id="mt-numeros"> Número da página no rodapé</label>
-  <label class="marca"><input type="checkbox" id="mt-assinatura"> Assinatura no rodapé (a mesma dos Ajustes da imagem)</label>
+  <label class="marca"><input type="checkbox" id="mt-assinatura"> Assinatura no rodapé (a mesma de Ajustes, Perfil e assinatura)</label>
   <h3>Conferir e arrumar</h3>
   <button id="mt-ver">Mostrar as páginas aqui (para quem enxerga conferir)</button>
   <div id="mt-previa" hidden></div>
@@ -574,9 +572,8 @@
   </fieldset>
   <p class="ajuda explica" id="nb-explica"></p>
   <div id="nb-sem-chave" hidden>
-    <p class="ajuda explica">Sem a chave, você escolhe cada carta na lista ou escreve o nome. Ela é grátis: use os botões abaixo.</p>
-    <button id="nb-obter-chave" data-icone="link">Obter a chave no Google AI Studio</button>
-    <button id="nb-colar-chave">Colar a chave</button>
+    <p class="ajuda explica">Sem a chave da IA, você escolhe cada carta na lista ou escreve o nome. Ela é grátis.</p>
+    <button id="nb-chave">Inserir a chave da IA (Ajustes, IA)</button>
   </div>
   <label for="nb-nome">Nome do baralho</label>
   <input type="text" id="nb-nome" autocomplete="off">
@@ -588,8 +585,6 @@
       <input type="number" id="nb-qtd" min="1" max="200" value="36" inputmode="numeric">
     </div>
   </div>
-  <label for="nb-tiragem">Tiragem padrão deste baralho (já vem escolhida na Nova tiragem)</label>
-  <select id="nb-tiragem"></select>
   <button class="principal" id="nb-criar">Criar o baralho</button>
   <button class="voltar">Voltar</button>
 </section>
@@ -641,12 +636,14 @@
   <p id="bd-resumo"></p>
   <button class="principal" id="bd-usar">Usar este baralho nas tiragens</button>
   <div id="bd-meu">
+    <h3>Fotos das cartas</h3>
     <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
     <button id="bd-visivel">Tirar fotos com ajuda visual: montagem do baralho (câmera do celular, editar cada foto, próxima carta)</button>
     <button id="bd-sequencia">Fotografar com o app de câmera do celular (as cartas sem foto, uma depois da outra; a foto fica como sai)</button>
     <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
     <button id="bd-pdf">Trazer as cartas de um arquivo PDF</button>
     <p class="ajuda explica">As fotos entram na ordem em que a câmera tirou: fotografe as cartas na ordem da lista abaixo.</p>
+    <h3>Este baralho</h3>
     <button id="bd-renomear">Mudar o nome do baralho</button>
     <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
     <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
@@ -856,7 +853,6 @@
     <p class="ajuda">No celular, abra o Ânima, ative Usar o celular como baralho do computador, digite este código e ative Ligar ao computador. No mesmo Wi-Fi a ligação é direta; em redes diferentes, vai pela internet. O celular guarda o código e liga sozinho das próximas vezes.</p>
     <p class="ajuda">Com o celular ligado, ao embaralhar e na mesa o celular é o baralho. Sem ele, use os botões ou as teclas: Control E embaralha uma vez, Control K corta, Control T trava o monte e Control Enter tira a próxima carta.</p>
   </div>
-  <button id="rm-sincronizar" disabled>Sincronizar os baralhos agora</button>
   <p id="rm-sinc" class="ajuda"></p>
   <button id="rm-desligar" hidden>Desligar</button>
   <button class="voltar">Voltar</button>
@@ -879,15 +875,41 @@
 <!-- ===================== Ajustes ===================== -->
 <section class="tela" id="tela-ajustes" hidden>
   <h2 tabindex="-1">Ajustes</h2>
-  <h3>Quem atende</h3>
-  <label for="cf-oraculista">Nome do(a) oraculista deste perfil (vai nos PDFs e, se quiser, na imagem da tiragem)</label>
-  <input type="text" id="cf-oraculista" autocomplete="off">
+  <ul class="lista" id="aj-menu">
+    <li><button data-ir="aj-perfil">Perfil e assinatura</button></li>
+    <li><button data-ir="aj-aparencia">Aparência e abertura</button></li>
+    <li><button data-ir="aj-imagem">Imagem da tiragem</button></li>
+    <li><button id="cf-mesa" data-icone="engrenagem">Mesa: o que aparece e teclas de volume</button></li>
+    <li><button data-ir="aj-sons">Sons e vibração</button></li>
+    <li><button data-ir="aj-gestos">Gestos</button></li>
+    <li><button data-ir="aj-ia">IA para ler as cartas (Gemini)</button></li>
+    <li><button data-ir="aj-pagamentos">Pagamentos</button></li>
+    <li><button data-ir="aj-copia">Cópia de segurança</button></li>
+    <li><button data-ir="aj-sistema">Bateria e atualização</button></li>
+  </ul>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-perfil" hidden>
+  <h2 tabindex="-1" id="aj-perfil-titulo">Perfil e assinatura</h2>
+  <p id="cf-oraculista-nome" class="ajuda"></p>
   <label class="marca"><input type="checkbox" id="cf-oraculista-imagem"> Escrever "Leitura de" e o nome no pé da imagem da tiragem</label>
   <label class="marca"><input type="checkbox" id="cf-oraculista-pdf"> Inserir o nome na capa e no rodapé dos PDFs</label>
-  <button id="cf-perfis" data-icone="perfil">Perfis de oraculista</button>
+  <button id="cf-perfis" data-icone="perfil">Perfis de oraculista: mudar o nome, trocar ou criar</button>
+  <label for="cf-assinatura">Assinatura no pé da imagem (seu nome ou do seu atendimento; pode deixar vazio)</label>
+  <input type="text" id="cf-assinatura" autocomplete="off">
+  <label for="cf-marca">Marca d'água: a assinatura repetida na diagonal por cima da imagem inteira, clarinha, para ninguém cortar e postar como se fosse seu (vale para as imagens, o carrossel e o PDF)</label>
+  <select id="cf-marca">
+    <option value="nenhuma">Sem marca d'água</option>
+    <option value="discreta">Discreta: bem clara e espaçada, quase não aparece</option>
+    <option value="forte">Forte: mais visível e mais junta, difícil de apagar</option>
+  </select>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-aparencia" hidden>
+  <h2 tabindex="-1" id="aj-aparencia-titulo">Aparência e abertura</h2>
   <button class="principal" id="cf-aparencia" data-icone="pincel">Aparência e artes</button>
-  <h3>Mesa</h3>
-  <button id="cf-mesa" data-icone="engrenagem">Ajustes da mesa: o que aparece, sons e teclas de volume</button>
   <h3>Abertura do app</h3>
   <label for="cf-abertura">Ao abrir o app</label>
   <select id="cf-abertura">
@@ -914,7 +936,11 @@
   <label for="cf-volume-abertura">Volume do som de abertura</label>
   <input type="range" id="cf-volume-abertura" min="0" max="100" step="5">
   <label class="marca"><input type="checkbox" id="cf-falar-boas-vindas"> Falar "Bem-vindo(a) ao Ânima" ao abrir</label>
-  <h3>Imagem da tiragem</h3>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-imagem" hidden>
+  <h2 tabindex="-1" id="aj-imagem-titulo">Imagem da tiragem</h2>
   <label for="cf-fundo">Cor do fundo</label>
   <select id="cf-fundo">
     <option value="escuro">Roxo escuro</option>
@@ -929,21 +955,18 @@
   <label class="marca"><input type="checkbox" id="cf-numeros"> Escrever o número da posição</label>
   <label class="marca"><input type="checkbox" id="cf-titulo"> Título com o nome da tiragem e de quem recebe</label>
   <label class="marca"><input type="checkbox" id="cf-data"> Data no título</label>
-  <label for="cf-assinatura">Assinatura no pé da imagem (seu nome ou do seu atendimento; pode deixar vazio)</label>
-  <input type="text" id="cf-assinatura" autocomplete="off">
-  <label for="cf-marca">Marca d'água: a assinatura repetida na diagonal por cima da imagem inteira, clarinha, para ninguém cortar e postar como se fosse seu (vale para as imagens, o carrossel e o PDF)</label>
-  <select id="cf-marca">
-    <option value="nenhuma">Sem marca d'água</option>
-    <option value="discreta">Discreta: bem clara e espaçada, quase não aparece</option>
-    <option value="forte">Forte: mais visível e mais junta, difícil de apagar</option>
-  </select>
   <label for="cf-tamanho">Tamanho das cartas na imagem</label>
   <select id="cf-tamanho">
     <option value="240">Pequenas (imagem leve)</option>
     <option value="320">Médias</option>
     <option value="420">Grandes (mais detalhe)</option>
   </select>
-  <h3>Embaralhar</h3>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-sons" hidden>
+  <h2 tabindex="-1" id="aj-sons-titulo">Sons e vibração</h2>
+  <h3>Cartas: embaralhar, cortar e tirar</h3>
   <label class="marca"><input type="checkbox" id="cf-som"> Som de cartas ao embaralhar, cortar e tirar</label>
   <label for="cf-som-cartas">Tipo do som das cartas</label>
   <select id="cf-som-cartas">
@@ -955,7 +978,17 @@
   <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar ao embaralhar, cortar e tirar</label>
   <label for="cf-vibracao">Força da vibração</label>
   <input type="range" id="cf-vibracao" min="5" max="100" step="5">
-  <h3>Gestos</h3>
+  <h3>Mesa e chamada</h3>
+  <label for="am-som-mesa">Som ao abrir a mesa</label>
+  <select id="am-som-mesa"></select>
+  <button id="am-ouvir-mesa" data-icone="som">Ouvir o som da mesa</button>
+  <label class="marca"><input type="checkbox" id="am-som-chamada"> Tocar o som de chamando enquanto ninguém atende a chamada</label>
+  <label class="marca"><input type="checkbox" id="am-som-entrou"> Tocar um aviso quando alguém entra na chamada ou manda mensagem</label>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-gestos" hidden>
+  <h2 tabindex="-1" id="aj-gestos-titulo">Gestos</h2>
   <p class="ajuda explica">Quanto maior a sensibilidade, mais leve o gesto. Se disparar sem querer, abaixe; se custar a pegar, aumente. Experimentar testa por 30 segundos, sem mexer em tiragem.</p>
   <label class="marca"><input type="checkbox" id="cf-gestos"> Usar gestos (desligado, só os botões)</label>
   <label for="cf-gesto-embaralhar">Gesto para embaralhar</label>
@@ -967,7 +1000,7 @@
   </select>
   <label for="cf-sens-embaralhar">Sensibilidade do embaralhar</label>
   <input type="range" id="cf-sens-embaralhar" min="5" max="100" step="5">
-  <button id="cf-testar-embaralhar">Experimentar o gesto</button>
+  <button id="cf-testar-embaralhar">Experimentar o gesto de embaralhar</button>
   <label for="cf-gesto-cortar">Gesto para cortar o monte</label>
   <select id="cf-gesto-cortar">
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
@@ -978,7 +1011,7 @@
   </select>
   <label for="cf-sens-cortar">Sensibilidade do corte</label>
   <input type="range" id="cf-sens-cortar" min="5" max="100" step="5">
-  <button id="cf-testar-cortar">Experimentar o gesto</button>
+  <button id="cf-testar-cortar">Experimentar o gesto de cortar</button>
   <label for="cf-gesto-tirar">Gesto para tirar a carta na mesa</label>
   <select id="cf-gesto-tirar">
     <option value="virar">Virar o celular de tela para baixo e voltar</option>
@@ -991,7 +1024,7 @@
   </select>
   <label for="cf-sens-tirar">Sensibilidade do tirar</label>
   <input type="range" id="cf-sens-tirar" min="5" max="100" step="5">
-  <button id="cf-testar-tirar">Experimentar o gesto</button>
+  <button id="cf-testar-tirar">Experimentar o gesto de tirar a carta</button>
   <label for="cf-gesto-trocar">Gesto para trocar de baralho na mesa</label>
   <select id="cf-gesto-trocar">
     <option value="girar" data-giro>Girar o pulso como quem vira uma chave, e voltar</option>
@@ -1004,10 +1037,14 @@
   </select>
   <label for="cf-sens-trocar">Sensibilidade do trocar de baralho</label>
   <input type="range" id="cf-sens-trocar" min="5" max="100" step="5">
-  <button id="cf-testar-trocar">Experimentar o gesto</button>
+  <button id="cf-testar-trocar">Experimentar o gesto de trocar o baralho</button>
   <label for="cf-pausa-digitando">Enquanto você digita, os gestos param por</label>
   <select id="cf-pausa-digitando"><option value="2.5">2,5 segundos depois da última letra</option><option value="5">5 segundos depois da última letra</option><option value="0">Não param</option></select>
-  <h3>Ler o nome das cartas com IA (Gemini)</h3>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-ia" hidden>
+  <h2 tabindex="-1" id="aj-ia-titulo">IA para ler as cartas (Gemini)</h2>
   <p class="ajuda explica">Para a IA ler o nome das cartas ao fotografar sem ajuda. É grátis: em Obter, entre com a conta Google, toque em Criar chave de API e copie; volte e toque em Colar. Fica só neste aparelho.</p>
   <label for="cf-chave">Chave ID da IA</label>
   <input type="text" id="cf-chave" autocomplete="off" spellcheck="false">
@@ -1019,19 +1056,11 @@
     <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (grátis, mais simples)</option>
     <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
   </select>
-  <h3 id="sp-titulo">Celular e computador</h3>
-  <p class="ajuda explica" id="sp-explica">Deixa os perfis iguais no celular e no computador. Os dois precisam estar ligados.</p>
-  <button id="sp-sincronizar" data-icone="perfil">Sincronizar os perfis (vale o que foi mudado por último)</button>
-  <button id="sp-copiar">Copiar os perfis daqui para o computador (troca os de lá pelos daqui)</button>
-  <p id="sp-estado" class="ajuda"></p>
-  <h3>Cópia de segurança</h3>
-  <p class="ajuda explica">Um arquivo com tudo: baralhos, perfis, tiragens, materiais e ajustes. Restaurar troca tudo deste aparelho pelo que está na cópia. A chave da IA não vai junto.</p>
-  <p id="cs-estado" class="ajuda"></p>
-  <button id="cs-guardar">Guardar cópia de segurança na pasta Download</button>
-  <button id="cs-mandar">Mandar cópia de segurança (Google Drive, WhatsApp, e-mail)</button>
-  <button id="cs-restaurar">Restaurar uma cópia de segurança</button>
-  <label class="marca"><input type="checkbox" id="cs-lembrar"> Lembrar de fazer a cópia (ao abrir o app, no máximo uma vez por mês)</label>
-  <h3 id="cf-pagamentos-titulo" tabindex="-1">Pagamentos</h3>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-pagamentos" hidden>
+  <h2 tabindex="-1" id="aj-pagamentos-titulo">Pagamentos</h2>
   <p class="ajuda explica">Pix manual: a chave, o nome e a cidade como estão no banco. Mercado Pago: o token de acesso de produção, do painel de desenvolvedor (crie uma aplicação e copie as credenciais de produção). O token fica só neste aparelho.</p>
   <label for="cf-pix-tipo">Tipo da chave Pix</label>
   <select id="cf-pix-tipo" data-padrao="aleatoria"><option value="aleatoria">Chave aleatória</option><option value="cpf">CPF ou CNPJ</option><option value="telefone">Telefone</option><option value="email">E-mail</option></select>
@@ -1048,6 +1077,22 @@
   <button id="cf-mp-obter" data-icone="link">Abrir o painel do Mercado Pago no navegador</button>
   <label for="cf-cobranca-jeito">Jeito de cobrar que vem escolhido (cada tiragem lembra o último que você usou nela)</label>
   <select id="cf-cobranca-jeito" data-padrao="pix"><option value="pix">Pix manual</option><option value="mp">Mercado Pago</option></select>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-copia" hidden>
+  <h2 tabindex="-1" id="aj-copia-titulo">Cópia de segurança</h2>
+  <p class="ajuda explica">Um arquivo com tudo: baralhos, perfis, tiragens, materiais e ajustes. Restaurar troca tudo deste aparelho pelo que está na cópia. A chave da IA não vai junto.</p>
+  <p id="cs-estado" class="ajuda"></p>
+  <button id="cs-guardar">Guardar cópia de segurança na pasta Download</button>
+  <button id="cs-mandar">Mandar cópia de segurança (Google Drive, WhatsApp, e-mail)</button>
+  <button id="cs-restaurar">Restaurar uma cópia de segurança</button>
+  <label class="marca"><input type="checkbox" id="cs-lembrar"> Lembrar de fazer a cópia (ao abrir o app, no máximo uma vez por mês)</label>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-sistema" hidden>
+  <h2 tabindex="-1" id="aj-sistema-titulo">Bateria e atualização</h2>
   <h3>Bateria</h3>
   <label class="marca"><input type="checkbox" id="cf-economia"> Economizar bateria</label>
   <p class="ajuda explica">Tela a 60 quadros por segundo, sem estrelas e brilhos se mexendo, e vídeo da chamada mais leve. Sons e gestos continuam.</p>
@@ -1056,22 +1101,14 @@
   <button id="at-procurar">Procurar atualização</button>
   <button id="at-baixar" class="principal" data-icone="seta" hidden>Baixar e instalar</button>
   <label class="marca"><input type="checkbox" id="at-avisar"> Avisar ao abrir o app quando houver versão nova (procura uma vez por dia)</label>
-  <h3>Embaralhar, sons</h3>
   <button class="voltar">Voltar</button>
 </section>
 
-<!-- ===================== Perfis ===================== -->
 <section class="tela" id="tela-ajustes-mesa" hidden>
   <h2 tabindex="-1">Ajustes da mesa</h2>
-  <p class="ajuda explica">Escolha o que aparece na mesa. O que você desmarcar só fica escondido: volta quando marcar de novo.</p>
+  <p class="ajuda explica">Escolha o que aparece na mesa. O que você desmarcar só fica escondido: volta quando marcar de novo. Os sons da mesa ficam em Ajustes, Sons e vibração.</p>
   <h3>O que aparece na mesa</h3>
   <div id="am-opcoes"></div>
-  <h3>Sons</h3>
-  <label for="am-som-mesa">Som ao abrir a mesa</label>
-  <select id="am-som-mesa"></select>
-  <button id="am-ouvir-mesa" data-icone="som">Ouvir o som da mesa</button>
-  <label class="marca"><input type="checkbox" id="am-som-chamada"> Tocar o som de chamando enquanto ninguém atende a chamada</label>
-  <label class="marca"><input type="checkbox" id="am-som-entrou"> Tocar um aviso quando alguém entra na chamada ou manda mensagem</label>
   <div id="am-volume-caixa">
     <h3>Teclas de volume na mesa</h3>
     <label for="am-teclas">As teclas de volume, na mesa</label>
@@ -1083,6 +1120,8 @@
   </div>
   <button class="voltar">Voltar</button>
 </section>
+
+<!-- ===================== Perfis ===================== -->
 <section class="tela" id="tela-perfis" hidden>
   <h2 tabindex="-1">Perfis de oraculista</h2>
   <p class="ajuda explica" id="pf-explica">Cada perfil tem o seu nome, aparência, artes, som de abertura, tiragens e materiais.</p>
@@ -1097,6 +1136,11 @@
   <button id="pf-importar">Abrir um perfil recebido</button>
   <button id="pf-apagar" class="perigo">Apagar este perfil</button>
   <label class="marca"><input type="checkbox" id="pf-perguntar"> Perguntar quem vai atender toda vez que abrir o app</label>
+  <h3 id="sp-titulo">Perfis no celular e no computador</h3>
+  <p class="ajuda explica" id="sp-explica">Deixa os perfis iguais no celular e no computador. Os dois precisam estar ligados.</p>
+  <button id="sp-sincronizar" data-icone="perfil">Sincronizar os perfis (vale o que foi mudado por último)</button>
+  <button id="sp-copiar">Copiar os perfis daqui para o computador (troca os de lá pelos daqui)</button>
+  <p id="sp-estado" class="ajuda"></p>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1143,7 +1187,7 @@
   <p>Mandar a imagem da tiragem abre o compartilhar do Android: escolha o WhatsApp ou outro app. A imagem é montada pelo app com as cartas retas e alinhadas na posição da tiragem, e o nome escrito embaixo de cada uma.</p>
   <p>O monte lembra a ordem entre uma tiragem e outra, como um baralho de verdade: as cartas da tiragem anterior voltam por cima.</p>
   <p>Na mesa, Anotações da leitura guarda o que você quiser lembrar daquela consulta, junto da tiragem. Dá para escrever ou ditar pelo teclado. A anotação é só sua: não vai na imagem, no link nem no material. Nas tiragens guardadas, as que têm anotação dizem "com anotação", e ao abrir uma delas dá para ler e mudar a anotação.</p>
-  <p>Dados da consulta: em Nova tiragem, ou na mesa, em Dados da consulta, dá para inserir o nome completo do consulente, a data de nascimento e a pergunta. A data da consulta vem com o dia de hoje e pode ser mudada na mesa. A pergunta aparece no resumo da mesa e no link do consulente, e pode ir no texto junto com a imagem. O nome completo e o nascimento ficam só com você e no material em PDF: ao inserir a tiragem num material, tudo isso entra no texto embaixo da tiragem, e o nome completo vai na capa.</p>
+  <p>Dados da consulta: a pergunta pode ir já na Nova tiragem; na mesa, em Dados da consulta, ficam o nome completo do consulente, a data de nascimento, a data da consulta e a pergunta. A data da consulta vem com o dia de hoje e pode ser mudada na mesa. A pergunta aparece no resumo da mesa e no link do consulente, e pode ir no texto junto com a imagem. O nome completo e o nascimento ficam só com você e no material em PDF: ao inserir a tiragem num material, tudo isso entra no texto embaixo da tiragem, e o nome completo vai na capa.</p>
   <h3>Embaralhar e cortar</h3>
   <p>Na tela de embaralhar, balance o celular de um lado para o outro, como quem embaralha: cada ida e cada volta é um embaralhar, com o som das cartas caindo e tiquinhos de vibração. Quanto mais rápido e mais forte o balanço, mais cartas se misturam e mais depressa soa. Deixe o celular parado por meio segundo e o monte para; ele é ajeitado com uma batidinha e o app diz quantas vezes embaralhou.</p>
   <p>Para cortar, deixe o celular parado e dê duas batidinhas rápidas com o dedo nas costas dele, como quem bate à porta. O celular vibra duas vezes e o app diz quantas cartas foram para baixo. Balançar não corta, e o toque duplo na tela também não. O botão Cortar o monte faz o mesmo.</p>
@@ -1151,7 +1195,7 @@
   <h3>Tirar as cartas com gestos</h3>
   <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando.</p>
   <h3>Mudar os gestos, a vibração e o volume</h3>
-  <p>Esses são os gestos que vêm escolhidos. Nos Ajustes, em Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Também nos Ajustes ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
+  <p>Esses são os gestos que vêm escolhidos. Em Ajustes, Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Em Ajustes, Sons e vibração, ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
   <p>Embaixo de cada sensibilidade há o botão Experimentar o gesto. Ele liga o sensor por 30 segundos só para testar, sem mexer em tiragem nenhuma: a cada vez que o app reconhece o gesto, ele avisa, toca o som e vibra. Mude a sensibilidade durante o teste até ficar bom. Para parar antes, toque de novo no botão.</p>
   <h3>Chamada com o consulente</h3>
   <p>Chamada com o consulente: na mesa, depois de mandar o link, toque em Ligar para o consulente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do consulente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
@@ -1160,14 +1204,14 @@
   <p>Cada carta pode ser girada e cortada. O corte automático procura a carta sobre a mesa e tira o que está em volta; funciona melhor com a mesa de cor bem diferente da carta.</p>
   <h3>Fotografar sem ajuda</h3>
   <p>No baralho, toque em Fotografar sem ajuda. Ponha uma carta sobre um pano escuro e liso (a carta precisa ter cor bem diferente do pano) e segure o celular por cima, com a tela para cima, a uns 30 centímetros. O app fala e bipa: o bipe vem do lado para onde mover o celular; "aproxime" e "afaste" falam da distância. Quando a carta está inteira e parada, ele tira a foto sozinho, corta a mesa e endireita a carta.</p>
-  <p>Com a chave ID da IA nos Ajustes, o app lê o nome da carta e escolhe na lista do baralho. Confira o que ele falou e toque em Guardar, ou escolha outra carta na lista. Sem a chave, escolha a carta na lista ou escreva o nome. Num baralho começado vazio, cada carta nova entra com o nome lido.</p>
+  <p>Com a chave ID da IA em Ajustes, IA, o app lê o nome da carta e escolhe na lista do baralho. Confira o que ele falou e toque em Guardar, ou escolha outra carta na lista. Sem a chave, escolha a carta na lista ou escreva o nome. Num baralho começado vazio, cada carta nova entra com o nome lido.</p>
   <p>Um baralho pronto pode ser mandado para outra pessoa como arquivo .zip; quem recebe abre em Baralhos, Abrir um baralho recebido.</p>
   <h3>Templo de Afrodite</h3>
   <p>Tiragem de relacionamento em forma de H, com qualquer baralho. Escolha 1 carta por posição (7 cartas) ou 2 (14 cartas, lado a lado). Pode dar nome às duas pessoas; sem nome, ficam Pessoa 1 e Pessoa 2. Coluna da esquerda, pessoa 1: pensamento em cima, coração no meio, atração sexual embaixo. Coluna da direita, pessoa 2: pensamento, coração e desejo. No meio, entre as duas, a síntese, que mostra também o futuro da relação. Ordem de tirar: a coluna da pessoa 1 de cima para baixo, depois a da pessoa 2, e a síntese por último. Na mesa, o app fala a posição de cada carta; na imagem, o nome da posição vai em cima do nome da carta.</p>
   <h3>Material em PDF para o consulente</h3>
-  <p>Na mesa, ou numa das Tiragens guardadas, toque em Inserir esta tiragem num material em PDF: abre a lista dos materiais, para escolher um ou criar um novo. Um material é uma lista de páginas, sem limite: capa (título, frase, nome do consulente e data), tiragem (a imagem da tiragem e um texto embaixo), carta com explicação (a carta grande, o nome, a posição e o seu texto) e página de texto. Ao inserir uma tiragem, o app pergunta se cria uma página para cada carta.</p>
+  <p>Na mesa, ou numa das Tiragens guardadas, toque em Inserir esta tiragem num material em PDF. Para ver e mudar os materiais a qualquer hora, use Materiais em PDF, no começo de Tiragens guardadas. Inserir abre a lista dos materiais, para escolher um ou criar um novo. Um material é uma lista de páginas, sem limite: capa (título, frase, nome do consulente e data), tiragem (a imagem da tiragem e um texto embaixo), carta com explicação (a carta grande, o nome, a posição e o seu texto) e página de texto. Ao inserir uma tiragem, o app pergunta se cria uma página para cada carta.</p>
   <p>Toque numa página da lista para escrever nela. Tudo fica guardado enquanto você digita. No texto, uma linha que começa com # vira subtítulo, e uma linha que começa com hífen e espaço vira item com bolinha. Linha em branco separa parágrafos. Texto que não cabe continua na folha seguinte. Ouvir como a página ficou diz quantas folhas ela ocupa no PDF.</p>
-  <p>Na aparência: tamanho da folha (A4, tela de celular ou quadrada), cores prontas ou cor por cor (fundo, texto, títulos e enfeites), fundo liso, degradê, estrelas ou estrelas com lua, moldura, letra dos títulos e do texto, tamanho da letra, alinhamento, números das páginas e sua assinatura dos Ajustes. A marca d'água dos Ajustes da imagem também entra em cada folha, mas fica só no desenho: o texto que o leitor de tela lê não repete a assinatura. Mandar o PDF abre o compartilhar; Guardar põe na pasta Download, em Ânima. O PDF leva o texto escrito por baixo das imagens, para o consulente com leitor de tela também conseguir ler, e as imagens das cartas são descritas.</p>
+  <p>Na aparência: tamanho da folha (A4, tela de celular ou quadrada), cores prontas ou cor por cor (fundo, texto, títulos e enfeites), fundo liso, degradê, estrelas ou estrelas com lua, moldura, letra dos títulos e do texto, tamanho da letra, alinhamento, números das páginas e sua assinatura. A marca d'água de Ajustes, Perfil e assinatura, também entra em cada folha, mas fica só no desenho: o texto que o leitor de tela lê não repete a assinatura. Mandar o PDF abre o compartilhar; Guardar põe na pasta Download, em Ânima. O PDF leva o texto escrito por baixo das imagens, para o consulente com leitor de tela também conseguir ler, e as imagens das cartas são descritas.</p>
   <h3>Método europeu</h3>
   <p>Em Nova tiragem, escolha Método europeu e diga se quer 1 ou 2 arcanos menores. Só funciona com tarot. O monte é um só, embaralhado junto. Na mesa, a primeira posição pega o primeiro arcano maior de cima, e as outras pegam os primeiros menores. No "tirar pelo número", o número conta só as cartas do tipo da vez: de 1 a 22 para o maior, de 1 a 56 para o menor. Nos baralhos próprios, o app reconhece o maior pelo nome (O Louco, A Morte...) e o menor pelo naipe (Paus, Copas, Espadas, Ouros).</p>
   <h3>Escolha um monte (carrossel do Instagram)</h3>
@@ -1175,32 +1219,32 @@
   <p>Com tudo tirado, Mandar o carrossel abre o compartilhar com todas as imagens na ordem: primeiro a capa, com os montes virados, depois uma imagem para cada monte, com as cartas abertas. Guardar o carrossel na galeria grava uma imagem por segundo, para a ordem da galeria ficar certa: a capa fica como a mais nova. A sua assinatura dos Ajustes vai embaixo de cada imagem. Para usar o verso do seu baralho nas pilhas, crie no baralho próprio uma carta chamada Verso e fotografe as costas de uma carta. Ela não entra no sorteio.</p>
   <h3>Perfis de oraculista</h3>
   <p>Em Perfil, no início, cada oraculista tem o seu perfil: nome, assinatura, aparência, artes, som de abertura, ajustes, tiragens guardadas e materiais em PDF, tudo separado. Ao trocar, o app abre de novo com tudo daquele perfil. Dá para criar, mudar o nome, fazer uma cópia, inserir uma senha de 4 números, mandar o perfil como arquivo .zip para outro celular e apagar. Se marcar Perguntar quem vai atender, o app pergunta ao abrir.</p>
-  <p>O nome de quem atende, nos Ajustes, vai embaixo da imagem da tiragem ("Leitura de ...") e na capa e no rodapé do material em PDF. Cada um dos dois pode ser desligado.</p>
+  <p>O nome de quem atende (o nome do perfil, mudado em Perfis) vai embaixo da imagem da tiragem ("Leitura de ...") e na capa e no rodapé do material em PDF. Cada um dos dois pode ser desligado em Ajustes, Perfil e assinatura, onde ficam também a assinatura e a marca d'água.</p>
   <h3>Abertura, aparência e artes</h3>
-  <p>Nos Ajustes, Abertura do app: abertura completa (logo, sino e boas-vindas faladas), só o som, ou nada. O som pode ser uma das duas tigelas eletrônicas feitas pelo próprio app, uma das duas gravações (tigela do Nepal ou tingsha), um som seu gravado no microfone ou escolhido do celular (MP3, M4A, OGG, Opus, WAV ou FLAC; toca no máximo 10 segundos), ou nenhum. Um toque na tela pula a abertura.</p>
+  <p>Em Ajustes, Aparência e abertura: abertura completa (logo, sino e boas-vindas faladas), só o som, ou nada. O som pode ser uma das duas tigelas eletrônicas feitas pelo próprio app, uma das duas gravações (tigela do Nepal ou tingsha), um som seu gravado no microfone ou escolhido do celular (MP3, M4A, OGG, Opus, WAV ou FLAC; toca no máximo 10 segundos), ou nenhum. Um toque na tela pula a abertura.</p>
   <p>Em Aparência e artes: tema de cores, letra dos títulos e do texto, tamanho da letra, jeito dos botões, desenhos nos botões, fundo com estrelas, animações e o modo simples, que tira todos os enfeites. Cada arte (logo, fundo, verso de cada baralho) pode ser a do app, uma imagem do celular ou uma arte encomendada; escreva no campo Arte por o nome de quem fez, e ele aparece aqui nos créditos. O leitor de tela lê tudo igual em qualquer aparência.</p>
   <h3>Adicionar um baralho</h3>
-  <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; há um botão para obter). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Cada baralho pode ter uma tiragem padrão, que já vem escolhida na Nova tiragem.</p>
+  <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; o botão Inserir a chave da IA leva para Ajustes, IA). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Na tela de cada baralho, em Tiragem padrão, escolha a tiragem que já vem escolhida na Nova tiragem.</p>
   <h3>Praticar</h3>
-  <p>Na Nova tiragem, escolha Praticar. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
+  <p>No início, toque em Praticar e escolha como. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
   <h3>Conversa por escrito com o consulente</h3>
   <p>Depois de mandar o link da mesa, aparece na mesa a Conversa por escrito: o consulente escreve no próprio link, sem som nem vídeo, e você responde no campo Sua mensagem. Cada mensagem que chega é lida em voz alta, com uma vibração curta. A conversa fica guardada com a tiragem, inclusive as mensagens que chegarem com o app fechado: aparecem ao abrir a mesa de novo. Desmarque Deixar o consulente escrever para fechar a conversa. Ao inserir a tiragem num material em PDF, o app pergunta se a conversa entra numa página, como registro das perguntas. Cada mesa guarda até 300 mensagens, e elas somem do servidor junto com o link.</p>
   <h3>Cobrar pelo link: entrada e perguntas extras</h3>
-  <p>Antes, nos Ajustes, em Pagamentos: para o Pix manual, a sua chave Pix, o nome e a cidade como estão no banco (o botão Copiar um Pix de teste ajuda a conferir no app do banco, sem pagar); para o Mercado Pago, o token de acesso da sua conta, e Testar o token.</p>
+  <p>Antes, em Ajustes, Pagamentos (ou pelo botão da aba Cobrança): para o Pix manual, a sua chave Pix, o nome e a cidade como estão no banco (o botão Copiar um Pix de teste ajuda a conferir no app do banco, sem pagar); para o Mercado Pago, o token de acesso da sua conta, e Testar o token.</p>
   <p>Na mesa, em Cobrança, escolha o que cobrar (a entrada na mesa ou uma pergunta extra), o valor e o jeito, e toque em Gerar a cobrança. Dá para gerar antes de mandar o link. Pix manual: o consulente recebe no link o Pix copia e cola com o valor, o QR Code (para pagar com outro celular) e um botão Já paguei, que avisa você na conversa; confira no banco e toque em Pagamento recebido. Mercado Pago: o consulente paga pela página do Mercado Pago, com Pix ou cartão, e o app confere sozinho a cada 8 segundos e avisa quando pagou. Enquanto a entrada não é paga, o link mostra a mesa vazia e a chamada não convida ninguém; as cartas que você já tirou aparecem assim que o pagamento entra. Cada tiragem lembra o último valor e o último jeito usados nela: a Cruz Celta pode ficar no Mercado Pago e o baralho completo no Pix manual, por exemplo. As cobranças ficam guardadas com a tiragem.</p>
   <h3>Link da mesa para o consulente</h3>
   <p>Na mesa, Criar e mandar o link da mesa para o consulente abre o compartilhar com um link. O consulente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do consulente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
   <h3>Cópia de segurança</h3>
-  <p>Nos Ajustes, Cópia de segurança: Guardar na pasta Download ou Mandar (para o Google Drive, o WhatsApp ou o e-mail) faz um arquivo .zip com tudo o que é seu: baralhos com as fotos, perfis com artes e sons, tiragens guardadas, materiais em PDF e ajustes. A chave do Gemini não vai junto. No celular novo, instale o Ânima, vá em Ajustes, Restaurar uma cópia de segurança, e escolha o arquivo. Restaurar troca tudo o que está no celular pelo que está na cópia, e o app abre de novo. Se a última cópia tiver mais de um mês, o app lembra ao abrir, no máximo uma vez por mês; dá para desligar o lembrete ali mesmo.</p>
+  <p>Em Ajustes, Cópia de segurança: Guardar na pasta Download ou Mandar (para o Google Drive, o WhatsApp ou o e-mail) faz um arquivo .zip com tudo o que é seu: baralhos com as fotos, perfis com artes e sons, tiragens guardadas, materiais em PDF e ajustes. A chave do Gemini não vai junto. No celular novo, instale o Ânima, vá em Ajustes, Cópia de segurança, Restaurar uma cópia de segurança, e escolha o arquivo. Restaurar troca tudo o que está no celular pelo que está na cópia, e o app abre de novo. Se a última cópia tiver mais de um mês, o app lembra ao abrir, no máximo uma vez por mês; dá para desligar o lembrete ali mesmo.</p>
   <h3>Bateria e tela limpa</h3>
-  <p>Nos Ajustes, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
+  <p>Em Ajustes, Bateria e atualização, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
   <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts.</p>
   <p>Sons da abertura: "Singing bowl from Nepal - Key A", de sonocrea, licença Creative Commons Atribuição 4.0 (freesound.org/people/sonocrea/sounds/848194). "Tingsha Cymbal", de steffcaffrey, domínio público (CC0) (freesound.org/people/steffcaffrey/sounds/435074). As duas tigelas eletrônicas são feitas pelo próprio app.</p>
-  <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido nos Ajustes, é criado na hora.</p>
+  <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido em Ajustes, Sons e vibração, é criado na hora.</p>
   <div id="como-creditos-artes"></div>
   <p id="como-versao" class="ajuda"></p>
   <button class="voltar">Voltar</button>

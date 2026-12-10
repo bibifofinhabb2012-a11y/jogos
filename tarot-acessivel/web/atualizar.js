@@ -85,7 +85,7 @@
     A.atualizacaoVerificar();
   };
   $('at-baixar').onclick = baixar;
-  $('b-atualizar').onclick = () => { if (!nova) return; ir('ajustes'); setTimeout(() => $('at-baixar').focus(), 200); };
+  $('b-atualizar').onclick = () => { if (!nova) return; ir('aj-sistema'); setTimeout(() => $('at-baixar').focus(), 200); };
   $('at-avisar').onchange = () => { CFG.avisarAtualizacao = $('at-avisar').checked; salvarCfg(); };
 
   // ao abrir: procura calado uma vez por dia (só no app de verdade, não no navegador)

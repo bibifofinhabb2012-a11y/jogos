@@ -248,7 +248,7 @@ final class Atendimento {
     /** A conversa com este contato está aberta no WhatsApp agora (a pessoa está atendendo)? */
     private static boolean conversaAberta(String pacote, String contato) {
         Ajudante aj = Ajudante.ativo;
-        if (aj == null || !pacote.equals(aj.appDaFrente())) return false;
+        if (aj == null || !Ajudante.faz(aj, "whatsapp") || !pacote.equals(aj.appDaFrente())) return false;
         try {
             AccessibilityNodeInfo r = aj.raizDoApp();
             if (r == null) return false;

@@ -46,6 +46,47 @@ public class Ajudante extends AccessibilityService {
     static boolean atalhoVolume(Context c) { return prefs(c).getBoolean("volume", true); }
     static boolean nomearBotoes(Context c) { return prefs(c).getBoolean("botoes", false) && !IA.chave(c).isEmpty(); }
 
+    /**
+     * 1.9.1: o que o Ajudante faz (Configurações, Ajudante e atalhos, O que o Ajudante faz). Cada ajuda se liga e desliga sozinha;
+     * "volume" e "botoes" já existiam com essas chaves. As outras começam ligadas.
+     */
+    static final String[][] AJUDAS = {
+            {"tela", "Ler e descrever a tela", "segurar o volume para cima, o pedido falado e o bloco dos ajustes rápidos: a IA conta o que tem na tela"},
+            {"agente", "Tarefas nos apps", "o agente que mexe nos apps por você, sempre perguntando antes de enviar, pagar ou apagar"},
+            {"rotinas", "Rotinas com o Lançador fechado", "carregador, fone, Bluetooth, desbloquear e ligações disparam as suas rotinas"},
+            {"whatsapp", "Perceber quando você atende no WhatsApp", "o Atendimento do Lançador fica quieto na conversa que você abriu ou está escrevendo"},
+            {"botao", "Botão ou gesto de acessibilidade", "o botão de acessibilidade do Android abre o Falar com o Lançador"},
+    };
+    static boolean faz(Context c, String ajuda) { return prefs(c).getBoolean("faz_" + ajuda, true); }
+    static void fazer(Context c, String ajuda, boolean v) {
+        prefs(c).edit().putBoolean("faz_" + ajuda, v).apply();
+        if (ajuda.equals("rotinas") && ativo != null) { if (v) Gatilhos.ligar(ativo); else Gatilhos.desligar(ativo); }
+    }
+
+    /** Apps em que o Ajudante não dá nome a botões (a pessoa escolhe; por exemplo, um app que já é acessível). */
+    static boolean foraDosBotoes(Context c, String pacote) { return prefs(c).getStringSet("fora_botoes", java.util.Collections.emptySet()).contains(pacote); }
+    static void botoesNoApp(Context c, String pacote, boolean sim) {
+        java.util.Set<String> s = new java.util.HashSet<>(prefs(c).getStringSet("fora_botoes", java.util.Collections.emptySet()));
+        if (sim) s.remove(pacote); else s.add(pacote);
+        prefs(c).edit().putStringSet("fora_botoes", s).apply();
+    }
+    /** Pacotes que já têm nomes de botões guardados, com quantos. */
+    static java.util.Map<String, Integer> appsComBotoes(Context c) {
+        java.util.Map<String, Integer> m = new java.util.TreeMap<>();
+        for (String k : prefs(c).getAll().keySet()) {
+            if (!k.startsWith("b:")) continue;
+            int i = k.indexOf('|');
+            String p = i > 2 ? k.substring(2, i) : "";
+            if (!p.isEmpty()) m.put(p, m.getOrDefault(p, 0) + 1);
+        }
+        return m;
+    }
+    static void esquecerBotoesDe(Context c, String pacote) {
+        SharedPreferences.Editor ed = prefs(c).edit();
+        for (String k : prefs(c).getAll().keySet()) if (k.startsWith("b:" + pacote + "|")) ed.remove(k);
+        ed.apply();
+    }
+
     /** Abre a tela do Android onde se liga o ajudante; com o Shizuku, liga direto. */
     static void ligar(Context c, Runnable depois) {
         if (Privilegio.pronto()) {
@@ -82,10 +123,10 @@ public class Ajudante extends AccessibilityService {
         // botão de acessibilidade (ou gesto de acessibilidade do Android): Falar com o Lançador
         try {
             getAccessibilityButtonController().registerAccessibilityButtonCallback(new AccessibilityButtonController.AccessibilityButtonCallback() {
-                @Override public void onClicked(AccessibilityButtonController c) { abrir(Persona.telaDoAtalho(Ajudante.this)); }
+                @Override public void onClicked(AccessibilityButtonController c) { if (faz(Ajudante.this, "botao")) abrir(Persona.telaDoAtalho(Ajudante.this)); }
             });
         } catch (Throwable e) { /* nada */ }
-        Gatilhos.ligar(this);
+        if (faz(this, "rotinas")) Gatilhos.ligar(this);
     }
 
     @Override
@@ -242,6 +283,7 @@ public class Ajudante extends AccessibilityService {
 
     /** "O que tem nesta tela?": foto + árvore para a IA; a resposta abre na janela de respostas. */
     void descreverTela(boolean lerTexto) {
+        if (!faz(this, "tela")) { Fala.falar(this, "Ler e descrever a tela está desligado. Configurações, Ajudante e atalhos, O que o Ajudante faz."); return; }
         if (IA.chave(this).isEmpty()) { Fala.falar(this, "Falta a chave da IA. Configurações, Funções de IA."); return; }
         Fala.falar(this, "Olhando a tela.", true);
         List<AccessibilityNodeInfo> nos = new ArrayList<>();
@@ -273,12 +315,13 @@ public class Ajudante extends AccessibilityService {
         int t = e.getEventType();
         if (t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) Agente.telaMudou();
         if (t == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) Agente.telaMudou();
-        if (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { try { Atendimento.digitando(this, e); } catch (Throwable x) { /* nada */ } return; }
+        if (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { if (!faz(this, "whatsapp")) return; try { Atendimento.digitando(this, e); } catch (Throwable x) { /* nada */ } return; }
         if (t != AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) return;
         if (!nomearBotoes(this)) return;
         AccessibilityNodeInfo n = e.getSource();
         if (n == null || !semNome(n)) return;
         if (e.getPackageName() != null && e.getPackageName().toString().equals(getPackageName())) return;
+        if (e.getPackageName() != null && foraDosBotoes(this, e.getPackageName().toString())) return;
         String chave = chaveDoBotao(n);
         String ja = prefs(this).getString("b:" + chave, "");
         if (!ja.isEmpty()) { Fala.falar(this, ja); return; }

@@ -58,6 +58,8 @@ public class ConfigActivity extends TelaBase {
             case "atualizacoes": atualizacoes(); break;
             case "ajuda": ajuda(); break;
             case "ajudante": ajudante(); break;
+            case "ajudante_faz": ajudanteFaz(); break;
+            case "ajudante_apps": ajudanteApps(); break;
             case "assistente": assistente(); break;
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
@@ -75,7 +77,7 @@ public class ConfigActivity extends TelaBase {
         entrada("Telas e ícones", "colunas, tamanho, nomes, apps novos, tela inicial padrão", () -> abrir("telas"));
         entrada("Gestos e botões", Visual.botoesFixos(this) ? "botões fixos aparecendo" : "só gestos, sem botões fixos", () -> abrir("gestos"));
         entrada("Assistente", (Persona.temNome(this) ? Persona.nome(this) : "sem nome ainda") + ", " + Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))].toLowerCase(Locale.ROOT), () -> abrir("assistente"));
-        entrada("Ajudante e atalhos", Ajudante.ligado(this) ? "ligado: volume, botões sem nome, tarefas, rotinas" : "desligado", () -> abrir("ajudante"));
+        entrada("Ajudante e atalhos", Ajudante.ligado(this) ? "ligado, " + resumoAjudas() : "desligado", () -> abrir("ajudante"));
         entrada("Funções de IA", IA.chave(this).isEmpty() ? "falta a chave" : IA.nomeServico(this) + ", " + quantosModoIA() + " funções automáticas ligadas", () -> abrir("ia"));
         entrada("Notificações", Avisos.permitido(this) ? "acesso dado" : "falta o acesso", () -> abrir("notificacoes"));
         entrada("Aparência", "papel de parede, modo escuro, ícones, letras, relógio, doca, animações", () -> abrir("aparencia"));
@@ -376,16 +378,9 @@ public class ConfigActivity extends TelaBase {
             texto("Está ligado nos ajustes, mas o Android não está rodando o Ajudante (acontece depois de atualizar). Desligue e ligue de novo.");
             entrada("Abrir Acessibilidade", "desligue e ligue o Ajudante do Lançador", () -> Ajudante.ligar(this, null));
         } else texto("Ligado e rodando.");
-        interruptor("Atalho do volume", "segurar o volume para baixo: Falar com o Lançador (ou parar uma tarefa). Segurar para cima: o que tem na tela. Toque curto muda o volume",
-                Ajudante.atalhoVolume(this), v -> Ajudante.prefs(this).edit().putBoolean("volume", v).apply());
+        entrada("O que o Ajudante faz", resumoAjudas(), () -> abrir("ajudante_faz"));
         if (lig) linha("Testar o atalho do volume", "Testar o atalho do volume: toque e, logo depois, segure o volume para baixo por 2 segundos", this::testarVolume, null);
         entrada("Atalho de acessibilidade do Android", "outro jeito de chamar, que não depende do volume: botão ou gesto de acessibilidade", this::atalhoAcessibilidade);
-        interruptor("Dar nome a botões sem nome", "quando o leitor para num botão sem nome, a IA olha o desenho e fala o que parece; o nome fica guardado",
-                Ajudante.prefs(this).getBoolean("botoes", false), v -> Ajudante.prefs(this).edit().putBoolean("botoes", v).apply());
-        int nb = Ajudante.quantosBotoes(this);
-        if (nb > 0) linha("Esquecer os nomes de botões guardados", "Esquecer os nomes de botões guardados, " + nb, () -> { Ajudante.esquecerBotoes(this); falar("Esquecidos."); desenhar(); }, null);
-        interruptor("Tarefas nos apps: mandar a foto da tela", "o agente entende melhor a tela com a foto; desligado, só o texto da tela vai para a IA",
-                ModoIA.prefs(this).getBoolean("agente_foto", true), v -> ModoIA.prefs(this).edit().putBoolean("agente_foto", v).apply());
         float vel = ModoIA.prefs(this).getFloat("velocidade_voz", 1.2f);
         int kv = 2;
         for (int k = 0; k < VELOCIDADES.length; k++) if (Math.abs(VELOCIDADES[k] - vel) < 0.05f) kv = k;
@@ -399,6 +394,71 @@ public class ConfigActivity extends TelaBase {
         });
         entrada("Bloco nos ajustes rápidos", "Falar com o Lançador, de qualquer app", this::porBlocoFalar);
         texto("Segurar o botão de ligar no HyperOS: Ajustes, Recursos adicionais (ou Botões), Segurar o botão de ligar, Assistente.");
+    }
+
+    /** 1.9.1: resumo do que está ligado no Ajudante, para a entrada "O que o Ajudante faz". */
+    private String resumoAjudas() {
+        int n = 0, t = 2 + Ajudante.AJUDAS.length;
+        if (Ajudante.atalhoVolume(this)) n++;
+        if (Ajudante.prefs(this).getBoolean("botoes", false)) n++;
+        for (String[] a : Ajudante.AJUDAS) if (Ajudante.faz(this, a[0])) n++;
+        return n == t ? "tudo ligado" : n + " de " + t + " ajudas ligadas";
+    }
+
+    /** 1.9.1: cada ajuda do Ajudante se liga e desliga aqui. */
+    private void ajudanteFaz() {
+        fixarTitulo("O que o Ajudante faz");
+        texto("Desligue o que você não quer que o Ajudante faça. O resto continua funcionando.");
+        interruptor("Atalho do volume", "segurar o volume para baixo: Falar com o Lançador (ou parar uma tarefa). Segurar para cima: o que tem na tela. Toque curto muda o volume",
+                Ajudante.atalhoVolume(this), v -> Ajudante.prefs(this).edit().putBoolean("volume", v).apply());
+        interruptor("Dar nome a botões sem nome", "quando o leitor para num botão sem nome, a IA olha o desenho e fala o que parece; o nome fica guardado. Campos de edição ficam de fora",
+                Ajudante.prefs(this).getBoolean("botoes", false), v -> { Ajudante.prefs(this).edit().putBoolean("botoes", v).apply(); if (v && IA.chave(this).isEmpty()) falar("Precisa da chave da IA, em Funções de IA."); });
+        Map<String, Integer> comNomes = Ajudante.appsComBotoes(this);
+        entrada("Em quais apps dar nome a botões", comNomes.isEmpty() ? "escolha os apps em que ele não deve ajudar" : comNomes.size() + (comNomes.size() == 1 ? " app com nomes guardados" : " apps com nomes guardados"), () -> abrir("ajudante_apps"));
+        for (String[] a : Ajudante.AJUDAS) {
+            final String id = a[0];
+            interruptor(a[1], a[2], Ajudante.faz(this, id), v -> Ajudante.fazer(this, id, v));
+            if (id.equals("agente"))
+                interruptor("Tarefas nos apps: mandar a foto da tela", "o agente entende melhor a tela com a foto; desligado, só o texto da tela vai para a IA",
+                        ModoIA.prefs(this).getBoolean("agente_foto", true), v -> ModoIA.prefs(this).edit().putBoolean("agente_foto", v).apply());
+        }
+    }
+
+    /** 1.9.1: apps em que o Ajudante dá (ou não) nome a botões. Primeiro os que já têm nomes guardados, depois os outros. */
+    private void ajudanteApps() {
+        fixarTitulo("Em quais apps dar nome a botões");
+        texto("Desligue os apps em que o Ajudante não deve dar nome a botões, por exemplo um app que já fala tudo direito.");
+        android.content.pm.PackageManager pm = getPackageManager();
+        Map<String, Integer> comNomes = Ajudante.appsComBotoes(this);
+        java.util.TreeMap<String, String> outros = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        try {
+            for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                String p = r.activityInfo.packageName;
+                if (p.equals(getPackageName()) || comNomes.containsKey(p)) continue;
+                outros.put(r.loadLabel(pm) + "\u0000" + p, p);
+            }
+        } catch (Exception e) { /* nada */ }
+        if (!comNomes.isEmpty()) {
+            cabecalho("Com nomes guardados");
+            for (Map.Entry<String, Integer> e : comNomes.entrySet()) {
+                final String p = e.getKey();
+                String nome = nomeDoPacote(pm, p);
+                List<Object[]> acs = new ArrayList<>();
+                acs.add(acao("Esquecer os nomes deste app", () -> { Ajudante.esquecerBotoesDe(this, p); falar("Esquecidos."); desenhar(); }));
+                interruptor(nome, e.getValue() == 1 ? "1 botão com nome" : e.getValue() + " botões com nome", !Ajudante.foraDosBotoes(this, p), v -> Ajudante.botoesNoApp(this, p, v), acs);
+            }
+            int nb = Ajudante.quantosBotoes(this);
+            linha("Esquecer os nomes de todos os apps", "Esquecer os nomes de botões guardados em todos os apps, " + nb, () -> { Ajudante.esquecerBotoes(this); falar("Esquecidos."); desenhar(); }, null);
+        }
+        cabecalho("Outros apps");
+        for (Map.Entry<String, String> e : outros.entrySet()) {
+            final String p = e.getValue();
+            interruptor(e.getKey().substring(0, e.getKey().indexOf('\u0000')), null, !Ajudante.foraDosBotoes(this, p), v -> Ajudante.botoesNoApp(this, p, v));
+        }
+    }
+
+    private static String nomeDoPacote(android.content.pm.PackageManager pm, String p) {
+        try { return pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString(); } catch (Exception e) { return p; }
     }
 
     private int kvDe() {

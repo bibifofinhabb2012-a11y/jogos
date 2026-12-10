@@ -61,6 +61,7 @@ final class Agente {
     /** Começa uma tarefa (fora da linha principal). */
     static void comecar(Context c, String pedido) throws Exception {
         if (Ajudante.ativo == null) throw new Exception("Para usar outros apps por você, ligue o Ajudante em Configurações.");
+        if (!Ajudante.faz(c, "agente")) throw new Exception("Tarefas nos apps está desligado. Configurações, Ajudante e atalhos, O que o Ajudante faz.");
         if (IA.chave(c).isEmpty()) throw new Exception("Falta a chave da IA. Configurações, Funções de IA.");
         if (pedido == null || pedido.trim().isEmpty()) throw new Exception("Não entendi a tarefa.");
         if (rodando) parar(c);

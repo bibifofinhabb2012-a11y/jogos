@@ -256,9 +256,13 @@ abstract class TelaBase extends Activity {
     interface AoTrocar { void trocou(boolean ligado); }
 
     /** Linha que o leitor lê como interruptor: "Ativado, Modo escuro, interruptor". Tocar troca. */
-    protected Button interruptor(String texto, String explica, boolean ligado, AoTrocar ao) {
+    protected Button interruptor(String texto, String explica, boolean ligado, AoTrocar ao) { return interruptor(texto, explica, ligado, ao, null); }
+
+    /** Interruptor com ações a mais (ações do TalkBack e o menu de segurar). */
+    protected Button interruptor(String texto, String explica, boolean ligado, AoTrocar ao, List<Object[]> acoes) {
         final boolean[] est = {ligado};
-        Button b = linha(texto, null, null, null);
+        final List<Object[]> as = acoes == null ? new ArrayList<>() : acoes;
+        Button b = linha(texto, null, null, as);
         b.setText(texto + (explica == null ? "" : "\n" + explica));
         b.setCompoundDrawablePadding(dp(8));
         Runnable pintar = () -> {
@@ -273,6 +277,12 @@ abstract class TelaBase extends Activity {
                 info.setClassName("android.widget.Switch");
                 info.setCheckable(true);
                 info.setChecked(est[0]);
+                for (int k = 0; k < as.size(); k++) info.addAction(new AccessibilityAction(BASE_ACAO + k, (String) as.get(k)[0]));
+            }
+            @Override public boolean performAccessibilityAction(View host, int a, Bundle args) {
+                int k = a - BASE_ACAO;
+                if (k >= 0 && k < as.size()) { ((Runnable) as.get(k)[1]).run(); return true; }
+                return super.performAccessibilityAction(host, a, args);
             }
         });
         return b;

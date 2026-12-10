@@ -68,6 +68,20 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 13);
         receberCompartilhado(getIntent());
+        prepararEmbutidos();
+    }
+
+    /** Orfeu completo: na primeira vez, copia para o celular os motores que vêm dentro do app (uma vez por motor). */
+    private void prepararEmbutidos() {
+        android.content.SharedPreferences p = getSharedPreferences("orfeu", 0);
+        java.util.Set<String> feitos = new java.util.HashSet<>(p.getStringSet("embutidos", new java.util.HashSet<>()));
+        boolean mudou = false;
+        for (Catalogo.Modelo m : Catalogo.TODOS) {
+            if (!Modelos.embutido(this, m) || feitos.contains(m.id)) continue;
+            feitos.add(m.id); mudou = true;
+            if (!Modelos.baixado(this, m) && (!m.motor.equals("phonon") || Phonon.disponivel())) Baixar.pedir(this, m.id);
+        }
+        if (mudou) p.edit().putStringSet("embutidos", feitos).apply();
     }
 
     @Override
@@ -203,7 +217,7 @@ public class MainActivity extends Activity {
             l.put(obj("id", m.id, "nome", m.nome, "motor", m.motor, "descricao", m.descricao, "mb", m.mb,
                     "baixado", b, "naFila", Baixar.naFila(m.id), "pct", m.id.equals(Baixar.atual) ? Baixar.pctAtual : -1,
                     "ocupa", b ? Math.round(Modelos.tamanho(d) / 1048576.0) : 0, "clona", m.clona,
-                    "precisaToken", m.precisaToken, "precisaTexto", m.precisaTextoDaAmostra, "lingua", m.lingua,
+                    "embutido", Modelos.embutido(this, m), "precisaToken", m.precisaToken, "precisaTexto", m.precisaTextoDaAmostra, "lingua", m.lingua,
                     "mistura", m.motor.equals("kokoro") || m.motor.equals("supertonic"),
                     "disponivel", !m.motor.equals("phonon") || Phonon.disponivel(),
                     "vozes", new JSONArray(prontas(m))));

@@ -269,6 +269,24 @@ async function gradiumClonar(wav, nome, lingua) {
   throw new Error('a voz ainda não ficou pronta; tente baixar depois pela lista da sua conta');
 }
 
+// ---------------------------------------------------------------- card de voz do Phonon (.safetensors do Gradium Studio)
+function pareceVozPhonon(b) {
+  if (!b || b.length < 16) return false;
+  const n = Number(b.readBigUInt64LE(0));
+  return n > 1 && n < 10000000 && 8 + n <= b.length && b[8] === 0x7b;
+}
+async function importarVozPhonon(b, nomeArquivo) {
+  if (b.length > (50 << 20) || !pareceVozPhonon(b)) throw new Error('este arquivo não é uma voz do Phonon (precisa terminar em .safetensors)');
+  const base = String(nomeArquivo || '').replace(/\.safetensors$/i, '').trim() || 'Voz do Phonon';
+  const arq = 'c_' + base.replace(/[^A-Za-z0-9_-]/g, '_') + '_' + (Date.now() % 1000000).toString(36);
+  fs.writeFileSync(path.join(pasta('phonon-vozes'), arq + '.safetensors'), b);
+  await soltarMotor();
+  const modelo = ['phonon40pt', 'phonon40multi', 'phonon31'].find((id) => baixado(catalogo.achar(id))) || 'phonon40pt';
+  const v = { id: novoId(), nome: base, modelo, falante: arq, ajustes: {}, card: true };
+  vozPor(v);
+  return v;
+}
+
 // ---------------------------------------------------------------- desenhar (misturar vozes)
 async function misturar(m, sids, pesos) {
   if (!baixado(m)) throw new Error('baixe o motor antes');
@@ -451,6 +469,11 @@ const ACOES = {
     z.addFile('metadata.csv', Buffer.from(meta, 'utf8'));
     z.addFile('COMO-TREINAR.txt', Buffer.from(GUIA_TREINO, 'utf8'));
     await salvarComo('orfeu-treino-' + voz + '.zip', [{ name: 'Pacote zip', extensions: ['zip'] }], z.toBuffer());
+  },
+  importarVoz: async () => {
+    const r = await dialog.showOpenDialog(janela, { properties: ['openFile'], filters: [{ name: 'Voz do Phonon', extensions: ['safetensors'] }, { name: 'Todos', extensions: ['*'] }] });
+    if (r.canceled || !r.filePaths.length) throw new Error('nenhum arquivo escolhido');
+    return importarVozPhonon(fs.readFileSync(r.filePaths[0]), path.basename(r.filePaths[0]));
   },
   ajustesTts: () => { throw new Error('no Windows, a voz para o NVDA vem numa próxima versão'); },
 };

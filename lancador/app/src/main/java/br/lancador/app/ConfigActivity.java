@@ -468,8 +468,9 @@ public class ConfigActivity extends TelaBase {
         cabecalho("Como chamar");
         entrada("Gesto ou botão de acessibilidade", null, this::atalhoAcessibilidade);
         String at = Persona.atalho(this);
-        String[] ats = {"comando", "voz", "conversa"};
-        String[] nomesAt = {Persona.falarCom(this) + " (uma pergunta)", "Conversa com a voz de " + Persona.nome(this), "Conversa ao vivo pelo Gemini"};
+        String[] ats = {"comando", "voz", "conversa", "resumo"};
+        String[] nomesAt = {Persona.falarCom(this) + " (uma pergunta)", "Conversa com a voz de " + Persona.nome(this), "Conversa ao vivo pelo Gemini",
+                "Gesto: falar o resumo do que chegou, sem sair do app (o botão de ligar e o bloco abrem " + Persona.falarCom(this) + ")"};
         int ka = Math.max(0, java.util.Arrays.asList(ats).indexOf(at));
         entrada("O gesto, o botão de ligar e o bloco abrem", nomesAt[ka], () -> escolher("O que abre", nomesAt, ka, k -> pp().edit().putString("atalho", ats[k]).apply()));
         float vel = ModoIA.prefs(this).getFloat("velocidade_voz", 1.2f);

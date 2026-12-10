@@ -49,8 +49,10 @@ Falar a transcrição: lê em voz alta assim que fica pronta.
 
 ## Resumo do que chegou
 Um resumo das notificações feito pela IA: primeiro o importante, propaganda no fim.
-Três jeitos: a ação do título Resumo do que chegou abre uma janela com Atualizar e Fechar; o widget Resumo do que chegou, na tela inicial, tem o botão Atualizar o resumo (e a ação do TalkBack Atualizar o resumo agora); ou peça à assistente: me resume as notificações.
-O widget liga em Configurações, Widgets. Lá também se escolhe se ele atualiza sozinho a cada 30 minutos, 1 hora ou 3 horas, ou só quando você pede.
+Na tela inicial, o widget só avisa, numa linha curta, como: Ágata: 6 notificações, 2 importantes. Assim o leitor não lê o resumo inteiro a cada passada. Tocar nele abre o resumo completo, com Atualizar e Fechar; a ação do TalkBack Atualizar o resumo agora faz um novo.
+O resumo completo também vem pela ação do título Resumo do que chegou, pedindo à assistente (me resume as notificações, o que chegou?) e, de dentro de qualquer app, pelo gesto de acessibilidade, se você escolher Falar o resumo em Assistente nos outros apps, O gesto, o botão de ligar e o bloco abrem.
+Ao desbloquear, a assistente pode falar um resumo sozinha: ligue Resumo ao desbloquear em O que faz sozinha.
+O widget liga em Configurações, Widgets. Lá também se escolhe se o resumo se refaz sozinho a cada 30 minutos, 1 hora ou 3 horas, ou só quando você pede.
 
 ## Agora
 Uma tela com cartões grandes: hora, tempo, próximo compromisso, resumo do que chegou e bateria. Cada cartão é lido de uma vez; tocar abre o detalhe.
@@ -71,7 +73,7 @@ Configurações, IA e assistente, nome, jeito e voz: nome, jeito de falar, como 
 Vozes: a do leitor de tela, as instaladas no Android (inclusive as do Orfeu), as do Gemini ou as do ElevenLabs (com clonagem).
 Conversa com a voz da assistente: uma conversa falada, por turnos, com a voz escolhida (a do Orfeu também). Ela ouve, responde, faz o que você pedir e volta a ouvir. Interromper e falar corta a fala dela.
 Conversa ao vivo pelo Gemini: a mais rápida, como uma ligação, mas sempre com uma voz do Gemini. Precisa da chave do Gemini.
-Em Assistente nos outros apps, escolha o que o gesto, o botão de ligar e o bloco abrem: Falar com a assistente, a conversa com a voz dela ou a conversa ao vivo.
+Em Assistente nos outros apps, escolha o que o gesto, o botão de ligar e o bloco abrem: Falar com a assistente, a conversa com a voz dela, a conversa ao vivo, ou o gesto falar o resumo do que chegou sem sair do app.
 
 ## Assistente nos outros apps
 É a assistente dentro dos outros apps, por um serviço de acessibilidade do Lançador (nos ajustes do Android aparece como Assistente do Lançador nos outros apps). Trabalha junto com o TalkBack, sem tomar o lugar dele.

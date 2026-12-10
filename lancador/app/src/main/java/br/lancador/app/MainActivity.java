@@ -2472,6 +2472,7 @@ public class MainActivity extends Activity {
 
     /** As notificações mudaram: troca só os números e o que o leitor fala, sem redesenhar (o foco fica onde está). */
     private void atualizarContagens() {
+        if (wResumo != null && linhaResumo.getVisibility() == View.VISIBLE) wResumo.setText(Resumo.textoWidget(this)); // 2.2: a linha curta acompanha as notificações
         for (Map.Entry<Dados.Item, View> e : vistas.entrySet()) {
             Dados.Item it = e.getKey();
             List<Dados.Item> l = pastaAberta != null && pastaAberta.apps.contains(it) ? pastaAberta.apps : d.listaDe(it);
@@ -2555,7 +2556,7 @@ public class MainActivity extends Activity {
         if (tudo) { limparIcones(); desenhar(); }
     }
 
-    /** 2.2: widget do resumo do que chegou: o texto (tocar abre a janela do resumo) e o botão Atualizar o resumo. */
+    /** 2.2: widget do resumo do que chegou: só uma linha curta ("Ágata: 6 notificações, 2 importantes"); tocar abre a janela do resumo. */
     private void montarWidgetResumo() {
         linhaResumo = new LinearLayout(this);
         linhaResumo.setOrientation(LinearLayout.HORIZONTAL);
@@ -2566,16 +2567,16 @@ public class MainActivity extends Activity {
         wResumo.setTextColor(0xFFF2F4FA);
         wResumo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14 * Visual.escalaLetra(this));
         wResumo.setShadowLayer(6, 0, 1, 0x99000000);
-        wResumo.setMaxLines(4);
+        wResumo.setMaxLines(1);
         wResumo.setEllipsize(android.text.TextUtils.TruncateAt.END);
         wResumo.setFocusable(true);
         wResumo.setClickable(true);
         wResumo.setOnClickListener(x -> Resumo.mostrar(this, this::atualizarWidgets));
-        // o texto inteiro vai para o leitor de tela, mesmo cortado na tela
+        // só a linha curta; tocar abre o resumo inteiro (com Atualizar)
         wResumo.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(v, info);
-                info.setText(Resumo.textoWidget(MainActivity.this));
+                info.addAction(new AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, "abrir o resumo"));
                 info.addAction(new AccessibilityAction(A_ATUALIZAR_RESUMO, "Atualizar o resumo agora"));
             }
             @Override public boolean performAccessibilityAction(View v, int acao, Bundle a) {
@@ -2583,18 +2584,8 @@ public class MainActivity extends Activity {
                 return super.performAccessibilityAction(v, acao, a);
             }
         });
-        Button b = new Button(this);
-        b.setText("↻");
-        b.setContentDescription("Atualizar o resumo");
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        b.setBackground(Visual.vidro(0x60202A48, dp(24), dp(1)));
-        b.setMinWidth(dp(48)); b.setMinimumWidth(dp(48)); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48));
-        b.setOnClickListener(x -> pedirResumo());
+        // 2.2: sem botão ao lado (seria mais um item a cada passada); Atualizar fica na janela e na ação do TalkBack
         linhaResumo.addView(wResumo, new LinearLayout.LayoutParams(0, -2, 1));
-        LinearLayout.LayoutParams lb = new LinearLayout.LayoutParams(dp(48), dp(48));
-        lb.setMargins(dp(8), 0, 0, 0);
-        linhaResumo.addView(b, lb);
         linhaResumo.setVisibility(View.GONE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, dp(6), 0, dp(2));
@@ -2604,7 +2595,7 @@ public class MainActivity extends Activity {
     private void pedirResumo() {
         falar(Persona.nome(this) + " está resumindo…");
         wResumo.setText(Resumo.textoWidget(this));
-        Resumo.atualizar(this, (t, ok) -> { atualizarWidgets(); falar(t); });
+        Resumo.atualizar(this, (t, ok) -> { atualizarWidgets(); Resumo.mostrar(this, this::atualizarWidgets); });
         wResumo.setText(Resumo.textoWidget(this));
     }
 

@@ -124,7 +124,10 @@ public class Ajudante extends AccessibilityService {
                 @Override public void onClicked(AccessibilityButtonController c) {
                     if (Agente.rodando) { Agente.parar(Ajudante.this); return; }
                     if (!faz(Ajudante.this, "botao")) return;
-                    if (!figurinhaComFoco(false)) abrir(Persona.telaDoAtalho(Ajudante.this));
+                    if (figurinhaComFoco(false)) return;
+                    // 2.2: o gesto pode falar o resumo do que chegou, sem tirar a pessoa do app
+                    if (Persona.atalho(Ajudante.this).equals("resumo")) Resumo.falar(Ajudante.this);
+                    else abrir(Persona.telaDoAtalho(Ajudante.this));
                 }
             });
         } catch (Throwable e) { /* nada */ }

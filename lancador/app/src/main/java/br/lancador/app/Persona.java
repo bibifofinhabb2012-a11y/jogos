@@ -48,7 +48,8 @@ final class Persona {
     static String voz(Context c) { return prefs(c).getString("voz", "leitor"); }
     static boolean vozPropria(Context c) { return !voz(c).equals("leitor"); }
     static String vozGemini(Context c) { return prefs(c).getString("voz_gemini", "Aoede"); }
-    /** O gesto de acessibilidade, o botão de ligar e o bloco abrem: "comando" (Falar com a assistente) ou "conversa" (ao vivo). */
+    /** O gesto de acessibilidade, o botão de ligar e o bloco abrem: "comando" (Falar com a assistente), "voz" (conversa com a voz dela),
+     *  "conversa" (ao vivo) ou "resumo" (o gesto fala o resumo do que chegou; o botão de ligar e o bloco abrem o Falar com a assistente). */
     static String atalho(Context c) { return prefs(c).getString("atalho", "comando"); }
     static Class<?> telaDoAtalho(Context c) {
         String a = atalho(c);

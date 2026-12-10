@@ -97,6 +97,9 @@ jobs:
           done
           curl -fsS "$url"
           echo
-          echo "TURN: $(curl -sS -o /dev/null -w '%{http_code}' "${url}turn") (200 = ligado, 404 = falta a chave)"
+          turn_cod=$(curl -sS -o /tmp/turn.json -w '%{http_code}' "${url}turn")
+          echo "TURN: $turn_cod (200 = ligado, 404 = falta a chave)"
+          # aviso visível no resumo da execução (sem as senhas: só os endereços e o erro)
+          echo "::notice::TURN respondeu $turn_cod: $(jq -c '{erro: .erro, urls: [.iceServers[]?.urls]}' /tmp/turn.json 2>/dev/null || head -c 300 /tmp/turn.json)"
           echo "ENDERECO_DO_SERVIDOR_DE_NOMES=$url"
           echo "Servidor de nomes: $url" >> "$GITHUB_STEP_SUMMARY"

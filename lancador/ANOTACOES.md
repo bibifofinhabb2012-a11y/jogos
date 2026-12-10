@@ -59,6 +59,11 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 2.4 (doca separada e maior)
+- Doca: `Dados.tamDoca` (4 a 11, padrão 5, salvo em `telas.json`); o vetor `doca` tem sempre 11. Até 6 lugares ocupa a largura; com mais, cada lugar tem um sexto da largura e a doca fica num `HorizontalScrollView` (`docaRolagem`, que agora tem o fundo de vidro).
+- O contêiner da doca tem `setContainerTitle("Doca")` (Android 14+): o TalkBack fala o título ao entrar no grupo. Cada app fala só o nome. Pref `docaNoNome` em `visual` (padrão: ligada só abaixo do Android 14) devolve ", na doca, 3 de 5". **Conferir no Poco** se o TalkBack do HyperOS fala o título; se não falar, ligar `docaNoNome` por padrão.
+- Para depois (análise do TalkBack): `announceForAccessibility` foi marcado como obsoleto no Android 16; quando o Poco receber o 16, trocar o `falar` por região ao vivo (`setAccessibilityLiveRegion`) no aviso. Também dá para usar `setContainerTitle` na barra de atalhos e nos widgets, `setRequestInitialAccessibilityFocus` (Android 14+) no lugar do `postDelayed(focarTitulo)`, e `CollectionInfo` na grade se a pessoa quiser ouvir linha e coluna.
+
 ## Novidades da 2.3 (só nas Configurações, pastas pelo nome, Agora escolhida)
 - Tela inicial: bateria, tempo e agenda não aparecem mais (`atualizarWidgets` força desligados); ficam na Agora. Widgets só com o resumo; a seção guarda Lugar do tempo e as permissões.
 - Gesto para baixo (`MainActivity.paraBaixo`): uma vez espera 650 ms e abre um; duas vezes em 1 s abre o outro. Pref `gestoBaixo` em `visual` (0: Central/Agora; 1: Agora/Central).

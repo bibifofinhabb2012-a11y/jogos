@@ -811,6 +811,12 @@ public class ConfigActivity extends TelaBase {
                 () -> requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, P_PERM), null);
         if (!Widgets.temAgenda(this)) linha("Permitir ler a agenda, para o próximo compromisso", null,
                 () -> requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, P_PERM), null);
+        cabecalho("Doca");
+        String[] tams = new String[8];
+        for (int k = 0; k < 8; k++) tams[k] = (k + 4) + " lugares" + (k + 4 > 6 ? " (rola de lado)" : "");
+        entrada("Tamanho da doca", d.tamDoca + " lugares", () -> escolher("Tamanho da doca", tams, d.tamDoca - 4, k -> { d.tamDoca = k + 4; d.salvar(); mudou(); }));
+        interruptor("Dizer \"na doca\" junto com o nome do app", Build.VERSION.SDK_INT >= 34 ? "desligado, o TalkBack fala Doca ao entrar nela" : null,
+                Visual.prefs(this).getBoolean("docaNoNome", Build.VERSION.SDK_INT < 34), v -> { Visual.prefs(this).edit().putBoolean("docaNoNome", v).apply(); mudou(); });
         cabecalho("Na tela inicial");
         interruptor("Resumo do que chegou", "uma linha curta; tocar abre o resumo inteiro", Widgets.ligado(this, "resumo"), v -> {
             Widgets.prefs(this).edit().putBoolean("resumo", v).apply(); mudou();

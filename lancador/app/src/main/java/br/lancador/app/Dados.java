@@ -44,9 +44,10 @@ class Dados {
     int colunas = 4;
     int tamanho = 1;            // 0 pequeno, 1 normal, 2 grande
     boolean novosNaTela = false; // apps instalados vão para a última tela (desde a 1.1, só se a pessoa ligar)
-    /** Doca: 5 lugares fixos embaixo, iguais em todas as telas. "" = lugar vazio. */
-    static final int LUGARES_DOCA = 5;
-    final String[] doca = {"", "", "", "", ""};
+    /** Doca: lugares fixos embaixo, iguais em todas as telas. "" = lugar vazio. 2.4: de 4 a 11 lugares (tamDoca). */
+    static final int LUGARES_DOCA = 11;
+    final String[] doca = {"", "", "", "", "", "", "", "", "", "", ""};
+    int tamDoca = 5;
     boolean mostrarNomes = true;
     int formaIcone = 2;         // 0 como o app desenhou, 1 redondo, 2 quadrado arredondado (1.2)
 
@@ -71,7 +72,7 @@ class Dados {
         try {
             JSONObject o = new JSONObject();
             o.put("versao", 1);
-            o.put("colunas", colunas).put("tamanho", tamanho).put("novosNaTela", novosNaTela).put("mostrarNomes", mostrarNomes).put("formaIcone", formaIcone);
+            o.put("colunas", colunas).put("tamanho", tamanho).put("novosNaTela", novosNaTela).put("mostrarNomes", mostrarNomes).put("formaIcone", formaIcone).put("tamDoca", tamDoca);
             JSONArray ts = new JSONArray();
             for (Tela t : telas) {
                 JSONObject jt = new JSONObject().put("nome", t.nome);
@@ -121,6 +122,7 @@ class Dados {
         telas.clear();
         conhecidos.clear();
         colunas = Math.max(2, Math.min(7, o.optInt("colunas", 4)));
+        tamDoca = Math.max(4, Math.min(LUGARES_DOCA, o.optInt("tamDoca", 5)));
         tamanho = Math.max(0, Math.min(2, o.optInt("tamanho", 1)));
         novosNaTela = o.optBoolean("novosNaTela", false);
         mostrarNomes = o.optBoolean("mostrarNomes", true);
@@ -147,7 +149,7 @@ class Dados {
 
     /** Lugar da doca com este app, ou -1. */
     int lugarNaDoca(String comp) {
-        for (int k = 0; k < LUGARES_DOCA; k++) if (doca[k].equals(comp)) return k;
+        for (int k = 0; k < tamDoca; k++) if (doca[k].equals(comp)) return k;
         return -1;
     }
 

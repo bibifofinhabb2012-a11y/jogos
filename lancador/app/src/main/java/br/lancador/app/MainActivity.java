@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
     private Button botaoInserir;
     // doca: 5 apps fixos, iguais em todas as telas
     private LinearLayout doca;
+    private android.widget.HorizontalScrollView docaRolagem; // 2.4: com mais de 6 lugares, a doca rola de lado
     private final View[] vistasDoca = new View[Dados.LUGARES_DOCA];
     private int focarDoca = -1;
 
@@ -390,11 +391,22 @@ public class MainActivity extends Activity {
         // doca: 5 apps fixos, os mesmos em todas as telas
         doca = new LinearLayout(this);
         doca.setOrientation(LinearLayout.HORIZONTAL);
-        doca.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xB0141A2C), dp(26), dp(1)));
         doca.setPadding(dp(4), dp(4), dp(4), dp(4));
+        // 2.4: a doca é uma parte separada da tela; o TalkBack (Android 14+) fala "Doca" ao entrar nela, e cada app só o nome
+        doca.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(v, info);
+                if (Build.VERSION.SDK_INT >= 34) info.setContainerTitle("Doca");
+            }
+        });
+        docaRolagem = new android.widget.HorizontalScrollView(this);
+        docaRolagem.setHorizontalScrollBarEnabled(false);
+        docaRolagem.setFillViewport(true);
+        docaRolagem.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xB0141A2C), dp(26), dp(1)));
+        docaRolagem.addView(doca, new FrameLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams lpDoca = new LinearLayout.LayoutParams(-1, -2);
         lpDoca.setMargins(dp(10), dp(4), dp(10), 0);
-        col.addView(doca, lpDoca);
+        col.addView(docaRolagem, lpDoca);
 
         // barra de baixo: uma pílula de vidro
         barraBaixo = new LinearLayout(this);
@@ -1417,9 +1429,12 @@ public class MainActivity extends Activity {
     private void desenharDoca() {
         doca.removeAllViews();
         boolean mostra = !gavetaAberta && pastaAberta == null;
-        doca.setVisibility(mostra ? View.VISIBLE : View.GONE);
+        docaRolagem.setVisibility(mostra ? View.VISIBLE : View.GONE);
         if (!mostra) return;
-        for (int k = 0; k < Dados.LUGARES_DOCA; k++) {
+        // até 6 lugares, a doca ocupa a largura; com mais, cada lugar tem a largura de um sexto e ela rola de lado
+        int largura = getResources().getDisplayMetrics().widthPixels - dp(28);
+        boolean rola = d.tamDoca > 6;
+        for (int k = 0; k < d.tamDoca; k++) {
             final int lugar = k;
             String comp = d.doca[k];
             Apps.App a = comp.isEmpty() ? null : apps.app(comp);
@@ -1464,7 +1479,7 @@ public class MainActivity extends Activity {
                     return super.performAccessibilityAction(host, acao, args);
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            LinearLayout.LayoutParams lp = rola ? new LinearLayout.LayoutParams(largura / 6 - dp(4), -2) : new LinearLayout.LayoutParams(0, -2, 1f);
             lp.setMargins(dp(2), 0, dp(2), 0);
             doca.addView(v, lp);
             vistasDoca[k] = v;
@@ -1479,9 +1494,11 @@ public class MainActivity extends Activity {
     private String descDoca(int k) {
         String comp = d.doca[k];
         Apps.App a = comp.isEmpty() ? null : apps.app(comp);
-        if (a == null) return "Lugar " + (k + 1) + " da doca, vazio";
+        boolean noNome = Visual.prefs(this).getBoolean("docaNoNome", Build.VERSION.SDK_INT < 34);
+        if (a == null) return "Lugar " + (k + 1) + " vazio" + (noNome ? ", na doca" : "");
         int nn = notificacoes(a.comp);
-        return a.nome + (eNovo(a.comp) ? ", novo" : "") + (nn > 0 ? ", " + textoNotificacoes(nn) : "") + ", na doca, " + (k + 1) + " de " + Dados.LUGARES_DOCA;
+        // 2.4: só o nome (o TalkBack avisa "Doca" ao entrar nela); quem preferir, liga o aviso no nome em Configurações
+        return a.nome + (eNovo(a.comp) ? ", novo" : "") + (nn > 0 ? ", " + textoNotificacoes(nn) : "") + (noNome ? ", na doca, " + (k + 1) + " de " + d.tamDoca : "");
     }
 
     private List<Object[]> acoesDoca(int k) {
@@ -1489,7 +1506,7 @@ public class MainActivity extends Activity {
         boolean cheio = !d.doca[k].isEmpty();
         r.add(new Object[]{A_DOCA_TROCAR, cheio ? "Trocar o app deste lugar" : "Inserir um app neste lugar"});
         if (cheio && k > 0) r.add(new Object[]{A_DOCA_ESQ, "Mover para a esquerda"});
-        if (cheio && k < Dados.LUGARES_DOCA - 1) r.add(new Object[]{A_DOCA_DIR, "Mover para a direita"});
+        if (cheio && k < d.tamDoca - 1) r.add(new Object[]{A_DOCA_DIR, "Mover para a direita"});
         if (cheio) {
             List<android.content.pm.ShortcutInfo> at = apps.atalhos(d.doca[k]);
             for (int m = 0; m < Math.min(4, at.size()); m++) r.add(new Object[]{A_ATALHO + m, "Atalho: " + Apps.nomeDoAtalho(at.get(m))});
@@ -1566,14 +1583,14 @@ public class MainActivity extends Activity {
     private void inserirNaDoca(String comp) {
         int j = d.lugarNaDoca(comp);
         if (j >= 0) { falar(apps.nome(comp) + " já está na doca, no lugar " + (j + 1) + "."); return; }
-        for (int k = 0; k < Dados.LUGARES_DOCA; k++) if (d.doca[k].isEmpty()) {
+        for (int k = 0; k < d.tamDoca; k++) if (d.doca[k].isEmpty()) {
             d.lembrar();
             d.doca[k] = comp;
             d.salvar(); vibrar();
             falar(apps.nome(comp) + " inserido na doca, lugar " + (k + 1) + ".");
             return;
         }
-        String[] nomes = new String[Dados.LUGARES_DOCA];
+        String[] nomes = new String[d.tamDoca];
         for (int k = 0; k < nomes.length; k++) nomes[k] = "Trocar " + apps.nome(d.doca[k]) + ", lugar " + (k + 1);
         new AlertDialog.Builder(this).setTitle("A doca está cheia. Trocar qual?")
                 .setItems(nomes, (x, k) -> {
@@ -2076,7 +2093,7 @@ public class MainActivity extends Activity {
     private List<Apps.App> iconesQueFaltam() {
         List<Apps.App> l = new ArrayList<>();
         java.util.LinkedHashSet<String> ordem = new java.util.LinkedHashSet<>();
-        for (String c : d.doca) if (!c.isEmpty()) ordem.add(c);
+        for (int k = 0; k < d.tamDoca; k++) if (!d.doca[k].isEmpty()) ordem.add(d.doca[k]);
         for (Dados.Tela t : d.telas) for (Dados.Item it : t.itens) { if (it.ePasta()) for (Dados.Item x : it.apps) ordem.add(x.comp); else ordem.add(it.comp); }
         for (Apps.App a : apps.todos()) ordem.add(a.comp);
         for (String c : ordem) { Apps.App a = apps.app(c); if (a != null && ModoIA.descricaoDoIcone(this, c).isEmpty()) l.add(a); }
@@ -2340,7 +2357,7 @@ public class MainActivity extends Activity {
             if (telaAtual + k < d.telas.size()) ordem.add(d.telas.get(telaAtual + k));
             if (telaAtual - k >= 0) ordem.add(d.telas.get(telaAtual - k));
         }
-        for (String c : d.doca) if (!c.isEmpty() && vistos.add(c)) { Apps.App a = apps.app(c); if (a != null) lista.add(a); }
+        for (String c : java.util.Arrays.copyOf(d.doca, d.tamDoca)) if (!c.isEmpty() && vistos.add(c)) { Apps.App a = apps.app(c); if (a != null) lista.add(a); }
         for (Dados.Tela tl : ordem) for (Dados.Item it : tl.itens) {
             if (it.ePasta()) {
                 for (int k = 0; k < it.apps.size(); k++) {
@@ -2508,7 +2525,7 @@ public class MainActivity extends Activity {
             Drawable ic = it.ePasta() ? iconeDaPasta(it) : apps.app(it.comp) != null ? iconeDe(apps.app(it.comp), tamIcone(), true) : null;
             if (ic != null) { ic.setBounds(0, 0, tamIcone(), tamIcone()); v.setCompoundDrawables(null, ic, null, null); }
         }
-        for (int k = 0; k < Dados.LUGARES_DOCA; k++) {
+        for (int k = 0; k < d.tamDoca; k++) {
             View v = vistasDoca[k];
             if (!(v instanceof TextView) || v.getParent() == null) continue;
             v.setContentDescription(descDoca(k));
@@ -2574,7 +2591,7 @@ public class MainActivity extends Activity {
         dataTopo.setVisibility(rel == 2 ? View.GONE : View.VISIBLE);
         coluna.setBackgroundColor(Visual.escurecer(this));
         conteudo.setBackground(Visual.vidro(Visual.fundoCartao(this), dp(26), dp(1)));
-        doca.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xB0141A2C), dp(26), dp(1)));
+        docaRolagem.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xB0141A2C), dp(26), dp(1)));
         barraBaixo.setBackground(Visual.vidro(Visual.fundoDoca(this, 0xD0141A2C), dp(28), dp(1)));
         barraAtalhos.setVisibility(Visual.botoesFixos(this) ? View.VISIBLE : View.GONE);
         titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * Visual.escalaLetra(this));

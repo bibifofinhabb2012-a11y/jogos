@@ -15,7 +15,9 @@ O título da tela (o nome, como Tela 1) tem todas as ações: deslize para cima 
 Quem prefere botões: Configurações, Gestos e botões, Botões fixos na tela inicial.
 
 ## Organizar telas, pastas e doca
-Doca: 5 lugares fixos embaixo, iguais em todas as telas. Toque num lugar vazio para escolher o app.
+Doca: lugares fixos embaixo, iguais em todas as telas. Toque num lugar vazio para escolher o app.
+Ao entrar na doca, o TalkBack fala Doca; depois, cada app só pelo nome. Para ouvir "na doca" junto com o nome: Configurações, Tela inicial e tela Agora, Doca.
+Tamanho da doca: de 4 a 11 lugares, no mesmo lugar. Com mais de 6, ela rola de lado: arraste o dedo, ou deslize para passar de um app ao outro com o TalkBack.
 Com o TalkBack, use as ações do item: mover uma casa, uma linha, para o começo ou o fim, para outra tela, para uma pasta, para a doca.
 Mover pega o item; depois, em outro item: Soltar antes, Soltar depois ou Juntar numa pasta.
 Apagar e mudar não pedem confirmação: tudo se desfaz com Desfazer a última mudança, nas ações do título.

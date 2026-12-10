@@ -91,6 +91,7 @@ public class ConfigActivity extends TelaBase {
                 k -> { Visual.prefs(this).edit().putInt("pastaFala", k).apply(); mudou(); }));
         entrada("Blocos nos ajustes rápidos", null, () -> abrir("blocos"));
         entrada("Central de controle e Shizuku", null, () -> startActivity(new Intent(this, CentralActivity.class)));
+        entrada("Notas em braille", "atalhos de texto e ajustes da escrita", () -> startActivity(new Intent(this, NotasActivity.class)));
         entrada("Arquivos e computador", null, () -> startActivity(new Intent(this, ArquivosActivity.class)));
         entrada("Bateria sem restrições", null, this::semRestricoes);
         entrada("Cópia de segurança", null, () -> abrir("copia"));
@@ -847,7 +848,7 @@ public class ConfigActivity extends TelaBase {
     private void blocos() {
         fixarTitulo("Blocos nos ajustes rápidos");
         texto("Desligado, o bloco some dos ajustes rápidos. Ligado, ele volta para a lista do Editar; para pôr no painel, toque em Pedir para pôr.");
-        Object[][] bs = {{BlocoFalar.class, Persona.falarCom(this)}, {BlocoDescrever.class, "Descrever o foco ou a tela"}, {BlocoCentral.class, "Central de controle"}};
+        Object[][] bs = {{BlocoFalar.class, Persona.falarCom(this)}, {BlocoDescrever.class, "Descrever o foco ou a tela"}, {BlocoCentral.class, "Central de controle"}, {BlocoNota.class, "Nova nota em braille"}};
         android.content.pm.PackageManager pm = getPackageManager();
         for (Object[] x : bs) {
             android.content.ComponentName cn = new android.content.ComponentName(this, (Class<?>) x[0]);

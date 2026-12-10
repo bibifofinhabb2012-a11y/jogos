@@ -123,6 +123,18 @@ No HyperOS (Poco, Xiaomi, Redmi), para os números não pararem: Configurações
 Responde no WhatsApp com mensagens prontas e IA, e marca consultas. Fica na tela da assistente, Atendimento dos clientes.
 Com o app Atendente ligado, o Atendimento do Lançador fica quieto e o Lançador fala os avisos do Atendente.
 
+## Notas em braille
+Bloco de notas onde se escreve em braille com seis dedos na tela. Abre pelas ações do título (Notas em braille), em Configurações, pelo bloco Nova nota em braille dos ajustes rápidos, ou pedindo: abra as notas.
+Escrever: numa nota, toque em Escrever em braille. A tela inteira vira a área dos seis pontos e fica deitada. Encoste juntos os dedos da letra e solte: a letra entra, com um som e a fala. Combinação que não é letra faz um som grave e diz os pontos.
+Jeito de segurar (Ajustes do braille): tela virada para longe, segurando com as duas mãos, como no teclado braille do TalkBack; ou o celular na mesa, tela para cima. Mão esquerda: pontos 1, 2 e 3, do indicador ao anelar; mão direita: 4, 5 e 6.
+Maiúscula: pontos 4 e 6 antes da letra. Número: pontos 3, 4, 5 e 6, depois as letras de a a j. Pontuação: vírgula 2, ponto 3, ponto e vírgula 23, dois pontos 25, interrogação 26, exclamação 235, hífen 36, aspas 236.
+Gestos na escrita: um dedo para a direita, espaço; para a esquerda, apaga a letra; para cima, fala a palavra; para baixo, lê a nota toda. Dois dedos para a direita, nova linha; para a esquerda, apaga a palavra; para baixo, sai da escrita; para cima, sai e chama a assistente. Três dedos para baixo: calibrar, pondo os seis dedos onde fica confortável. Três dedos para cima: quantas palavras.
+Com o TalkBack ligado, a assistente nos outros apps precisa estar ligada: é ela que deixa o toque passar direto na área de escrita. Sem ela, use o teclado braille do TalkBack (ou outro teclado) no campo da nota; os atalhos e a assistente funcionam igual.
+Atalhos de texto: uma abreviação que vira frase ao digitar espaço ou pontuação, como obg virando Obrigado, até amanhã! Crie em Notas em braille, Atalhos de texto.
+A assistente na nota: corrigir a escrita, deixar mais claro ou mais formal, resumir, continuar escrevendo, traduzir, ou pedir outra coisa. Ela mostra a sugestão; você escolhe Trocar o texto, Pôr no fim ou Cancelar.
+Enviar: pelo WhatsApp, por outro app, copiar, ou salvar como arquivo em Documentos, Notas braille (dá para pegar no computador pelos Arquivos). As notas também aparecem em Procurar e vão na cópia de segurança.
+Pedidos falados: anote comprar pão; leia a minha última nota; leia a nota do mercado; nova nota em braille.
+
 ## Central de controle e Shizuku
 Central de controle: Wi-Fi, Bluetooth, lanterna, volume, brilho e mais, além da bússola e do relatório de bateria e espaço. Deslize para baixo na tela inicial.
 Com o Shizuku, sem root, o Lançador liga e desliga coisas que normalmente pedem para abrir os Ajustes.

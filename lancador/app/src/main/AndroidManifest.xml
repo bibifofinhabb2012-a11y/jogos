@@ -219,6 +219,12 @@
         <activity android:name=".AgoraActivity" android:exported="false" android:label="Agora"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".NotasActivity" android:exported="false" android:label="Notas em braille"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".NotaActivity" android:exported="false" android:label="Nota" android:windowSoftInputMode="adjustResize"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|smallestScreenSize" />
         <receiver android:name=".Perguntador$Acao" android:exported="false" />
         <receiver android:name=".Atendimento$Acao" android:exported="false" />
         <receiver android:name=".IaLocal$Pronto" android:exported="true">
@@ -307,6 +313,18 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="Central de controle"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- 2.5: bloco "Nova nota em braille" nos ajustes rápidos -->
+        <service
+            android:name=".BlocoNota"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Nova nota em braille"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

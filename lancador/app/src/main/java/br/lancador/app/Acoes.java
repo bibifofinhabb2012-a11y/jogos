@@ -47,7 +47,7 @@ final class Acoes {
             + "{\"tipo\":\"ajuste\",\"item\":\"wifi|dados|bluetooth|aviao|localizacao|nfc|economia|lanterna|nao_perturbe|rotacao\",\"ligar\":true}\n"
             + "{\"tipo\":\"brilho\",\"porcento\":50}\n"
             + "{\"tipo\":\"volume\",\"porcento\":50,\"de\":\"midia|toque|alarme|notificacao\"}\n"
-            + "{\"tipo\":\"abrir\",\"tela\":\"chegou|resumo_chegou|central|arquivos|procurar|configuracoes|apps|funcoes_ia|organizar|rotinas|camera|audios|memoria|lugares|relatorio|conversa|conversa_voz|agora|ajuda|ajustes_ia|o_que_esta_ligado\"} (conversa: conversa ao vivo pelo Gemini; conversa_voz: conversa falada com a voz escolhida da assistente; agora: hora, tempo, agenda e resumo em cartões grandes)\n"
+            + "{\"tipo\":\"abrir\",\"tela\":\"chegou|resumo_chegou|central|arquivos|procurar|configuracoes|apps|funcoes_ia|organizar|rotinas|camera|audios|memoria|lugares|relatorio|conversa|conversa_voz|agora|ajuda|ajustes_ia|o_que_esta_ligado|notas|nota_braille\"} (conversa: conversa ao vivo pelo Gemini; conversa_voz: conversa falada com a voz escolhida da assistente; agora: hora, tempo, agenda e resumo em cartões grandes; notas: o bloco de notas braille; nota_braille: nota nova já escrevendo em braille)\n"
             + "{\"tipo\":\"ir_para_tela\",\"numero\":1}\n"
             + "{\"tipo\":\"por_na_tela\",\"app\":\"nome\",\"numero\":1}\n"
             + "{\"tipo\":\"procurar\",\"texto\":\"...\"} (apps, contatos, arquivos e ajustes do celular)\n"
@@ -61,6 +61,8 @@ final class Acoes {
             + "{\"tipo\":\"falar\",\"texto\":\"...\"} (o Lançador fala em voz alta)\n"
             + "{\"tipo\":\"ler_notificacoes\",\"app\":\"nome do app ou vazio para todas\",\"resumir\":true} (também 'me resume as notificações', 'o que chegou?')\n"
             + "{\"tipo\":\"resumir_conversa\",\"nome\":\"pessoa ou grupo\"} (pelas notificações que chegaram)\n"
+            + "{\"tipo\":\"anotar\",\"texto\":\"...\"} (guarda uma nota no bloco de notas: 'anote comprar pão')\n"
+            + "{\"tipo\":\"ler_nota\",\"texto\":\"palavras da nota, ou vazio para a última\"} ('leia a minha última nota', 'leia a nota do mercado')\n"
             + "{\"tipo\":\"lembrar\",\"texto\":\"o que guardar na memória\"}\n"
             + "{\"tipo\":\"esquecer\",\"texto\":\"o que tirar da memória\"}\n"
             + "{\"tipo\":\"onde_estou\"}\n"
@@ -222,6 +224,8 @@ final class Acoes {
                 return false;
             }
             case "resumir_conversa": s.dizer(Anuncios.resumirConversa(c, x.optString("nome"))); return false;
+            case "anotar": { String t = x.optString("texto").trim(); if (t.isEmpty()) { s.dizer("O que anotar?"); return false; } Braille.guardar(c, null, t); s.dizer("Anotei."); return false; }
+            case "ler_nota": { org.json.JSONObject n = Braille.procurar(c, x.optString("texto")); s.dizer(n == null ? "Não achei essa nota." : n.optString("texto")); return false; }
             case "lembrar": Memoria.guardar(c, x.optString("texto")); s.dizer("Guardei."); return false;
             case "esquecer": s.dizer(Memoria.esquecer(c, x.optString("texto")) ? "Esqueci." : "Não achei isso na memória."); return false;
             case "onde_estou": s.dizer(Lugares.ondeEstou(c)); return false;
@@ -275,6 +279,8 @@ final class Acoes {
             case "camera": i = new Intent(c, CameraActivity.class); break;
             case "audios": i = new Intent(c, AudiosActivity.class); break;
             case "memoria": i = new Intent(c, MemoriaActivity.class); break;
+            case "notas": i = new Intent(c, NotasActivity.class); break;
+            case "nota_braille": i = new Intent(c, NotaActivity.class).putExtra("braille", true); break;
             case "lugares": i = new Intent(c, LugaresActivity.class); break;
             case "relatorio": i = new Intent(c, RelatorioActivity.class); break;
             case "conversa": i = new Intent(c, ConversaActivity.class); break;

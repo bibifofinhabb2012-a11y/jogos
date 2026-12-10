@@ -26,7 +26,7 @@ import java.util.Set;
  */
 class Copia {
     /** Preferências que entram na cópia, e as chaves que nunca entram. */
-    private static final String[] PREFS = {"ajustes", "visual", "widgets", "ia", "atendimento"};
+    private static final String[] PREFS = {"ajustes", "visual", "widgets", "ia", "atendimento", "braille"};
     private static final Set<String> SEGREDOS = new HashSet<>(java.util.Arrays.asList("chave", "chave_groq"));
 
     static String nomeSugerido() {

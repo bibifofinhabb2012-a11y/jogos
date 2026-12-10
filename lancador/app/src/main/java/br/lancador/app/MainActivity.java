@@ -1976,6 +1976,7 @@ public class MainActivity extends Activity {
         op.add(new Object[]{"Central de controle", (Runnable) this::abrirCentral});
         op.add(new Object[]{"Procurar", (Runnable) () -> startActivity(new Intent(this, BuscaActivity.class))});
         op.add(new Object[]{"Arquivos", (Runnable) () -> startActivity(new Intent(this, ArquivosActivity.class))});
+        op.add(new Object[]{"Notas em braille", (Runnable) () -> startActivity(new Intent(this, NotasActivity.class))});
         op.add(new Object[]{"Configurações", (Runnable) () -> startActivity(new Intent(this, ConfigActivity.class))});
         if (d.podeDesfazer()) op.add(new Object[]{"Desfazer a última mudança", (Runnable) () -> {
             if (d.desfazer()) { sincronizar(); falar("Desfeito."); desenhar(); } }});

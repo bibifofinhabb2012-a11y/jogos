@@ -137,11 +137,21 @@ public class BuscaActivity extends TelaBase {
                 {"Arquivos (gerenciador de arquivos)", ArquivosActivity.class},
                 {"Conectar ao computador (arquivos pelo Wi-Fi)", ArquivosActivity.class},
                 {"O que chegou (notificações)", ChegouActivity.class},
+                {"Notas em braille (bloco de notas)", NotasActivity.class},
         };
         String s = sem(t);
         for (Object[] f : fs) if (sem((String) f[0]).contains(s)) {
             Class<?> c = (Class<?>) f[1];
             r.lanc.add(item((String) f[0], null, () -> abrir(new Intent(this, c))));
+        }
+        // 2.5: as notas que têm a palavra procurada
+        for (org.json.JSONObject o : Braille.notas(this)) {
+            if (r.lanc.size() >= 20) break;
+            if (!sem(o.optString("texto")).contains(s)) continue;
+            String id = o.optString("id"), tt = Braille.titulo(o);
+            Item i = item("Nota: " + tt, "Nota, " + tt, () -> abrir(new Intent(this, NotaActivity.class).putExtra("id", id)));
+            i.acoes.add(acao("Ouvir", () -> falar(o.optString("texto"))));
+            r.lanc.add(i);
         }
     }
 

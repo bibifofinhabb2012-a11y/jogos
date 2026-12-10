@@ -10,6 +10,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: voz-inteira
@@ -46,3 +48,23 @@ jobs:
           path: |
             voz-inteira/voz-inteira.apk
             voz-inteira/chave.txt
+      - name: Pôr o APK em downloads/
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          if grep -q "depuração" chave.txt; then echo "::warning::Sem a chave fixa: o APK não vai para downloads/."; exit 0; fi
+          echo "::notice::Certificado: $(tr '\n' ' ' < chave.txt)"
+          cp voz-inteira.apk "$RUNNER_TEMP/voz-inteira.apk"
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp "$RUNNER_TEMP/voz-inteira.apk" downloads/voz-inteira.apk
+            versao=$(grep -oP "versionName '\K[^']+" voz-inteira/app/build.gradle)
+            if git diff --quiet -- downloads/voz-inteira.apk; then echo "O APK em downloads/ já é este."; exit 0; fi
+            git add downloads/voz-inteira.apk
+            git commit -q -m "Voz Inteira $versao: APK"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

@@ -109,6 +109,12 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - Custo: 1.000 GB grátis por mês de saída (TURN e SFU juntos), depois US$ 0,05 por GB. A 510 kbps, uma ligação inteira por TURN gasta uns 230 MB por hora por pessoa recebendo.
 - App: `prepararTurn(ms)` pede junto com o microfone (espera no máximo 3 s) e guarda em `voz.turn` até faltar 6 h para vencer; `servidoresIce()` junta STUN + TURN. O caminho direto continua tendo preferência (política `all`); "Como está a ligação" diz quando o som passa por servidor no meio. Teste aqui: `wrangler dev --var TURN_KEY_ID:x --var TURN_KEY_API_TOKEN:y --var TURN_API_TESTE:http://127.0.0.1:8830` com um servidor falso.
 
+## TURN mais firme (versão 2.2)
+
+- Com o TURN ligado no servidor (`TURN respondeu 200` no resumo do fluxo de nomes), a ligação ainda tocava e não conectava. Duas mudanças: `juntarCaminhos` espera o primeiro caminho de reserva (`relay`) aparecer, até 8 s quando há TURN (3 s sem TURN), e registra quantos caminhos de cada tipo foram no recado (`caminhos: N locais, N pela internet, N pelo servidor de reserva`). E se a conexão falha antes de conectar, `tentarPelaReserva()` busca a senha do TURN de novo (`prepararTurn(ms, true)`), troca a conexão para `iceTransportPolicy: 'relay'` e refaz o caminho uma vez (dá 25 s); só depois encerra.
+- O fluxo de nomes agora põe `::notice::TURN respondeu <código>` com os endereços (sem as senhas) nas anotações da execução, que a sessão do Claude consegue ler pela API.
+- Não testado com duas redes de celular de verdade.
+
 ## Volume e configurações na ligação (versão 1.9)
 
 - `CFG.volume` (padrão 100, de 5 a 100): `$('som').volume`, só a voz da outra pessoa. Dois selects com a classe `vol-voz`: `ch-volume` na tela da ligação (rótulo "Volume da voz de <nome>") e `cf-volume` nas configurações; os dois andam juntos e vão na cópia (está no CFG). Só abaixa: subir acima de 100% pediria Web Audio no caminho do som, que no Android pode mexer na rota de áudio.

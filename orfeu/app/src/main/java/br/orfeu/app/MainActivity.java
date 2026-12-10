@@ -41,7 +41,8 @@ public class MainActivity extends Activity {
     private Audio.Gravador gravador;
     private volatile AudioTrack tocando;
     private String pedidoArquivo = null;
-    private static final int ABRIR_AUDIO = 11, MICROFONE = 12, ABRIR_VOZ = 14;
+    private static final int ABRIR_AUDIO = 11, MICROFONE = 12, ABRIR_VOZ = 14, SALVAR = 15;
+    private File paraSalvar = null;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -180,6 +181,23 @@ public class MainActivity extends Activity {
                 case "abrirAudio": pedidoArquivo = id; startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                         .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"}), ABRIR_AUDIO); break; // de um vídeo, só o som
                 case "importarVoz": pedidoArquivo = id; startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ABRIR_VOZ); break;
+                case "vozCompartilhar": rodar(rede, id, () -> { compartilhar(Pacote.daVoz(MainActivity.this, x.getString("id")), "application/octet-stream"); return null; }); break;
+                case "pacoteExportar": {
+                    java.util.List<String> ids = new java.util.ArrayList<>();
+                    JSONArray l = x.optJSONArray("ids");
+                    if (l != null) for (int i = 0; i < l.length(); i++) ids.add(l.optString(i));
+                    final boolean salvar = x.optBoolean("salvar");
+                    rodar(rede, id, () -> {
+                        File f = Pacote.montar(MainActivity.this, ids, x.optBoolean("completo"), x.optString("nome", "Vozes do Orfeu"));
+                        if (!salvar) { compartilhar(f, "application/octet-stream"); return null; }
+                        paraSalvar = f;
+                        h.post(() -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, f.getName()), SALVAR));
+                        return null;
+                    });
+                    break;
+                }
+                case "pacoteTrazer": rodar(fila, id, () -> Pacote.trazer(MainActivity.this, x.getJSONArray("escolhidas"), x.optBoolean("dicionario"))); break;
                 case "ouvirAmostra": pararDeTocar(); rodar(fila, id, () -> { Audio.Som s = Audio.lerWav(new File(x.getString("amostra"))); tocar(s.amostras, s.taxa); return null; }); break;
                 case "clonar": rodar(fila, id, () -> clonar(x)); break;
                 case "gradiumLista": rodar(rede, id, () -> Gradium.lista(MainActivity.this)); break;
@@ -459,7 +477,21 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
+    /** Um pacote de vozes do Orfeu (.orfeu, um zip)? */
+    private boolean ehPacote(Uri u) {
+        String n = nomeDo(u).toLowerCase(java.util.Locale.ROOT);
+        if (n.endsWith(".orfeu")) return true;
+        try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+            byte[] b = new byte[4];
+            return in.read(b) == 4 && Pacote.parece(b);
+        } catch (Exception e) { return false; }
+    }
+
+    /** Card do Phonon vira voz na hora; pacote de vozes devolve a lista para a pessoa escolher. */
     private JSONObject importarVoz(Uri u) throws Exception {
+        if (ehPacote(u)) {
+            try (java.io.InputStream in = getContentResolver().openInputStream(u)) { return new JSONObject().put("pacote", Pacote.abrir(this, in)); }
+        }
         try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
             return VozPhonon.importar(this, VozPhonon.ler(in, 50 << 20), nomeDo(u));
         }
@@ -475,6 +507,11 @@ public class MainActivity extends Activity {
         final String tipo = i.getType();
         rede.execute(() -> {
             try {
+                boolean somOuVideo = tipo != null && (tipo.startsWith("audio/") || tipo.startsWith("video/"));
+                if (!somOuVideo && ehPacote(uri)) {
+                    try (java.io.InputStream in = getContentResolver().openInputStream(uri)) { evento("pacote", Pacote.abrir(this, in)); }
+                    return;
+                }
                 if (ehVozPhonon(uri, tipo)) {
                     JSONObject v = importarVoz(uri);
                     evento("voz", v);
@@ -490,6 +527,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == SALVAR) {
+            File f = paraSalvar;
+            paraSalvar = null;
+            if (res != RESULT_OK || data == null || data.getData() == null || f == null) { evento("aviso", obj("texto", "Não salvou.")); return; }
+            Uri destino = data.getData();
+            rede.execute(() -> {
+                try (java.io.InputStream in = new java.io.FileInputStream(f); java.io.OutputStream o = getContentResolver().openOutputStream(destino)) {
+                    byte[] b = new byte[1 << 16]; int n;
+                    while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                    evento("aviso", obj("texto", "Pacote salvo: " + nomeDo(destino) + "."));
+                } catch (Exception e) { evento("erro", obj("texto", "Não consegui salvar: " + e.getMessage())); }
+            });
+            return;
+        }
         if ((req != ABRIR_AUDIO && req != ABRIR_VOZ) || pedidoArquivo == null) return;
         String id = pedidoArquivo;
         pedidoArquivo = null;

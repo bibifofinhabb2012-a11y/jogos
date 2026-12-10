@@ -40,6 +40,13 @@ Pedido da pessoa (dez/2026): um app que clone vozes e crie vozes, que rode no An
 - Android: `Atualizar.java` é a mesma classe do Atendente/Lançador (PackageInstaller, sha256, mesma assinatura). Lê `downloads/orfeu.json`; o Orfeu com Phonon (tem `assets/modelos/indice.json`) usa `apkPhonon`, `tamanhoPhonon` e `sha256Phonon` do mesmo json, que o fluxo escreve a partir do APK com Phonon da release `orfeu-apk`.
 - Windows: `main.js` lê `downloads/orfeu-pc.json` (versionCode = número da compilação = fim da versão 0.4.N; rodando do código nunca atualiza), baixa o instalador pequeno com `baixar.js`, confere o sha256, passa os motores de `resources/modelos` para a pasta de dados (para o instalador não apagar) e roda o instalador com `/S --force-run`, fechando o Orfeu.
 
+## Pacotes de vozes e cópia de segurança (0.6, só Android por enquanto)
+
+- `Pacote.java`: arquivo `.orfeu` (zip) com `orfeu.json` (`formato: orfeu-vozes`, `versao: 1`, `completo`, `vozes` com `arquivo`, e na cópia `dicionario`, `padrao`, `padraoEn`), `cards/` (Phonon: clonadas pela Gradium e cards recebidos, de `phonon-vozes/`), `amostras/` (Pocket e ZipVoice) e `misturas/` (o vetor da voz desenhada: `Mistura.extrair`/`inserir`; 1 byte de tipo, 1 = Kokoro, que ocupa uma vaga 45 a 53, 2 = Supertonic, que vai para o fim do voice.bin). Vozes prontas vão só com nome e ajustes. Chaves nunca vão.
+- Receber: botão "Trazer vozes (card ou pacote)" ou Compartilhar/abrir com (SEND e VIEW de octet-stream e zip; reconhece pelo nome `.orfeu` ou pelo começo `PK`). `Pacote.abrir` abre em `cache/pacote-recebido/` e devolve a lista; a tela "Vozes recebidas" deixa escolher; `Pacote.trazer` pula ids que já existem, renomeia card com o mesmo nome e outro conteúdo, junta o dicionário sem repetir palavras e, na cópia, põe a voz principal se não houver.
+- "Compartilhar esta voz": card do Phonon vai como `.safetensors` com o nome da voz (abre no Phonon do iPhone); as outras, num pacote de uma voz.
+- Windows: ainda não (a pessoa quer acertar no celular antes). Os botões não aparecem lá.
+
 ## Compilar
 
 - Fluxo `orfeu-apk.yml` (item `orfeu-apk`): baixa o `sherpa-onnx-<versão>.aar` para `app/libs/`, compila o Phonon, assina com `VOZ_FRASE`, põe `downloads/orfeu.apk` e `downloads/orfeu.json`.

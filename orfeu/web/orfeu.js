@@ -27,6 +27,8 @@ window.orfeuEvento = (tipo, d) => {
   } else if (tipo === 'amostra') { amostra = d; ir('clonar'); avisar('Áudio recebido: ' + seg(d.segundos) + ' de fala. Escolha como clonar.'); }
   else if (tipo === 'voz') { vozTrazida(d); }
   else if (tipo === 'atualizacao') atualizacaoEvento(d);
+  else if (tipo === 'pacote') { pacoteRecebido = d; ir('receber'); }
+  else if (tipo === 'aviso') avisar(d.texto);
   else if (tipo === 'erro') avisar(d.texto);
 };
 
@@ -41,13 +43,18 @@ async function vozTrazida(v) {
   avisar('Pronto: ' + v.nome + ' está em Minhas vozes.' + (m && !m.baixado ? ' Para ouvir, baixe o ' + m.nome + ' em Baixar vozes.' : ' Toque em Ouvir.'));
 }
 async function trazerVozPhonon() {
-  try { const v = await pedir('importarVoz'); if (v) vozTrazida(v); }
+  try {
+    const v = await pedir('importarVoz');
+    if (v && v.pacote) { pacoteRecebido = v.pacote; ir('receber'); }
+    else if (v) vozTrazida(v);
+  }
   catch (e) { if (!/nenhum arquivo/.test(e.message)) avisar('Não deu: ' + e.message); }
 }
 
 // ---------------------------------------------------------------- utilidades
 const $ = (s, r = document) => r.querySelector(s);
 const tela = $('#tela');
+let pacoteRecebido = null;
 let atual = 'inicio', catalogo = [], vozes = [], estado = {}, andamento = {}, amostra = null, editando = null;
 const PC = window.Orfeu && window.Orfeu.plataforma && window.Orfeu.plataforma() === 'windows';
 
@@ -140,7 +147,7 @@ function marcasDa(v) {
 TELAS.vozes = () => {
   if (!vozes.length) {
     tela.innerHTML = `<h2>Minhas vozes</h2><p>Nenhuma voz ainda.</p><div class="linha" id="v-b"></div>`;
-    $('#v-b').append(botao('Baixar vozes', () => ir('motores'), 'principal'), botao('Trazer voz do Phonon', trazerVozPhonon));
+    $('#v-b').append(botao('Baixar vozes', () => ir('motores'), 'principal'), botao(PC ? 'Trazer voz do Phonon' : 'Trazer vozes (card ou pacote)', trazerVozPhonon));
     return;
   }
   if (!vozes.some(v => v.id === vozEscolhida)) vozEscolhida = (vozes.find(v => v.padrao) || vozes[0]).id;
@@ -160,11 +167,66 @@ TELAS.vozes = () => {
     b.append(botao('Ajustes', () => { editando = JSON.parse(JSON.stringify(v)); ir('editar'); }));
     if (!v.padrao) b.append(botao('Usar como principal', async () => { await tentar(() => pedir('vozPadrao', { id: v.id }), v.nome + ' agora é a voz principal.'); ir('vozes', true); }));
     if (v.lingua === 'en' && !v.padraoEn) b.append(botao('Principal para inglês', async () => { await tentar(() => pedir('vozPadrao', { id: v.id, ingles: true }), 'Pronto.'); ir('vozes', true); }));
+    if (!PC) b.append(botao('Compartilhar esta voz', () => tentar(() => pedir('vozCompartilhar', { id: v.id }))));
   };
   $('#v-sel').onchange = () => { vozEscolhida = $('#v-sel').value; mostrar(); };
   mostrar();
-  $('#v-mais').append(botao('Trazer voz do Phonon (arquivo .safetensors)', trazerVozPhonon));
+  $('#v-mais').append(botao(PC ? 'Trazer voz do Phonon (arquivo .safetensors)' : 'Trazer vozes (card ou pacote)', trazerVozPhonon));
+  if (!PC) $('#v-mais').append(botao('Exportar vozes', () => ir('exportar')));
   rodape(botao('Ouvir', () => tentar(() => pedir('ouvir', { id: vozEscolhida, texto: $('#v-texto').value })), 'principal'), botao('Parar', () => pedir('parar')));
+};
+
+// ---------------------------------------------------------------- pacotes de vozes (exportar, receber, cópia)
+function caixaVoz(id, rotulo, marcada) {
+  const d = document.createElement('div'); d.className = 'marcar';
+  d.innerHTML = `<input type="checkbox" id="${id}"${marcada ? ' checked' : ''}><label for="${id}">${esc(rotulo)}</label>`;
+  return d;
+}
+TELAS.exportar = () => {
+  tela.innerHTML = `<h2>Exportar vozes</h2>
+  <label for="x-nome">Nome do pacote</label><input id="x-nome" type="text" value="Minhas vozes">
+  <div class="linha" id="x-todas"></div><div id="x-lista"></div><div class="linha" id="x-b"></div>`;
+  const l = $('#x-lista');
+  vozes.forEach((v, i) => l.append(caixaVoz('x-' + i, v.nome + ', ' + (marcasDa(v).join(', ') || v.motorNome), !v.id.startsWith('p-'))));
+  const caixas = () => [...l.querySelectorAll('input')];
+  $('#x-todas').append(botao('Marcar todas', () => caixas().forEach(c => c.checked = true)), botao('Desmarcar todas', () => caixas().forEach(c => c.checked = false)));
+  const exportar = (salvar) => {
+    const ids = vozes.filter((v, i) => $('#x-' + i).checked).map(v => v.id);
+    if (!ids.length) { avisar('Marque pelo menos uma voz.'); return; }
+    tentar(() => pedir('pacoteExportar', { ids, nome: $('#x-nome').value.trim() || 'Minhas vozes', salvar }), salvar ? '' : 'Pacote pronto.');
+  };
+  $('#x-b').append(botao('Compartilhar', () => exportar(false), 'principal'), botao('Salvar no celular', () => exportar(true)));
+};
+TELAS.receber = () => {
+  const p = pacoteRecebido;
+  if (!p) return TELAS.vozes();
+  tela.innerHTML = `<h2>Vozes recebidas</h2><div id="r-lista"></div><div id="r-extra"></div><div class="linha" id="r-b"></div>`;
+  const l = $('#r-lista');
+  p.vozes.forEach(v => {
+    const rot = v.nome + ', ' + v.tipo + (v.jaTem ? ', você já tem' : '') + (v.motorBaixado ? '' : ', ' + v.motor + ' não baixado');
+    l.append(caixaVoz('r-' + v.i, rot, !v.jaTem));
+  });
+  if (p.dicionario) $('#r-extra').append(caixaVoz('r-dic', 'Dicionário de pronúncia, ' + p.dicionario + (p.dicionario === 1 ? ' palavra' : ' palavras'), true));
+  $('#r-b').append(botao('Trazer as marcadas', async () => {
+    const escolhidas = p.vozes.filter(v => $('#r-' + v.i).checked).map(v => v.i);
+    const dic = !!($('#r-dic') && $('#r-dic').checked);
+    if (!escolhidas.length && !dic) { avisar('Marque pelo menos uma voz.'); return; }
+    const r = await tentar(() => pedir('pacoteTrazer', { escolhidas, dicionario: dic }));
+    if (!r) return;
+    pacoteRecebido = null;
+    const partes = [r.trazidas + (r.trazidas === 1 ? ' voz trazida' : ' vozes trazidas')];
+    if (r.jaTinha) partes.push(r.jaTinha + ' você já tinha');
+    if (r.palavras) partes.push(r.palavras + ' palavras no dicionário');
+    if (r.erros) partes.push('não vieram: ' + r.erros);
+    await ir('vozes', true); focarTitulo();
+    avisar(partes.join('. ') + '.');
+  }, 'principal'), botao('Cancelar', () => { pacoteRecebido = null; ir('vozes', true).then(focarTitulo); }));
+};
+TELAS.copia = () => {
+  tela.innerHTML = `<h2>Cópia de segurança</h2><div class="linha" id="cp-b"></div>`;
+  const tudo = (salvar) => vozes.length ? tentar(() => pedir('pacoteExportar', { ids: vozes.map(v => v.id), completo: true, nome: 'Orfeu cópia ' + new Date().toLocaleDateString('pt-BR').replace(/\//g, '-'), salvar }))
+    : avisar('Ainda não há vozes.');
+  $('#cp-b').append(botao('Salvar cópia no celular', () => tudo(true), 'principal'), botao('Compartilhar cópia', () => tudo(false)), botao('Restaurar de um arquivo', trazerVozPhonon));
 };
 
 // ---------------------------------------------------------------- editar uma voz (ajustes estilo Eloquence)
@@ -413,6 +475,7 @@ TELAS.mais = () => {
   <h2>Sobre</h2><div class="cartao"><p>Orfeu ${esc(estado.versao || '')}${PC ? ' para Windows' : ''}. Vozes que rodam no aparelho, clonagem e ajustes no estilo do Eloquence.</p>
   <p class="suave">Motores: Supertonic (Supertone), Piper (Rhasspy), Kokoro (hexgrad), Pocket TTS (Kyutai), ZipVoice (k2-fsa), pelo sherpa-onnx (k2-fsa, Apache 2.0); Phonon (Gradium, código MIT ou Apache 2.0, modelos 40m CC BY-NC 4.0: uso não comercial). Clone só vozes com permissão.</p></div>`;
   const l = $('#m-l');
+  if (!PC) l.append(botao('Cópia de segurança', () => ir('copia')));
   l.append(botao('Procurar atualização', () => procurarAtualizacao(true)), botao('Chaves', () => ir('chaves')), botao('Dicionário de pronúncia', () => ir('dicionario')), botao('Vozes da conta Gradium', () => ir('gradium')));
   if (!PC) l.append(botao('Ajustes de voz do Android', () => pedir('ajustesTts')));
 };

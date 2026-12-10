@@ -10,8 +10,8 @@ android {
         applicationId 'br.orfeu.app'
         minSdk 26
         targetSdk 35
-        versionCode 5
-        versionName '0.5'
+        versionCode 6
+        versionName '0.6'
         // o Poco e quase todos os celulares de hoje são arm64; o Phonon só existe para arm64
         ndk { abiFilters 'arm64-v8a' }
     }

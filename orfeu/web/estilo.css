@@ -33,3 +33,6 @@ body.com-rodape main { padding-bottom: 110px; }
 body.com-rodape .aviso { bottom: 92px; }
 .aviso { z-index: 6; }
 .escolha { font-size: 1.1em; min-height: 56px; }
+.marcar { display:flex; align-items:center; gap:10px; padding: 8px 4px; border-bottom: 1px solid var(--borda); }
+.marcar input { width: 28px; height: 28px; accent-color: var(--ouro); flex: none; }
+.marcar label { margin: 0; flex: 1; }

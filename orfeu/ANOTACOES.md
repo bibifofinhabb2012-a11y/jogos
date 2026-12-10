@@ -47,6 +47,9 @@ Pedido da pessoa (dez/2026): um app que clone vozes e crie vozes, que rode no An
 - "Compartilhar esta voz": card do Phonon vai como `.safetensors` com o nome da voz (abre no Phonon do iPhone); as outras, num pacote de uma voz.
 - Windows: ainda não (a pessoa quer acertar no celular antes). Os botões não aparecem lá.
 
+## Direção do app
+O Orfeu é só mecanismo de voz (talvez vire "Gerenciador de vozes Orfeu"). Funções que não são de voz vão para apps separados: a figurinha com som saiu do Orfeu (commit 1889151 tem o código) e vai virar o Criador de figurinhas acessível.
+
 ## Compilar
 
 - Fluxo `orfeu-apk.yml` (item `orfeu-apk`): baixa o `sherpa-onnx-<versão>.aar` para `app/libs/`, compila o Phonon, assina com `VOZ_FRASE`, põe `downloads/orfeu.apk` e `downloads/orfeu.json`.

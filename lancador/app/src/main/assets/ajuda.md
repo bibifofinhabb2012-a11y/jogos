@@ -117,4 +117,4 @@ Modo leve desliga de uma vez o que mais pesa: descrever ícones e fotos sozinho,
 ## Cópia de segurança e atualizações
 Cópia de segurança: guarda e restaura telas, doca e ajustes.
 Atualizações: o Lançador procura sozinho e avisa; também em Configurações, Atualizações.
-Apps que complementam o Lançador: baixar, instalar e atualizar o Atendente, o Ânima, o Orfeu e os outros.
+Mais apps: outros apps acessíveis para baixar, instalar e atualizar daqui, como o Atendente, o Ânima, o Linear Video e o Orfeu.

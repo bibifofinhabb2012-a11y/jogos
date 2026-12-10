@@ -64,7 +64,7 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - **Configurações enxutas**: nomes curtos, só o estado no resumo; sem parágrafos de explicação. Funções de IA = Serviço e chave, Mensagens (`ia_mensagens`), Ícones e fotos (`ia_ver`), Resumo ao desbloquear, Sacudir para falar, Assistente, Ajudante, IA local. Cada tela termina com "Ajuda", que abre a seção do manual (`ajudaSobre`).
 - **O que está ligado / Modo leve** (`Leve.java`, seção `ligado`): lista o que roda sozinho, com interruptor. Modo leve desliga os itens `pesado` (ícones, fotos dos Arquivos, áudios, resumo ao desbloquear, sacudir, nomes de botões, golpe, animações) e guarda em prefs `leve`/`antes` para desfazer.
 - **Ajuda** (`assets/ajuda.md`, `Ajuda.java`): manual em seções `## Título`. Tela Ajuda: Perguntar sobre o Lançador (IA com o manual inteiro nas instruções) e um botão por assunto. Ação de voz `{"tipo":"ajuda","pergunta":...}` e `abrir` com `ajuda|ajustes_ia|o_que_esta_ligado`. Ações do título ganharam Ajustes da IA e Ajuda. **Ao mudar uma função, atualize o `ajuda.md`** (os nomes de seção usados em `ajudaSobre` precisam existir lá).
-- Orfeu (`br.orfeu.app`, `orfeu.json`/`orfeu.apk`) nos Apps que complementam.
+- "Apps que complementam o Lançador" virou **Mais apps** (os apps não complementam o Lançador: são apps acessíveis e bonitos da mesma marca, pensados para publicar). Código e seção continuam `Complementos`/`complementos`. Orfeu (`br.orfeu.app`) entrou na lista.
 
 ## Novidades da 1.9.1 (voz sem chiado no fim, de novo)
 

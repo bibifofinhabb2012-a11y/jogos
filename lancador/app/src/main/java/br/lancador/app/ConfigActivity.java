@@ -92,7 +92,7 @@ public class ConfigActivity extends TelaBase {
         entrada("Arquivos e computador", null, () -> startActivity(new Intent(this, ArquivosActivity.class)));
         entrada("Bateria sem restrições", null, this::semRestricoes);
         entrada("Cópia de segurança", null, () -> abrir("copia"));
-        entrada("Apps que complementam", resumoComplementos(), () -> abrir("complementos"));
+        entrada("Mais apps", resumoComplementos(), () -> abrir("complementos"));
         entrada("Atualizações", versao() + (MainActivity.versaoNova != null ? ", há a " + MainActivity.versaoNova : ""), () -> abrir("atualizacoes"));
         entrada("Tornar este o lançador do celular", null, this::virarPadrao);
         entrada("Ajuda", null, () -> abrir("ajuda"));
@@ -817,7 +817,7 @@ public class ConfigActivity extends TelaBase {
         entrada("Como atualizar", nomes[Math.max(0, atual)], () -> escolher("Como atualizar", nomes, atual, k -> aj.edit().putString("atualizar", ids[k]).apply()));
     }
 
-    // ---------------------------------------------------------------- Apps que complementam o Lançador (1.9)
+    // ---------------------------------------------------------------- Mais apps (1.9; nome novo na 2.0)
 
     private String resumoComplementos() {
         int inst = 0, novas = 0;
@@ -833,8 +833,7 @@ public class ConfigActivity extends TelaBase {
     private final Map<String, android.widget.Button> botoesApps = new java.util.HashMap<>();
 
     private void complementos() {
-        fixarTitulo("Apps que complementam o Lançador");
-        texto("Outros apps acessíveis feitos junto com o Lançador. Toque num deles para baixar, instalar, atualizar ou abrir.");
+        fixarTitulo("Mais apps");
         botoesApps.clear();
         for (Complementos.App a : Complementos.APPS) {
             botoesApps.put(a.id, entrada(a.nome, Complementos.resumo(this, a), () -> abrir("app:" + a.id)));

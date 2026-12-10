@@ -83,8 +83,8 @@ final class AtendenteApp {
 
     /** GET ou POST na API do Atendente. Devolve o json; erros viram exceção com uma frase para falar. */
     static JSONObject api(Context c, String caminho, JSONObject corpo) throws Exception {
-        if (!instalado(c)) throw new Exception("O Atendente não está instalado. Baixe em Configurações, Apps que complementam o Lançador.");
-        if (codigo(c).isEmpty() && !caminho.equals("/saude")) throw new Exception("O Lançador ainda não está ligado ao Atendente. Ligue em Configurações, Apps que complementam o Lançador, Atendente.");
+        if (!instalado(c)) throw new Exception("O Atendente não está instalado. Baixe em Configurações, Mais apps.");
+        if (codigo(c).isEmpty() && !caminho.equals("/saude")) throw new Exception("O Lançador ainda não está ligado ao Atendente. Ligue em Configurações, Mais apps, Atendente.");
         HttpURLConnection h = null;
         try {
             h = (HttpURLConnection) new URL(ENDERECO + caminho).openConnection();
@@ -157,7 +157,7 @@ final class AtendenteApp {
         switch (f) {
             case "abrir": abrir(c); return "Abrindo o Atendente.";
             case "ligar": case "desligar":
-                if (codigo(c).isEmpty()) throw new Exception("O Lançador ainda não está ligado ao Atendente. Ligue em Configurações, Apps que complementam o Lançador, Atendente.");
+                if (codigo(c).isEmpty()) throw new Exception("O Lançador ainda não está ligado ao Atendente. Ligue em Configurações, Mais apps, Atendente.");
                 comando(c, f);
                 return f.equals("ligar") ? "Pedi ao Atendente para ligar o atendimento." : "Pedi ao Atendente para desligar o atendimento.";
             case "hoje": return api(c, "/hoje", null).optString("texto");

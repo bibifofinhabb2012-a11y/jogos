@@ -28,6 +28,45 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
   - Primeiro vem o criador de figurinhas normais e acessíveis. O som fica para depois.
   - Hoje o WhatsApp só cria figurinha com som pelo editor dele (vídeo MP4 com som). Os pacotes de outros apps não aceitam som.
 
+### Lançador
+
+Ideias da pesquisa sobre o que os cegos mais precisam (anotadas em 10/12/2026). A ordem sugerida é começar pelas três primeiras.
+
+- **Etiquetas falantes (NFC e QR)** (anotada em 10/12/2026)
+  - Adesivos NFC colados em potes, remédios, documentos e roupas. Encostando o celular, a etiqueta fala o que foi gravado (voz ou texto), como "açúcar" ou "camisa azul, lavar à mão".
+  - Funciona sem internet. QR impresso para quem não tem NFC.
+  - Pode virar também um app pequeno separado, fácil de indicar a outros cegos.
+- **Meus remédios** (anotada em 10/12/2026)
+  - Foto da caixa: a Ágata lê nome, dose e validade. Lembretes nos horários.
+  - Antes de tomar, mostrar a caixa à câmera para a Ágata confirmar se é o remédio certo.
+- **Contas e boletos** (anotada em 10/12/2026)
+  - Foto da conta ou do boleto: a Ágata lê quem cobra, valor e vencimento, copia o código de barras ou o Pix e cria um lembrete antes de vencer.
+- **Consertar apps inacessíveis** (anotada em 10/12/2026)
+  - Guardar por app os nomes que a IA deu aos botões sem nome (sem gastar IA de novo), e deixar a pessoa renomear do jeito dela.
+  - Caminhos gravados: a Ágata aprende uma tarefa de um app difícil ("ver o saldo", "pedir o lanche de sempre") e repete com um comando, sempre confirmando antes de pagar.
+- **Descrever vídeos** (anotada em 10/12/2026)
+  - Compartilhar um vídeo do WhatsApp, do Instagram ou um Reels com o Lançador: a Ágata conta o que acontece, lê o texto na tela e diz se tem música.
+- **Painel de aparelho** (anotada em 10/12/2026)
+  - Foto do painel do micro-ondas ou da máquina de lavar: a Ágata explica onde fica cada botão, em linguagem de toque ("iniciar é o de baixo, à direita").
+- **Ônibus certo** (anotada em 10/12/2026)
+  - Câmera apontada para o ônibus que chega: lê a linha e o destino ("É o 401, Centro"). Junto com os lugares salvos: "estou no ponto certo?".
+- **Ler documentos inteiros** (anotada em 10/12/2026)
+  - PDF, foto de várias páginas ou carta: ler por parágrafo, resumir e perguntar ("qual o prazo dessa carta?").
+
+Pendências do Bloco de notas braille, da versão 2.5 (anotadas em 10/12/2026):
+
+- **Teclado braille de verdade para todos os apps** (etapa 2): os sons, os atalhos de texto e um gesto para a Ágata corrigir antes de enviar.
+- **Cartão da última nota na tela Agora.**
+- **Nota com data virando lembrete na agenda** (a Ágata pergunta antes).
+- **Atalhos de texto ligados às mensagens prontas do Atendente.**
+- **Braille abreviado (grau 2)** nas notas.
+
+Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
+
+- **Pasta dizer "recolhida" ou "expandida"** quando o Poco receber o Android 16.
+- **Trocar o jeito de falar avisos** quando o Poco receber o Android 16 (o atual foi marcado como obsoleto).
+- **Várias docas com um gesto**, se a doca de até 11 apps que rola de lado não bastar.
+
 ### Vários apps
 
 - **Pensar em um nome para a marca de desenvolver apps** (anotada em 10/12/2026)

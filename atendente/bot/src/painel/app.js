@@ -54,9 +54,17 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, pastaArquivo
     const n = banco.contarPorSituacao()
     const zap = { conectado: 'conectado', aguardando_pareamento: 'esperando conexão', reconectando: 'reconectando', desconectado: 'desconectado', iniciando: 'iniciando' }[whatsapp.estado.situacao]
     const listas = banco.listas().filter(l => l.ativa)
+    const situ = whatsapp.estado.situacao
+    const zapClasse = situ === 'conectado' ? 'bom' : (situ === 'desconectado' ? 'ruim' : 'meio')
+    const novos = n.novo || 0
     mostrar(req, res, `Olá, ${req.usuario.nome}`, html`
-      <p>WhatsApp do assistente: ${zap}. ${whatsapp.estado.situacao !== 'conectado' ? html`<a href="/whatsapp">Ver conexão</a>` : ''}</p>
-      <p>Perfil: ${banco.ajuste('perfil_nome') || 'nenhum ainda'}. <a href="/perfil">Trocar, exportar ou importar</a></p>
+      <h2 class="pular" id="resumo">Resumo</h2>
+      <ul class="painel" aria-labelledby="resumo">
+        <li class="${zapClasse}"><a href="/whatsapp"><span class="rotulo">WhatsApp do assistente</span><span class="valor">${zap}</span></a></li>
+        ${SITUACOES.novo ? html`<li class="${novos ? 'meio' : 'bom'}"><a href="/pedidos?situacao=novo"><span class="rotulo">${SITUACOES.novo}</span><span class="valor">${novos}</span></a></li>` : ''}
+        <li><a href="/perfil"><span class="rotulo">Perfil</span><span class="valor">${banco.ajuste('perfil_nome') || 'nenhum ainda'}</span></a></li>
+        <li class="${listas.length ? 'bom' : ''}"><a href="/envios"><span class="rotulo">Envios ligados</span><span class="valor">${listas.length}</span></a></li>
+      </ul>
       ${listas.length ? html`<p>Envios ligados: ${listas.map((l, i) => html`${i ? ', ' : ''}<a href="/envios/${l.id}">${l.nome}</a> (${banco.contarInscritos(l.id)} inscritos)`)}.</p>` : ''}
       <h2>Pedidos</h2>
       <ul class="lista">

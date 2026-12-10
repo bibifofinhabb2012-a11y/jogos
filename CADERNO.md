@@ -14,6 +14,12 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
     - O caminho mais simples: o complemento conversa com o Orfeu para Windows aberto, ou rodando escondido na bandeja, perto do relógio. A outra opção é o complemento ter os motores dentro dele, sem depender do Orfeu aberto. Decidir quando for fazer.
     - Tem de funcionar a velocidade, o tom e o volume do NVDA, além de parar a fala na hora.
 
+### Vários apps
+
+- **Logo para os apps Orfeu, Atendente, Linear Video, Ânima e Lançador** (anotada em 10/12/2026)
+  - Cada app ganha o seu logo: o ícone na tela do celular, a abertura do app e o programa de Windows, onde houver.
+  - Hoje o visual é bem minimalista.
+
 ## Feitas
 
 (nenhuma ainda)

@@ -36,6 +36,7 @@ async function vozTrazida(v) {
   catalogo = await pedir('catalogo');
   const m = catalogo.find(x => x.id === v.modelo);
   editando = vozes.find(x => x.id === v.id) || v;
+  vozEscolhida = v.id;
   ir('editar');
   avisar('Pronto: ' + v.nome + ' está em Minhas vozes.' + (m && !m.baixado ? ' Para ouvir, baixe o ' + m.nome + ' em Baixar vozes.' : ' Toque em Ouvir.'));
 }
@@ -66,6 +67,24 @@ async function tentar(f, msgOk) {
   catch (e) { avisar('Não deu: ' + e.message); return undefined; }
 }
 function botao(texto, f, cls) { const b = document.createElement('button'); b.textContent = texto; if (cls) b.className = cls; b.onclick = f; return b; }
+// TalkBack lia o nome duas vezes ("Tom", depois "Tom, controle deslizante"): o rótulo visível fica escondido
+// do leitor e o nome vai direto no controle.
+function juntarRotulos(raiz = tela) {
+  raiz.querySelectorAll('label[for]').forEach(l => {
+    const c = document.getElementById(l.htmlFor);
+    if (!c) return;
+    c.setAttribute('aria-label', l.textContent.trim());
+    l.setAttribute('aria-hidden', 'true');
+  });
+}
+// barra de baixo (Ouvir e Parar): cada tela diz o que vai nela; vazia some
+function rodape(...botoes) {
+  const r = $('#rodape');
+  r.innerHTML = '';
+  botoes.filter(Boolean).forEach(b => r.append(b));
+  r.hidden = !r.children.length;
+  document.body.classList.toggle('com-rodape', !r.hidden);
+}
 function focarTitulo() { const h = tela.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus(); } }
 
 async function carregar() {
@@ -80,7 +99,9 @@ async function ir(nome, semPilha) {
   document.querySelectorAll('nav button').forEach(b => { if (b.dataset.ir === nome) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   await tentar(carregar);
   tela.innerHTML = '';
-  (TELAS[nome] || TELAS.inicio)();
+  rodape();
+  await (TELAS[nome] || TELAS.inicio)();
+  juntarRotulos();
   if (!semPilha) focarTitulo();
 }
 window.orfeuVoltar = () => { if (!pilha.length) return false; ir(pilha.pop(), true).then(focarTitulo); return true; };
@@ -102,8 +123,7 @@ TELAS.inicio = () => {
   ${PC ? '' : `<h2>Usar no TalkBack</h2><div class="cartao"><p>${estado.motorDoSistema ? 'O Orfeu já é o mecanismo de voz do Android.' : 'Para o TalkBack falar com o Orfeu: abra os ajustes de voz e escolha Orfeu em Mecanismo preferido. Depois, nas configurações do TalkBack, confira se o mecanismo é o Orfeu.'}</p><div class="linha" id="l-tts"></div></div>`}`;
   const l = $('#l-ini');
   if (p) {
-    l.append(botao('Ouvir', () => tentar(() => pedir('ouvir', { id: p.id, texto: $('#t-teste').value })), 'principal'));
-    l.append(botao('Parar', () => pedir('parar')));
+    rodape(botao('Ouvir', () => tentar(() => pedir('ouvir', { id: p.id, texto: $('#t-teste').value })), 'principal'), botao('Parar', () => pedir('parar')));
     l.append(botao(PC ? 'Salvar como áudio' : 'Salvar como áudio e compartilhar', () => tentar(() => pedir('salvarAudio', { id: p.id, texto: $('#t-teste').value, arquivo: 'orfeu' }), 'Áudio pronto.')));
     l.append(botao('Ajustar esta voz', () => { editando = JSON.parse(JSON.stringify(p)); ir('editar'); }));
   } else l.append(botao('Baixar vozes', () => ir('motores'), 'principal'));
@@ -113,24 +133,38 @@ TELAS.inicio = () => {
 };
 
 // ---------------------------------------------------------------- minhas vozes
+let vozEscolhida = '';
+function marcasDa(v) {
+  return [v.padrao ? 'principal' : '', v.padraoEn ? 'principal em inglês' : '', v.card ? 'card do Phonon' : (v.amostra || (v.falante || '').startsWith('g_') ? 'clonada' : ''), v.mistura ? 'desenhada' : '', v.pronta ? '' : 'motor não baixado'].filter(Boolean);
+}
 TELAS.vozes = () => {
-  tela.innerHTML = `<h2>Minhas vozes</h2><p class="suave">Toque numa voz para ouvir, ajustar ou escolher como principal.</p><div id="lista"></div>`;
-  const l = $('#lista');
-  l.before(botao('Trazer voz do Phonon (arquivo .safetensors)', trazerVozPhonon));
-  if (!vozes.length) { l.innerHTML = '<p>Nenhuma voz ainda.</p>'; l.append(botao('Baixar vozes', () => ir('motores'), 'principal')); return; }
-  for (const v of vozes) {
-    const c = document.createElement('div');
-    c.className = 'cartao';
-    const marcas = [v.padrao ? 'principal' : '', v.padraoEn ? 'principal em inglês' : '', v.card ? 'card do Phonon' : (v.amostra || (v.falante || '').startsWith('g_') ? 'clonada' : ''), v.mistura ? 'desenhada' : '', v.pronta ? '' : 'motor não baixado'].filter(Boolean);
-    c.innerHTML = `<h3>${esc(v.nome)}</h3><p class="suave">${esc(v.motorNome)}${marcas.length ? ', ' + marcas.join(', ') : ''}</p>`;
-    const linha = document.createElement('div'); linha.className = 'linha';
-    linha.append(botao('Ouvir', () => tentar(() => pedir('ouvir', { id: v.id, texto: 'Olá! Eu sou a voz ' + v.nome + '.' }))));
-    linha.append(botao('Ajustar', () => { editando = JSON.parse(JSON.stringify(v)); ir('editar'); }));
-    if (!v.padrao) linha.append(botao('Usar como principal', async () => { await tentar(() => pedir('vozPadrao', { id: v.id }), v.nome + ' agora é a voz principal.'); ir('vozes', true); }));
-    if (v.lingua === 'en' && !v.padraoEn) linha.append(botao('Principal para inglês', async () => { await tentar(() => pedir('vozPadrao', { id: v.id, ingles: true }), 'Pronto.'); ir('vozes', true); }));
-    c.append(linha);
-    l.append(c);
+  if (!vozes.length) {
+    tela.innerHTML = `<h2>Minhas vozes</h2><p>Nenhuma voz ainda.</p><div class="linha" id="v-b"></div>`;
+    $('#v-b').append(botao('Baixar vozes', () => ir('motores'), 'principal'), botao('Trazer voz do Phonon', trazerVozPhonon));
+    return;
   }
+  if (!vozes.some(v => v.id === vozEscolhida)) vozEscolhida = (vozes.find(v => v.padrao) || vozes[0]).id;
+  tela.innerHTML = `<h2>Minhas vozes</h2>
+  <label for="v-sel">Escolha a voz</label>
+  <select id="v-sel" class="escolha">${vozes.map(v => `<option value="${esc(v.id)}"${v.id === vozEscolhida ? ' selected' : ''}>${esc(v.nome)}${v.padrao ? ' (principal)' : ''}</option>`).join('')}</select>
+  <p class="suave" id="v-info"></p>
+  <div class="linha" id="v-b"></div>
+  <label for="v-texto">Texto para ouvir</label><textarea id="v-texto">Olá! Esta é a minha voz.</textarea>
+  <div class="linha" id="v-mais"></div>`;
+  const escolhida = () => vozes.find(v => v.id === vozEscolhida);
+  const mostrar = () => {
+    const v = escolhida();
+    const m = marcasDa(v);
+    $('#v-info').textContent = v.motorNome + (m.length ? ', ' + m.join(', ') : '') + '.';
+    const b = $('#v-b'); b.innerHTML = '';
+    b.append(botao('Ajustes', () => { editando = JSON.parse(JSON.stringify(v)); ir('editar'); }));
+    if (!v.padrao) b.append(botao('Usar como principal', async () => { await tentar(() => pedir('vozPadrao', { id: v.id }), v.nome + ' agora é a voz principal.'); ir('vozes', true); }));
+    if (v.lingua === 'en' && !v.padraoEn) b.append(botao('Principal para inglês', async () => { await tentar(() => pedir('vozPadrao', { id: v.id, ingles: true }), 'Pronto.'); ir('vozes', true); }));
+  };
+  $('#v-sel').onchange = () => { vozEscolhida = $('#v-sel').value; mostrar(); };
+  mostrar();
+  $('#v-mais').append(botao('Trazer voz do Phonon (arquivo .safetensors)', trazerVozPhonon));
+  rodape(botao('Ouvir', () => tentar(() => pedir('ouvir', { id: vozEscolhida, texto: $('#v-texto').value })), 'principal'), botao('Parar', () => pedir('parar')));
 };
 
 // ---------------------------------------------------------------- editar uma voz (ajustes estilo Eloquence)
@@ -170,8 +204,7 @@ TELAS.editar = () => {
   desenharAjustes();
   const ac = $('#e-acoes');
   const coletar = () => { editando.nome = $('#e-nome').value.trim() || editando.nome; return editando; };
-  ac.append(botao('Ouvir', () => tentar(() => pedir('ouvir', { voz: coletar(), texto: $('#e-texto').value })), 'principal'));
-  ac.append(botao('Parar', () => pedir('parar')));
+  rodape(botao('Ouvir', () => tentar(() => pedir('ouvir', { voz: coletar(), texto: $('#e-texto').value })), 'principal'), botao('Parar', () => pedir('parar')));
   ac.append(botao('Salvar', async () => { await tentar(() => pedir('vozSalvar', { voz: coletar() }), 'Voz salva.'); }));
   ac.append(botao('Salvar como voz nova (variante)', async () => { const v = Object.assign({}, coletar(), { id: '' }); v.nome = v.nome + ' variante'; const r = await tentar(() => pedir('vozSalvar', { voz: v }), 'Variante criada.'); if (r) editando = r; }));
   ac.append(botao('Desfazer tudo (neutro)', () => { editando.ajustes = {}; desenharAjustes(); avisar('Ajustes no neutro.'); }));
@@ -193,6 +226,7 @@ function desenharAjustes() {
     };
     d.append(l, r);
   }
+  juntarRotulos(d);
 }
 
 // ---------------------------------------------------------------- baixar motores

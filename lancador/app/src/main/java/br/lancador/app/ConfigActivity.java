@@ -64,6 +64,7 @@ public class ConfigActivity extends TelaBase {
             case "ajudante": ajudante(); break;
             case "ajudante_faz": ajudanteFaz(); break;
             case "ajudante_apps": ajudanteApps(); break;
+            case "banco": banco(); break;
             case "assistente": assistente(); break;
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
@@ -258,7 +259,54 @@ public class ConfigActivity extends TelaBase {
         if (ni > 0) linha("Apagar descrições guardadas", "Apagar descrições de ícones guardadas, " + ni, () -> { ModoIA.esquecerIcones(this); mudou(); falar("Apagadas."); desenhar(); }, null);
         cabecalho("Nos outros apps");
         entrada("Botões sem nome, figurinhas e mais", resumoAjudas(), () -> abrir("ajudante_faz"));
+        entrada("Apps de banco (pausar o Ajudante)", resumoBanco(), () -> abrir("banco"));
         ajudaSobre("IA e assistente");
+    }
+
+    private String resumoBanco() {
+        if (!Banco.pausarLigado(this)) return "desligado";
+        return Privilegio.pronto() ? "ligado, volta sozinho pelo Shizuku" : "ligado, mas falta o Shizuku para voltar sozinho";
+    }
+
+    /**
+     * 2.8: nos apps de banco, o Ajudante se desliga de verdade (os bancos recusam serviços de acessibilidade de
+     * terceiros, porque é assim que os golpes agem). O TalkBack continua lendo. Volta sozinho pelo Shizuku ao sair.
+     */
+    private void banco() {
+        fixarTitulo("Apps de banco (pausar o Ajudante)");
+        texto("Os bancos (Nubank e outros) bloqueiam o acesso quando veem um serviço de acessibilidade de terceiros, "
+                + "porque é assim que os golpes de banco agem. Com isto ligado, ao abrir um app de banco o Ajudante se "
+                + "desliga de verdade; o celular fica limpo, não disfarçado. O TalkBack continua lendo normalmente no "
+                + "banco. Ao sair, o Ajudante volta sozinho pelo Shizuku.");
+        interruptor("Pausar o Ajudante nos apps de banco", null, Banco.pausarLigado(this), v -> { Banco.pausarLigado(this, v); Ajudante.reconfigurar(); desenhar(); });
+        if (Banco.pausarLigado(this) && !Privilegio.pronto())
+            linha("Falta o Shizuku", "Sem o Shizuku pronto, o Ajudante não volta sozinho ao sair do banco. Abrir a Central para ligar o Shizuku.",
+                    () -> startActivity(new Intent(this, CentralActivity.class)), null);
+        android.content.pm.PackageManager pm = getPackageManager();
+        java.util.List<String> bancos = Banco.lista(this);
+        java.util.Set<String> jaBanco = new java.util.HashSet<>(bancos);
+        cabecalho("Tratados como banco");
+        for (String p : bancos) {
+            final String pac = p;
+            interruptor(nomeDoPacote(pm, pac), instalado(pm, pac) ? null : "não instalado", true, v -> { Banco.por(this, pac, v); desenhar(); });
+        }
+        java.util.TreeMap<String, String> outros = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        try {
+            for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                String p = r.activityInfo.packageName;
+                if (p.equals(getPackageName()) || jaBanco.contains(p)) continue;
+                outros.put(r.loadLabel(pm) + "\u0000" + p, p);
+            }
+        } catch (Exception e) { /* nada */ }
+        cabecalho("Acrescentar outro app");
+        for (Map.Entry<String, String> e : outros.entrySet()) {
+            final String pac = e.getValue();
+            interruptor(e.getKey().substring(0, e.getKey().indexOf('\u0000')), null, false, v -> { Banco.por(this, pac, v); desenhar(); });
+        }
+    }
+
+    private static boolean instalado(android.content.pm.PackageManager pm, String p) {
+        try { pm.getApplicationInfo(p, 0); return true; } catch (Exception e) { return false; }
     }
 
     private String resumoPara() {

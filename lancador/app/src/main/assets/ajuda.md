@@ -143,6 +143,7 @@ Pedidos falados: anote comprar pão; leia a minha última nota; leia a nota do m
 Central de controle: Wi-Fi, Bluetooth, lanterna, volume, brilho e mais, além da bússola e do relatório de bateria e espaço. Deslize para baixo na tela inicial.
 Com o Shizuku, sem root, o Lançador liga e desliga coisas que normalmente pedem para abrir os Ajustes.
 O Shizuku precisa ser iniciado de novo depois de cada reinício do celular.
+Apps de banco: alguns bancos bloqueiam o celular quando veem um serviço de acessibilidade de terceiros. Com Pausar o Ajudante nos apps de banco ligado (Configurações, IA e assistente, Nos outros apps, Apps de banco), ao abrir um banco o Ajudante se desliga de verdade e volta sozinho pelo Shizuku quando você sai. O TalkBack continua lendo o banco. Sem o Shizuku pronto, o Ajudante não volta sozinho.
 Ponto de acesso (roteador): na Central, Ligar ou desligar o ponto de acesso. O Lançador abre a página do roteador e a assistente toca no interruptor por você, e volta. Precisa da assistente nos outros apps ligada. O nome e a senha da rede ficam em Ajustes do ponto de acesso.
 
 ## Arquivos e computador

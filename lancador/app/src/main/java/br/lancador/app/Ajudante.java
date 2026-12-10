@@ -109,6 +109,49 @@ public class Ajudante extends AccessibilityService {
         if (depois != null) depois.run();
     }
 
+    // ---------------------------------------------------------------- Pausa nos apps de banco (2.8)
+    // Quando um banco vem para a frente, o Ajudante tira a si mesmo da lista de serviços de acessibilidade (deixando o
+    // TalkBack), fica de olho no app da frente e, ao sair do banco, se recoloca. Tudo num script que roda DENTRO do
+    // Shizuku (processo do shell): continua mesmo se o Lançador for fechado, então o Ajudante volta de qualquer jeito.
+    // Enquanto o banco está aberto, o serviço está mesmo desligado — não é disfarce. Ver Banco.java.
+    private static volatile boolean pausando = false;
+
+    static void pausarPorBanco(Context c) {
+        synchronized (Ajudante.class) { if (pausando) return; pausando = true; }
+        final String comp = new ComponentName(c, Ajudante.class).flattenToString();
+        final String pacote = c.getPackageName();
+        StringBuilder pk = new StringBuilder();
+        for (String p : Banco.lista(c)) pk.append(p).append(' ');
+        final String pkgs = pk.toString().trim();
+        new Thread(() -> {
+            try {
+                // o loop escreve nada na saída (evita SIGPIPE se o Lançador morrer): só mexe nos ajustes
+                String s =
+                        "C='" + comp + "'\n" +
+                        "PK='" + pkgs + "'\n" +
+                        "appops set " + pacote + " ACCESS_RESTRICTED_SETTINGS allow >/dev/null 2>&1\n" +
+                        "CUR=$(settings get secure enabled_accessibility_services 2>/dev/null)\n" +
+                        "[ \"$CUR\" = null ] && CUR=''\n" +
+                        "NEW=$(echo \"$CUR\" | tr ':' '\\n' | grep -vF \"$C\" | tr '\\n' ':' | sed 's/:*$//')\n" +
+                        "settings put secure enabled_accessibility_services \"$NEW\" >/dev/null 2>&1\n" +
+                        "i=0\n" +
+                        "while [ $i -lt 1800 ]; do\n" +
+                        "  F=$(dumpsys activity activities 2>/dev/null | grep -m1 -E 'topResumedActivity|mResumedActivity|mCurrentFocus' | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | head -n1 | cut -d/ -f1)\n" +
+                        "  case \" $PK \" in *\" $F \"*) : ;; *) [ -n \"$F\" ] && break ;; esac\n" +
+                        "  sleep 1\n" +
+                        "  i=$((i+1))\n" +
+                        "done\n" +
+                        "CUR=$(settings get secure enabled_accessibility_services 2>/dev/null)\n" +
+                        "[ \"$CUR\" = null ] && CUR=''\n" +
+                        "case \":$CUR:\" in *\":$C:\"*) : ;; *) settings put secure enabled_accessibility_services \"${CUR:+$CUR:}$C\" >/dev/null 2>&1 ;; esac\n" +
+                        "settings put secure accessibility_enabled 1 >/dev/null 2>&1\n";
+                Privilegio.rodar(s);
+            } finally {
+                pausando = false;
+            }
+        }).start();
+    }
+
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
@@ -152,6 +195,7 @@ public class Ajudante extends AccessibilityService {
         if (nomearBotoes(this) || !"nao".equals(modoFigurinhas(this))) ev |= AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED;
         if (faz(this, "whatsapp") && Atendimento.ligado(this)) ev |= AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED;
         if (agente) ev |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
+        if (Banco.pausarLigado(this)) ev |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
         int f = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
         if (faz(this, "botao")) f |= AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
         if (agente || leituraCompleta > 0) f |= AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
@@ -465,7 +509,11 @@ public class Ajudante extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         int t = e.getEventType();
-        if (t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) Agente.telaMudou();
+        if (t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            Agente.telaMudou();
+            String pkg = e.getPackageName() == null ? "" : e.getPackageName().toString();
+            if (!pkg.equals(getPackageName()) && Banco.pausaAutomatica(this) && Banco.eBanco(this, pkg)) pausarPorBanco(this);
+        }
         if (t == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) Agente.telaMudou();
         if (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { if (!faz(this, "whatsapp")) return; try { Atendimento.digitando(this, e); } catch (Throwable x) { /* nada */ } return; }
         if (t != AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) return;

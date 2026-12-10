@@ -24,6 +24,9 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
   - Esteve no Orfeu 0.6 e foi tirado antes de compilar: o código ficou no histórico (commit 1889151, `Figurinha.java` e a tela `figurinha`).
   - O app cria a imagem (foto ou cartão com texto), põe o som (voz do celular ou um áudio) e gera o vídeo para o WhatsApp, além de pacotes de figurinhas.
   - Usa as vozes do Orfeu pelo mecanismo de voz do Android.
+- **Som nas figurinhas, no futuro** (anotada em 10/12/2026)
+  - Primeiro vem o criador de figurinhas normais e acessíveis. O som fica para depois.
+  - Hoje o WhatsApp só cria figurinha com som pelo editor dele (vídeo MP4 com som). Os pacotes de outros apps não aceitam som.
 
 ### Vários apps
 

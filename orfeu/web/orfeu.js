@@ -133,6 +133,7 @@ TELAS.inicio = () => {
     rodape(botao('Ouvir', () => tentar(() => pedir('ouvir', { id: p.id, texto: $('#t-teste').value })), 'principal'), botao('Parar', () => pedir('parar')));
     l.append(botao(PC ? 'Salvar como áudio' : 'Salvar como áudio e compartilhar', () => tentar(() => pedir('salvarAudio', { id: p.id, texto: $('#t-teste').value, arquivo: 'orfeu' }), 'Áudio pronto.')));
     l.append(botao('Ajustar esta voz', () => { editando = JSON.parse(JSON.stringify(p)); ir('editar'); }));
+    if (!PC) l.append(botao('Figurinha com som', () => ir('figurinha')));
   } else l.append(botao('Baixar vozes', () => ir('motores'), 'principal'));
   const t = $('#l-tts');
   if (t) t.append(botao('Abrir ajustes de voz do Android', () => pedir('ajustesTts')));
@@ -469,13 +470,79 @@ TELAS.refinar = async () => {
   $('#r-nova-b').append(botao('Acrescentar', async () => { const t = $('#r-nova').value.trim(); if (!t) return; await tentar(() => pedir('treinoFraseNova', { texto: t }), 'Frase acrescentada no fim.'); }));
 };
 
+// ---------------------------------------------------------------- figurinha com som (0.6, só no celular)
+const fig = { imagem: '', amostra: '', amostraSeg: 0, cor: 'roxo', pronta: false };
+const CORES_FIG = [['roxo', 'Roxo'], ['azul', 'Azul'], ['verde', 'Verde'], ['vermelho', 'Vermelho'], ['laranja', 'Laranja'], ['rosa', 'Rosa'], ['preto', 'Preto'], ['branco', 'Branco']];
+TELAS.figurinha = () => {
+  if (!vozes.length && !fig.amostra) {
+    tela.innerHTML = `<h2>Figurinha com som</h2><p>Primeiro baixe uma voz.</p><div class="linha" id="f-b"></div>`;
+    $('#f-b').append(botao('Baixar vozes', () => ir('motores'), 'principal'));
+    return;
+  }
+  if (!fig.voz || !vozes.some(v => v.id === fig.voz)) fig.voz = (vozes.find(v => v.padrao) || vozes[0] || {}).id;
+  tela.innerHTML = `<h2>Figurinha com som</h2>
+  <label for="f-fala">O que a voz fala</label><textarea id="f-fala">${esc(fig.fala || '')}</textarea>
+  <label for="f-voz">Voz</label>
+  <select id="f-voz" class="escolha">${vozes.map(v => `<option value="${esc(v.id)}"${v.id === fig.voz ? ' selected' : ''}>${esc(v.nome)}</option>`).join('')}</select>
+  <p class="suave" id="f-som"></p>
+  <div class="linha" id="f-sb"></div>
+  <label for="f-esc">Escrito na figurinha</label><input id="f-esc" value="${esc(fig.escrito || '')}">
+  <label for="f-cor">Cor do fundo</label>
+  <select id="f-cor" class="escolha">${CORES_FIG.map(c => `<option value="${c[0]}"${c[0] === fig.cor ? ' selected' : ''}>${c[1]}</option>`).join('')}</select>
+  <p class="suave" id="f-img"></p>
+  <div class="linha" id="f-ib"></div>
+  <div class="cartao" id="f-pronta" hidden><h3>Pronta</h3><p id="f-pt"></p><div class="linha" id="f-pb"></div></div>`;
+  const guardar = () => { fig.fala = $('#f-fala').value; fig.voz = $('#f-voz').value; fig.escrito = $('#f-esc').value; fig.cor = $('#f-cor').value; };
+  ['#f-fala', '#f-voz', '#f-esc', '#f-cor'].forEach(k => $(k).onchange = guardar);
+  const desenharSom = () => {
+    $('#f-som').textContent = fig.amostra ? 'Som: áudio escolhido, ' + seg(fig.amostraSeg) + '.' : 'Som: a voz falando o texto.';
+    const b = $('#f-sb'); b.innerHTML = '';
+    b.append(botao(fig.amostra ? 'Trocar o áudio' : 'Usar um áudio', async () => {
+      const r = await tentar(() => pedir('abrirAudio'));
+      if (r && r.amostra) { fig.amostra = r.amostra; fig.amostraSeg = r.segundos; desenharSom(); avisar('Áudio escolhido: ' + seg(r.segundos) + (r.segundos > 10 ? '. A figurinha usa os 10 primeiros segundos.' : '.')); }
+    }));
+    if (fig.amostra) b.append(botao('Usar a voz', () => { fig.amostra = ''; desenharSom(); avisar('A voz fala o texto.'); }));
+  };
+  const desenharImagem = () => {
+    $('#f-img').textContent = fig.imagem ? 'Imagem: ' + fig.imagem + '.' : 'Sem imagem: cartão com a cor e o escrito.';
+    const b = $('#f-ib'); b.innerHTML = '';
+    b.append(botao(fig.imagem ? 'Trocar a imagem' : 'Escolher uma imagem', async () => {
+      const r = await tentar(() => pedir('figurinhaImagem'));
+      if (r) { fig.imagem = r.nome || 'escolhida'; desenharImagem(); avisar('Imagem escolhida.'); }
+    }));
+    if (fig.imagem) b.append(botao('Tirar a imagem', async () => { await pedir('figurinhaSemImagem'); fig.imagem = ''; desenharImagem(); }));
+  };
+  const mostrarPronta = (r) => {
+    $('#f-pronta').hidden = false;
+    $('#f-pt').textContent = 'Figurinha de ' + seg(r.segundos) + (r.cortou ? ' (o som foi cortado em 10 segundos)' : '') + '. '
+      + (r.galeria === 'ok' ? 'O vídeo está na galeria, pasta Orfeu, e o som em Música, Orfeu.' : 'Não deu para pôr na galeria: use Compartilhar.')
+      + ' No WhatsApp: figurinhas, Criar, escolha o vídeo; se pedir, adicione o som.';
+    const b = $('#f-pb'); b.innerHTML = '';
+    b.append(botao('Mandar o vídeo pro WhatsApp', () => tentar(() => pedir('figurinhaCompartilhar', { qual: 'video', whatsapp: true }))),
+      botao('Compartilhar o vídeo', () => tentar(() => pedir('figurinhaCompartilhar', { qual: 'video' }))),
+      botao('Compartilhar o som', () => tentar(() => pedir('figurinhaCompartilhar', { qual: 'som' }))));
+  };
+  desenharSom(); desenharImagem();
+  rodape(
+    botao('Ouvir', () => { guardar(); return fig.amostra ? tentar(() => pedir('ouvirAmostra', { amostra: fig.amostra })) : tentar(() => pedir('ouvir', { id: fig.voz, texto: fig.fala || fig.escrito })); }, 'principal'),
+    botao('Criar', async () => {
+      guardar();
+      const texto = (fig.fala || '').trim() || (fig.escrito || '').trim();
+      if (!fig.amostra && !texto) { avisar('Escreva o que a voz fala.'); $('#f-fala').focus(); return; }
+      avisar('Criando a figurinha…');
+      const r = await tentar(() => pedir('figurinha', { id: fig.voz, texto, escrito: fig.escrito || '', cor: fig.cor, amostra: fig.amostra }));
+      if (r) { mostrarPronta(r); avisar('Figurinha pronta.'); const h = $('#f-pronta h3'); h.tabIndex = -1; h.focus(); }
+    }),
+    botao('Parar', () => pedir('parar')));
+};
+
 // ---------------------------------------------------------------- mais: chaves, dicionário, sobre
 TELAS.mais = () => {
   tela.innerHTML = `<h2>Mais</h2><div class="linha" id="m-l"></div>
   <h2>Sobre</h2><div class="cartao"><p>Orfeu ${esc(estado.versao || '')}${PC ? ' para Windows' : ''}. Vozes que rodam no aparelho, clonagem e ajustes no estilo do Eloquence.</p>
   <p class="suave">Motores: Supertonic (Supertone), Piper (Rhasspy), Kokoro (hexgrad), Pocket TTS (Kyutai), ZipVoice (k2-fsa), pelo sherpa-onnx (k2-fsa, Apache 2.0); Phonon (Gradium, código MIT ou Apache 2.0, modelos 40m CC BY-NC 4.0: uso não comercial). Clone só vozes com permissão.</p></div>`;
   const l = $('#m-l');
-  if (!PC) l.append(botao('Cópia de segurança', () => ir('copia')));
+  if (!PC) l.append(botao('Figurinha com som', () => ir('figurinha')), botao('Cópia de segurança', () => ir('copia')));
   l.append(botao('Procurar atualização', () => procurarAtualizacao(true)), botao('Chaves', () => ir('chaves')), botao('Dicionário de pronúncia', () => ir('dicionario')), botao('Vozes da conta Gradium', () => ir('gradium')));
   if (!PC) l.append(botao('Ajustes de voz do Android', () => pedir('ajustesTts')));
 };

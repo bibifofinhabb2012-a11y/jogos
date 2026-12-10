@@ -47,6 +47,12 @@ Pedido da pessoa (dez/2026): um app que clone vozes e crie vozes, que rode no An
 - "Compartilhar esta voz": card do Phonon vai como `.safetensors` com o nome da voz (abre no Phonon do iPhone); as outras, num pacote de uma voz.
 - Windows: ainda não (a pessoa quer acertar no celular antes). Os botões não aparecem lá.
 
+## Figurinha com som (0.6, só Android)
+- Tela `figurinha` (Início e Mais). Som: a voz falando (`falarTudo`) ou um áudio escolhido (reusa `abrirAudio`, que devolve a amostra WAV). Imagem: `figurinhaImagem` copia para `cache/figurinha-imagem`; sem imagem, cartão com a cor (`Figurinha.CORES`) e o escrito.
+- `Figurinha.java` gera, só com MediaCodec e MediaMuxer (sem Media3, o APK não cresce): MP4 512x512, H.264 a 10 quadros por segundo (a imagem parada) + AAC mono; e o som sozinho em M4A. Máximo de 10 s. Os dois vão para a galeria (Filmes/Orfeu e Música/Orfeu, Android 10+) e ficam em `files/saida/figurinha.*` para `figurinhaCompartilhar` (com `whatsapp: true` manda direto pro WhatsApp).
+- O WhatsApp cria a figurinha com som pelo editor dele (figurinhas, Criar, escolher o vídeo, adicionar som). A API de pacotes de terceiros só aceita WebP sem som; pacotes ficam para depois.
+- Não testado em aparelho: conferir o codificador (cores, `getInputImage`) no Poco.
+
 ## Compilar
 
 - Fluxo `orfeu-apk.yml` (item `orfeu-apk`): baixa o `sherpa-onnx-<versão>.aar` para `app/libs/`, compila o Phonon, assina com `VOZ_FRASE`, põe `downloads/orfeu.apk` e `downloads/orfeu.json`.

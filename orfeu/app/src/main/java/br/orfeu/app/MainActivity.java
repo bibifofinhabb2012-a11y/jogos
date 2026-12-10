@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private Audio.Gravador gravador;
     private volatile AudioTrack tocando;
     private String pedidoArquivo = null;
-    private static final int ABRIR_AUDIO = 11, MICROFONE = 12, ABRIR_VOZ = 14, SALVAR = 15;
+    private static final int ABRIR_AUDIO = 11, MICROFONE = 12, ABRIR_VOZ = 14, SALVAR = 15, FIGURA = 16;
     private File paraSalvar = null;
 
     @Override
@@ -175,6 +175,20 @@ public class MainActivity extends Activity {
                 case "ouvir": pararDeTocar(); rodar(fila, id, () -> { ouvir(x); return null; }); break;
                 case "parar": Motores.parar = true; pararDeTocar(); volta(id, true, null); break;
                 case "salvarAudio": rodar(fila, id, () -> salvarAudio(x)); break;
+                // 0.6: figurinha com som
+                case "figurinhaImagem": pedidoArquivo = id; startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), FIGURA); break;
+                case "figurinhaSemImagem": new File(getCacheDir(), "figurinha-imagem").delete(); volta(id, true, null); break;
+                case "figurinha": rodar(fila, id, () -> figurinha(x)); break;
+                case "figurinhaCompartilhar": {
+                    File f = new File(new File(getFilesDir(), "saida"), "figurinha" + ("som".equals(x.optString("qual")) ? ".m4a" : ".mp4"));
+                    if (!f.exists()) { volta(id, false, "Crie a figurinha primeiro."); break; }
+                    Uri fu = FileProvider.getUriForFile(MainActivity.this, "br.orfeu.app.arquivos", f);
+                    Intent si = new Intent(Intent.ACTION_SEND).setType(f.getName().endsWith(".mp4") ? "video/mp4" : "audio/mp4").putExtra(Intent.EXTRA_STREAM, fu).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    if (x.optBoolean("whatsapp")) si.setPackage(getPackageManager().getLaunchIntentForPackage("com.whatsapp") != null ? "com.whatsapp" : "com.whatsapp.w4b");
+                    try { startActivity(x.optBoolean("whatsapp") ? si : Intent.createChooser(si, "Compartilhar")); volta(id, true, null); }
+                    catch (Exception e) { volta(id, false, "Não achei o WhatsApp."); }
+                    break;
+                }
                 case "gravarComecar": gravarComecar(id); break;
                 case "gravarNivel": volta(id, true, obj("nivel", gravador == null ? 0 : gravador.nivel, "segundos", gravador == null ? 0 : gravador.segundos())); break;
                 case "gravarParar": rodar(rede, id, () -> gravarParar(x)); break;
@@ -339,6 +353,42 @@ public class MainActivity extends Activity {
         AudioTrack t = tocando;
         tocando = null;
         if (t != null) try { t.pause(); t.flush(); } catch (Exception e) { /* nada */ }
+    }
+
+    /** 0.6: figurinha com som: a voz fala o texto (ou um áudio escolhido) em cima da imagem. */
+    private Object figurinha(JSONObject x) throws Exception {
+        Audio.Som som;
+        String amostra = x.optString("amostra", "");
+        if (!amostra.isEmpty()) som = Audio.lerWav(new File(amostra));
+        else som = falarTudo(vozDo(x), x.getString("texto"));
+        if (som.amostras.length == 0) throw new Exception("o som ficou vazio");
+        File img = new File(getCacheDir(), "figurinha-imagem");
+        android.graphics.Bitmap b = Figurinha.desenhar(img.exists() ? img : null, x.optString("escrito", ""), x.optString("cor", "roxo"));
+        File[] r = Figurinha.criar(new File(getFilesDir(), "saida"), "figurinha", b, som.amostras, som.taxa);
+        b.recycle();
+        String galeria = "";
+        try {
+            String marca = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(new java.util.Date());
+            File v2 = new File(r[0].getParentFile(), "Figurinha Orfeu " + marca + ".mp4"), a2 = new File(r[1].getParentFile(), "Figurinha Orfeu " + marca + ".m4a");
+            java.nio.file.Files.copy(r[0].toPath(), v2.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); java.nio.file.Files.copy(r[1].toPath(), a2.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Figurinha.paraGaleria(this, v2, true);
+            Figurinha.paraGaleria(this, a2, false);
+            v2.delete(); a2.delete();
+            galeria = "ok";
+        } catch (Exception e) { galeria = e.getMessage() == null ? "erro" : e.getMessage(); }
+        return obj("segundos", Math.min(Figurinha.MAX_SEGUNDOS, som.segundos()), "cortou", som.segundos() > Figurinha.MAX_SEGUNDOS, "galeria", galeria);
+    }
+
+    private Audio.Som falarTudo(JSONObject v, String texto) throws Exception {
+        final int[] taxa = {24000};
+        final List<float[]> pedacos = new java.util.ArrayList<>();
+        Motores.falar(this, v, texto, 100, 100, (pcm, t) -> { taxa[0] = t; pedacos.add(pcm); return true; });
+        int n = 0;
+        for (float[] p : pedacos) n += p.length;
+        float[] tudo = new float[n];
+        int o = 0;
+        for (float[] p : pedacos) { System.arraycopy(p, 0, tudo, o, p.length); o += p.length; }
+        return new Audio.Som(tudo, taxa[0]);
     }
 
     private Object salvarAudio(JSONObject x) throws Exception {
@@ -538,6 +588,20 @@ public class MainActivity extends Activity {
                     while ((n = in.read(b)) > 0) o.write(b, 0, n);
                     evento("aviso", obj("texto", "Pacote salvo: " + nomeDo(destino) + "."));
                 } catch (Exception e) { evento("erro", obj("texto", "Não consegui salvar: " + e.getMessage())); }
+            });
+            return;
+        }
+        if (req == FIGURA && pedidoArquivo != null) {
+            String fid = pedidoArquivo;
+            pedidoArquivo = null;
+            if (res != RESULT_OK || data == null || data.getData() == null) { volta(fid, false, "nenhuma imagem escolhida"); return; }
+            Uri fu = data.getData();
+            rodar(rede, fid, () -> {
+                try (java.io.InputStream in = getContentResolver().openInputStream(fu); java.io.OutputStream o = new java.io.FileOutputStream(new File(getCacheDir(), "figurinha-imagem"))) {
+                    byte[] b = new byte[1 << 16]; int n;
+                    while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                }
+                return obj("nome", nomeDo(fu));
             });
             return;
         }

@@ -1,0 +1,33 @@
+# Orfeu (vozes no aparelho, clonagem e ajustes no estilo do Eloquence)
+
+Pedido da pessoa (dez/2026): um app que clone vozes e crie vozes, que rode no Android (Poco X7 Pro) e possa ser treinado no computador (Ryzen 5 2600, 16 GB, RX 580 8 GB), com ajustes como os do Eloquence (tom, velocidade, respiração, tamanho da cabeça). Todas as bibliotecas de clonagem instantânea, e a opção de pagar para treinar uma voz refinada. Android e Windows.
+
+## Estrutura
+
+- `web/`: a página (index.html, orfeu.js, estilo.css, frases.txt). A mesma no Android (assets) e no Windows (Electron). A página pede tudo por `Orfeu.pedir(id, ação, json)` e recebe em `orfeuVolta(id, ok, dado)`; eventos em `orfeuEvento(tipo, dado)` (baixar, amostra, erro).
+- `app/` (Android, Java puro, pacote `br.orfeu.app`):
+  - `OrfeuTts`: mecanismo de voz do Android (TextToSpeechService). TalkBack usa a voz principal; voz principal para inglês à parte. Velocidade e tom do TalkBack somam aos ajustes.
+  - `Motores`: carrega um motor por vez (sherpa-onnx ou Phonon), gera por frase (callback) e aplica `Efeitos`.
+  - `Efeitos`: os ajustes no estilo do Eloquence, por TD-PSOLA em Java puro: velocidade, tom (semitons), tamanho da cabeça (estica/encolhe cada ciclo: formantes), variação do tom (escala o f0 em torno da média, em log), respiração (ruído agudo por grão), aspereza (jitter e shimmer), pausas (silenceScale do sherpa), volume. Tom por autocorrelação em ~11 kHz. Testado aqui com a saída do Supertonic: +5 semitons deu x1,341, -5 deu x0,756, velocidade 1,6 e 0,7 certas sem mudar o tom, cabeça mexe o timbre sem mexer o tom; ~150 ms para 9 s de fala (no PC daqui).
+  - `Catalogo`: motores baixáveis. sherpa-onnx (releases `tts-models` do GitHub): Supertonic 3 (31 línguas, português direto do texto, 10 vozes F1-F5 M1-M5), Piper pt_BR (faber, cadu, jeff, edresson), Kokoro 1.0 int8 (Dora 42, Alex 43, Santa 44), Pocket TTS (clona sem internet, inglês), ZipVoice (clona, zh/en, precisa do texto da amostra e do `vocos_24khz.onnx`). Phonon (Hugging Face `gradium/phonon-31m-en` público; `phonon-40m-pt` e `-multilingual` fechados: pedem o código do Hugging Face da pessoa).
+  - `Baixar`: serviço com notificação; `.tar.bz2` aberto com commons-compress; pronto quando existe `.pronto` na pasta `files/modelos/<id>/`.
+  - `Phonon`: a libptts_ffi.so pelo JNA (feito a partir do `android/PhononTTS.kt` deles). A .so é compilada no fluxo (Rust + cargo-ndk + NDK do runner) no commit fixo `PHONON_COMMIT`; se não compilar, o APK sai sem o Phonon e a página avisa.
+  - `Gradium`: clonar (POST /voices/, espera `embeddings/<uid>/default` ficar `found`, baixa `blob?as_safetensors=1`), listar e baixar vozes da conta (desenhadas no Gradium Studio). Os arquivos ficam em `files/phonon-vozes/` e são copiados para `voices/` de cada Phonon ao carregar.
+  - `Mistura`: desenhar voz. Supertonic: acrescenta a mistura no fim do `voice.bin` (cabeçalho de 6 int64; testado aqui: 11 falantes, sid 10 fala). Kokoro: o motor confere o número de vozes e FECHA o app se mudar, então a mistura ocupa as vagas 45 a 53 (vozes chinesas).
+  - `Treino`: estúdio de gravação (frases de `web/frases.txt` + as da pessoa), conferência (curta, estourada, barulho), pacote LJSpeech (wavs/ + metadata.csv) para treinar.
+  - `Audio`: WAV, gravar (24 kHz), abrir qualquer áudio (MediaCodec: Opus do WhatsApp, MP3, M4A), preparar amostra (tira silêncio, normaliza, até 30 s).
+  - `Dicionario`: trocas de pronúncia antes de falar.
+- Fonemas: o sherpa-onnx 2.0 tirou o espeak-ng de dentro. Piper, Kokoro e ZipVoice recebem fonemas do `piper-phonemize` (JitPack, `com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1`), como o app de exemplo deles. O Supertonic e o Pocket leem o texto direto.
+
+## Compilar
+
+- Fluxo `orfeu-apk.yml` (item `orfeu-apk`): baixa o `sherpa-onnx-<versão>.aar` para `app/libs/`, compila o Phonon, assina com `VOZ_FRASE`, põe `downloads/orfeu.apk` e `downloads/orfeu.json`.
+- Aqui na sessão: o JitPack, o dl.google.com e o Hugging Face são bloqueados; o código Java foi conferido com javac (android-all.jar + jars do Gradle + stubs de FileProvider e piper-phonemize). Os motores do sherpa foram testados aqui pelo pacote Python `sherpa-onnx` 2.0.4 (Supertonic em português e Pocket clonando funcionaram; Piper e Kokoro precisam dos fonemas).
+
+## Ideias combinadas para as próximas versões
+
+- Windows (`pc/`): o mesmo app em Electron com sherpa-onnx-node e o `ptts` do Phonon; treino local do conversor (RVC) na RX 580 (DirectML) e treino pago da voz refinada (Piper) em placa alugada; voz para o NVDA.
+- Conversor de voz (RVC) no celular: qualquer voz vira a voz clonada.
+- Voz refinada: treinar Piper a partir do pt_BR faber medium com o pacote do estúdio; a voz volta como motor `vits` (o Orfeu já sabe usar).
+- Mais estilos por voz (calma, animada), comparação A/B, livros e documentos para áudio, autorização gravada de quem empresta a voz.
+- Ficar na lista de Apps que complementam o Lançador.

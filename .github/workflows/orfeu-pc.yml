@@ -69,6 +69,11 @@ jobs:
         run: |
           node -e "const s=require('sherpa-onnx-node'); console.log('sherpa-onnx ok', typeof s.OfflineTts)"
           if [ -f ptts_ffi.dll ]; then node -e "const k=require('koffi'); const l=k.load(require('path').resolve('ptts_ffi.dll')); l.func('const char *ptts_last_error(void *h)'); console.log('Phonon ok')"; fi
+      # baixa de verdade um motor do sherpa-onnx e o Phonon 31m e abre, como o programa faz
+      - name: Testar os downloads no Windows
+        shell: bash
+        working-directory: orfeu/pc
+        run: node teste-baixar.js
       - uses: actions/upload-artifact@v4
         with:
           name: orfeu-windows

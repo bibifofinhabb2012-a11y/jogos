@@ -5,8 +5,6 @@ const { app, BrowserWindow, ipcMain, dialog, session, net, shell } = require('el
 const fs = require('fs');
 const path = require('path');
 const { Worker } = require('worker_threads');
-const { Readable } = require('stream');
-const { pipeline } = require('stream/promises');
 const catalogo = require('./catalogo');
 
 const DADOS = app.getPath('userData');
@@ -168,31 +166,11 @@ function falar(voz, texto, pedaco) {
 }
 
 // ---------------------------------------------------------------- baixar motores
-const filaBaixar = [];
-let baixando = null, pctAtual = -1;
+const baixando = new Map(); // id -> pct (cada motor baixa ao mesmo tempo que os outros)
 function evento(tipo, dado) { if (janela && !janela.isDestroyed()) janela.webContents.send('evento', tipo, dado); }
-function avisoBaixar(id, pct, estado) { pctAtual = pct; evento('baixar', { id, pct, estado }); }
+function avisoBaixar(id, pct, estado) { if (baixando.has(id)) baixando.set(id, pct); evento('baixar', { id, pct, estado }); }
 
-async function baixarArquivo(url, destino, cabecalhos, aoPct) {
-  const r = await net.fetch(url, { headers: cabecalhos || {} });
-  if (r.status === 401 || r.status === 403) throw new Error('acesso recusado (' + r.status + '): confira o código do Hugging Face e se aceitou os termos do modelo');
-  if (!r.ok) throw new Error('erro ' + r.status + ' ao baixar');
-  const total = Number(r.headers.get('content-length')) || 0;
-  let feito = 0, ultimo = -1;
-  const corpo = Readable.fromWeb(r.body);
-  corpo.on('data', (b) => { feito += b.length; const p = total ? Math.floor(feito * 100 / total) : -1; if (p !== ultimo) { ultimo = p; aoPct(p); } });
-  fs.mkdirSync(path.dirname(destino), { recursive: true });
-  await pipeline(corpo, fs.createWriteStream(destino + '.parte'));
-  fs.renameSync(destino + '.parte', destino);
-}
-
-async function extrairBz2(arquivo, destino) {
-  const bz2 = require('unbzip2-stream');
-  const tar = require('tar');
-  fs.mkdirSync(destino, { recursive: true });
-  // tar.x confere os caminhos: nada sai da pasta de destino, sem links
-  await pipeline(fs.createReadStream(arquivo), bz2(), tar.x({ cwd: destino, strict: false, filter: (p, e) => e.type === 'File' || e.type === 'Directory' }));
-}
+const { baixarArquivo, extrairBz2 } = require('./baixar');
 
 async function baixarModelo(m) {
   const d = modeloPasta(m);
@@ -202,8 +180,9 @@ async function baixarModelo(m) {
   if (m.pacote) {
     const arq = path.join(tmp, 'pacote.tar.bz2');
     await baixarArquivo(m.pacote, arq, null, (p) => avisoBaixar(m.id, p, 'baixando'));
-    avisoBaixar(m.id, 100, 'abrindo');
-    await extrairBz2(arq, path.join(tmp, 'x'));
+    avisoBaixar(m.id, 100, 'abrindo o pacote');
+    try { await extrairBz2(arq, path.join(tmp, 'x')); }
+    catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); throw new Error('o pacote baixado veio estragado (' + e.message + '). Tente baixar de novo.'); }
     fs.unlinkSync(arq);
     const dentro = path.join(tmp, 'x', m.pasta);
     if (!fs.existsSync(dentro)) throw new Error('o pacote veio diferente do esperado');
@@ -227,15 +206,11 @@ async function baixarModelo(m) {
   criarProntas(m);
 }
 
-async function rodarFilaBaixar() {
-  if (baixando) return;
-  while (filaBaixar.length) {
-    const m = filaBaixar.shift();
-    baixando = m.id;
-    try { avisoBaixar(m.id, 0, 'baixando'); await baixarModelo(m); avisoBaixar(m.id, 100, 'pronto'); }
-    catch (e) { avisoBaixar(m.id, -1, 'erro: ' + e.message); }
-    baixando = null; pctAtual = -1;
-  }
+async function baixarUm(m) {
+  if (baixando.has(m.id)) return;
+  baixando.set(m.id, 0);
+  try { avisoBaixar(m.id, 0, 'baixando'); await baixarModelo(m); baixando.delete(m.id); avisoBaixar(m.id, 100, 'pronto'); }
+  catch (e) { baixando.delete(m.id); avisoBaixar(m.id, -1, 'erro: ' + e.message); }
 }
 
 // ---------------------------------------------------------------- Gradium (clonagem do Phonon)
@@ -377,13 +352,13 @@ const ACOES = {
   catalogo: () => catalogo.TODOS.map((m) => {
     const b = baixado(m);
     return {
-      id: m.id, nome: m.nome, motor: m.motor, descricao: m.descricao, mb: m.mb, baixado: b, naFila: filaBaixar.some((x) => x.id === m.id) || baixando === m.id,
-      pct: baixando === m.id ? pctAtual : -1, ocupa: b ? Math.round(tamanho(modeloPasta(m)) / 1048576) : 0, clona: m.clona, precisaToken: m.precisaToken,
+      id: m.id, nome: m.nome, motor: m.motor, descricao: m.descricao, mb: m.mb, baixado: b, naFila: baixando.has(m.id),
+      pct: baixando.has(m.id) ? baixando.get(m.id) : -1, ocupa: b ? Math.round(tamanho(modeloPasta(m)) / 1048576) : 0, clona: m.clona, precisaToken: m.precisaToken,
       precisaTexto: m.precisaTexto, lingua: m.lingua, mistura: m.motor === 'kokoro' || m.motor === 'supertonic',
       disponivel: m.motor === 'phonon' ? fs.existsSync(DLL_PHONON) : (!m.fonemas || fs.existsSync(FONEMAS)), vozes: m.vozes,
     };
   }),
-  baixar: (x) => { const m = catalogo.achar(x.id); if (!m) throw new Error('motor desconhecido'); if (!filaBaixar.includes(m) && baixando !== m.id) filaBaixar.push(m); rodarFilaBaixar(); },
+  baixar: (x) => { const m = catalogo.achar(x.id); if (!m) throw new Error('motor desconhecido'); baixarUm(m); },
   apagarModelo: async (x) => { const m = catalogo.achar(x.id); await soltarMotor(); fs.rmSync(modeloPasta(m), { recursive: true, force: true }); },
   vozes: () => {
     const p = padrao(), en = prefs().padrao_en || '';

@@ -14,7 +14,22 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
     - O caminho mais simples: o complemento conversa com o Orfeu para Windows aberto, ou rodando escondido na bandeja, perto do relógio. A outra opção é o complemento ter os motores dentro dele, sem depender do Orfeu aberto. Decidir quando for fazer.
     - Tem de funcionar a velocidade, o tom e o volume do NVDA, além de parar a fala na hora.
 
+- **Orfeu só como mecanismo de voz; talvez vire "Gerenciador de vozes Orfeu"** (anotada em 10/12/2026)
+  - O Orfeu é para ser só o mecanismo de voz: baixar, criar, ajustar e guardar vozes, e dar voz ao TalkBack e aos outros apps.
+  - Coisas que não são de voz ficam em outros apps. Exemplo: a figurinha com som saiu do Orfeu.
+
+### Criador de figurinhas acessível (app novo)
+
+- **App separado para criar figurinhas com som** (anotada em 10/12/2026)
+  - Esteve no Orfeu 0.6 e foi tirado antes de compilar: o código ficou no histórico (commit 1889151, `Figurinha.java` e a tela `figurinha`).
+  - O app cria a imagem (foto ou cartão com texto), põe o som (voz do celular ou um áudio) e gera o vídeo para o WhatsApp, além de pacotes de figurinhas.
+  - Usa as vozes do Orfeu pelo mecanismo de voz do Android.
+
 ### Vários apps
+
+- **Pensar em um nome para a marca de desenvolver apps** (anotada em 10/12/2026)
+  - A marca reúne os apps acessíveis e bonitos (Lançador, Orfeu, Atendente, Ânima, Linear Video e os próximos), pensando em publicar.
+  - No Lançador, a seção "Mais apps" mostra os apps da marca.
 
 - **Logo para os apps Orfeu, Atendente, Linear Video, Ânima e Lançador** (anotada em 10/12/2026)
   - Cada app ganha o seu logo: o ícone na tela do celular, a abertura do app e o programa de Windows, onde houver.

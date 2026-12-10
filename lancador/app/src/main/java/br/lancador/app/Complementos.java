@@ -28,7 +28,7 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 
 /**
- * Apps que complementam o Lançador (1.9): os outros apps deste repositório, para baixar, instalar e atualizar
+ * Mais apps (1.9; chamava "Apps que complementam o Lançador" até a 2.0): apps acessíveis da mesma pessoa, os outros apps deste repositório, para baixar, instalar e atualizar
  * daqui, como a atualização do próprio Lançador (Atualizar.java).
  *   - O json de cada um (downloads/<nome>.json: versionCode, versionName, tamanho, sha256, novidades; "apk" e
  *     "proximo" como no Lançador) diz a versão; os apps sem json só baixam e instalam.
@@ -56,7 +56,9 @@ final class Complementos {
             new App("anima", "Ânima", "br.tarotacessivel.app", "tarot-acessivel.json", "tarot-acessivel.apk",
                     "Tarot virtual: tiragens que viram imagem para mandar ao consulente, baralhos próprios por foto e embaralhar sacudindo."),
             new App("linear", "Linear Video", "br.cenafalada.app", "cena-falada.json", "cena-falada.apk",
-                    "Gravador e editor de vídeo acessível, com efeitos, textos, música e narração.")
+                    "Gravador e editor de vídeo acessível, com efeitos, textos, música e narração."),
+            new App("orfeu", "Orfeu", "br.orfeu.app", "orfeu.json", "orfeu.apk",
+                    "Mecanismo de voz: vozes que rodam no celular, inclusive clonadas, para o TalkBack e os outros apps.")
     };
 
     static App app(String id) {

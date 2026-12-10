@@ -42,6 +42,7 @@ final class Agente {
     static void parar(Context c) {
         if (!rodando) return;
         rodando = false;
+        Ajudante.reconfigurar();
         if (fio != null) fio.interrupt();
         Fala.falar(c, "Parei.", true);
     }
@@ -66,12 +67,13 @@ final class Agente {
         if (pedido == null || pedido.trim().isEmpty()) throw new Exception("Não entendi a tarefa.");
         if (rodando) parar(c);
         rodando = true;
+        Ajudante.reconfigurar(); // o Ajudante passa a acompanhar cada mudança de tela enquanto o agente trabalha
         Context app = c.getApplicationContext();
         Thread t = new Thread(() -> {
             try { trabalhar(app, pedido.trim()); }
             catch (InterruptedException e) { /* parou */ }
             catch (Exception e) { Fala.falar(app, "O agente parou: " + e.getMessage(), true); }
-            finally { rodando = false; }
+            finally { rodando = false; Ajudante.reconfigurar(); }
         });
         fio = t;
         t.start();

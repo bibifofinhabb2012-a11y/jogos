@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private Audio.Gravador gravador;
     private volatile AudioTrack tocando;
     private String pedidoArquivo = null;
-    private static final int ABRIR_AUDIO = 11, MICROFONE = 12;
+    private static final int ABRIR_AUDIO = 11, MICROFONE = 12, ABRIR_VOZ = 14;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -146,6 +146,7 @@ public class MainActivity extends Activity {
                 case "gravarNivel": volta(id, true, obj("nivel", gravador == null ? 0 : gravador.nivel, "segundos", gravador == null ? 0 : gravador.segundos())); break;
                 case "gravarParar": rodar(rede, id, () -> gravarParar(x)); break;
                 case "abrirAudio": pedidoArquivo = id; startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), ABRIR_AUDIO); break;
+                case "importarVoz": pedidoArquivo = id; startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ABRIR_VOZ); break;
                 case "ouvirAmostra": pararDeTocar(); rodar(fila, id, () -> { Audio.Som s = Audio.lerWav(new File(x.getString("amostra"))); tocar(s.amostras, s.taxa); return null; }); break;
                 case "clonar": rodar(fila, id, () -> clonar(x)); break;
                 case "gradiumLista": rodar(rede, id, () -> Gradium.lista(MainActivity.this)); break;
@@ -406,27 +407,62 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ arquivos que chegam
 
+    private String nomeDo(Uri u) {
+        try (android.database.Cursor c = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) return c.getString(0);
+        } catch (Exception e) { /* nada */ }
+        String s = u.getLastPathSegment();
+        return s == null ? "" : s.substring(s.lastIndexOf('/') + 1);
+    }
+
+    /** Um card de voz do Phonon? (pelo nome ou pelos primeiros bytes) */
+    private boolean ehVozPhonon(Uri u, String tipo) {
+        if (nomeDo(u).toLowerCase(java.util.Locale.ROOT).endsWith(".safetensors")) return true;
+        if (tipo != null && tipo.startsWith("audio/")) return false;
+        try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+            byte[] b = new byte[16];
+            int n = in.read(b);
+            return n == 16 && b[8] == '{' && b[6] == 0 && b[7] == 0;
+        } catch (Exception e) { return false; }
+    }
+
+    private JSONObject importarVoz(Uri u) throws Exception {
+        try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+            return VozPhonon.importar(this, VozPhonon.ler(in, 50 << 20), nomeDo(u));
+        }
+    }
+
     private void receberCompartilhado(Intent i) {
-        if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
-        Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (i == null) return;
+        Uri u = null;
+        if (Intent.ACTION_SEND.equals(i.getAction())) u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+        else if (Intent.ACTION_VIEW.equals(i.getAction())) u = i.getData();
         if (u == null) return;
+        final Uri uri = u;
+        final String tipo = i.getType();
         rede.execute(() -> {
             try {
-                Audio.Som s = Audio.abrir(this, u, 24000);
+                if (ehVozPhonon(uri, tipo)) {
+                    JSONObject v = importarVoz(uri);
+                    evento("voz", v);
+                    return;
+                }
+                Audio.Som s = Audio.abrir(this, uri, 24000);
                 File f = novaAmostra(s.amostras, s.taxa);
                 evento("amostra", obj("amostra", f.getAbsolutePath(), "segundos", Audio.lerWav(f).segundos()));
-            } catch (Exception e) { evento("erro", obj("texto", "Não consegui abrir o áudio: " + e.getMessage())); }
+            } catch (Exception e) { evento("erro", obj("texto", "Não consegui abrir o arquivo: " + e.getMessage())); }
         });
     }
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != ABRIR_AUDIO || pedidoArquivo == null) return;
+        if ((req != ABRIR_AUDIO && req != ABRIR_VOZ) || pedidoArquivo == null) return;
         String id = pedidoArquivo;
         pedidoArquivo = null;
         if (res != RESULT_OK || data == null || data.getData() == null) { volta(id, false, "nenhum arquivo escolhido"); return; }
         Uri u = data.getData();
+        if (req == ABRIR_VOZ) { rodar(rede, id, () -> importarVoz(u)); return; }
         rodar(rede, id, () -> {
             Audio.Som s = Audio.abrir(this, u, 24000);
             File f = novaAmostra(s.amostras, s.taxa);

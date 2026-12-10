@@ -25,8 +25,23 @@ window.orfeuEvento = (tipo, d) => {
     if (d.estado === 'pronto') { avisar('Pronto: ' + nomeMotor(d.id) + '. As vozes dele já estão em Minhas vozes.'); if (atual === 'motores') ir('motores', true); }
     else if (d.estado.startsWith('erro')) avisar(nomeMotor(d.id) + ': ' + d.estado);
   } else if (tipo === 'amostra') { amostra = d; ir('clonar'); avisar('Áudio recebido: ' + seg(d.segundos) + ' de fala. Escolha como clonar.'); }
+  else if (tipo === 'voz') { vozTrazida(d); }
   else if (tipo === 'erro') avisar(d.texto);
 };
+
+// card de voz do Phonon que chegou (Compartilhar do WhatsApp ou o botão)
+async function vozTrazida(v) {
+  vozes = await pedir('vozes');
+  catalogo = await pedir('catalogo');
+  const m = catalogo.find(x => x.id === v.modelo);
+  editando = vozes.find(x => x.id === v.id) || v;
+  ir('editar');
+  avisar('Pronto: ' + v.nome + ' está em Minhas vozes.' + (m && !m.baixado ? ' Para ouvir, baixe o ' + m.nome + ' em Baixar vozes.' : ' Toque em Ouvir.'));
+}
+async function trazerVozPhonon() {
+  try { const v = await pedir('importarVoz'); if (v) vozTrazida(v); }
+  catch (e) { if (!/nenhum arquivo/.test(e.message)) avisar('Não deu: ' + e.message); }
+}
 
 // ---------------------------------------------------------------- utilidades
 const $ = (s, r = document) => r.querySelector(s);
@@ -98,11 +113,12 @@ TELAS.inicio = () => {
 TELAS.vozes = () => {
   tela.innerHTML = `<h2>Minhas vozes</h2><p class="suave">Toque numa voz para ouvir, ajustar ou escolher como principal.</p><div id="lista"></div>`;
   const l = $('#lista');
+  l.before(botao('Trazer voz do Phonon (arquivo .safetensors)', trazerVozPhonon));
   if (!vozes.length) { l.innerHTML = '<p>Nenhuma voz ainda.</p>'; l.append(botao('Baixar vozes', () => ir('motores'), 'principal')); return; }
   for (const v of vozes) {
     const c = document.createElement('div');
     c.className = 'cartao';
-    const marcas = [v.padrao ? 'principal' : '', v.padraoEn ? 'principal em inglês' : '', v.amostra || (v.falante || '').startsWith('g_') ? 'clonada' : '', v.mistura ? 'desenhada' : '', v.pronta ? '' : 'motor não baixado'].filter(Boolean);
+    const marcas = [v.padrao ? 'principal' : '', v.padraoEn ? 'principal em inglês' : '', v.card ? 'card do Phonon' : (v.amostra || (v.falante || '').startsWith('g_') ? 'clonada' : ''), v.mistura ? 'desenhada' : '', v.pronta ? '' : 'motor não baixado'].filter(Boolean);
     c.innerHTML = `<h3>${esc(v.nome)}</h3><p class="suave">${esc(v.motorNome)}${marcas.length ? ', ' + marcas.join(', ') : ''}</p>`;
     const linha = document.createElement('div'); linha.className = 'linha';
     linha.append(botao('Ouvir', () => tentar(() => pedir('ouvir', { id: v.id, texto: 'Olá! Eu sou a voz ' + v.nome + '.' }))));
@@ -200,6 +216,7 @@ TELAS.clonar = () => {
   const clonadores = catalogo.filter(m => m.clona);
   tela.innerHTML = `<h2>Clonar uma voz</h2>
   <p class="suave">Clone só a sua voz ou a de quem deixar. Uma amostra boa tem de 10 a 30 segundos de fala limpa, sem música nem barulho.</p>
+  <div class="cartao"><h3>Recebeu um card de voz do Phonon?</h3><p>É o arquivo que termina em .safetensors (do app Phonon do iPhone ou do Gradium Studio). Ele já é a voz pronta: não precisa clonar. ${PC ? 'Escolha o arquivo.' : 'No WhatsApp, abra o arquivo, toque em Compartilhar e escolha Orfeu, ou escolha o arquivo aqui.'}</p><div class="linha" id="c-card"></div></div>
   <h3>1. A amostra</h3><div class="cartao"><p id="c-amostra">${amostra ? 'Amostra pronta: ' + seg(amostra.segundos) + ' de fala.' : 'Ainda sem amostra.'}</p>
   <p class="suave">Sugestão para ler: "Olá! Esta é a minha voz. Estou gravando com calma, num lugar quieto, para o Orfeu aprender como eu falo. Um, dois, três: o dia está bonito e o café está quentinho."</p>
   <div class="linha" id="c-am"></div></div>
@@ -211,6 +228,7 @@ TELAS.clonar = () => {
   <div id="c-extra"></div>
   <label for="c-nome">Nome da voz</label><input id="c-nome" type="text" value="Minha voz">
   <div class="linha"><button class="principal" id="c-ir">Clonar</button></div>`;
+  $('#c-card').append(botao('Trazer voz do Phonon', trazerVozPhonon));
   const am = $('#c-am');
   let gravando = false, timer = null;
   const bGravar = botao('Gravar agora', async () => {

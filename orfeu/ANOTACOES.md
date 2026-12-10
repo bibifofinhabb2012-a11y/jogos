@@ -19,6 +19,13 @@ Pedido da pessoa (dez/2026): um app que clone vozes e crie vozes, que rode no An
   - `Dicionario`: trocas de pronúncia antes de falar.
 - Fonemas: o sherpa-onnx 2.0 tirou o espeak-ng de dentro. Piper, Kokoro e ZipVoice recebem fonemas do `piper-phonemize` (JitPack, `com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1`), como o app de exemplo deles. O Supertonic e o Pocket leem o texto direto.
 
+## Cards de voz do Phonon (0.2)
+
+- O "card" que as pessoas trocam é o `.safetensors` do Gradium Studio ("Download for Phonon"), o mesmo que o app Phonon do iPhone importa. Serve em todos os modelos do Phonon (o `ptts` acha a voz pelo nome do arquivo em `voices/`).
+- Android: `VozPhonon.java` confere (8 bytes com o tamanho do cabeçalho + `{`), grava em `files/phonon-vozes/c_<nome>_<x>.safetensors` e cria a voz (`card: true`) no primeiro Phonon baixado (40m pt, multilíngue, 31m; sem nenhum, o 40m pt). Chega pelo Compartilhar (`application/octet-stream`; o WhatsApp manda assim), pelo Abrir com (VIEW) e pelo botão (ação `importarVoz`). Um áudio continua indo para Clonar; um arquivo que não é áudio e parece safetensors vira voz.
+- Windows: `importarVoz` no `main.js` com a janela de escolher arquivo.
+- A página recebe o evento `voz` e abre Ajustar com a voz nova.
+
 ## Compilar
 
 - Fluxo `orfeu-apk.yml` (item `orfeu-apk`): baixa o `sherpa-onnx-<versão>.aar` para `app/libs/`, compila o Phonon, assina com `VOZ_FRASE`, põe `downloads/orfeu.apk` e `downloads/orfeu.json`.

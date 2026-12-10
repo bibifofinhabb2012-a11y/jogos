@@ -42,7 +42,7 @@ jobs:
         working-directory: orfeu/pc
         run: |
           curl -sSfL -o pp.zip https://github.com/rhasspy/piper-phonemize/releases/download/2023.11.14-4/piper-phonemize_windows_amd64.zip
-          unzip -q pp.zip -d pp
+          7z x -y -opp pp.zip > /dev/null
           mkdir -p fonemas
           cp -r pp/piper-phonemize/bin fonemas/
           cp -r pp/piper-phonemize/share fonemas/

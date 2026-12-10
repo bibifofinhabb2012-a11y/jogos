@@ -233,6 +233,53 @@ public class Ajudante extends AccessibilityService {
         return getRootInActiveWindow();
     }
 
+    /**
+     * 2.7: toca no interruptor principal da tela de ajustes aberta (como o do ponto de acesso), e volta.
+     * O Android 13+ não tem comando do Shizuku confiável para o roteador; por isso a assistente toca por você.
+     * Procura um interruptor perto de uma das palavras; sem achar, o primeiro interruptor da tela. Devolve pelo "fim" o estado novo ("ligado", "desligado") ou null.
+     */
+    static void tocarInterruptor(String[] palavras, java.util.function.Consumer<String> fim) {
+        Ajudante a = ativo;
+        if (a == null) { fim.accept(null); return; }
+        a.h.postDelayed(() -> {
+            AccessibilityNodeInfo r = a.raizDoApp();
+            AccessibilityNodeInfo alvo = null, primeiro = null;
+            java.util.ArrayDeque<AccessibilityNodeInfo> fila = new java.util.ArrayDeque<>();
+            if (r != null) fila.add(r);
+            int vistos = 0;
+            while (!fila.isEmpty() && vistos++ < 600) {
+                AccessibilityNodeInfo n = fila.poll();
+                if (n == null) continue;
+                if (n.isCheckable()) {
+                    if (primeiro == null) primeiro = n;
+                    String perto = textoPerto(n);
+                    for (String p : palavras) if (perto.contains(p)) { alvo = n; break; }
+                    if (alvo != null) break;
+                }
+                for (int k = 0; k < n.getChildCount(); k++) fila.add(n.getChild(k));
+            }
+            if (alvo == null) alvo = primeiro;
+            if (alvo == null) { fim.accept(null); return; }
+            boolean antes = alvo.isChecked();
+            AccessibilityNodeInfo clicar = alvo;
+            while (clicar != null && !clicar.isClickable()) clicar = clicar.getParent();
+            if (clicar == null || !clicar.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { fim.accept(null); return; }
+            a.h.postDelayed(() -> { a.performGlobalAction(GLOBAL_ACTION_BACK); fim.accept(antes ? "desligado" : "ligado"); }, 900);
+        }, 1800);
+    }
+
+    private static String textoPerto(AccessibilityNodeInfo n) {
+        StringBuilder b = new StringBuilder();
+        AccessibilityNodeInfo p = n.getParent();
+        for (AccessibilityNodeInfo x : new AccessibilityNodeInfo[]{n, p}) {
+            if (x == null) continue;
+            if (x.getText() != null) b.append(x.getText()).append(' ');
+            if (x.getContentDescription() != null) b.append(x.getContentDescription()).append(' ');
+            for (int k = 0; k < x.getChildCount(); k++) { AccessibilityNodeInfo c = x.getChild(k); if (c != null && c.getText() != null) b.append(c.getText()).append(' '); }
+        }
+        return b.toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
     /** Pacote do app da frente. */
     String appDaFrente() {
         AccessibilityNodeInfo r = raizDoApp();

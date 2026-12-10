@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
 
     /** 1.4: Configurações ou Organizar mudaram os dados ou a aparência; ao voltar, o Lançador relê. */
     static boolean recarregar = false;
+    private boolean trabalhoVisto = true;
     /** 1.4: versão nova achada (para Configurações, Atualizações). */
     static String versaoNova = null;
 
@@ -138,6 +139,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         d = Dados.ler(this);
         apps = new Apps(this);
+        trabalhoVisto = Apps.mostrarTrabalho(this);
         apps.aoMudar(() -> { sincronizar(); limparIcones(); desenhar(); });
         if (b != null) telaAtual = b.getInt("tela", 0);
         aj = getSharedPreferences("ajustes", MODE_PRIVATE);
@@ -186,6 +188,7 @@ public class MainActivity extends Activity {
         if (recarregar) {
             // Configurações ou Organizar mudaram algo: relê os dados (o desfazer continua valendo) e a aparência
             recarregar = false;
+            if (Apps.mostrarTrabalho(this) != trabalhoVisto) { trabalhoVisto = Apps.mostrarTrabalho(this); apps.carregar(); } // 2.7
             Dados novo = Dados.ler(this);
             novo.herdar(d);
             d = novo;
@@ -331,12 +334,13 @@ public class MainActivity extends Activity {
                 // 2.4: ao voltar para o Lançador, o TalkBack começa pelo título da tela (Android 14+)
                 if (Build.VERSION.SDK_INT >= 34) info.setRequestInitialAccessibilityFocus(true);
                 if (pegado != null && !gavetaAberta) info.addAction(new AccessibilityAction(A_SOLTAR_FIM, pastaAberta != null ? "Soltar no fim desta pasta" : "Soltar no fim desta tela"));
+                if (pegado != null && !gavetaAberta && Build.VERSION.SDK_INT >= 34) info.addAction(new AccessibilityAction(AccessibilityAction.ACTION_DRAG_DROP.getId(), "soltar no fim"));
                 if (pegado != null) info.addAction(new AccessibilityAction(A_CANCELAR, "Cancelar o movimento"));
                 List<Object[]> at = acoesDoTitulo();
                 for (int k = 0; k < at.size(); k++) info.addAction(new AccessibilityAction(A_TITULO + k, (String) at.get(k)[0]));
             }
             @Override public boolean performAccessibilityAction(View v, int acao, Bundle a) {
-                if (acao == A_SOLTAR_FIM) { soltarNoFim(); return true; }
+                if (acao == A_SOLTAR_FIM || (Build.VERSION.SDK_INT >= 34 && acao == AccessibilityAction.ACTION_DRAG_DROP.getId())) { soltarNoFim(); return true; }
                 int k = acao - A_TITULO;
                 if (k >= 0 && k < 200) { List<Object[]> at = acoesDoTitulo(); if (k < at.size()) { ((Runnable) at.get(k)[1]).run(); return true; } }
                 if (acao == A_CANCELAR) { cancelarMovimento(); return true; }
@@ -768,8 +772,24 @@ public class MainActivity extends Activity {
                         pegado != null && pegado != it ? "escolher onde soltar" : it == pegado ? "cancelar o movimento" : it.ePasta() ? "abrir a pasta" : "abrir"));
                 info.addAction(new AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
                 for (Object[] a : acoes(it, lista, naPasta)) info.addAction(new AccessibilityAction((Integer) a[0], (String) a[1]));
+                // 2.7: o arrastar e soltar do próprio Android 14 (o TalkBack mostra Arrastar e Soltar no menu de ações)
+                if (Build.VERSION.SDK_INT >= 34) {
+                    if (pegado == null) info.addAction(new AccessibilityAction(AccessibilityAction.ACTION_DRAG_START.getId(), "arrastar"));
+                    else if (pegado == it) info.addAction(new AccessibilityAction(AccessibilityAction.ACTION_DRAG_CANCEL.getId(), "cancelar o arrasto"));
+                    else info.addAction(new AccessibilityAction(AccessibilityAction.ACTION_DRAG_DROP.getId(),
+                            it.ePasta() && !pegado.ePasta() ? "soltar dentro desta pasta" : "soltar antes deste"));
+                }
             }
             @Override public boolean performAccessibilityAction(View host, int acao, Bundle args) {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    if (acao == AccessibilityAction.ACTION_DRAG_START.getId()) { if (pegado == null) pegar(it, false); return true; }
+                    if (acao == AccessibilityAction.ACTION_DRAG_CANCEL.getId()) { cancelarMovimento(); return true; }
+                    if (acao == AccessibilityAction.ACTION_DRAG_DROP.getId()) {
+                        if (pegado == null || pegado == it) { cancelarMovimento(); return true; }
+                        if (it.ePasta() && !pegado.ePasta()) juntar(it, lista); else soltar(lista, lista.indexOf(it));
+                        return true;
+                    }
+                }
                 if (fazer(acao, it, lista, naPasta)) return true;
                 return super.performAccessibilityAction(host, acao, args);
             }

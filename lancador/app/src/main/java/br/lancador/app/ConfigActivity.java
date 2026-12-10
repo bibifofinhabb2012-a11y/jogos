@@ -133,6 +133,16 @@ public class ConfigActivity extends TelaBase {
 
     private void telas() {
         fixarTitulo("Telas e ícones");
+        // 2.7: perfil de trabalho
+        if (Apps.temTrabalho(this)) {
+            interruptor("Apps do perfil de trabalho", "aparecem com (trabalho) no nome; desligado, saem também das telas e da doca", Apps.mostrarTrabalho(this),
+                    v -> { Visual.prefs(this).edit().putBoolean("trabalho", v).apply(); mudou(); });
+            boolean pausado = Apps.trabalhoPausado(this);
+            entrada(pausado ? "Voltar o perfil de trabalho" : "Pausar o perfil de trabalho", pausado ? "pausado agora" : "ligado agora", () -> {
+                if (Apps.pausarTrabalho(this, !pausado)) { falar(pausado ? "Pedido para voltar o trabalho. O Android pode pedir o PIN do trabalho." : "Trabalho pausado: os apps dele não abrem nem avisam."); h.postDelayed(this::desenhar, 1500); }
+                else falar("O Android só deixa a tela inicial padrão fazer isso. Use Tornar este o lançador do celular, ou pause pelo painel de ajustes rápidos.");
+            });
+        }
         entrada("Colunas", String.valueOf(d.colunas), () -> escolher("Colunas", new String[]{"3", "4", "5", "6"}, d.colunas - 3, k -> { d.colunas = k + 3; d.salvar(); mudou(); }));
         String[] tam = {"Pequeno", "Normal", "Grande"};
         entrada("Tamanho dos ícones", tam[d.tamanho].toLowerCase(Locale.ROOT), () -> escolher("Tamanho dos ícones", tam, d.tamanho, k -> { d.tamanho = k; d.salvar(); mudou(); }));

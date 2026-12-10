@@ -325,6 +325,7 @@ public class ServidorArquivos extends Service {
             case "/pasta": if (r.metodo.equals("POST")) { novaPasta(r, out); return; } break;
             case "/apagar": if (r.metodo.equals("POST")) { apagar(r, out); return; } break;
             case "/sair": sair(r, out); return;
+            case "/procurar": procurar(r, out); return;
         }
         pagina(out, 404, molde("Não encontrado", "<h1>Não encontrado</h1><p><a href=\"/\">Voltar ao começo</a></p>"), null);
     }
@@ -397,6 +398,53 @@ public class ServidorArquivos extends Service {
                 + "<p><button type=\"submit\">Entrar</button></p></form></main>");
     }
 
+    /** 2.7: procura pelo nome (sem acento, sem maiúsculas) na pasta e em todas as de dentro; até 300 resultados. */
+    private void procurar(Pedido r, OutputStream out) throws Exception {
+        File d = arquivo(r.q.get("p"));
+        if (!d.isDirectory()) d = d.getParentFile();
+        String q = r.q.get("q") == null ? "" : r.q.get("q").trim();
+        String alvo = semAcento(q);
+        String rel = relativo(d);
+        String nome = rel.isEmpty() ? "Memória interna" : d.getName();
+        List<File> achados = new ArrayList<>();
+        java.util.ArrayDeque<File> fila = new java.util.ArrayDeque<>();
+        fila.add(d);
+        int vistos = 0;
+        boolean cortou = false;
+        while (!fila.isEmpty() && !alvo.isEmpty()) {
+            File[] fs = fila.poll().listFiles();
+            if (fs == null) continue;
+            for (File f : fs) {
+                if (f.getName().startsWith(".")) continue;
+                if (++vistos > 30000 || achados.size() >= 300) { cortou = true; break; }
+                if (semAcento(f.getName()).contains(alvo)) achados.add(f);
+                if (f.isDirectory() && !f.getName().equals("Android")) fila.add(f);
+            }
+            if (cortou) break;
+        }
+        StringBuilder h = new StringBuilder("<main><h1>Procurar em ").append(esc(nome)).append("</h1>");
+        h.append("<form method=\"get\" action=\"/procurar\" role=\"search\"><input type=\"hidden\" name=\"p\" value=\"").append(esc(rel)).append("\">")
+                .append("<p><label for=\"q\">Procurar</label><br><input type=\"search\" id=\"q\" name=\"q\" value=\"").append(esc(q)).append("\" required> <button type=\"submit\">Procurar</button></p></form>");
+        h.append("<p role=\"status\">").append(achados.isEmpty() ? "Nada encontrado com " + esc(q) + "." : achados.size() + (achados.size() == 1 ? " resultado" : " resultados") + " com " + esc(q) + (cortou ? " (parei de procurar: muitos arquivos; procure numa pasta menor)" : "") + ".").append("</p>");
+        if (!achados.isEmpty()) {
+            h.append("<ul>");
+            for (File f : achados) {
+                File pai = f.getParentFile();
+                String onde = pai == null ? "" : relativo(pai);
+                if (f.isDirectory()) h.append("<li>Pasta <a href=\"/?p=").append(url(relativo(f))).append("\">").append(esc(f.getName())).append("</a>");
+                else h.append("<li><a href=\"/baixar?p=").append(url(relativo(f))).append("\" download>").append(esc(f.getName())).append("</a> (").append(tamanho(f.length())).append(")");
+                h.append(", em <a href=\"/?p=").append(url(onde)).append("\">").append(esc(onde.isEmpty() ? "Memória interna" : onde)).append("</a></li>");
+            }
+            h.append("</ul>");
+        }
+        h.append("<p><a href=\"/?p=").append(url(rel)).append("\">Voltar para ").append(esc(nome)).append("</a></p></main>");
+        pagina(out, 200, molde("Procurar " + q, h.toString()), null);
+    }
+
+    private static String semAcento(String s) {
+        return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+    }
+
     private void listar(Pedido r, OutputStream out) throws Exception {
         File d = arquivo(r.q.get("p"));
         if (!d.isDirectory()) { baixar(r, out, false); return; }
@@ -425,6 +473,9 @@ public class ServidorArquivos extends Service {
             h.append(" <a href=\"/?p=").append(url(pai == null ? "" : relativo(pai))).append("\">Subir para a pasta de cima</a>.");
         }
         h.append("</p>");
+        // 2.7: procurar nesta pasta e em todas as de dentro
+        h.append("<form method=\"get\" action=\"/procurar\" role=\"search\"><input type=\"hidden\" name=\"p\" value=\"").append(esc(rel)).append("\">")
+                .append("<p><label for=\"q\">Procurar nesta pasta e nas de dentro</label><br><input type=\"search\" id=\"q\" name=\"q\" required> <button type=\"submit\">Procurar</button></p></form>");
         // enviar
         h.append("<section aria-labelledby=\"t-enviar\"><h2 id=\"t-enviar\">Mandar arquivos para esta pasta</h2>")
                 .append("<p><label for=\"arqs\">Escolher arquivos (pode escolher vários)</label><br><input type=\"file\" id=\"arqs\" multiple></p>")

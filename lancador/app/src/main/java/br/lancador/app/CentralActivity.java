@@ -118,6 +118,7 @@ public class CentralActivity extends TelaBase {
         nova(this::linhaBluetooth);
         nova(this::linhaLocal);
         nova(this::linhaNfc);
+        nova(this::linhaRoteador);
         nova(this::linhaBrilho);
         nova(this::linhaGirar);
         nova(this::linhaNaoPerturbe);
@@ -305,6 +306,25 @@ public class CentralActivity extends TelaBase {
         if (podeShizuku()) a.add(acao(lig ? "Desligar o NFC" : "Ligar o NFC", () -> shizuku("svc nfc " + (lig ? "disable" : "enable"), lig ? "NFC desligado." : "NFC ligado.")));
         if (Build.VERSION.SDK_INT >= 29) a.add(acao("Painel do NFC", () -> abrir(new Intent(Settings.Panel.ACTION_NFC))));
         return "NFC (pagamento por aproximação), " + (lig ? "ligado" : "desligado") + (podeShizuku() ? "" : semShizuku());
+    }
+
+    /** 2.7: ponto de acesso (roteador): abre a página e a assistente toca no interruptor; volta sozinha. */
+    private String linhaRoteador(List<Object[]> a) {
+        a.add(acao("Ligar ou desligar o ponto de acesso", () -> {
+            if (Ajudante.ativo == null) { falar("Para ligar sozinho, " + Persona.nosOutrosApps(this).toLowerCase(java.util.Locale.ROOT) + " precisa estar ligada. Abrindo a página do ponto de acesso."); abrirRoteador(); return; }
+            abrirRoteador();
+            Ajudante.tocarInterruptor(new String[]{"ponto de acesso", "hotspot", "roteador", "hotspot portátil"}, r ->
+                    Voz.dizer(this, r == null ? "Não achei o interruptor. A página do ponto de acesso está aberta." : "Ponto de acesso " + r + "."));
+        }));
+        a.add(acao("Ajustes do ponto de acesso (nome e senha)", this::abrirRoteador));
+        return "Ponto de acesso (roteador)" + (Ajudante.ativo == null ? ": para ligar sozinho, precisa " + Persona.nosOutrosApps(this).toLowerCase(java.util.Locale.ROOT) : "");
+    }
+
+    private void abrirRoteador() {
+        // a página só do Wi-Fi (onde fica o interruptor); senão a de roteador e ancoragem
+        String[] telas = {"com.android.settings.Settings$WifiTetherSettingsActivity", "com.android.settings.wifi.tether.WifiTetherSettingsActivity", "com.android.settings.TetherSettings"};
+        for (String t : telas) { try { startActivity(new Intent().setClassName("com.android.settings", t)); return; } catch (Exception e) { /* próxima */ } }
+        abrir(new Intent("android.settings.TETHER_SETTINGS"));
     }
 
     private boolean podeEscrever() { return Settings.System.canWrite(this); }

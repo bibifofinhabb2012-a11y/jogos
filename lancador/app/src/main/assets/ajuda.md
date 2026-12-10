@@ -15,6 +15,8 @@ O título da tela (o nome, como Tela 1) tem todas as ações: deslize para cima 
 Quem prefere botões: Configurações, Gestos e botões, Botões fixos na tela inicial.
 
 ## Organizar telas, pastas e doca
+Arrastar e soltar do Android: além de Mover, cada app tem as ações Arrastar, Soltar (antes do app onde está o foco, ou dentro da pasta) e Cancelar o arrasto, as mesmas do menu do TalkBack. No título da tela, Soltar no fim.
+Perfil de trabalho: se o celular tiver um, os apps dele aparecem com (trabalho) no nome e a maleta no ícone. Em Configurações, Telas e ícones: esconder os apps do trabalho e pausar ou voltar o perfil.
 Doca: lugares fixos embaixo, iguais em todas as telas. Toque num lugar vazio para escolher o app.
 Ao entrar na doca, o TalkBack fala Doca; depois, cada app só pelo nome. Para ouvir "na doca" junto com o nome: Configurações, Tela inicial e tela Agora, Doca.
 Tamanho da doca: de 4 a 11 lugares, no mesmo lugar. Com mais de 6, ela rola de lado: arraste o dedo, ou deslize para passar de um app ao outro com o TalkBack.
@@ -70,6 +72,7 @@ Descrever fotos nos Arquivos: as imagens de cada pasta ganham uma descrição cu
 Para descrever todos os ícones agora: na tela da assistente, Descrever os ícones agora.
 
 ## Falar com a assistente
+Respostas da IA: o botão Copiar ou salvar copia o texto, salva em áudio com a voz da assistente (na pasta Música, Lançador) ou salva e envia, por exemplo pelo WhatsApp.
 Peça falando: abrir o WhatsApp, mandar mensagem para alguém, ligar o Bluetooth, lanterna, volume em 60, alarme às 7, pôr um app na tela 2, como chegar num lugar, ou uma pergunta.
 Onde fica: nas ações do título, na tela da assistente, no gesto ou botão de acessibilidade, no botão de ligar (com o Lançador como assistente do Android), no bloco dos ajustes rápidos e, se ligar, sacudindo o celular.
 Também dá para perguntar como usar o Lançador: a resposta vem desta Ajuda.
@@ -140,10 +143,12 @@ Pedidos falados: anote comprar pão; leia a minha última nota; leia a nota do m
 Central de controle: Wi-Fi, Bluetooth, lanterna, volume, brilho e mais, além da bússola e do relatório de bateria e espaço. Deslize para baixo na tela inicial.
 Com o Shizuku, sem root, o Lançador liga e desliga coisas que normalmente pedem para abrir os Ajustes.
 O Shizuku precisa ser iniciado de novo depois de cada reinício do celular.
+Ponto de acesso (roteador): na Central, Ligar ou desligar o ponto de acesso. O Lançador abre a página do roteador e a assistente toca no interruptor por você, e volta. Precisa da assistente nos outros apps ligada. O nome e a senha da rede ficam em Ajustes do ponto de acesso.
 
 ## Arquivos e computador
 Arquivos: navegar, abrir, compartilhar, renomear e apagar.
 Conectar ao computador: o celular vira um endereço que o computador abre pelo Wi-Fi. Desliga sozinho depois de 20 minutos sem uso.
+No computador, cada pasta tem o campo Procurar nesta pasta e nas de dentro: acha arquivos e pastas pelo nome, sem ligar para acento.
 
 ## IA local
 Um modelo pequeno que roda no celular, sem internet. Mais lento e menos esperto, mas funciona sem chave.

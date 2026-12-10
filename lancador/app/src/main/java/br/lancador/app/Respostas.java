@@ -80,6 +80,62 @@ class Respostas {
         }).start();
     }
 
+    /**
+     * 2.7: grava o texto em áudio na pasta Música, Lançador. Com a voz do Gemini ou do ElevenLabs escolhida para a assistente,
+     * usa ela; senão, a voz do Android (o mecanismo de voz do celular, como o Orfeu). Pode enviar depois.
+     */
+    static void salvarAudio(Activity a, String texto, boolean enviar, View avisar) {
+        avisar.announceForAccessibility("Gravando o áudio.");
+        java.io.File pasta = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC), "Lançador");
+        String nome = "Resposta " + new java.text.SimpleDateFormat("yyyy-MM-dd HH-mm-ss", java.util.Locale.ROOT).format(new java.util.Date()) + ".wav";
+        java.io.File f = new java.io.File(pasta, nome);
+        String v = Persona.voz(a);
+        Runnable pronto = () -> H.post(() -> {
+            if (!f.exists() || f.length() < 100) { avisar.announceForAccessibility("Não consegui gravar o áudio. Libere o acesso aos arquivos em Configurações, Permissões."); return; }
+            avisar.announceForAccessibility("Áudio salvo em Música, Lançador.");
+            if (enviar) {
+                try {
+                    android.net.Uri u = Compartilhar.uri(f);
+                    a.startActivity(android.content.Intent.createChooser(new android.content.Intent(android.content.Intent.ACTION_SEND).setType("audio/wav")
+                            .putExtra(android.content.Intent.EXTRA_STREAM, u).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "Enviar o áudio"));
+                } catch (Exception e) { avisar.announceForAccessibility("Salvo, mas não deu para enviar: " + e.getMessage()); }
+            }
+        });
+        new Thread(() -> {
+            try {
+                if (!pasta.isDirectory() && !pasta.mkdirs()) throw new Exception("sem pasta");
+                if (v.equals("gemini") || v.equals("eleven")) {
+                    byte[] pcm = Voz.limparFim(Voz.sintetizar(a, texto));
+                    escreverWav(f, pcm, 24000);
+                    pronto.run();
+                    return;
+                }
+            } catch (Exception e) { /* tenta a voz do Android */ }
+            final android.speech.tts.TextToSpeech[] t = new android.speech.tts.TextToSpeech[1];
+            t[0] = new android.speech.tts.TextToSpeech(a.getApplicationContext(), st -> {
+                if (st != android.speech.tts.TextToSpeech.SUCCESS) { pronto.run(); return; }
+                t[0].setLanguage(new java.util.Locale("pt", "BR"));
+                t[0].setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                    @Override public void onStart(String id) {}
+                    @Override public void onDone(String id) { pronto.run(); t[0].shutdown(); }
+                    @Override public void onError(String id) { pronto.run(); t[0].shutdown(); }
+                });
+                String limitado = texto.length() > 3900 ? texto.substring(0, 3900) : texto;
+                t[0].synthesizeToFile(limitado, null, f, "resposta");
+            });
+        }).start();
+    }
+
+    private static void escreverWav(java.io.File f, byte[] pcm, int taxa) throws Exception {
+        try (java.io.DataOutputStream o = new java.io.DataOutputStream(new java.io.FileOutputStream(f))) {
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            b.put("RIFF".getBytes()).putInt(36 + pcm.length).put("WAVE".getBytes()).put("fmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1)
+                    .putInt(taxa).putInt(taxa * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(pcm.length);
+            o.write(b.array());
+            o.write(pcm);
+        }
+    }
+
     private static void mostrar(Activity a, String titulo, String texto, Bitmap imagem, String instrucoes, List<String> conversa, AoFechar aoFechar) {
         TextView v = new TextView(a);
         v.setText(texto);
@@ -91,7 +147,7 @@ class Respostas {
         final boolean[] seguindo = {false};
         AlertDialog d = new AlertDialog.Builder(a).setTitle(titulo).setView(s)
                 .setPositiveButton("Fechar", null)
-                .setNeutralButton("Copiar", null)
+                .setNeutralButton("Copiar ou salvar", null)
                 .setNegativeButton("Perguntar mais", (x, k) -> {
                     seguindo[0] = true;
                     EditText e = new EditText(a);
@@ -117,11 +173,15 @@ class Respostas {
         d.setOnDismissListener(x -> { if (!seguindo[0] && aoFechar != null) aoFechar.fechou(); });
         d.setOnShowListener(x -> {
             View copiar = d.getButton(AlertDialog.BUTTON_NEUTRAL);
-            copiar.setOnClickListener(y -> {
-                ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Resposta da IA", texto));
-                y.announceForAccessibility("Copiado.");
-            });
+            // 2.7: Copiar ou Salvar em áudio (com a voz da assistente)
+            copiar.setOnClickListener(y -> new AlertDialog.Builder(a).setTitle("Copiar ou salvar")
+                    .setItems(new String[]{"Copiar o texto", "Salvar em áudio", "Salvar em áudio e enviar"}, (z, k) -> {
+                        if (k == 0) {
+                            ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+                            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Resposta da IA", texto));
+                            y.announceForAccessibility("Copiado.");
+                        } else salvarAudio(a, texto, k == 2, y);
+                    }).setNegativeButton("Fechar", null).show());
             // o leitor de tela começa pelo texto da resposta
             H.postDelayed(() -> v.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null), 300);
         });

@@ -31,13 +31,18 @@ class Apps {
         final UserHandle usuario;
         private final LauncherActivityInfo info;
         private Drawable icone;
-        App(LauncherActivityInfo i) {
+        /** 2.7: app do perfil de trabalho (outro usuário do celular). */
+        final boolean trabalho;
+        App(LauncherActivityInfo i, long serial) {
             info = i;
             cn = i.getComponentName();
-            comp = cn.flattenToString();
-            CharSequence n = i.getLabel();
-            nome = n == null ? cn.getPackageName() : n.toString().trim();
             usuario = i.getUser();
+            trabalho = serial >= 0;
+            // o mesmo app pode estar nos dois perfis: o de trabalho ganha "#número do perfil" no fim
+            comp = cn.flattenToString() + (trabalho ? "#" + serial : "");
+            CharSequence n = i.getLabel();
+            String nn = n == null ? cn.getPackageName() : n.toString().trim();
+            nome = trabalho ? nn + " (trabalho)" : nn;
         }
         private long instalado = -1;
         /** Quando o app foi instalado (para o ponto de "novo"). */
@@ -87,12 +92,16 @@ class Apps {
         porComp.clear();
         todos.clear();
         String meu = ctx.getPackageName();
+        android.os.UserManager um = (android.os.UserManager) ctx.getSystemService(Context.USER_SERVICE);
+        boolean comTrabalho = mostrarTrabalho(ctx);
         for (UserHandle u : la.getProfiles()) {
-            // por enquanto só o usuário principal (perfil de trabalho fica para depois)
-            if (!u.equals(Process.myUserHandle())) continue;
+            // 2.7: o perfil de trabalho entra também (dá para esconder em Configurações, Telas e ícones)
+            boolean eu = u.equals(Process.myUserHandle());
+            if (!eu && !comTrabalho) continue;
+            long serial = eu || um == null ? -1 : um.getSerialNumberForUser(u);
             for (LauncherActivityInfo i : la.getActivityList(null, u)) {
-                if (meu.equals(i.getComponentName().getPackageName())) continue;
-                App a = new App(i);
+                if (eu && meu.equals(i.getComponentName().getPackageName())) continue;
+                App a = new App(i, serial);
                 if (porComp.containsKey(a.comp)) continue;
                 porComp.put(a.comp, a);
                 todos.add(a);
@@ -104,6 +113,32 @@ class Apps {
     }
 
     List<App> todos() { return todos; }
+
+    static boolean mostrarTrabalho(Context c) { return Visual.prefs(c).getBoolean("trabalho", true); }
+
+    /** Há perfil de trabalho neste celular? */
+    static boolean temTrabalho(Context ctx) {
+        LauncherApps la = (LauncherApps) ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+        try { for (UserHandle u : la.getProfiles()) if (!u.equals(Process.myUserHandle())) return true; } catch (Exception e) { /* nada */ }
+        return false;
+    }
+
+    /** O perfil de trabalho está pausado? */
+    static boolean trabalhoPausado(Context ctx) {
+        LauncherApps la = (LauncherApps) ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+        android.os.UserManager um = (android.os.UserManager) ctx.getSystemService(Context.USER_SERVICE);
+        try { for (UserHandle u : la.getProfiles()) if (!u.equals(Process.myUserHandle()) && um.isQuietModeEnabled(u)) return true; } catch (Exception e) { /* nada */ }
+        return false;
+    }
+
+    /** Pausa ou volta o perfil de trabalho (o Android deixa só a tela inicial padrão fazer isso; pode pedir o PIN do trabalho). */
+    static boolean pausarTrabalho(Context ctx, boolean pausar) {
+        LauncherApps la = (LauncherApps) ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+        android.os.UserManager um = (android.os.UserManager) ctx.getSystemService(Context.USER_SERVICE);
+        boolean ok = false;
+        try { for (UserHandle u : la.getProfiles()) if (!u.equals(Process.myUserHandle())) { um.requestQuietModeEnabled(pausar, u); ok = true; } } catch (Exception e) { ok = false; }
+        return ok;
+    }
     App app(String comp) { return comp == null ? null : porComp.get(comp); }
     Set<String> comps() { return porComp.keySet(); }
     String nome(String comp) { App a = app(comp); return a == null ? "App" : a.nome; }
@@ -112,9 +147,15 @@ class Apps {
         App a = app(comp);
         if (a == null) return false;
         try {
+            // 2.7: app do trabalho com o perfil pausado: pede para voltar (o Android pode pedir o PIN do trabalho)
+            if (a.trabalho) {
+                android.os.UserManager um = (android.os.UserManager) ctx.getSystemService(Context.USER_SERVICE);
+                if (um != null && um.isQuietModeEnabled(a.usuario)) { try { um.requestQuietModeEnabled(false, a.usuario); } catch (Exception x) { /* sem permissão */ } return true; }
+            }
             la.startMainActivity(a.cn, a.usuario, origem, null);
             return true;
         } catch (Exception e) {
+            if (a.trabalho) return false;
             try {
                 Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(a.cn)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
@@ -136,6 +177,7 @@ class Apps {
     void desinstalar(String comp) {
         App a = app(comp);
         if (a == null) return;
+        if (a.trabalho) { informacoes(comp); return; } // o do trabalho se desinstala pela tela do app, no perfil dele
         try {
             ctx.startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.cn.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) { informacoes(comp); }

@@ -736,9 +736,9 @@ async function pegarMicrofone() {
 // Só é usado quando o caminho direto entre os aparelhos não dá; o direto continua tendo preferência.
 let turn = null; // {iceServers, ate}
 try { turn = JSON.parse(localStorage.getItem('voz.turn') || 'null'); } catch (e) { turn = null; }
-async function prepararTurn(esperaMs) {
+async function prepararTurn(esperaMs, forcar) {
   if (!NOMES) return;
-  if (turn && turn.ate - Date.now() > 6 * 3600000) return;
+  if (!forcar && turn && turn.ate - Date.now() > 6 * 3600000) return;
   const pedido = (async () => {
     try {
       const r = await pedirAoServidorDeNomes('turn');
@@ -778,20 +778,41 @@ function novaConexao() {
     }
     else if (s === 'failed') {
       if (L.conectada) pedirReconexao('a conexão falhou');
-      else encerrar('Não consegui ligar os dois celulares direto. Isso acontece em algumas redes de celular; tentem com uma das duas pessoas no wi-fi.', true);
+      else if (!L.tentouReserva) tentarPelaReserva();
+      else encerrar('Não consegui ligar os dois celulares, nem direto nem pelo servidor de reserva. Tentem com uma das duas pessoas no wi-fi.', true);
     }
   };
   return pc;
 }
 
-// espera juntar os caminhos de rede (até 3 s) para mandar tudo num recado só
+// espera juntar os caminhos de rede para mandar tudo num recado só: até 3 s, ou até 8 s
+// quando há TURN, porque o caminho de reserva (relay) costuma ser o último a aparecer
+function temTurn(pc) { try { return (pc.getConfiguration().iceServers || []).some(s => s.username); } catch (e) { return false; } }
+function contarCaminhos(pc) {
+  const c = { host: 0, srflx: 0, relay: 0 };
+  const sdp = (pc.localDescription && pc.localDescription.sdp) || '';
+  for (const m of sdp.matchAll(/ typ (host|srflx|prflx|relay)/g)) c[m[1] === 'prflx' ? 'srflx' : m[1]]++;
+  return c;
+}
 function juntarCaminhos(pc) {
+  const comTurn = temTurn(pc);
   return new Promise(ok => {
-    if (pc.iceGatheringState === 'complete') return ok();
-    const fim = () => { pc.removeEventListener('icegatheringstatechange', ver); ok(); };
+    let feito = false, relay = false;
+    const fim = () => {
+      if (feito) return; feito = true;
+      pc.removeEventListener('icegatheringstatechange', ver); pc.removeEventListener('icecandidate', cand);
+      const c = contarCaminhos(pc);
+      registrar('caminhos: ' + c.host + ' locais, ' + c.srflx + ' pela internet, ' + c.relay + ' pelo servidor de reserva' + (comTurn ? '' : ' (sem TURN)'));
+      ok();
+    };
     const ver = () => { if (pc.iceGatheringState === 'complete') fim(); };
+    // com TURN: depois que o primeiro caminho de reserva chega, dá mais meio segundo para os outros
+    const cand = e => { if (e.candidate && e.candidate.type === 'relay' && !relay) { relay = true; setTimeout(fim, 500); } };
+    if (pc.iceGatheringState === 'complete') return fim();
     pc.addEventListener('icegatheringstatechange', ver);
-    setTimeout(fim, 3000);
+    pc.addEventListener('icecandidate', cand);
+    setTimeout(() => { if (!comTurn || relay) fim(); }, 3000);
+    setTimeout(fim, comTurn ? 8000 : 3000);
   });
 }
 
@@ -834,6 +855,23 @@ function tomDeChamada(ligar) {
 // ---------- reconexão ----------
 // Quem ligou refaz o caminho de rede (reinício de ICE) e manda a nova proposta; quem atendeu,
 // quando percebe a queda, pede para quem ligou fazer isso. Até 1 minuto tentando.
+// a primeira tentativa falhou: busca a senha do TURN de novo e refaz o caminho só pelo servidor de reserva
+async function tentarPelaReserva() {
+  if (!L || !L.pc) return;
+  L.tentouReserva = true;
+  const cid = L.cid;
+  registrar('não conectou; tentando pelo servidor de reserva');
+  situacao('O caminho direto não deu. Tentando pelo servidor de reserva…');
+  anunciar('Tentando pelo servidor de reserva.');
+  await prepararTurn(4000, true);
+  if (!L || L.cid !== cid || !L.pc) return;
+  const ice = servidoresIce();
+  if (!ice.some(s => s.username)) { encerrar('Não consegui ligar os dois celulares direto, e o servidor de reserva não respondeu. Tentem com uma das duas pessoas no wi-fi.', true); return; }
+  try { L.pc.setConfiguration({ iceServers: ice, bundlePolicy: 'max-bundle', iceTransportPolicy: 'relay' }); } catch (e) { registrar('não deu para trocar para o servidor de reserva: ' + e.message); }
+  L.renegociando = 0;
+  tentarReconectar();
+  setTimeout(() => { if (L && L.cid === cid && !L.conectada) encerrar('Não consegui ligar os dois celulares, nem direto nem pelo servidor de reserva. Tentem com uma das duas pessoas no wi-fi.', true); }, 25000);
+}
 function pedirReconexao(motivo) {
   if (!L || !L.conectada || !L.pc) return;
   if (!L.reconectando) {

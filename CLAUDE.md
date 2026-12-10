@@ -4,6 +4,13 @@ Jogos feitos para quem joga com leitor de tela. A pessoa que pede e testa os jog
 
 Antes de mexer no Meu Bebê, leia `meu-bebe/ANOTACOES.md`: tem a estrutura do jogo, como publicar o APK, as restrições do ambiente, o que já existe e o que ficou combinado para depois.
 
+## Caderno de ideias
+
+A pessoa guarda ideias para depois em `CADERNO.md`.
+- "Anote …" (ou "anota", "põe no caderno"): acrescente a ideia lá, com a data e o app, sem fazer nada além de anotar.
+- "Mostre as ideias" ou "leia o caderno": mostre o caderno inteiro na tela, organizado por app.
+- Quando uma ideia for feita, passe-a para "Feitas", com a versão em que entrou.
+
 ## Regras rápidas
 
 - **Nunca compile sem a pessoa mandar.** Compilar = qualquer push que dispare um fluxo de APK ou de Windows (push na `main` ou na pasta do app). Sem a ordem "compile" (ou parecida) na mensagem, faça os commits com `[skip ci]` e não mande para a `main`. Se ela esquecer de mandar, espere: vale só quando ela pedir.

@@ -561,8 +561,10 @@ ipcMain.on('pedirAudio', (e, id, acao, args, pcm, taxa) => {
   responder(id, () => ACOES_AUDIO[acao](x, Float32Array.from(pcm), taxa));
 });
 ipcMain.handle('escolherAudio', async () => {
-  const r = await dialog.showOpenDialog(janela, { properties: ['openFile'], filters: [{ name: 'Áudio', extensions: ['wav', 'mp3', 'ogg', 'opus', 'm4a', 'aac', 'flac', 'webm', 'mp4'] }, { name: 'Todos', extensions: ['*'] }] });
+  const r = await dialog.showOpenDialog(janela, { properties: ['openFile'], filters: [{ name: 'Áudio ou vídeo', extensions: ['wav', 'mp3', 'ogg', 'opus', 'm4a', 'aac', 'flac', 'webm', 'mp4', 'm4v', 'mov', 'mkv', '3gp'] }, { name: 'Todos', extensions: ['*'] }] });
   if (r.canceled || !r.filePaths.length) return null;
+  // vídeo grande demais não cabe na memória para tirar o som: pedir um trecho
+  if (fs.statSync(r.filePaths[0]).size > 400 * 1048576) throw new Error('o arquivo é grande demais (mais de 400 MB). Corte um trecho em que só a pessoa fala');
   return fs.readFileSync(r.filePaths[0]);
 });
 

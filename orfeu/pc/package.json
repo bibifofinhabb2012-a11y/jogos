@@ -30,6 +30,7 @@
     },
     "files": [
       "main.js",
+      "baixar.js",
       "preload.js",
       "motor.js",
       "efeitos.js",

@@ -1,0 +1,15 @@
+Como treinar a sua voz do Orfeu (voz refinada)
+
+O pacote tem wavs/ (24 kHz, mono) e metadata.csv no formato LJSpeech, o que o Piper usa.
+
+Jeito mais fácil: placa de vídeo alugada (RunPod, Vast.ai ou Google Colab Pro; uns 1 a 5 dólares por voz).
+1. Crie uma máquina com placa NVIDIA (uma RTX 3090, 4090 ou A4000 basta) e a imagem com PyTorch.
+2. Mande este zip para ela e instale o treino do Piper: pip install piper-tts[train] (ou o repositório rhasspy/piper, pasta src/python).
+3. Prepare: python -m piper_train.preprocess --language pt-br --input-dir pacote --output-dir treino --dataset-format ljspeech --single-speaker --sample-rate 22050
+4. Baixe o checkpoint pt_BR faber medium (Hugging Face rhasspy/piper-checkpoints) e treine a partir dele:
+   python -m piper_train --dataset-dir treino --accelerator gpu --devices 1 --batch-size 16 --max_epochs 3000 --resume_from_checkpoint faber.ckpt --checkpoint-epochs 50 --quality medium
+   (com 30 minutos de gravação, umas 2 a 4 horas de placa)
+5. Exporte: python -m piper_train.export_onnx ultimo.ckpt minha-voz.onnx e copie o config.json do treino como minha-voz.onnx.json.
+6. Traga minha-voz.onnx e minha-voz.onnx.json de volta. O Orfeu vai ganhar o botão de trazer a voz treinada numa próxima versão.
+
+No seu computador: a RX 580 não serve para esse treino (as bibliotecas de treino da AMD deixaram de aceitar essa placa). Com uma placa NVIDIA de 8 GB ou mais dá para treinar em casa, pelos mesmos passos.

@@ -352,7 +352,72 @@ async function salvarComo(nome, filtros, dado) {
 }
 function somTocar(pcm, taxa) { if (janela && !janela.isDestroyed()) janela.webContents.send('som', pcm, taxa); }
 
+// ---------------------------------------------------------------- atualização automática
+// O fluxo orfeu-pc.yml escreve downloads/orfeu-pc.json (versionCode = número da compilação, o fim da versão 0.3.7).
+// Sempre vem o instalador pequeno: quem tem o Orfeu completo não perde os motores, porque antes de instalar
+// eles saem de resources/modelos (o instalador apaga a pasta do programa) para a pasta de dados da pessoa.
+const ATUALIZACAO_JSON = 'https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/orfeu-pc.json';
+let atualizacaoUltima = null, atualizacaoBaixando = false;
+const versaoNumero = () => { const m = /(\d+)$/.exec(app.getVersion()); return m ? +m[1] : 0; };
+const instaladorNovo = () => path.join(app.getPath('temp'), 'Orfeu-atualizar.exe');
+async function atualizacaoVerificar() {
+  try {
+    const r = await net.fetch(ATUALIZACAO_JSON + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('o site respondeu ' + r.status);
+    const j = await r.json();
+    j.instalada = app.isPackaged ? versaoNumero() : 1e9; // rodando do código: nunca atualiza
+    j.redeLivre = true; j.semPerguntar = true; j.podeInstalar = true;
+    atualizacaoUltima = j;
+    evento('atualizacao', { tipo: 'verificada', j, erro: '' });
+  } catch (e) { evento('atualizacao', { tipo: 'verificada', j: null, erro: e.message }); }
+}
+async function atualizacaoBaixar() {
+  if (atualizacaoBaixando) return;
+  atualizacaoBaixando = true;
+  try {
+    const j = atualizacaoUltima;
+    if (!j || !j.url) throw new Error('não sei de onde baixar');
+    const f = instaladorNovo();
+    fs.rmSync(f, { force: true });
+    let ultimo = -1;
+    await baixarArquivo(j.url, f, null, (p) => { if (Math.floor(p / 10) !== Math.floor(ultimo / 10)) { ultimo = p; evento('atualizacao', { tipo: 'progresso', pct: p }); } });
+    const h = require('crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+    if (j.sha256 && h !== j.sha256) { fs.rmSync(f, { force: true }); throw new Error('o arquivo baixado veio diferente do esperado. Tento de novo depois.'); }
+    evento('atualizacao', { tipo: 'baixada', ok: true, erro: '' });
+  } catch (e) { evento('atualizacao', { tipo: 'baixada', ok: false, erro: e.message }); }
+  atualizacaoBaixando = false;
+}
+async function atualizacaoInstalar() {
+  const f = instaladorNovo();
+  if (!fs.existsSync(f)) throw new Error('o instalador baixado sumiu; procure a atualização de novo');
+  await soltarMotor();
+  // motores que vieram dentro do programa: passam para a pasta de dados, para o instalador novo não apagar
+  if (fs.existsSync(EMBUTIDOS)) for (const id of fs.readdirSync(EMBUTIDOS)) {
+    const de = path.join(EMBUTIDOS, id), para = path.join(DADOS, 'modelos', id);
+    if (!fs.existsSync(path.join(de, '.pronto')) || fs.existsSync(path.join(para, '.pronto'))) continue;
+    fs.rmSync(para, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(para), { recursive: true });
+    try { fs.renameSync(de, para); } catch (e) { fs.cpSync(de, para, { recursive: true }); }
+  }
+  const j = atualizacaoUltima || {};
+  prefsPor({ instalando: { codigo: j.versionCode || 0, versao: j.versionName || '', novidades: j.novidades || '' } });
+  // instalador do electron-builder: /S sem perguntas, --force-run abre o Orfeu de novo no fim
+  require('child_process').spawn(f, ['/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+  setTimeout(() => app.quit(), 500);
+}
+function atualizacaoAcabou() {
+  const p = prefs(), i = p.instalando;
+  if (!i || versaoNumero() < i.codigo) return '';
+  prefsPor({ instalando: null });
+  try { fs.rmSync(instaladorNovo(), { force: true }); } catch (e) { /* nada */ }
+  return JSON.stringify({ versao: i.versao, novidades: i.novidades });
+}
+
 const ACOES = {
+  atualizacaoVerificar: () => { atualizacaoVerificar(); },
+  atualizacaoBaixar: () => { atualizacaoBaixar(); },
+  atualizacaoInstalar: () => atualizacaoInstalar(),
+  atualizacaoAcabou: () => atualizacaoAcabou(),
   estado: () => {
     const p = prefs();
     return { versao: app.getVersion(), phonon: fs.existsSync(DLL_PHONON), fonemas: fs.existsSync(FONEMAS), padrao: padrao(), padraoEn: p.padrao_en || '', hf: !!p.hf_token, gradium: !!p.gradium, motorDoSistema: false };

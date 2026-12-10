@@ -65,11 +65,25 @@ public class MainActivity extends Activity {
         }
         web.loadUrl("file:///android_asset/index.html");
         Baixar.ouvinte = (id, pct, estado) -> evento("baixar", obj("id", id, "pct", pct, "estado", estado));
+        atualizador = new Atualizar(this);
+        Atualizar.ouvinte = ouvinteAtualizacao;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 13);
         receberCompartilhado(getIntent());
         prepararEmbutidos();
     }
+
+    // atualização automática: as respostas vão para a página, que decide (web/orfeu.js, atualização)
+    private Atualizar atualizador;
+    private final Atualizar.Ouvinte ouvinteAtualizacao = new Atualizar.Ouvinte() {
+        @Override public void verificada(JSONObject j, String erro) { evento("atualizacao", obj("tipo", "verificada", "j", j == null ? JSONObject.NULL : j, "erro", erro)); }
+        @Override public void progresso(int pct) { evento("atualizacao", obj("tipo", "progresso", "pct", pct)); }
+        @Override public void baixada(boolean ok, String erro) { evento("atualizacao", obj("tipo", "baixada", "ok", ok, "erro", erro)); }
+        @Override public void resultado(String tipo, String erro) { evento("atualizacao", obj("tipo", "resultado", "resultado", tipo, "erro", erro)); }
+    };
+
+    @Override
+    protected void onResume() { super.onResume(); Atualizar.telaAberta = this; Atualizar.ouvinte = ouvinteAtualizacao; }
 
     /** Orfeu completo: na primeira vez, copia para o celular os motores que vêm dentro do app (uma vez por motor). */
     private void prepararEmbutidos() {
@@ -132,6 +146,10 @@ public class MainActivity extends Activity {
             final JSONObject x = a;
             switch (acao) {
                 case "estado": rodar(rede, id, MainActivity.this::estado); break;
+                case "atualizacaoVerificar": atualizador.verificar(); volta(id, true, null); break;
+                case "atualizacaoBaixar": atualizador.baixar(); volta(id, true, null); break;
+                case "atualizacaoInstalar": atualizador.instalar(); volta(id, true, null); break;
+                case "atualizacaoAcabou": volta(id, true, atualizador.acabouDeAtualizar()); break;
                 case "catalogo": rodar(rede, id, MainActivity.this::catalogo); break;
                 case "baixar": rodar(rede, id, () -> { Baixar.pedir(MainActivity.this, x.getString("id")); return null; }); break;
                 case "apagarModelo": rodar(fila, id, () -> {

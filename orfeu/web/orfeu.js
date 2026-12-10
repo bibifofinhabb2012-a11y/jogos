@@ -26,6 +26,7 @@ window.orfeuEvento = (tipo, d) => {
     else if (d.estado.startsWith('erro')) avisar(nomeMotor(d.id) + ': ' + d.estado);
   } else if (tipo === 'amostra') { amostra = d; ir('clonar'); avisar('Áudio recebido: ' + seg(d.segundos) + ' de fala. Escolha como clonar.'); }
   else if (tipo === 'voz') { vozTrazida(d); }
+  else if (tipo === 'atualizacao') atualizacaoEvento(d);
   else if (tipo === 'erro') avisar(d.texto);
 };
 
@@ -94,6 +95,7 @@ TELAS.inicio = () => {
   tela.innerHTML = `<h2>Início</h2>
   <div class="cartao"><p>${p ? 'Voz principal: <strong>' + esc(p.nome) + '</strong>.' : 'Você ainda não tem voz. Comece em Baixar vozes: o Supertonic 3 é um bom começo.'}</p>
   <p class="suave">${baixados} ${baixados === 1 ? 'motor baixado' : 'motores baixados'}, ${vozes.length} ${vozes.length === 1 ? 'voz' : 'vozes'}.</p></div>
+  <div class="cartao" id="c-at" hidden><h3>Atualização</h3><p id="at-and"></p><div class="linha" id="l-at"></div></div>
   <label for="t-teste">Texto para ouvir</label>
   <textarea id="t-teste">Olá! Eu sou o Orfeu. Esta é a voz que vai falar com você.</textarea>
   <div class="linha" id="l-ini"></div>
@@ -107,6 +109,7 @@ TELAS.inicio = () => {
   } else l.append(botao('Baixar vozes', () => ir('motores'), 'principal'));
   const t = $('#l-tts');
   if (t) t.append(botao('Abrir ajustes de voz do Android', () => pedir('ajustesTts')));
+  atualizacaoCartao();
 };
 
 // ---------------------------------------------------------------- minhas vozes
@@ -376,7 +379,7 @@ TELAS.mais = () => {
   <h2>Sobre</h2><div class="cartao"><p>Orfeu ${esc(estado.versao || '')}${PC ? ' para Windows' : ''}. Vozes que rodam no aparelho, clonagem e ajustes no estilo do Eloquence.</p>
   <p class="suave">Motores: Supertonic (Supertone), Piper (Rhasspy), Kokoro (hexgrad), Pocket TTS (Kyutai), ZipVoice (k2-fsa), pelo sherpa-onnx (k2-fsa, Apache 2.0); Phonon (Gradium, código MIT ou Apache 2.0, modelos 40m CC BY-NC 4.0: uso não comercial). Clone só vozes com permissão.</p></div>`;
   const l = $('#m-l');
-  l.append(botao('Chaves', () => ir('chaves')), botao('Dicionário de pronúncia', () => ir('dicionario')), botao('Vozes da conta Gradium', () => ir('gradium')));
+  l.append(botao('Procurar atualização', () => procurarAtualizacao(true)), botao('Chaves', () => ir('chaves')), botao('Dicionário de pronúncia', () => ir('dicionario')), botao('Vozes da conta Gradium', () => ir('gradium')));
   if (!PC) l.append(botao('Ajustes de voz do Android', () => pedir('ajustesTts')));
 };
 
@@ -415,4 +418,74 @@ TELAS.dicionario = async () => {
   });
 };
 
+// ---------------------------------------------------------------- atualização automática
+// Ao abrir, o Orfeu procura versão nova. Baixa sozinho (no celular, se for Wi-Fi ou se for pequena) e instala sozinho
+// quando dá (Windows sempre; Android 12 ou mais novo depois da primeira vez). Senão, aparece um cartão no Início.
+let atualizacao = null, atualizacaoManual = false;
+async function procurarAtualizacao(manual) {
+  atualizacaoManual = !!manual;
+  try { await pedir('atualizacaoVerificar'); if (manual) avisar('Procurando atualização.'); }
+  catch (e) { if (manual) avisar('Não deu para procurar: ' + e.message); }
+}
+function mb(b) { return Math.max(1, Math.round((b || 0) / 1048576)) + ' MB'; }
+function atualizacaoTexto() {
+  const a = atualizacao;
+  if (!a) return '';
+  if (a.erro) return 'A versão ' + a.versionName + ' não baixou: ' + a.erro;
+  if (a.baixada) return 'A versão ' + a.versionName + ' está pronta para instalar.';
+  if (a.pct != null) return 'Baixando a versão ' + a.versionName + ': ' + a.pct + '%';
+  return 'Tem versão nova do Orfeu: ' + a.versionName + ' (' + mb(a.tamanho) + ').';
+}
+function atualizacaoCartao() {
+  const c = $('#c-at');
+  if (!c) return;
+  if (!atualizacao) { c.hidden = true; return; }
+  c.hidden = false;
+  $('#at-and').textContent = atualizacaoTexto();
+  const l = $('#l-at'); l.innerHTML = '';
+  if (atualizacao.baixada) l.append(botao('Instalar atualização', () => atualizacaoInstalar(), 'principal'));
+  else if (atualizacao.pct == null) l.append(botao('Baixar e instalar', () => { atualizacao.erro = ''; atualizacao.pct = 0; atualizacaoCartao(); pedir('atualizacaoBaixar'); }, 'principal'));
+  if (atualizacao.novidades) l.append(botao('Ouvir as novidades', () => avisar(atualizacao.novidades)));
+}
+async function atualizacaoInstalar() {
+  avisar(PC ? 'Instalando a versão ' + atualizacao.versionName + '. O Orfeu fecha e abre de novo sozinho.' : 'Instalando a versão ' + atualizacao.versionName + '. O Orfeu fecha; abra de novo depois.');
+  setTimeout(() => tentar(() => pedir('atualizacaoInstalar')), 4000);
+}
+function atualizacaoEvento(d) {
+  if (d.tipo === 'verificada') {
+    const j = d.j;
+    if (!j) { if (atualizacaoManual) avisar('Não deu para procurar atualização: ' + d.erro); return; }
+    if (!(j.versionCode > j.instalada)) { atualizacao = null; atualizacaoCartao(); if (atualizacaoManual) avisar('O Orfeu já está na versão mais nova.'); return; }
+    atualizacao = j;
+    if (j.baixada) { atualizacao.baixada = true; atualizacaoCartao(); if (j.semPerguntar) atualizacaoInstalar(); else avisar(atualizacaoTexto() + ' Está no Início.'); return; }
+    if (PC || j.redeLivre || (j.tamanho || 0) < 40 * 1048576) {
+      atualizacao.pct = 0; pedir('atualizacaoBaixar');
+      avisar('Tem versão nova do Orfeu: ' + j.versionName + '. Estou baixando sozinho.');
+    } else avisar(atualizacaoTexto() + ' Você está no plano de dados: para baixar, vá ao Início.');
+    atualizacaoCartao();
+  } else if (d.tipo === 'progresso') { if (atualizacao) { atualizacao.pct = d.pct; atualizacaoCartao(); } }
+  else if (d.tipo === 'baixada') {
+    if (!atualizacao) return;
+    delete atualizacao.pct;
+    if (!d.ok) { atualizacao.erro = d.erro; atualizacaoCartao(); avisar(atualizacaoTexto()); return; }
+    atualizacao.baixada = true; atualizacao.erro = ''; atualizacaoCartao();
+    if (atualizacao.semPerguntar) atualizacaoInstalar();
+    else avisar('A versão ' + atualizacao.versionName + ' está pronta. No Início, toque em Instalar atualização. Desta vez o Android pergunta; nas próximas, instala sozinho.');
+  } else if (d.tipo === 'resultado') {
+    const r = d.resultado;
+    if (r === 'permissao') avisar('Permita que o Orfeu instale apps, volte aqui e toque em Instalar atualização de novo.');
+    else if (r === 'perguntar') avisar('Confirme a instalação na janela do Android.');
+    else if (r === 'cancelada') avisar('Instalação cancelada. Dá para instalar depois, no Início.');
+    else avisar('A atualização não instalou: ' + (d.erro || 'erro'));
+  }
+}
+async function atualizacaoAoAbrir() {
+  try {
+    let r = await pedir('atualizacaoAcabou');
+    if (r) { r = typeof r === 'string' ? JSON.parse(r) : r; avisar('Orfeu atualizado para a versão ' + r.versao + '. ' + (r.novidades || '')); }
+  } catch (e) { /* nada */ }
+  setTimeout(() => procurarAtualizacao(false), 5000);
+}
+
 ir('inicio', true);
+atualizacaoAoAbrir();

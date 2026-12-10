@@ -34,6 +34,12 @@ Pedido da pessoa (dez/2026): um app que clone vozes e crie vozes, que rode no An
 - Windows: o fluxo monta o instalador normal (pasta `modelos/` vazia) e depois o `Orfeu-completo-instalar.exe` com `modelos/` cheia (extraResources). O programa usa `resources/modelos/<id>` direto, sem copiar (`modeloPasta`): se a pessoa baixar o mesmo motor, a cópia dela em `userData` vale primeiro. O embutido não pode ser apagado (`fixo`). Na primeira abertura, cria as vozes prontas de cada motor embutido uma vez (`embutidos` nas preferências).
 - Na tela Baixar vozes: "Já vem com o Orfeu" (Windows), "Já vem no app: é só preparar" e o botão Preparar (Android).
 
+## Atualização automática (0.4)
+
+- A página decide (web/orfeu.js, "atualização automática"): ao abrir, `atualizacaoAcabou` (avisa a versão nova e as novidades uma vez) e, 5 s depois, `atualizacaoVerificar`. As respostas chegam pelo evento `atualizacao` (`verificada`, `progresso`, `baixada`, `resultado`). Versão nova: baixa sozinha no Windows sempre e no Android no Wi-Fi ou se tiver menos de 40 MB; instala sozinha quando dá (Windows; Android 12+ depois que o próprio Orfeu instalou uma vez). Senão, cartão "Atualização" no Início. Botão "Procurar atualização" em Mais.
+- Android: `Atualizar.java` é a mesma classe do Atendente/Lançador (PackageInstaller, sha256, mesma assinatura). Lê `downloads/orfeu.json`; o Orfeu com Phonon (tem `assets/modelos/indice.json`) usa `apkPhonon`, `tamanhoPhonon` e `sha256Phonon` do mesmo json, que o fluxo escreve a partir do APK com Phonon da release `orfeu-apk`.
+- Windows: `main.js` lê `downloads/orfeu-pc.json` (versionCode = número da compilação = fim da versão 0.4.N; rodando do código nunca atualiza), baixa o instalador pequeno com `baixar.js`, confere o sha256, passa os motores de `resources/modelos` para a pasta de dados (para o instalador não apagar) e roda o instalador com `/S --force-run`, fechando o Orfeu.
+
 ## Compilar
 
 - Fluxo `orfeu-apk.yml` (item `orfeu-apk`): baixa o `sherpa-onnx-<versão>.aar` para `app/libs/`, compila o Phonon, assina com `VOZ_FRASE`, põe `downloads/orfeu.apk` e `downloads/orfeu.json`.

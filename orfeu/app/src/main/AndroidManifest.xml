@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- atualização automática: instala a versão nova do próprio Orfeu -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <application
         android:allowBackup="false"
@@ -78,6 +81,14 @@
             android:name=".Baixar"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- atualização automática: resposta da instalação e aviso depois de atualizar -->
+        <receiver android:name=".Atualizar$Resultado" android:exported="false" />
+        <receiver android:name=".Atualizar$Instalado" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

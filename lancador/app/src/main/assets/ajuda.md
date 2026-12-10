@@ -8,7 +8,7 @@ Permissões: Configurações, Permissões pede tudo de uma vez.
 ## Gestos e o título da tela
 Na tela inicial, com o TalkBack, deslize com dois dedos (sem o TalkBack, com um).
 Para os lados: troca de tela. Antes da primeira tela fica O que chegou; depois da última, a tela da assistente.
-Para baixo, com a lista no alto: Central de controle.
+Para baixo, com a lista no alto: uma vez abre a Central de controle; duas vezes seguidas, a tela Agora. Dá para inverter em Configurações, Gestos e botões, Deslizar para baixo.
 Para cima, com a lista no fim: Todos os apps.
 Nas outras janelas, deslizar para o lado de volta fecha a janela.
 O título da tela (o nome, como Tela 1) tem todas as ações: deslize para cima ou para baixo sobre ele, ou abra o menu de ações do TalkBack.
@@ -56,8 +56,8 @@ Ao desbloquear, a assistente pode falar um resumo sozinha: ligue Resumo ao desbl
 O widget liga em Configurações, Tela inicial e tela Agora. Lá também se escolhe se o resumo se refaz sozinho a cada 30 minutos, 1 hora ou 3 horas, ou só quando você pede.
 
 ## Agora
-Uma tela com cartões grandes: hora, tempo, próximo compromisso, resumo do que chegou e bateria. Cada cartão é lido de uma vez; tocar abre o detalhe.
-Abre pela ação do título Agora ou pedindo à assistente. Quais cartões aparecem: Configurações, Tela inicial e tela Agora, O que aparece na tela Agora.
+Uma tela com cartões grandes: hora, tempo, próximo compromisso, resumo do que chegou e bateria. Bateria, tempo e agenda ficam só nela, para a tela inicial ter só a linha do resumo e os apps. Cada cartão é lido de uma vez; tocar abre o detalhe.
+Abre deslizando dois dedos para baixo duas vezes seguidas, pela ação do título Agora ou pedindo à assistente. Quais cartões aparecem: Configurações, Tela inicial e tela Agora, O que aparece na tela Agora.
 
 ## Ícones e fotos
 Descrever os ícones: a IA conta o desenho de cada ícone e para que o app serve. Fica guardado e é lido junto com o nome.

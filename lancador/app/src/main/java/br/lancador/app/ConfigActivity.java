@@ -184,6 +184,9 @@ public class ConfigActivity extends TelaBase {
         interruptor("Botões fixos na tela inicial", null,
                 Visual.botoesFixos(this), v -> { Visual.prefs(this).edit().putBoolean("botoes", v).apply(); mudou(); falar(v ? "Botões aparecendo." : "Só gestos e as ações do título."); });
         interruptor("Sacudir para falar", null, ModoIA.marcado(this, ModoIA.SACUDIR), v -> { ModoIA.marcar(this, ModoIA.SACUDIR, v); mudou(); });
+        String[] baixo = {"Uma vez: Central de controle; duas vezes: tela Agora", "Uma vez: tela Agora; duas vezes: Central de controle"};
+        int kb = Visual.prefs(this).getInt("gestoBaixo", 0);
+        entrada("Deslizar para baixo", baixo[kb], () -> escolher("Deslizar para baixo", baixo, kb, k -> Visual.prefs(this).edit().putInt("gestoBaixo", k).apply()));
         ajudaSobre("Gestos e o título da tela");
     }
 
@@ -800,24 +803,15 @@ public class ConfigActivity extends TelaBase {
 
     private void widgets() {
         fixarTitulo("Tela inicial e tela Agora");
-        texto("Aparecem embaixo da data, na tela inicial. Tocar num widget abre o que ele mostra.");
-        interruptor("Bateria", null, Widgets.ligado(this, "bateria"), v -> { Widgets.prefs(this).edit().putBoolean("bateria", v).apply(); mudou(); });
-        interruptor("Tempo", "Open-Meteo, sem chave", Widgets.ligado(this, "tempo"), v -> {
-            Widgets.prefs(this).edit().putBoolean("tempo", v).apply(); mudou();
-            if (v && Widgets.prefs(this).getString("cidade", "").isEmpty() && !Widgets.temLocalizacao(this))
-                requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, P_PERM);
-        });
+        // 2.3: bateria, tempo e agenda saíram da tela inicial; ficam na tela Agora
         String cid = Widgets.prefs(this).getString("cidade", "");
         entrada("Lugar do tempo", cid.isEmpty() ? "pela localização do celular" : cid, () -> pedirTexto("Cidade do tempo (vazio: pela localização)", cid, nome -> {
             Widgets.prefs(this).edit().putString("cidade", nome).putLong("tempoEm", 0).apply(); mudou(); desenhar(); }));
-        if (!cid.isEmpty()) linha("Usar a localização do celular", null, () -> {
-            Widgets.prefs(this).edit().putString("cidade", "").putLong("tempoEm", 0).apply(); mudou();
-            if (!Widgets.temLocalizacao(this)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, P_PERM);
-            desenhar(); }, null);
-        interruptor("Agenda", "os próximos compromissos de hoje e amanhã", Widgets.ligado(this, "agenda"), v -> {
-            Widgets.prefs(this).edit().putBoolean("agenda", v).apply(); mudou();
-            if (v && !Widgets.temAgenda(this)) requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, P_PERM);
-        });
+        if (cid.isEmpty() && !Widgets.temLocalizacao(this)) linha("Permitir a localização, para o tempo", null,
+                () -> requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, P_PERM), null);
+        if (!Widgets.temAgenda(this)) linha("Permitir ler a agenda, para o próximo compromisso", null,
+                () -> requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, P_PERM), null);
+        cabecalho("Na tela inicial");
         interruptor("Resumo do que chegou", "uma linha curta; tocar abre o resumo inteiro", Widgets.ligado(this, "resumo"), v -> {
             Widgets.prefs(this).edit().putBoolean("resumo", v).apply(); mudou();
             if (v && !IA.temTexto(this)) falar("Precisa de uma chave de IA, em " + IA.CAMINHO_CHAVES + ".");

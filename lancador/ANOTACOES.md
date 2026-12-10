@@ -60,6 +60,8 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
 ## Novidades da 2.3 (só nas Configurações, pastas pelo nome, Agora escolhida)
+- Tela inicial: bateria, tempo e agenda não aparecem mais (`atualizarWidgets` força desligados); ficam na Agora. Widgets só com o resumo; a seção guarda Lugar do tempo e as permissões.
+- Gesto para baixo (`MainActivity.paraBaixo`): uma vez espera 650 ms e abre um; duas vezes em 1 s abre o outro. Pref `gestoBaixo` em `visual` (0: Central/Agora; 1: Agora/Central).
 - Pastas: pref `pastaFala` em `visual` (0 só o nome, padrão; 1 com quantos apps; 2 com os três primeiros), em `MainActivity.descricao`. Entrada Configurações, Pastas.
 - Tela Agora: `AgoraActivity.CARTOES` e `mostra()` (prefs `widgets`, `agora_<id>`, ligados por padrão). Seção `widgets` virou "Tela inicial e tela Agora".
 - Blocos (seção `blocos`): liga e desliga o componente de `BlocoFalar`, `BlocoDescrever` e `BlocoCentral` (`setComponentEnabledSetting`; desligado, o Android tira o bloco do painel) e pede para pôr (`requestAddTileService`).

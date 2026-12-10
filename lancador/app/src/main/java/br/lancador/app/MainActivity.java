@@ -1992,6 +1992,29 @@ public class MainActivity extends Activity {
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
+    /**
+     * 2.3: deslizar para baixo uma vez abre uma coisa e duas vezes seguidas (em até 1 segundo) abre a outra:
+     * Central de controle e tela Agora, na ordem escolhida em Configurações, Gestos e botões.
+     */
+    private final Runnable baixoUmaVez = () -> { if (Visual.prefs(this).getInt("gestoBaixo", 0) == 0) abrirCentral(); else abrirAgora(); };
+    private long ultimoBaixo = 0;
+    private void paraBaixo() {
+        long agora = android.os.SystemClock.uptimeMillis();
+        if (agora - ultimoBaixo < 1000) {
+            h.removeCallbacks(baixoUmaVez);
+            ultimoBaixo = 0;
+            if (Visual.prefs(this).getInt("gestoBaixo", 0) == 0) abrirAgora(); else abrirCentral();
+            return;
+        }
+        ultimoBaixo = agora;
+        h.postDelayed(baixoUmaVez, 650);
+    }
+
+    private void abrirAgora() {
+        startActivity(new Intent(this, AgoraActivity.class));
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
     private void abrirCentral() {
         startActivity(new Intent(this, CentralActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
@@ -2615,7 +2638,7 @@ public class MainActivity extends Activity {
         boolean res = Widgets.ligado(this, "resumo");
         linhaResumo.setVisibility(res ? View.VISIBLE : View.GONE);
         if (res) { wResumo.setText(Resumo.textoWidget(this)); resumoSozinho(); }
-        boolean b = Widgets.ligado(this, "bateria"), t = Widgets.ligado(this, "tempo"), a = Widgets.ligado(this, "agenda");
+        boolean b = false, t = false, a = false; // 2.3: bateria, tempo e agenda ficam só na tela Agora
         wBateria.setVisibility(b ? View.VISIBLE : View.GONE);
         wTempo.setVisibility(t ? View.VISIBLE : View.GONE);
         wAgenda.setVisibility(a ? View.VISIBLE : View.GONE);
@@ -2823,7 +2846,7 @@ public class MainActivity extends Activity {
                 float dist = dirX != 0 ? Math.abs(e.getX() - x0) : Math.abs(e.getY() - y0);
                 if (dist < dp(60) || e.getEventTime() - t0 > 900) return true;
                 if (dirX != 0) deslizarPara(telaAtual + dirX);
-                else if (dirY > 0) abrirCentral();
+                else if (dirY > 0) paraBaixo();
                 else abrirGaveta(0);
                 return true;
             }

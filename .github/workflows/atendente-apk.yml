@@ -73,8 +73,9 @@ jobs:
       # link direto: só o APK assinado com a chave fixa vai para downloads/ (o outro não instalaria por cima)
       - name: Pôr o APK em downloads/
         run: |
-          if ! grep -q "Impressão digital SHA-256 do certificado:" chave.txt; then
-            echo "::warning::Sem a chave fixa: o APK não vai para downloads/."
+          # a impressão da primeira versão (1.0): outra chave não instala por cima, então não publica
+          if ! grep -q "Impressão digital SHA-256 do certificado: dc261861b4c92dfec2d92fcc08138655ca151e009d4cf5274ecc644693cad23e" chave.txt; then
+            echo "::warning::A chave não é a de sempre do Atendente: o APK não vai para downloads/."
             exit 0
           fi
           grep -o "certificado: [0-9a-f]*" chave.txt

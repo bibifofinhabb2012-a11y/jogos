@@ -46,7 +46,8 @@ abstract class TelaBase extends Activity {
         super.onCreate(b);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(0xFF0B0F1C);
+        // 1.9.1: fundo com degradê azul-noite para roxo, em vez de uma cor lisa
+        col.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF0B0F1C, 0xFF121A33, 0xFF1E1538}));
         titulo = new TextView(this);
         titulo.setTextColor(Color.WHITE);
         titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22 * Visual.escalaLetra(this));
@@ -73,7 +74,10 @@ abstract class TelaBase extends Activity {
         barra = new LinearLayout(this);
         barra.setOrientation(LinearLayout.HORIZONTAL);
         barra.setPadding(dp(6), dp(6), dp(6), dp(8));
-        barra.setBackgroundColor(0xFF141A2C);
+        GradientDrawable fb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF01C2440, 0xF0101526});
+        fb.setCornerRadii(new float[]{dp(22), dp(22), dp(22), dp(22), 0, 0, 0, 0});
+        fb.setStroke(dp(1), 0x26FFFFFF);
+        barra.setBackground(fb);
         col.addView(barra, new LinearLayout.LayoutParams(-1, -2));
         Deslizar raiz = new Deslizar(this);
         raiz.addView(col, new FrameLayout.LayoutParams(-1, -1));
@@ -105,7 +109,11 @@ abstract class TelaBase extends Activity {
         v.setTextColor(Visual.corFoco(this));
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16 * Visual.escalaLetra(this));
         v.setTypeface(v.getTypeface(), android.graphics.Typeface.BOLD);
-        v.setPadding(dp(8), dp(14), dp(8), dp(4));
+        v.setPadding(dp(8), dp(16), dp(8), dp(6));
+        GradientDrawable traco = redondo(Visual.corFoco(this), dp(2));
+        traco.setSize(dp(4), dp(18));
+        v.setCompoundDrawablesRelativeWithIntrinsicBounds(traco, null, null, null);
+        v.setCompoundDrawablePadding(dp(10));
         if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true);
         lista.addView(v);
         return v;
@@ -139,7 +147,7 @@ abstract class TelaBase extends Activity {
         GradientDrawable foco = redondo(0x33FFFFFF, dp(16));
         foco.setStroke(dp(2), Visual.corFoco(this));
         st.addState(new int[]{android.R.attr.state_focused}, foco);
-        st.addState(new int[]{}, redondo(0x1FFFFFFF, dp(16)));
+        st.addState(new int[]{}, Visual.vidro(0x1CFFFFFF, dp(16), dp(1)));
         b.setBackground(st);
         b.setStateListAnimator(null);
         b.setMinHeight(dp(56));
@@ -177,7 +185,7 @@ abstract class TelaBase extends Activity {
         GradientDrawable foco = redondo(0x33FFFFFF, dp(20));
         foco.setStroke(dp(2), Visual.corFoco(this));
         st.addState(new int[]{android.R.attr.state_focused}, foco);
-        st.addState(new int[]{}, redondo(0x26FFFFFF, dp(20)));
+        st.addState(new int[]{}, Visual.vidro(0x22FFFFFF, dp(20), dp(1)));
         b.setBackground(st);
         b.setStateListAnimator(null);
         b.setMinHeight(dp(52));
@@ -248,9 +256,13 @@ abstract class TelaBase extends Activity {
     interface AoTrocar { void trocou(boolean ligado); }
 
     /** Linha que o leitor lê como interruptor: "Ativado, Modo escuro, interruptor". Tocar troca. */
-    protected Button interruptor(String texto, String explica, boolean ligado, AoTrocar ao) {
+    protected Button interruptor(String texto, String explica, boolean ligado, AoTrocar ao) { return interruptor(texto, explica, ligado, ao, null); }
+
+    /** Interruptor com ações a mais (ações do TalkBack e o menu de segurar). */
+    protected Button interruptor(String texto, String explica, boolean ligado, AoTrocar ao, List<Object[]> acoes) {
         final boolean[] est = {ligado};
-        Button b = linha(texto, null, null, null);
+        final List<Object[]> as = acoes == null ? new ArrayList<>() : acoes;
+        Button b = linha(texto, null, null, as);
         b.setText(texto + (explica == null ? "" : "\n" + explica));
         b.setCompoundDrawablePadding(dp(8));
         Runnable pintar = () -> {
@@ -265,6 +277,12 @@ abstract class TelaBase extends Activity {
                 info.setClassName("android.widget.Switch");
                 info.setCheckable(true);
                 info.setChecked(est[0]);
+                for (int k = 0; k < as.size(); k++) info.addAction(new AccessibilityAction(BASE_ACAO + k, (String) as.get(k)[0]));
+            }
+            @Override public boolean performAccessibilityAction(View host, int a, Bundle args) {
+                int k = a - BASE_ACAO;
+                if (k >= 0 && k < as.size()) { ((Runnable) as.get(k)[1]).run(); return true; }
+                return super.performAccessibilityAction(host, a, args);
             }
         });
         return b;

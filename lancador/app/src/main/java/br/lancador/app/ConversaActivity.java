@@ -45,6 +45,7 @@ public class ConversaActivity extends TelaBase {
     private AudioRecord mic;
     private AudioTrack alto;
     private final LinkedBlockingQueue<byte[]> tocar = new LinkedBlockingQueue<>();
+    private volatile boolean recomecar = false; // interrompida: o próximo pedaço sobe de zero
     private volatile boolean rodando = false, pronto = false, micMudo = false;
     private volatile long falandoAte = 0;
     private boolean comFone = false;
@@ -223,7 +224,7 @@ public class ConversaActivity extends TelaBase {
             JSONObject o = new JSONObject(t);
             JSONObject sc = o.optJSONObject("serverContent");
             if (sc != null) {
-                if (sc.optBoolean("interrupted")) { tocar.clear(); AudioTrack a = alto; if (a != null) try { a.pause(); a.flush(); a.play(); } catch (Exception e) { /* nada */ } }
+                if (sc.optBoolean("interrupted")) { tocar.clear(); recomecar = true; AudioTrack a = alto; if (a != null) try { a.pause(); a.flush(); a.play(); } catch (Exception e) { /* nada */ } }
                 JSONObject mt = sc.optJSONObject("modelTurn");
                 JSONArray ps = mt == null ? null : mt.optJSONArray("parts");
                 if (ps != null) for (int k = 0; k < ps.length(); k++) {
@@ -233,7 +234,6 @@ public class ConversaActivity extends TelaBase {
                 JSONObject it = sc.optJSONObject("inputTranscription"), ot = sc.optJSONObject("outputTranscription");
                 if (it != null) synchronized (ouvido) { ouvido.append(it.optString("text")); }
                 if (ot != null) synchronized (dito) { dito.append(ot.optString("text")); }
-                if (sc.optBoolean("turnComplete")) tocar.add(new byte[9600]); // 1.8: 200 ms de silêncio no fim da fala (sem estalo quando o som acaba)
                 if (sc.optBoolean("turnComplete") || sc.optBoolean("generationComplete")) escreverTurno();
             }
             JSONObject tc = o.optJSONObject("toolCall");
@@ -312,6 +312,29 @@ public class ConversaActivity extends TelaBase {
     @SuppressWarnings("deprecation")
     private static void setViva(AudioManager am, boolean v) { am.setSpeakerphoneOn(v); }
 
+    /** Do último valor até zero em 10 ms (240 amostras), e mais 100 ms de silêncio. */
+    static byte[] descer(int de) {
+        byte[] r = new byte[240 * 2 + 4800];
+        for (int k = 0; k < 240; k++) {
+            double x = 1 - (k + 1) / 240.0;
+            int v = (int) Math.round(de * x * x);
+            r[2 * k] = (byte) v;
+            r[2 * k + 1] = (byte) (v >> 8);
+        }
+        return r;
+    }
+
+    /** O começo do pedaço sobe de zero em 5 ms (120 amostras). */
+    static void subir(byte[] b) {
+        int n = Math.min(120, b.length / 2);
+        for (int k = 0; k < n; k++) {
+            int v = (short) ((b[2 * k] & 0xff) | (b[2 * k + 1] << 8));
+            v = (int) Math.round(v * (k / (double) n));
+            b[2 * k] = (byte) v;
+            b[2 * k + 1] = (byte) (v >> 8);
+        }
+    }
+
     @SuppressWarnings("MissingPermission")
     private void iniciarAudio() {
         int tam = Math.max(AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), 6400);
@@ -325,15 +348,33 @@ public class ConversaActivity extends TelaBase {
                 .setTransferMode(AudioTrack.MODE_STREAM).build();
         alto.play();
         if (Persona.somAntes(this)) tocar.add(Voz.sino());
+        // 1.9: sem estalo nem arranhado. Quando a fala acaba (ou a internet atrasa um pedaço), o som não pode cair de
+        // repente para zero: o último valor desce até zero em 10 ms e vem um pouco de silêncio; quando volta, sobe em 5 ms.
         Thread falar = new Thread(() -> {
+            int ultimo = 0;        // último valor escrito
+            boolean calado = true; // o som já desceu até zero
             while (rodando) {
                 byte[] b;
-                try { b = tocar.poll(200, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException e) { return; }
-                if (b == null) { if (avatar.estado == 4 && System.currentTimeMillis() > falandoAte) avatar.estado = 2; continue; }
+                try { b = tocar.poll(80, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException e) { return; }
+                AudioTrack a = alto;
+                if (recomecar) { recomecar = false; calado = true; ultimo = 0; }
+                if (b == null) {
+                    if (!calado && a != null) {
+                        try { a.write(descer(ultimo), 0, 240 * 2 + 4800); } catch (Exception e) { return; }
+                        ultimo = 0;
+                        calado = true;
+                    }
+                    if (avatar.estado == 4 && System.currentTimeMillis() > falandoAte) avatar.estado = 2;
+                    continue;
+                }
+                if ((b.length & 1) == 1) b = java.util.Arrays.copyOf(b, b.length - 1);
+                if (b.length < 2) continue;
+                if (calado) subir(b);
+                calado = false;
+                ultimo = (short) ((b[b.length - 2] & 0xff) | (b[b.length - 1] << 8));
                 falandoAte = System.currentTimeMillis() + b.length / 48 + 500;
                 avatar.estado = 4;
                 avatar.nivel(nivel(b, b.length));
-                AudioTrack a = alto;
                 if (a != null) try { a.write(b, 0, b.length); } catch (Exception e) { return; }
             }
         }, "conversa-alto");

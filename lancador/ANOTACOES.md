@@ -59,6 +59,19 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 1.9.1 (voz sem chiado no fim, de novo)
+
+- A pessoa ainda ouvia chiado e arranhado no fim da voz depois da 1.8.
+- `Voz.limparFim`: tira o desvio do zero (DC); acha a última fala por energia e passagens por zero (ruído: cruza o zero em mais de 35% das amostras e tem menos de 15% da maior energia); deixa 100 ms depois, sobe em 10 ms no começo, desce em 80 ms no fim e põe 500 ms de silêncio. Testado aqui com fala de mentira e ruído no fim.
+- `Voz.tocar`: escreve antes de dar play; no fim natural usa `stop()` (toca o que falta, inclusive o silêncio, em vez de cortar com `flush`) e espera 150 ms a mais.
+- Conversa ao vivo: quando não chega pedaço em 80 ms, o som desce do último valor até zero em 10 ms e vem 100 ms de silêncio; o pedaço seguinte sobe em 5 ms. Tirado o silêncio de 200 ms que entrava direto depois da fala (o degrau dele estalava).
+- Se ainda chiar: pedir para a pessoa dizer se é na voz do Gemini, do ElevenLabs ou na conversa ao vivo, e se é com fone ou no alto-falante.
+- Visual (uma pessoa que enxerga achou "simples demais"): `Visual.vidro(cor, raio, borda)` faz degradê de cima mais claro com fio branco fraco; usado no cartão, doca, barra de baixo, botões da tela inicial, linhas e botões da `TelaBase`. `TelaBase` tem fundo em degradê azul-noite→roxo, barra de baixo arredondada em cima, e os cabeçalhos ganham um traço na cor do foco (desenho composto, o TalkBack não lê). Pontinhos das telas numa pílula escura. Fundo de tela e de bloqueio vieram do lançador antigo da pessoa, não são nossos.
+- Título da tela: as ações "Próxima tela" e "Tela anterior" só aparecem quando há tela para ir; nas pontas elas repetiam "O que chegou" e "Funções de IA", que já estão na lista.
+- Ajudante (`semNome`): campos de edição (editáveis, EditText, AutoComplete, SearchView, com `labeledBy` ou `inputType`) não recebem mais nome da IA; ela dizia coisas como "parece ser um campo para colocar o telefone", e isso saía na voz do TalkBack.
+- O que o Ajudante faz (seção `ajudante_faz`): interruptores para cada ajuda. `Ajudante.AJUDAS` (tela, agente, rotinas, whatsapp, botao) em prefs `ajudante`, `faz_<id>`, começam ligadas; `volume` e `botoes` continuam com as chaves antigas. Onde cada uma é conferida: `descreverTela`, `Agente.comecar`, `Gatilhos.ligar` no `onServiceConnected` e ao trocar, `Atendimento.digitando`/`conversaAberta`, botão de acessibilidade. Em quais apps dar nome a botões (seção `ajudante_apps`): `fora_botoes` (conjunto de pacotes); os apps com nomes guardados vêm primeiro, com a ação "Esquecer os nomes deste app". `TelaBase.interruptor` ganhou uma versão com ações.
+- Velocidade da voz do Lançador (fala do sistema): mais duas opções, 2,8 ("Rapidíssima, bom para o Eloquence") e 3,5.
+
 ## Novidades da 1.9 (apps que complementam e ligação com o Atendente)
 
 Pedido: o Atendente (app separado) não entra no Lançador; os dois se ligam. E uma seção nas Configurações com os outros apps, para baixar e atualizar, no estilo do Atualizar.

@@ -1,8 +1,8 @@
 {
- "versionCode": 4,
- "versionName": "0.1.4",
+ "versionCode": 5,
+ "versionName": "0.2.5",
  "url": "https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/orfeu-pc/Orfeu-instalar.exe",
- "sha256": "cbf532d54920d1c2df690a0baff2f1f641b811a866d64d85406284e367c6995d",
- "tamanho": 114022505,
- "novidades": "Primeira versão do Orfeu para Windows: as mesmas vozes do celular (Supertonic, Piper, Kokoro, Pocket, ZipVoice e Phonon), clonar, desenhar misturando vozes, ajustes no estilo do Eloquence, dicionário de pronúncia e o estúdio de gravação com o guia de treino."
+ "sha256": "e9f8a09fa7149c90abaa6312756bbd679df9ea5472e3dfed7e9b28e8686f8252",
+ "tamanho": 114004063,
+ "novidades": "Novidade da 0.2: cards de voz do Phonon. Recebeu de alguém o arquivo de voz do Phonon (termina em .safetensors, do app Phonon do iPhone ou do Gradium Studio)? No WhatsApp, abra o arquivo, toque em Compartilhar e escolha Orfeu, ou use o botão Trazer voz do Phonon em Clonar ou em Minhas vozes. A voz vai direto para Minhas vozes e fala com o Phonon, sem internet."
 }

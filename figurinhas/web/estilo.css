@@ -1,0 +1,47 @@
+:root { --fundo:#0f1a1c; --cartao:#16282b; --borda:#2f5a5f; --texto:#eefaf8; --suave:#bfe0dc; --ouro:#7ff0c8; --foco:#ffe07a; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, sans-serif; font-size: 18px; line-height:1.45; color:var(--texto);
+  background: linear-gradient(160deg, #0b1416 0%, #12302f 55%, #1a2a40 100%) fixed; min-height:100vh; }
+header { padding: 12px 14px 4px; }
+h1 { margin: 4px 0 10px; font-size: 1.6em; color: var(--ouro); letter-spacing: .02em; }
+h2 { font-size: 1.25em; margin: 18px 0 8px; color: var(--ouro); }
+h3 { font-size: 1.08em; margin: 14px 0 6px; }
+nav { display:flex; flex-wrap:wrap; gap:6px; }
+nav button { flex: 1 1 auto; }
+main { padding: 4px 14px 90px; }
+button, .botao { font: inherit; color: var(--texto); background: linear-gradient(180deg,#245a57,#173f3d); border:1px solid var(--borda);
+  border-radius: 14px; padding: 12px 14px; min-height: 48px; cursor:pointer; }
+button.principal { background: linear-gradient(180deg,#5fe0b4,#2fae86); color:#06231a; font-weight:700; border-color:#ffe07a; }
+button[aria-current="page"] { outline: 2px solid var(--ouro); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.cartao { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03)); border:1px solid var(--borda);
+  border-radius: 18px; padding: 12px 14px; margin: 10px 0; }
+.linha { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.suave { color: var(--suave); }
+label { display:block; margin: 12px 0 4px; }
+input[type=text], input[type=password], textarea, select { width:100%; font:inherit; color:var(--texto); background:#0d1d1f; border:1px solid var(--borda); border-radius:12px; padding:10px; }
+textarea { min-height: 96px; }
+input[type=range] { width:100%; height: 40px; accent-color: var(--ouro); }
+.aviso { position: fixed; left: 10px; right: 10px; bottom: 10px; background:#173f3d; border:1px solid var(--ouro); border-radius:14px; padding:10px 14px; display:none; }
+.aviso.visivel { display:block; }
+progress { width:100%; height: 14px; accent-color: var(--ouro); }
+/* Ouvir e Parar sempre no mesmo lugar, embaixo: fácil de achar com o dedo */
+.rodape { position: fixed; left: 0; right: 0; bottom: 0; display:flex; gap:8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(11,22,24,.96); border-top:1px solid var(--borda); z-index: 5; }
+.rodape button { flex: 1 1 0; min-height: 64px; font-size: 1.1em; }
+body.com-rodape main { padding-bottom: 110px; }
+body.com-rodape .aviso { bottom: 92px; }
+.aviso { z-index: 6; }
+.escolha { font-size: 1.1em; min-height: 56px; }
+.marcar { display:flex; align-items:center; gap:10px; padding: 8px 4px; border-bottom: 1px solid var(--borda); }
+.marcar input { width: 28px; height: 28px; accent-color: var(--ouro); flex: none; }
+.marcar label { margin: 0; flex: 1; }
+.previa { display:block; width: 70vw; max-width: 320px; aspect-ratio: 1; margin: 8px auto; border-radius: 16px;
+  background: repeating-conic-gradient(#2a3a3c 0 25%, #1d2b2d 0 50%) 50% / 24px 24px; object-fit: contain; }
+.mini { width: 96px; height: 96px; border-radius: 10px; flex: none; object-fit: contain;
+  background: repeating-conic-gradient(#2a3a3c 0 25%, #1d2b2d 0 50%) 50% / 16px 16px; }
+.fig { display:flex; gap:12px; align-items:flex-start; }
+.fig > div { flex: 1; }
+.contador { font-size: .9em; }
+.contador.passou { color: #ff9a8a; font-weight: 700; }
+input[type=number] { width: 100%; font: inherit; color: var(--texto); background: #0d1d1f; border: 1px solid var(--borda); border-radius: 12px; padding: 10px; }

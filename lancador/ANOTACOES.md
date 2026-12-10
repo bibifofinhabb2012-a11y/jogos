@@ -59,6 +59,11 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 2.1 (descrever figurinhas)
+- `Ajudante.descreverFigurinha`: pref `figurinhas` em `ajudante` = `auto` (no foco do leitor), `pedir` (padrão: segurar volume para cima com o foco numa figurinha; `figurinhaComFoco` usa `findFocus(FOCUS_ACCESSIBILITY)`, senão descreve a tela) ou `nao`.
+- `ehFigurinha`: pacote do WhatsApp e descrição/texto com "figurinha" ou "sticker", ou id com "sticker". **Não conferido no aparelho**: se o WhatsApp usar outro nome, ajustar aqui.
+- Recorta a figurinha da foto da tela (`capturar`), guarda a descrição pela impressão dHash 9x8 (`f:<hash>` nas prefs `ajudante`). Modo `auto` liga o evento de foco em `aplicarConfig` e entra no modo leve.
+
 ## Novidades da 2.0
 - **Ajudante mais leve** (`Ajudante.aplicarConfig`): o XML pede o mínimo; em `onServiceConnected` e a cada mudança dos ajustes (ouvintes nas prefs `ajudante`, `atendimento` e `ia`) o serviço refaz `eventTypes`, `flags` e `notificationTimeout`. Foco só com botões sem nome; texto digitado só com WhatsApp + Atendimento ligados; mudanças de janela e `flagIncludeNotImportantViews` só enquanto o agente roda (`Agente.comecar`/fim/`parar` chamam `Ajudante.reconfigurar()`) ou durante `descreverTela` (`lerTudo`). Teclas só com o atalho do volume ligado; botão de acessibilidade só com a ajuda "botao".
 - **Configurações enxutas**: nomes curtos, só o estado no resumo; sem parágrafos de explicação. Funções de IA = Serviço e chave, Mensagens (`ia_mensagens`), Ícones e fotos (`ia_ver`), Resumo ao desbloquear, Sacudir para falar, Assistente, Ajudante, IA local. Cada tela termina com "Ajuda", que abre a seção do manual (`ajudaSobre`).

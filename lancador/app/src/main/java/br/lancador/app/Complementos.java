@@ -58,7 +58,9 @@ final class Complementos {
             new App("linear", "Linear Video", "br.cenafalada.app", "cena-falada.json", "cena-falada.apk",
                     "Gravador e editor de vídeo acessível, com efeitos, textos, música e narração."),
             new App("orfeu", "Orfeu", "br.orfeu.app", "orfeu.json", "orfeu.apk",
-                    "Mecanismo de voz: vozes que rodam no celular, inclusive clonadas, para o TalkBack e os outros apps.")
+                    "Mecanismo de voz: vozes que rodam no celular, inclusive clonadas, para o TalkBack e os outros apps."),
+            new App("figurinhas", "Figurinhas Acessíveis", "br.figurinhas.app", "figurinhas.json", "figurinhas.apk",
+                    "Cria figurinhas do WhatsApp com descrição para leitor de tela: a IA descreve a foto, o GIF ou o trecho de vídeo, e quem recebe ouve o que tem na figurinha.")
     };
 
     static App app(String id) {

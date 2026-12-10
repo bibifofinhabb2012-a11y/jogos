@@ -64,7 +64,7 @@ Quando chega uma mensagem, ela pode perguntar se você quer responder, com três
 ## Ajudante
 É um serviço de acessibilidade do Lançador. Trabalha junto com o TalkBack, sem tomar o lugar dele.
 Ligar: Configurações, Ajudante e atalhos, Ligar o Ajudante.
-Segurar o volume para baixo: Falar com o Lançador (ou parar uma tarefa). Segurar o volume para cima: o que tem na tela.
+Segurar o volume para baixo: Falar com o Lançador (ou parar uma tarefa). Segurar o volume para cima: o que tem na tela; com o foco numa figurinha do WhatsApp, descreve a figurinha.
 Se o volume não chegar ao Ajudante, use Testar o atalho do volume, ou o Atalho de acessibilidade do Android.
 Cada ajuda liga e desliga em O que o Ajudante faz: atalho do volume, dar nome a botões sem nome, ler a tela, tarefas nos apps, rotinas, perceber quando você atende no WhatsApp e o botão de acessibilidade.
 Desde a 2.0, o Ajudante só acompanha o que as ajudas ligadas precisam, para não pesar no celular.
@@ -73,6 +73,12 @@ Desde a 2.0, o Ajudante só acompanha o que as ajudas ligadas precisam, para nã
 Quando o leitor para num botão sem nome, a IA olha o desenho e fala o que parece. O nome fica guardado.
 Ligar: Ajudante e atalhos, O que o Ajudante faz, Dar nome a botões sem nome. Precisa da chave da IA.
 Em quais apps dar nome a botões: desligue os apps que já falam tudo direito.
+
+## Figurinhas
+O Lançador descreve as figurinhas do WhatsApp com a IA: quem ou o que aparece, a expressão e o texto escrito nelas.
+Dois jeitos. Sozinho: quando o leitor para numa figurinha, o Lançador fala a descrição. Quando eu pedir: com o foco na figurinha, segure o volume para cima.
+A descrição fica guardada: a mesma figurinha não gasta a IA de novo.
+Escolha o jeito em Configurações, Ajudante e atalhos, O que o Ajudante faz, Descrever figurinhas. Precisa do Ajudante e da chave da IA.
 
 ## Tarefas nos apps
 Peça ao Falar com o Lançador, como: manda no WhatsApp para a Ana que vou atrasar.
@@ -117,4 +123,4 @@ Modo leve desliga de uma vez o que mais pesa: descrever ícones e fotos sozinho,
 ## Cópia de segurança e atualizações
 Cópia de segurança: guarda e restaura telas, doca e ajustes.
 Atualizações: o Lançador procura sozinho e avisa; também em Configurações, Atualizações.
-Mais apps: outros apps acessíveis para baixar, instalar e atualizar daqui, como o Atendente, o Ânima, o Linear Video e o Orfeu.
+Mais apps: outros apps acessíveis para baixar, instalar e atualizar daqui, como o Atendente, o Ânima, o Linear Video, o Orfeu e o Figurinhas Acessíveis.

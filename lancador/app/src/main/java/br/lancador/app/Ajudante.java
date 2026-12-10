@@ -142,7 +142,7 @@ public class Ajudante extends AccessibilityService {
         if (i == null) return;
         boolean agente = Agente.rodando;
         int ev = 0;
-        if (nomearBotoes(this)) ev |= AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED;
+        if (nomearBotoes(this) || "auto".equals(modoFigurinhas(this))) ev |= AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED;
         if (faz(this, "whatsapp") && Atendimento.ligado(this)) ev |= AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED;
         if (agente) ev |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
         int f = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
@@ -186,7 +186,7 @@ public class Ajudante extends AccessibilityService {
         vibrar();
         if (teclaSegurada == KeyEvent.KEYCODE_VOLUME_DOWN && Agente.rodando) { Agente.parar(this); return; }
         if (teclaSegurada == KeyEvent.KEYCODE_VOLUME_DOWN) abrir(Persona.telaDoAtalho(this));
-        else descreverTela(false);
+        else if (!figurinhaComFoco()) descreverTela(false);
     };
 
     /** 1.8, diagnóstico do atalho: quando chegou a última tecla de volume e por que foi ignorada (vazio = usada). */
@@ -341,6 +341,99 @@ public class Ajudante extends AccessibilityService {
     /** Guarda a última foto e a árvore entre o ajudante e a janela da descrição. */
     static final class TelaGuardada { static Bitmap foto; static String arvore; }
 
+    // ---------------------------------------------------------------- 2.1: Descrever figurinhas
+
+    /** auto: quando o leitor para numa figurinha; pedir: segurando o volume para cima com o foco nela; nao: desligado. */
+    static String modoFigurinhas(Context c) { return prefs(c).getString("figurinhas", "pedir"); }
+    static final String[] MODOS_FIGURINHAS = {"auto", "pedir", "nao"};
+    static final String[] NOMES_FIGURINHAS = {"Sozinho, quando o leitor para nela", "Quando eu pedir, segurando o volume para cima", "Desligado"};
+
+    static final String INSTR_FIGURINHA = "Você descreve figurinhas do WhatsApp para uma pessoa cega, em português do Brasil. "
+            + "Uma frase curta, de até 25 palavras: quem ou o que aparece, a expressão e o que está fazendo. "
+            + "Não comece com 'Figurinha', 'A imagem' nem 'Uma imagem'. Se houver texto escrito, termine com: Escrito: e o texto exato. "
+            + "Não suponha o gênero quando não der para ver.";
+
+    /** É uma figurinha do WhatsApp (no balão da conversa ou na bandeja de figurinhas)? */
+    static boolean ehFigurinha(AccessibilityNodeInfo n) {
+        if (n == null || n.getPackageName() == null || !Atendimento.eDoWhatsApp(n.getPackageName().toString())) return false;
+        String d = (n.getContentDescription() == null ? "" : n.getContentDescription().toString()) + " " + (n.getText() == null ? "" : n.getText().toString());
+        d = d.toLowerCase(java.util.Locale.ROOT);
+        String id = n.getViewIdResourceName() == null ? "" : n.getViewIdResourceName().toLowerCase(java.util.Locale.ROOT);
+        return d.contains("figurinha") || d.contains("sticker") || id.contains("sticker");
+    }
+
+    /** Volume para cima: se o foco do leitor está numa figurinha, descreve só ela. */
+    private boolean figurinhaComFoco() {
+        if ("nao".equals(modoFigurinhas(this))) return false;
+        try {
+            AccessibilityNodeInfo f = findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+            if (f == null || !ehFigurinha(f)) return false;
+            descreverFigurinha(f, true);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    private long ultimaFigurinha = 0;
+    private String ultimaFigurinhaLugar = "";
+
+    void descreverFigurinha(AccessibilityNodeInfo n, boolean pedido) {
+        if (IA.chave(this).isEmpty()) { if (pedido) Fala.falar(this, "Falta a chave da IA. Configurações, Funções de IA."); return; }
+        Rect r = new Rect();
+        n.getBoundsInScreen(r);
+        if (r.width() < 16 || r.height() < 16) return;
+        String lugar = r.toShortString();
+        long agora = System.currentTimeMillis();
+        if (!pedido && agora - ultimaFigurinha < 1200 && lugar.equals(ultimaFigurinhaLugar)) return;
+        ultimaFigurinha = agora;
+        ultimaFigurinhaLugar = lugar;
+        if (pedido) Fala.falar(this, "Olhando a figurinha.", true);
+        h.postDelayed(() -> capturar((b, erro) -> {
+            if (b == null) { if (pedido) Fala.falar(this, "Não consegui ver a figurinha: " + erro); return; }
+            Rect c = new Rect(Math.max(0, r.left), Math.max(0, r.top), Math.min(b.getWidth(), r.right), Math.min(b.getHeight(), r.bottom));
+            if (c.width() < 16 || c.height() < 16) return;
+            Bitmap pedaco = Bitmap.createBitmap(b, c.left, c.top, c.width(), c.height());
+            String chave = "f:" + impressao(pedaco);
+            String ja = prefs(this).getString(chave, "");
+            if (!ja.isEmpty()) { Fala.falar(this, ja); return; }
+            new Thread(() -> {
+                try {
+                    List<Object> partes = new ArrayList<>();
+                    partes.add(IA.reduzir(pedaco, 512));
+                    partes.add("Descreva esta figurinha.");
+                    String d = IA.perguntar(this, partes, INSTR_FIGURINHA).trim().replace("\n", " ");
+                    if (d.isEmpty()) return;
+                    if (d.length() > 300) d = d.substring(0, 300);
+                    prefs(this).edit().putString(chave, d).apply();
+                    Fala.falar(this, d);
+                } catch (Exception x) { if (pedido) Fala.falar(this, "Não consegui descrever: " + x.getMessage()); }
+            }).start();
+        }), pedido ? 150 : 350);
+    }
+
+    /** Impressão da imagem (dHash 9x8): a mesma figurinha dá o mesmo código, mesmo em outro lugar da tela. */
+    static String impressao(Bitmap b) {
+        Bitmap p = Bitmap.createScaledBitmap(b, 9, 8, true);
+        long bits = 0;
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+            bits <<= 1;
+            if (cinza(p.getPixel(x, y)) > cinza(p.getPixel(x + 1, y))) bits |= 1;
+        }
+        return Long.toHexString(bits);
+    }
+    private static int cinza(int c) { return ((c >> 16) & 0xff) * 3 + ((c >> 8) & 0xff) * 6 + (c & 0xff); }
+
+    static int quantasFigurinhas(Context c) {
+        int n = 0;
+        for (String k : prefs(c).getAll().keySet()) if (k.startsWith("f:")) n++;
+        return n;
+    }
+
+    static void esquecerFigurinhas(Context c) {
+        SharedPreferences.Editor ed = prefs(c).edit();
+        for (String k : prefs(c).getAll().keySet()) if (k.startsWith("f:")) ed.remove(k);
+        ed.apply();
+    }
+
     // ---------------------------------------------------------------- Botões sem nome
 
     private long ultimoBotao = 0;
@@ -353,6 +446,10 @@ public class Ajudante extends AccessibilityService {
         if (t == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) Agente.telaMudou();
         if (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { if (!faz(this, "whatsapp")) return; try { Atendimento.digitando(this, e); } catch (Throwable x) { /* nada */ } return; }
         if (t != AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) return;
+        if ("auto".equals(modoFigurinhas(this))) {
+            AccessibilityNodeInfo fn = e.getSource();
+            if (fn != null && ehFigurinha(fn)) { descreverFigurinha(fn, false); return; }
+        }
         if (!nomearBotoes(this)) return;
         AccessibilityNodeInfo n = e.getSource();
         if (n == null || !semNome(n)) return;

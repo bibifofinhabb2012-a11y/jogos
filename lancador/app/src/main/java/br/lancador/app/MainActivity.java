@@ -679,8 +679,11 @@ public class MainActivity extends Activity {
         StringBuilder s = new StringBuilder();
         if (it == pegado) s.append("Movendo: ");
         if (it.ePasta()) {
-            s.append("Pasta ").append(it.nome).append(", ").append(it.apps.size() == 1 ? "1 app" : it.apps.size() + " apps");
-            int n = Math.min(3, it.apps.size());
+            // 2.3: o padrão é só o nome da pasta ("Social, pasta"); quantos apps e os primeiros só se a pessoa escolher
+            int fala = Visual.prefs(this).getInt("pastaFala", 0);
+            s.append(it.nome).append(", pasta");
+            if (fala >= 1) s.append(", ").append(it.apps.size() == 1 ? "1 app" : it.apps.size() + " apps");
+            int n = fala >= 2 ? Math.min(3, it.apps.size()) : 0;
             if (n > 0) {
                 s.append(": ");
                 for (int k = 0; k < n; k++) s.append(k > 0 ? ", " : "").append(apps.nome(it.apps.get(k).comp));

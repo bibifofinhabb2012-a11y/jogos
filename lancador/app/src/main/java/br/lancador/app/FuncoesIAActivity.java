@@ -18,7 +18,6 @@ public class FuncoesIAActivity extends TelaBase {
         super.onCreate(b);
         fixarTitulo(Persona.nome(this));
         botaoBarra("Voltar às telas", () -> voltarDeslizando(1));
-        botaoBarra("Ajustes", () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ia")));
         h.postDelayed(this::focarTitulo, 200);
     }
 
@@ -34,7 +33,7 @@ public class FuncoesIAActivity extends TelaBase {
         boolean chave = IA.temTexto(this);
         fixarTitulo(n);
         titulo.setContentDescription(n + (chave ? ", com " + IA.resumoServicos(this) : ", falta a chave da IA"));
-        if (!chave) linha("Inserir uma chave de IA", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "chave")), null);
+        if (!chave) texto("Falta a chave da IA: Configurações, IA e assistente, Serviços e chaves.");
         cabecalho("Conversar");
         linha(Persona.falarCom(this), Persona.falarCom(this) + ": um pedido ou uma pergunta, falando", () -> startActivity(new Intent(this, ComandoActivity.class)), null);
         linha("Conversa com a voz de " + n, null, () -> startActivity(new Intent(this, ConversaVozActivity.class)), null);
@@ -52,7 +51,6 @@ public class FuncoesIAActivity extends TelaBase {
         linha("Áudios transcritos", null, () -> startActivity(new Intent(this, AudiosActivity.class)), null);
         linha("Transcrever um áudio", null, this::escolherAudio, null);
         cabecalho("Organizar");
-        linha("Resumo do que chegou", null, () -> Resumo.mostrar(this, null), null);
         linha("Rotinas", "Rotinas, " + Rotinas.lista(this).size(), () -> startActivity(new Intent(this, RotinasActivity.class)), null);
         linha("Tarefa num app", null, () -> {
             if (!Ajudante.ligado(this)) { falar("Primeiro ligue " + Persona.nosOutrosApps(this) + "."); startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajudante")); return; }
@@ -68,9 +66,7 @@ public class FuncoesIAActivity extends TelaBase {
                 () -> { if (temChave()) { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", "descreverIcones")); } }, null);
         cabecalho("Lugares");
         linha("Lugares", "Lugares: onde estou e os lugares salvos", () -> startActivity(new Intent(this, LugaresActivity.class)), null);
-        cabecalho("Ajustes e ajuda");
-        linha("IA e assistente", "Ajustes: IA e assistente", () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ia")), null);
-        linha("Perguntar sobre o Lançador", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajuda")), null);
+        cabecalho("Outros assistentes");
         linha("Abrir o assistente do celular", null, this::abrirAssistente, null);
         linha("Abrir o Google Lens", null, this::abrirLens, null);
     }
@@ -143,21 +139,10 @@ public class FuncoesIAActivity extends TelaBase {
                 + "3. Em qualquer app, abra os ajustes rápidos e toque em Descrever o foco ou a tela. O Android pergunta se pode capturar a tela: toque em Iniciar agora.\n"
                 + "4. Em alguns segundos, a descrição aparece, com Perguntar mais e Copiar.\n\n"
                 + "Para uma foto ou texto de outro app: Compartilhar, Descrever com o Lançador.";
-        new android.app.AlertDialog.Builder(this).setTitle("Descrever a tela").setMessage(t)
-                .setPositiveButton("Fechar", null)
-                .setNeutralButton("Inserir o bloco agora", (x, k) -> porBloco()).show();
+        new android.app.AlertDialog.Builder(this).setTitle("Descrever a tela").setMessage(t + "\n\nOs blocos ficam em Configurações, Blocos nos ajustes rápidos.")
+                .setPositiveButton("Fechar", null).show();
     }
 
-    private void porBloco() {
-        if (Build.VERSION.SDK_INT < 33) { falar("Neste Android, insira o bloco pelo Editar dos ajustes rápidos."); return; }
-        try {
-            android.app.StatusBarManager sb = getSystemService(android.app.StatusBarManager.class);
-            sb.requestAddTileService(new android.content.ComponentName(this, BlocoDescrever.class), "Descrever o foco ou a tela",
-                    android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher), getMainExecutor(),
-                    r -> falar(r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
-                            ? "O bloco Descrever a tela está nos ajustes rápidos." : "O bloco não foi adicionado."));
-        } catch (Exception e) { falar("Não consegui pedir. Insira o bloco pelo Editar dos ajustes rápidos."); }
-    }
 
     private void abrirAssistente() {
         for (String a : new String[]{Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST}) {

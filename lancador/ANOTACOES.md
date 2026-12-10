@@ -59,6 +59,12 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 2.3 (só nas Configurações, pastas pelo nome, Agora escolhida)
+- Pastas: pref `pastaFala` em `visual` (0 só o nome, padrão; 1 com quantos apps; 2 com os três primeiros), em `MainActivity.descricao`. Entrada Configurações, Pastas.
+- Tela Agora: `AgoraActivity.CARTOES` e `mostra()` (prefs `widgets`, `agora_<id>`, ligados por padrão). Seção `widgets` virou "Tela inicial e tela Agora".
+- Blocos (seção `blocos`): liga e desliga o componente de `BlocoFalar`, `BlocoDescrever` e `BlocoCentral` (`setComponentEnabledSetting`; desligado, o Android tira o bloco do painel) e pede para pôr (`requestAddTileService`).
+- Sem repetição: a tela da Ágata não tem ajustes (nem o botão Ajustes, nem Inserir chave, nem o bloco); o contador de notificações fica só em Telas e ícones; o intervalo do resumo só em Tela inicial e tela Agora; a velocidade da voz foi para nome, jeito e voz (só com voz do leitor ou do Android); Aparência não repete os links de Telas e Widgets; o resumo saiu da tela da Ágata (fica na ação do título, na Agora e pedindo).
+
 ## Novidades da 2.2 (uma assistente só, várias IAs, sem volume)
 - **Uma assistente**: `Persona.NOME_PADRAO = "Ágata"`; `Persona.falarCom` e `nosOutrosApps` dão os nomes. O serviço `Ajudante` (nome da classe mantido) aparece como "Assistente do Lançador nos outros apps". A tela `FuncoesIAActivity` virou a tela da assistente, com o nome dela, em grupos Conversar, Ver, Ouvir, Organizar, Lugares, Ajustes e ajuda. Bússola e relatório de bateria foram para o fim da `CentralActivity`.
 - **Configurações, IA e assistente** (seção `ia`): Serviços e chaves (`chave`, e `servico:<id>` para cada serviço: obter, colar, modelo, testar, apagar), Qual IA para quê (`ia_para`), nome/jeito/voz (`assistente`), O que faz sozinha (`ia_sozinha`, que também atende `ia_mensagens` e `ia_ver`), Assistente nos outros apps (`ajudante`, com o que o gesto, o botão de ligar e o bloco abrem: `Persona.atalho` = comando, voz ou conversa), IA local. As opções de IA saíram de Notificações; Sacudir fica só em Gestos. "Perguntar se quer responder" mudou para O que faz sozinha.

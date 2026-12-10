@@ -57,6 +57,7 @@ public class ConfigActivity extends TelaBase {
             case "notificacoes": notificacoes(); break;
             case "aparencia": aparencia(); break;
             case "widgets": widgets(); break;
+            case "blocos": blocos(); break;
             case "copia": copia(); break;
             case "atualizacoes": atualizacoes(); break;
             case "ajuda": ajuda(); break;
@@ -85,7 +86,10 @@ public class ConfigActivity extends TelaBase {
         entrada("IA e assistente", Persona.nome(this) + ", " + IA.resumoServicos(this), () -> abrir("ia"));
         entrada("Notificações", Avisos.permitido(this) ? null : "falta o acesso", () -> abrir("notificacoes"));
         entrada("Aparência", null, () -> abrir("aparencia"));
-        entrada("Widgets", null, () -> abrir("widgets"));
+        entrada("Tela inicial e tela Agora", "widgets e o que aparece na Agora", () -> abrir("widgets"));
+        entrada("Pastas", NOMES_PASTA[Visual.prefs(this).getInt("pastaFala", 0)], () -> escolher("Ao passar numa pasta, falar", NOMES_PASTA, Visual.prefs(this).getInt("pastaFala", 0),
+                k -> { Visual.prefs(this).edit().putInt("pastaFala", k).apply(); mudou(); }));
+        entrada("Blocos nos ajustes rápidos", null, () -> abrir("blocos"));
         entrada("Central de controle e Shizuku", null, () -> startActivity(new Intent(this, CentralActivity.class)));
         entrada("Arquivos e computador", null, () -> startActivity(new Intent(this, ArquivosActivity.class)));
         entrada("Bateria sem restrições", null, this::semRestricoes);
@@ -238,12 +242,6 @@ public class ConfigActivity extends TelaBase {
         interruptor("Descrever fotos nos Arquivos", null, ModoIA.marcado(this, ModoIA.ARQUIVOS), v -> ModoIA.marcar(this, ModoIA.ARQUIVOS, v));
         int ni = ModoIA.quantosIcones(this);
         if (ni > 0) linha("Apagar descrições guardadas", "Apagar descrições de ícones guardadas, " + ni, () -> { ModoIA.esquecerIcones(this); mudou(); falar("Apagadas."); desenhar(); }, null);
-        cabecalho("Resumo do que chegou");
-        int kr = Resumo.indiceIntervalo(this);
-        entrada("Atualizar o resumo sozinho", Resumo.NOMES_INTERVALO[kr], () -> escolher("Atualizar o resumo sozinho", Resumo.NOMES_INTERVALO, kr, k -> {
-            Resumo.prefs(this).edit().putInt("intervalo", Resumo.INTERVALOS[k]).apply(); mudou();
-            if (k > 0 && !Widgets.ligado(this, "resumo")) falar("Ligue também o widget do resumo, em Configurações, Widgets.");
-        }));
         cabecalho("Nos outros apps");
         entrada("Botões sem nome, figurinhas e mais", resumoAjudas(), () -> abrir("ajudante_faz"));
         ajudaSobre("IA e assistente");
@@ -395,7 +393,6 @@ public class ConfigActivity extends TelaBase {
         if (!ok && Build.VERSION.SDK_INT >= 33) linha("Abrir as informações do app", "Abrir as informações do app, para Permitir configurações restritas", () -> {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception e) { falar("Não achei a tela do app."); }
         }, null);
-        interruptor("Número de notificações nos ícones", null, Visual.contador(this), v -> { Visual.prefs(this).edit().putBoolean("contador", v).apply(); mudou(); });
         cabecalho("Falar as mensagens");
         interruptor("Falar as mensagens com fone", "com fone de ouvido (com fio ou Bluetooth), o Lançador lê as mensagens que chegam",
                 Anuncios.comFone(this), v -> Anuncios.prefs(this).edit().putBoolean("fone", v).apply());
@@ -473,19 +470,12 @@ public class ConfigActivity extends TelaBase {
                 "Gesto: falar o resumo do que chegou, sem sair do app (o botão de ligar e o bloco abrem " + Persona.falarCom(this) + ")"};
         int ka = Math.max(0, java.util.Arrays.asList(ats).indexOf(at));
         entrada("O gesto, o botão de ligar e o bloco abrem", nomesAt[ka], () -> escolher("O que abre", nomesAt, ka, k -> pp().edit().putString("atalho", ats[k]).apply()));
-        float vel = ModoIA.prefs(this).getFloat("velocidade_voz", 1.2f);
-        int kv = 2;
-        for (int k = 0; k < VELOCIDADES.length; k++) if (Math.abs(VELOCIDADES[k] - vel) < 0.05f) kv = k;
-        entrada("Velocidade da voz", NOMES_VELOCIDADE[kv], () -> escolher("Velocidade da voz", NOMES_VELOCIDADE, kvDe(),
-                k -> { Fala.velocidade(this, VELOCIDADES[k]); Fala.falar(this, "Assim.", true); }));
 
         boolean asst = Assistente.escolhido(this);
         entrada("Assistente do Android", asst ? "escolhido" : null, () -> {
             if (Privilegio.pronto()) rodarFora(() -> { boolean ok = Assistente.escolher(this); h.post(() -> { if (!ok) abrirAssistentePadrao(); else falar("Escolhido."); desenhar(); }); });
             else abrirAssistentePadrao();
         });
-        entrada("Bloco nos ajustes rápidos: falar", null, this::porBlocoFalar);
-        entrada("Bloco nos ajustes rápidos: descrever o foco", null, this::porBlocoDescrever);
         ajudaSobre("Assistente nos outros apps");
     }
 
@@ -569,27 +559,7 @@ public class ConfigActivity extends TelaBase {
         }
     }
 
-    private void porBlocoDescrever() {
-        if (Build.VERSION.SDK_INT < 33) { falar("Neste Android, insira o bloco pelo Editar dos ajustes rápidos."); return; }
-        try {
-            android.app.StatusBarManager sb = getSystemService(android.app.StatusBarManager.class);
-            sb.requestAddTileService(new android.content.ComponentName(this, BlocoDescrever.class), "Descrever o foco ou a tela",
-                    android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher), getMainExecutor(),
-                    r -> falar(r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
-                            ? "O bloco está nos ajustes rápidos." : "O bloco não foi adicionado."));
-        } catch (Exception e) { falar("Não consegui pedir. Insira o bloco pelo Editar dos ajustes rápidos."); }
-    }
 
-    private void porBlocoFalar() {
-        if (Build.VERSION.SDK_INT < 33) { falar("Neste Android, insira o bloco pelo Editar dos ajustes rápidos."); return; }
-        try {
-            android.app.StatusBarManager sb = getSystemService(android.app.StatusBarManager.class);
-            sb.requestAddTileService(new android.content.ComponentName(this, BlocoFalar.class), Persona.falarCom(this),
-                    android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher), getMainExecutor(),
-                    r -> falar(r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
-                            ? "O bloco está nos ajustes rápidos." : "O bloco não foi adicionado."));
-        } catch (Exception e) { falar("Não consegui pedir. Insira o bloco pelo Editar dos ajustes rápidos."); }
-    }
 
     // ---------------------------------------------------------------- 1.6: Assistente (nome, jeito, voz)
 
@@ -646,6 +616,9 @@ public class ConfigActivity extends TelaBase {
             int km = Persona.indice(mods, pp().getString("eleven_modelo", mods[0]));
             entrada("Modelo de voz", nomesMods[km], () -> escolher("Modelo de voz", nomesMods, km, k -> pp().edit().putString("eleven_modelo", mods[k]).apply()));
         }
+        if (v.equals("leitor") || v.equals("sistema"))
+            entrada("Velocidade da voz", NOMES_VELOCIDADE[kvDe()], () -> escolher("Velocidade da voz", NOMES_VELOCIDADE, kvDe(),
+                    k -> { Fala.velocidade(this, VELOCIDADES[k]); Fala.falar(this, "Assim.", true); }));
         linha("Ouvir a voz", null, () -> Voz.dizer(this, "Oi" + (Persona.chamarDe(this).isEmpty() ? "" : ", " + Persona.chamarDe(this)) + "! Eu sou "
                 + Persona.nome(this) + ". Tô aqui pro que você precisar.", true), null);
         interruptor("Sininho antes de falar", null, Persona.somAntes(this), x -> pp().edit().putBoolean("som_antes", x).apply());
@@ -821,14 +794,12 @@ public class ConfigActivity extends TelaBase {
         entrada("Cor do contorno de foco", Visual.NOMES_COR[vp.getInt("corFoco", 0)], () -> escolher("Cor do contorno de foco", Visual.NOMES_COR, vp.getInt("corFoco", 0), k -> { visualInt("corFoco", k); recreate(); }));
         entrada("Animações", Visual.NOMES_ANIMACAO[Visual.animacao(this)], () -> escolher("Animações", Visual.NOMES_ANIMACAO, Visual.animacao(this), k -> visualInt("animacao", k)));
         entrada("Velocidade das animações", Visual.NOMES_VELOCIDADE[vp.getInt("velocidade", 1)], () -> escolher("Velocidade das animações", Visual.NOMES_VELOCIDADE, vp.getInt("velocidade", 1), k -> visualInt("velocidade", k)));
-        entrada("Telas e ícones", "colunas, tamanho e formato dos ícones, pacote de ícones", () -> abrir("telas"));
-        entrada("Widgets", null, () -> abrir("widgets"));
     }
 
     // ---------------------------------------------------------------- Widgets
 
     private void widgets() {
-        fixarTitulo("Widgets");
+        fixarTitulo("Tela inicial e tela Agora");
         texto("Aparecem embaixo da data, na tela inicial. Tocar num widget abre o que ele mostra.");
         interruptor("Bateria", null, Widgets.ligado(this, "bateria"), v -> { Widgets.prefs(this).edit().putBoolean("bateria", v).apply(); mudou(); });
         interruptor("Tempo", "Open-Meteo, sem chave", Widgets.ligado(this, "tempo"), v -> {
@@ -847,16 +818,56 @@ public class ConfigActivity extends TelaBase {
             Widgets.prefs(this).edit().putBoolean("agenda", v).apply(); mudou();
             if (v && !Widgets.temAgenda(this)) requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, P_PERM);
         });
-        interruptor("Resumo do que chegou", "feito pela IA, com o botão Atualizar o resumo", Widgets.ligado(this, "resumo"), v -> {
+        interruptor("Resumo do que chegou", "uma linha curta; tocar abre o resumo inteiro", Widgets.ligado(this, "resumo"), v -> {
             Widgets.prefs(this).edit().putBoolean("resumo", v).apply(); mudou();
             if (v && !IA.temTexto(this)) falar("Precisa de uma chave de IA, em " + IA.CAMINHO_CHAVES + ".");
             else if (v && !Avisos.permitido(this)) falar("Precisa do Acesso a notificações, em Configurações, Notificações.");
         });
         int kr = Resumo.indiceIntervalo(this);
-        entrada("Atualizar o resumo sozinho", Resumo.NOMES_INTERVALO[kr], () -> escolher("Atualizar o resumo sozinho", Resumo.NOMES_INTERVALO, kr,
+        entrada("Refazer o resumo sozinho", Resumo.NOMES_INTERVALO[kr], () -> escolher("Refazer o resumo sozinho", Resumo.NOMES_INTERVALO, kr,
                 k -> { Resumo.prefs(this).edit().putInt("intervalo", Resumo.INTERVALOS[k]).apply(); mudou(); }));
-        linha("Abrir a tela Agora", "Abrir a tela Agora: hora, tempo, agenda e resumo em cartões grandes", () -> startActivity(new Intent(this, AgoraActivity.class)), null);
+        cabecalho("O que aparece na tela Agora");
+        for (int k = 0; k < AgoraActivity.CARTOES.length; k++) {
+            String id = AgoraActivity.CARTOES[k][0];
+            interruptor(AgoraActivity.CARTOES[k][1], null, AgoraActivity.mostra(this, id), v -> Widgets.prefs(this).edit().putBoolean("agora_" + id, v).apply());
+        }
+        linha("Abrir a tela Agora", null, () -> startActivity(new Intent(this, AgoraActivity.class)), null);
     }
+
+    // ---------------------------------------------------------------- 2.3: blocos dos ajustes rápidos
+
+    /** Ligar um bloco põe ele na lista do Editar dos ajustes rápidos; desligar tira de lá e do painel (o Android some com ele). */
+    private void blocos() {
+        fixarTitulo("Blocos nos ajustes rápidos");
+        texto("Desligado, o bloco some dos ajustes rápidos. Ligado, ele volta para a lista do Editar; para pôr no painel, toque em Pedir para pôr.");
+        Object[][] bs = {{BlocoFalar.class, Persona.falarCom(this)}, {BlocoDescrever.class, "Descrever o foco ou a tela"}, {BlocoCentral.class, "Central de controle"}};
+        android.content.pm.PackageManager pm = getPackageManager();
+        for (Object[] x : bs) {
+            android.content.ComponentName cn = new android.content.ComponentName(this, (Class<?>) x[0]);
+            String nome = (String) x[1];
+            boolean lig = pm.getComponentEnabledSetting(cn) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            List<Object[]> as = new ArrayList<>();
+            if (lig) as.add(acao("Pedir para pôr no painel", () -> pedirBloco(cn, nome)));
+            interruptor(nome, null, lig, v -> {
+                pm.setComponentEnabledSetting(cn, v ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+                falar(v ? "Ligado. Para pôr no painel, use a ação Pedir para pôr no painel." : "Bloco tirado dos ajustes rápidos.");
+                desenhar();
+            }, as);
+        }
+    }
+
+    private void pedirBloco(android.content.ComponentName cn, String nome) {
+        if (Build.VERSION.SDK_INT < 33) { falar("Neste Android, insira o bloco pelo Editar dos ajustes rápidos."); return; }
+        try {
+            android.app.StatusBarManager sb = getSystemService(android.app.StatusBarManager.class);
+            sb.requestAddTileService(cn, nome, android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher), getMainExecutor(),
+                    r -> falar(r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                            ? "O bloco está nos ajustes rápidos." : "O bloco não foi adicionado."));
+        } catch (Exception e) { falar("Não consegui pedir. Insira o bloco pelo Editar dos ajustes rápidos."); }
+    }
+
+    static final String[] NOMES_PASTA = {"Só o nome da pasta", "O nome e quantos apps", "O nome, quantos apps e os três primeiros"};
 
     // ---------------------------------------------------------------- Cópia, bateria, atualizações, padrão
 

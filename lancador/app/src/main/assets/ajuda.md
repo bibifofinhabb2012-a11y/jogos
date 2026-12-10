@@ -19,6 +19,7 @@ Doca: 5 lugares fixos embaixo, iguais em todas as telas. Toque num lugar vazio p
 Com o TalkBack, use as ações do item: mover uma casa, uma linha, para o começo ou o fim, para outra tela, para uma pasta, para a doca.
 Mover pega o item; depois, em outro item: Soltar antes, Soltar depois ou Juntar numa pasta.
 Apagar e mudar não pedem confirmação: tudo se desfaz com Desfazer a última mudança, nas ações do título.
+Ao passar numa pasta, o leitor fala só o nome dela, como Social, pasta. Para ouvir também quantos apps ou os primeiros apps: Configurações, Pastas.
 Quem enxerga: segure um ícone e arraste. Soltar no meio de outro junta numa pasta.
 Organizar as telas em pastas com a IA: na tela da assistente, Organizar as telas em pastas. A IA propõe; você ouve e decide.
 
@@ -52,11 +53,11 @@ Um resumo das notificações feito pela IA: primeiro o importante, propaganda no
 Na tela inicial, o widget só avisa, numa linha curta, como: Ágata: 6 notificações, 2 importantes. Assim o leitor não lê o resumo inteiro a cada passada. Tocar nele abre o resumo completo, com Atualizar e Fechar; a ação do TalkBack Atualizar o resumo agora faz um novo.
 O resumo completo também vem pela ação do título Resumo do que chegou, pedindo à assistente (me resume as notificações, o que chegou?) e, de dentro de qualquer app, pelo gesto de acessibilidade, se você escolher Falar o resumo em Assistente nos outros apps, O gesto, o botão de ligar e o bloco abrem.
 Ao desbloquear, a assistente pode falar um resumo sozinha: ligue Resumo ao desbloquear em O que faz sozinha.
-O widget liga em Configurações, Widgets. Lá também se escolhe se o resumo se refaz sozinho a cada 30 minutos, 1 hora ou 3 horas, ou só quando você pede.
+O widget liga em Configurações, Tela inicial e tela Agora. Lá também se escolhe se o resumo se refaz sozinho a cada 30 minutos, 1 hora ou 3 horas, ou só quando você pede.
 
 ## Agora
 Uma tela com cartões grandes: hora, tempo, próximo compromisso, resumo do que chegou e bateria. Cada cartão é lido de uma vez; tocar abre o detalhe.
-Abre pela ação do título Agora, em Configurações, Widgets, ou pedindo à assistente.
+Abre pela ação do título Agora ou pedindo à assistente. Quais cartões aparecem: Configurações, Tela inicial e tela Agora, O que aparece na tela Agora.
 
 ## Ícones e fotos
 Descrever os ícones: a IA conta o desenho de cada ícone e para que o app serve. Fica guardado e é lido junto com o nome.
@@ -78,6 +79,7 @@ Em Assistente nos outros apps, escolha o que o gesto, o botão de ligar e o bloc
 ## Assistente nos outros apps
 É a assistente dentro dos outros apps, por um serviço de acessibilidade do Lançador (nos ajustes do Android aparece como Assistente do Lançador nos outros apps). Trabalha junto com o TalkBack, sem tomar o lugar dele.
 Ligar: Configurações, IA e assistente, Assistente nos outros apps, Ligar.
+Blocos dos ajustes rápidos: Configurações, Blocos nos ajustes rápidos. Desligar um bloco tira ele do painel; ligar devolve e pede para pôr.
 Como chamar: o gesto ou botão de acessibilidade do Android (com o TalkBack, deslizar três dedos de baixo para cima), o bloco Falar com a assistente e o bloco Descrever o foco ou a tela, nos ajustes rápidos, ou pedindo.
 Os botões de volume não fazem nada no Lançador: no HyperOS, com o TalkBack, eles não chegavam.
 Cada ajuda liga e desliga em O que faz nos outros apps: dar nome a botões sem nome, descrever figurinhas, ler a tela, tarefas nos apps, rotinas, perceber quando você atende no WhatsApp e o botão de acessibilidade.

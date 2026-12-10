@@ -58,6 +58,10 @@ public class AgoraActivity extends TelaBase {
 
     private Cartao hora, tempo, agenda, resumo, bateria;
 
+    /** 2.3: os cartões que a pessoa escolhe em Configurações, Tela inicial e tela Agora (todos ligados no começo). */
+    static final String[][] CARTOES = {{"hora", "Hora e data"}, {"tempo", "Tempo"}, {"agenda", "Próximo compromisso"}, {"resumo", "Resumo do que chegou"}, {"bateria", "Bateria"}};
+    static boolean mostra(android.content.Context c, String id) { return Widgets.prefs(c).getBoolean("agora_" + id, true); }
+
     private final Runnable relogio = new Runnable() {
         @Override public void run() { porHora(); h.postDelayed(this, 30000); }
     };
@@ -80,6 +84,11 @@ public class AgoraActivity extends TelaBase {
     @Override
     protected void onResume() {
         super.onResume();
+        hora.v.setVisibility(mostra(this, "hora") ? View.VISIBLE : View.GONE);
+        tempo.v.setVisibility(mostra(this, "tempo") ? View.VISIBLE : View.GONE);
+        agenda.v.setVisibility(mostra(this, "agenda") ? View.VISIBLE : View.GONE);
+        resumo.v.setVisibility(mostra(this, "resumo") ? View.VISIBLE : View.GONE);
+        bateria.v.setVisibility(mostra(this, "bateria") ? View.VISIBLE : View.GONE);
         h.removeCallbacks(relogio);
         relogio.run();
         porTempo();

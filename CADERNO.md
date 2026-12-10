@@ -40,4 +40,4 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
 
 ## Feitas
 
-(nenhuma ainda)
+- **Criador de figurinhas acessíveis, sem som** (pedida em 10/12/2026): virou o app Figurinhas Acessíveis 0.1 (nome provisório), e o Lançador 2.1 descreve figurinhas no WhatsApp.

@@ -100,8 +100,8 @@ jobs:
                      "sha256": hashlib.sha256(b).hexdigest(), "novidades": nov},
                     open("downloads/orfeu.json", "w", encoding="utf-8"), ensure_ascii=False)
           PY
-            if git diff --quiet -- downloads/orfeu.apk; then echo "O APK em downloads/ já é este."; exit 0; fi
             git add downloads/orfeu.apk downloads/orfeu.json
+            if git diff --cached --quiet -- downloads/orfeu.apk; then echo "O APK em downloads/ já é este."; exit 0; fi
             git commit -q -m "Orfeu $versao: APK"
             git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep 5

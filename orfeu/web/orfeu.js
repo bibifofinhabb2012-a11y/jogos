@@ -87,7 +87,7 @@ TELAS.inicio = () => {
   if (p) {
     l.append(botao('Ouvir', () => tentar(() => pedir('ouvir', { id: p.id, texto: $('#t-teste').value })), 'principal'));
     l.append(botao('Parar', () => pedir('parar')));
-    l.append(botao('Salvar como áudio e compartilhar', () => tentar(() => pedir('salvarAudio', { id: p.id, texto: $('#t-teste').value, arquivo: 'orfeu' }), 'Áudio pronto.')));
+    l.append(botao(PC ? 'Salvar como áudio' : 'Salvar como áudio e compartilhar', () => tentar(() => pedir('salvarAudio', { id: p.id, texto: $('#t-teste').value, arquivo: 'orfeu' }), 'Áudio pronto.')));
     l.append(botao('Ajustar esta voz', () => { editando = JSON.parse(JSON.stringify(p)); ir('editar'); }));
   } else l.append(botao('Baixar vozes', () => ir('motores'), 'principal'));
   const t = $('#l-tts');
@@ -317,10 +317,11 @@ TELAS.refinar = async () => {
   <p id="r-frase" class="cartao" tabindex="-1">${esc(f.texto)}</p>
   <div class="linha" id="r-acoes"></div>
   <h3>Treinar</h3>
-  <div class="cartao"><p>O treino precisa de um computador com placa de vídeo. Três jeitos:</p>
-  <p>1. No seu computador, pelo Orfeu para Windows: ele prepara tudo. Com placa NVIDIA treina lá mesmo; com a RX 580, o Orfeu treina o conversor de voz e manda a voz completa para a nuvem.</p>
-  <p>2. Pagando uma placa de vídeo alugada (uns 1 a 5 dólares por voz): no Orfeu para Windows, Refinar, Treinar na nuvem.</p>
+  <div class="cartao"><p>O treino precisa de uma placa de vídeo NVIDIA. O pacote exportado já leva o guia passo a passo (COMO-TREINAR.txt). Três jeitos:</p>
+  <p>1. Pagando uma placa alugada, como RunPod, Vast.ai ou Google Colab: uns 1 a 5 dólares por voz, de 2 a 4 horas com 30 minutos de gravação.</p>
+  <p>2. Num computador com placa NVIDIA de 8 GB ou mais. A RX 580 não serve para esse treino: as bibliotecas de treino da AMD deixaram de aceitar essa placa.</p>
   <p>3. Mandar o pacote para alguém treinar.</p>
+  <p>A voz treinada volta como dois arquivos (.onnx e .onnx.json). O botão para trazê-la ao Orfeu chega na próxima versão.</p>
   <div class="linha" id="r-pacote"></div></div>
   <label for="r-nova">Acrescentar uma frase sua</label><input id="r-nova" type="text"><div class="linha" id="r-nova-b"></div>`;
   const ac = $('#r-acoes');

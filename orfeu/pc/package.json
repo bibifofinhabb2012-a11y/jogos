@@ -1,0 +1,87 @@
+{
+  "name": "orfeu-pc",
+  "productName": "Orfeu",
+  "version": "0.1.0",
+  "description": "Orfeu para Windows: vozes no computador, clonagem e ajustes no estilo do Eloquence",
+  "main": "main.js",
+  "author": "Orfeu",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pacote": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "dependencies": {
+    "adm-zip": "0.5.16",
+    "koffi": "2.16.4",
+    "sherpa-onnx-node": "2.0.4",
+    "tar": "7.4.3",
+    "unbzip2-stream": "1.4.3"
+  },
+  "build": {
+    "appId": "br.orfeu.pc",
+    "productName": "Orfeu",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "motor.js",
+      "efeitos.js",
+      "catalogo.js",
+      "web/**/*",
+      "icone.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icone.png",
+      "artifactName": "Orfeu-instalar.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Orfeu",
+      "allowToChangeInstallationDirectory": false,
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "language": "1046",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "extraResources": [
+      {
+        "from": ".",
+        "to": ".",
+        "filter": [
+          "ptts_ffi.dll"
+        ]
+      },
+      {
+        "from": "fonemas",
+        "to": "fonemas"
+      }
+    ],
+    "asarUnpack": [
+      "motor.js",
+      "efeitos.js",
+      "node_modules/koffi/**/*",
+      "node_modules/sherpa-onnx-node/**/*",
+      "node_modules/sherpa-onnx-win-x64/**/*"
+    ]
+  }
+}

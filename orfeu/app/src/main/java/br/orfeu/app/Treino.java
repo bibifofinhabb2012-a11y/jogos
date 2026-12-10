@@ -94,8 +94,8 @@ final class Treino {
             z.closeEntry();
             z.putNextEntry(new ZipEntry("LEIA-ME.txt"));
             z.write(("Pacote de treino do Orfeu (formato LJSpeech: wavs/ e metadata.csv, 24 kHz mono).\n"
-                    + "Para treinar a voz refinada, abra no Orfeu para Windows, Refinar, ou siga o guia em orfeu/ANOTACOES.md.\n"
-                    + "Treine a partir de uma voz Piper do Brasil (pt_BR faber medium) para precisar de menos gravação.\n").getBytes(StandardCharsets.UTF_8));
+                    + "Treine a partir de uma voz Piper do Brasil (pt_BR faber medium) para precisar de menos gravação.\n\n").getBytes(StandardCharsets.UTF_8));
+            try (java.io.InputStream g = c.getAssets().open("como-treinar.txt")) { int n; while ((n = g.read(b)) > 0) z.write(b, 0, n); } catch (Exception e) { /* nada */ }
             z.closeEntry();
         }
         return saida;

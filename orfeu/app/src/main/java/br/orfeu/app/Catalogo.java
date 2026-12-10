@@ -45,7 +45,7 @@ final class Catalogo {
                     "Voz Piper do Brasil. Leve e rápida, ótima para o TalkBack. É o tipo de voz que dá para treinar com a sua voz.");
             m.pasta = "vits-piper-pt_BR-" + p[0] + "-" + p[1];
             m.pacote = SHERPA + "tts-models/" + m.pasta + ".tar.bz2";
-            m.mb = p[1].equals("low") ? 30 : 65; m.fonemas = true;
+            m.mb = 65; m.fonemas = true;
             m.voz("Piper " + p[2].split(",")[0], "0");
             TODOS.add(m);
         }

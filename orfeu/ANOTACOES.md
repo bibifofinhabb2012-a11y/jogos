@@ -24,9 +24,20 @@ Pedido da pessoa (dez/2026): um app que clone vozes e crie vozes, que rode no An
 - Fluxo `orfeu-apk.yml` (item `orfeu-apk`): baixa o `sherpa-onnx-<versão>.aar` para `app/libs/`, compila o Phonon, assina com `VOZ_FRASE`, põe `downloads/orfeu.apk` e `downloads/orfeu.json`.
 - Aqui na sessão: o JitPack, o dl.google.com e o Hugging Face são bloqueados; o código Java foi conferido com javac (android-all.jar + jars do Gradle + stubs de FileProvider e piper-phonemize). Os motores do sherpa foram testados aqui pelo pacote Python `sherpa-onnx` 2.0.4 (Supertonic em português e Pocket clonando funcionaram; Piper e Kokoro precisam dos fonemas).
 
+## Windows (`pc/`)
+
+- Electron 33. A mesma página (`web/` copiada para `pc/web` no fluxo). `preload.js` faz o `window.Orfeu` (contextIsolation desligado, só página local), toca o som na janela (Web Audio), grava o microfone (24 kHz) e abre qualquer áudio (decodeAudioData); `main.js` tem as mesmas ações do MainActivity; `motor.js` roda numa thread (worker) com o sherpa-onnx-node 2.0.4 e o Phonon; `efeitos.js` é o Efeitos.java em JS; `catalogo.js` é o Catalogo.java.
+- Dados em `%APPDATA%/Orfeu` (prefs.json, vozes.json, modelos/, phonon-vozes/, clones/, amostras/, treino/).
+- O Electron proíbe "external buffers": o `generate` do sherpa vai com `enableExternalBuffer: false`.
+- `.tar.bz2` abertos em JS puro (unbzip2-stream + tar): 67 MB em ~14 s.
+- Phonon: `ptts_ffi.dll` compilada no fluxo (cargo, `-p ptts-ffi`) e chamada pelo koffi. Fonemas: `piper_phonemize_exe.exe` da release 2023.11.14-4 do piper-phonemize (com o espeak-ng-data), um processo por língua que fica aberto; o programa junta as frases numa lista só, então o Orfeu manda uma frase por linha.
+- Fluxo `orfeu-pc.yml` (item `orfeu-windows`), release `orfeu-pc`, `downloads/orfeu-pc.json`.
+- Testado aqui no Linux com o Electron numa tela virtual (Playwright): estado, catálogo, vozes, ouvir, misturar Supertonic, estúdio, dicionário.
+- Treino: o guia (`web/como-treinar.txt`) vai dentro do pacote exportado. A RX 580 não serve para treinar o Piper (o ROCm atual não aceita a gfx803); placa alugada ou NVIDIA.
+
 ## Ideias combinadas para as próximas versões
 
-- Windows (`pc/`): o mesmo app em Electron com sherpa-onnx-node e o `ptts` do Phonon; treino local do conversor (RVC) na RX 580 (DirectML) e treino pago da voz refinada (Piper) em placa alugada; voz para o NVDA.
+- Windows: voz para o NVDA (complemento que chama o Orfeu), trazer a voz treinada (.onnx + .onnx.json, gerar tokens.txt), conversor de voz (RVC) com DirectML na RX 580, atualização sozinha pelo `downloads/orfeu-pc.json`.
 - Conversor de voz (RVC) no celular: qualquer voz vira a voz clonada.
 - Voz refinada: treinar Piper a partir do pt_BR faber medium com o pacote do estúdio; a voz volta como motor `vits` (o Orfeu já sabe usar).
 - Mais estilos por voz (calma, animada), comparação A/B, livros e documentos para áudio, autorização gravada de quem empresta a voz.

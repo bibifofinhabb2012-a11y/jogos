@@ -1,0 +1,1 @@
+Primeira versão do Orfeu para Windows: as mesmas vozes do celular (Supertonic, Piper, Kokoro, Pocket, ZipVoice e Phonon), clonar, desenhar misturando vozes, ajustes no estilo do Eloquence, dicionário de pronúncia e o estúdio de gravação com o guia de treino.

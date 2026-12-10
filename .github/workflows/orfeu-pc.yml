@@ -1,0 +1,110 @@
+name: Orfeu para Windows
+
+on:
+  push:
+    paths:
+      - 'orfeu/pc/**'
+      - 'orfeu/web/**'
+      - '.github/workflows/orfeu-pc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PHONON_COMMIT: c1a88c1a00ca6c8ab4bbf9fd103c179a60d1748b
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      # Phonon (Gradium, MIT ou Apache 2.0): a mesma biblioteca do Android, como DLL. Se falhar, sai sem ele.
+      - name: Phonon (Rust)
+        continue-on-error: true
+        shell: bash
+        run: |
+          git clone -q https://github.com/gradium-ai/xn-ptts.git "$RUNNER_TEMP/ptts"
+          cd "$RUNNER_TEMP/ptts" && git checkout -q "$PHONON_COMMIT"
+          cargo build --release --locked -p ptts-ffi
+          ls -la target/release/*.dll
+          cp target/release/ptts_ffi.dll "$GITHUB_WORKSPACE/orfeu/pc/"
+      - name: Resultado do Phonon
+        shell: bash
+        run: |
+          if [ -f orfeu/pc/ptts_ffi.dll ]; then echo "::notice::Phonon incluído."; else echo "::warning::Phonon não compilou: o programa sai sem ele."; fi
+      # fonemas do Piper, Kokoro e ZipVoice: piper-phonemize (MIT) com o espeak-ng (GPL 3), programa à parte
+      - name: Fonemas
+        shell: bash
+        working-directory: orfeu/pc
+        run: |
+          curl -sSfL -o pp.zip https://github.com/rhasspy/piper-phonemize/releases/download/2023.11.14-4/piper-phonemize_windows_amd64.zip
+          unzip -q pp.zip -d pp
+          mkdir -p fonemas
+          cp -r pp/piper-phonemize/bin fonemas/
+          cp -r pp/piper-phonemize/share fonemas/
+          cp pp/piper-phonemize/lib/*.dll fonemas/bin/
+          rm -rf pp pp.zip
+          ls fonemas/bin && ls fonemas/share/espeak-ng-data/pt_dict
+          echo "Olá, tudo bem?" | ./fonemas/bin/piper_phonemize_exe.exe -l pt-br --espeak_data fonemas/share/espeak-ng-data --allow_missing_phonemes || echo "::warning::o programa de fonemas não rodou aqui"
+      - name: Montar o instalador
+        shell: bash
+        working-directory: orfeu/pc
+        run: |
+          rm -rf web && cp -r ../web web
+          npm install --no-audit --no-fund
+          ls node_modules/sherpa-onnx-win-x64
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" ../app/build.gradle)
+          npm pkg set version="$v.${GITHUB_RUN_NUMBER}"
+          echo "versão: $v.${GITHUB_RUN_NUMBER}"
+          npm run pacote
+          ls -la dist
+      # confere que o motor carrega no Windows de verdade (sem baixar modelos: só os módulos nativos)
+      - name: Conferir os módulos nativos
+        shell: bash
+        working-directory: orfeu/pc
+        run: |
+          node -e "const s=require('sherpa-onnx-node'); console.log('sherpa-onnx ok', typeof s.OfflineTts)"
+          if [ -f ptts_ffi.dll ]; then node -e "const k=require('koffi'); const l=k.load(require('path').resolve('ptts_ffi.dll')); l.func('const char *ptts_last_error(void *h)'); console.log('Phonon ok')"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orfeu-windows
+          path: orfeu/pc/dist/Orfeu-instalar.exe
+      # link direto e fixo: .../releases/download/orfeu-pc/Orfeu-instalar.exe
+      - name: Publicar para baixar
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view orfeu-pc >/dev/null 2>&1 || gh release create orfeu-pc --target "$GITHUB_SHA" --title "Orfeu para Windows" --notes "Instalador do Orfeu para Windows. Baixe Orfeu-instalar.exe e abra: instala e já abre."
+          gh release upload orfeu-pc orfeu/pc/dist/Orfeu-instalar.exe --clobber
+      - name: Avisar a versão nova
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" orfeu/app/build.gradle)
+          f=orfeu/pc/dist/Orfeu-instalar.exe
+          python - "$v.${GITHUB_RUN_NUMBER}" "$GITHUB_RUN_NUMBER" "$(sha256sum "$f" | cut -d' ' -f1)" "$(stat -c %s "$f")" "$RUNNER_TEMP/pc.json" <<'EOF'
+          import json, sys, pathlib
+          nome, num, sha, tam = sys.argv[1:5]
+          nov = pathlib.Path('orfeu/pc/novidades.txt').read_text(encoding='utf-8').strip()
+          pathlib.Path(sys.argv[5]).write_text(json.dumps({
+            'versionCode': int(num), 'versionName': nome,
+            'url': 'https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/orfeu-pc/Orfeu-instalar.exe',
+            'sha256': sha, 'tamanho': int(tam), 'novidades': nov}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp "$RUNNER_TEMP/pc.json" downloads/orfeu-pc.json
+            git add downloads/orfeu-pc.json
+            git commit -q -m "Orfeu para Windows $v.${GITHUB_RUN_NUMBER} [skip ci]"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

@@ -114,6 +114,7 @@ Causa provável: a WebView põe o Android em MODE_IN_COMMUNICATION ao abrir o mi
 - Com o TURN ligado no servidor (`TURN respondeu 200` no resumo do fluxo de nomes), a ligação ainda tocava e não conectava. Duas mudanças: `juntarCaminhos` espera o primeiro caminho de reserva (`relay`) aparecer, até 8 s quando há TURN (3 s sem TURN), e registra quantos caminhos de cada tipo foram no recado (`caminhos: N locais, N pela internet, N pelo servidor de reserva`). E se a conexão falha antes de conectar, `tentarPelaReserva()` busca a senha do TURN de novo (`prepararTurn(ms, true)`), troca a conexão para `iceTransportPolicy: 'relay'` e refaz o caminho uma vez (dá 25 s); só depois encerra.
 - O fluxo de nomes agora põe `::notice::TURN respondeu <código>` com os endereços (sem as senhas) nas anotações da execução, que a sessão do Claude consegue ler pela API.
 - Não testado com duas redes de celular de verdade.
+- Desde a 2.2 o fluxo `voz-inteira-apk.yml` põe o APK em `downloads/voz-inteira.apk` sozinho (só com a chave fixa) e escreve a impressão do certificado nas anotações. Certificado da chave fixa: SHA-256 `0315565991c5c3232fb0ce45a07efa18c131fe78d94e969f32cb98abfa15e470`.
 
 ## Volume e configurações na ligação (versão 1.9)
 

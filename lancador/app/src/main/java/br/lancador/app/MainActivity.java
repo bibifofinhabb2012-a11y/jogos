@@ -106,6 +106,8 @@ public class MainActivity extends Activity {
     private TextView wBateria, wTempo, wAgenda, wResumo;
     private LinearLayout linhaResumo;
     private static final int A_ATUALIZAR_RESUMO = 0x7f0b7001;
+    // 2.6: várias docas
+    private static final int A_DOCA_PROX = 0x7e0001a1, A_DOCA_ANT = 0x7e0001a2, A_DOCAS = 0x7e0001a3;
     /** 2.2: confere o resumo do que chegou a cada minuto, com a tela inicial aberta (só atualiza se passou o intervalo escolhido). */
     private final Runnable tiqueResumo = new Runnable() { @Override public void run() { if (naFrente) { resumoSozinho(); h.postDelayed(this, 60000); } } };
     private Button botaoChegou;
@@ -400,7 +402,7 @@ public class MainActivity extends Activity {
         doca.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(v, info);
-                if (Build.VERSION.SDK_INT >= 34) info.setContainerTitle("Doca");
+                if (Build.VERSION.SDK_INT >= 34) info.setContainerTitle(d.docas.size() > 1 ? d.nomeDaDoca(d.docaAtual) : "Doca");
             }
         });
         docaRolagem = new android.widget.HorizontalScrollView(this);
@@ -1509,10 +1511,11 @@ public class MainActivity extends Activity {
         String comp = d.doca[k];
         Apps.App a = comp.isEmpty() ? null : apps.app(comp);
         boolean noNome = Visual.prefs(this).getBoolean("docaNoNome", Build.VERSION.SDK_INT < 34);
-        if (a == null) return "Lugar " + (k + 1) + " vazio" + (noNome ? ", na doca" : "");
+        String naDoca = d.docas.size() > 1 ? ", na doca " + (d.docaAtual + 1) : ", na doca";
+        if (a == null) return "Lugar " + (k + 1) + " vazio" + (noNome ? naDoca : "");
         int nn = notificacoes(a.comp);
         // 2.4: só o nome (o TalkBack avisa "Doca" ao entrar nela); quem preferir, liga o aviso no nome em Configurações
-        return a.nome + (eNovo(a.comp) ? ", novo" : "") + (nn > 0 ? ", " + textoNotificacoes(nn) : "") + (noNome ? ", na doca, " + (k + 1) + " de " + d.tamDoca : "");
+        return a.nome + (eNovo(a.comp) ? ", novo" : "") + (nn > 0 ? ", " + textoNotificacoes(nn) : "") + (noNome ? naDoca + ", " + (k + 1) + " de " + d.tamDoca : "");
     }
 
     private List<Object[]> acoesDoca(int k) {
@@ -1528,7 +1531,50 @@ public class MainActivity extends Activity {
             r.add(new Object[]{A_DOCA_TIRAR, "Tirar da doca"});
             r.add(new Object[]{A_INFO, "Informações do app"});
         }
+        // 2.6: trocar de doca e as opções das docas (adicionar, renomear, apagar)
+        if (d.docas.size() > 1) {
+            r.add(new Object[]{A_DOCA_PROX, "Próxima doca: " + d.nomeDaDoca((d.docaAtual + 1) % d.docas.size())});
+            r.add(new Object[]{A_DOCA_ANT, "Doca anterior: " + d.nomeDaDoca((d.docaAtual + d.docas.size() - 1) % d.docas.size())});
+        }
+        r.add(new Object[]{A_DOCAS, d.docas.size() > 1 ? "Docas: trocar, adicionar, renomear ou apagar" : "Adicionar outra doca"});
         return r;
+    }
+
+    /** 2.6: passa para outra doca; o foco fica no mesmo lugar, e a fala diz o nome e os apps dela. */
+    private void irParaDoca(int n, int lugar) {
+        d.trocarDoca(n);
+        d.salvar();
+        vibrar();
+        focarDoca = Math.max(0, Math.min(d.tamDoca - 1, lugar));
+        desenhar();
+        StringBuilder s = new StringBuilder(d.nomeDaDoca(d.docaAtual)).append(" de ").append(d.docas.size()).append(": ");
+        int n2 = 0;
+        for (int k = 0; k < d.tamDoca; k++) if (!d.doca[k].isEmpty()) s.append(n2++ > 0 ? ", " : "").append(apps.nome(d.doca[k]));
+        if (n2 == 0) s.append("vazia");
+        falar(s.append(".").toString());
+    }
+
+    private void menuDocas(int lugar) {
+        List<Object[]> op = new ArrayList<>();
+        for (int k = 0; k < d.docas.size(); k++) {
+            final int j = k;
+            if (k != d.docaAtual) op.add(new Object[]{"Ir para a " + d.nomeDaDoca(k), (Runnable) () -> irParaDoca(j, lugar)});
+        }
+        op.add(new Object[]{"Adicionar outra doca", (Runnable) () -> pedirTexto("Nome da nova doca (pode deixar vazio)", "", t -> {
+            d.lembrar(); d.adicionarDoca(t); d.salvar(); focarDoca = 0; desenhar();
+            falar(d.nomeDaDoca(d.docaAtual) + " criada, vazia. Toque num lugar para inserir um app.");
+        }, true)});
+        op.add(new Object[]{"Renomear esta doca", (Runnable) () -> pedirTexto("Nome da " + d.nomeDaDoca(d.docaAtual), d.nomesDocas.get(d.docaAtual), t -> {
+            d.nomesDocas.set(d.docaAtual, t.trim()); d.salvar(); desenhar(); falar("Agora é a " + d.nomeDaDoca(d.docaAtual) + ".");
+        }, true)});
+        if (d.docas.size() > 1) op.add(new Object[]{"Apagar esta doca", (Runnable) () -> new AlertDialog.Builder(this).setTitle("Apagar a " + d.nomeDaDoca(d.docaAtual) + "?")
+                .setMessage("Os apps continuam no celular e nas telas; só esta doca some.")
+                .setPositiveButton("Apagar", (x, w) -> { d.lembrar(); d.apagarDoca(d.docaAtual); d.salvar(); focarDoca = 0; desenhar(); falar("Doca apagada. Agora na " + d.nomeDaDoca(d.docaAtual) + "."); })
+                .setNegativeButton("Cancelar", null).show()});
+        String[] nomes = new String[op.size()];
+        for (int m = 0; m < nomes.length; m++) nomes[m] = (String) op.get(m)[0];
+        new AlertDialog.Builder(this).setTitle(d.docas.size() > 1 ? "Docas, agora na " + d.nomeDaDoca(d.docaAtual) : "Docas")
+                .setItems(nomes, (x, m) -> ((Runnable) op.get(m)[1]).run()).setNegativeButton("Fechar", null).show();
     }
 
     private void menuDaDoca(int k) {
@@ -1566,6 +1612,9 @@ public class MainActivity extends Activity {
                 break;
             case A_INFO: apps.informacoes(c); break;
             case A_ATALHOS: menuAtalhos(c); break;
+            case A_DOCA_PROX: irParaDoca(d.docaAtual + 1, k); break;
+            case A_DOCA_ANT: irParaDoca(d.docaAtual - 1, k); break;
+            case A_DOCAS: menuDocas(k); break;
             default:
                 if (acao >= A_ATALHO && acao < A_ATALHO + 4) {
                     List<android.content.pm.ShortcutInfo> at = apps.atalhos(c);
@@ -1969,6 +2018,7 @@ public class MainActivity extends Activity {
         // 2.2: uma assistente só (a Ágata, ou o nome escolhido); o resumo do que chegou virou ação própria
         op.add(new Object[]{Persona.falarCom(this), (Runnable) () -> startActivity(new Intent(this, Persona.telaDoAtalho(this)))});
         int n = Avisos.total();
+        if (d.docas.size() > 1) op.add(new Object[]{"Trocar de doca, agora na " + d.nomeDaDoca(d.docaAtual), (Runnable) () -> menuDocas(0)});
         op.add(new Object[]{"Resumo do que chegou", (Runnable) () -> Resumo.mostrar(this, () -> atualizarWidgets())});
         op.add(new Object[]{"O que chegou" + (n > 0 ? ", " + textoNotificacoes(n) : ""), (Runnable) this::abrirChegou});
         op.add(new Object[]{"Agora: hora, tempo, agenda e resumo", (Runnable) () -> startActivity(new Intent(this, AgoraActivity.class))});

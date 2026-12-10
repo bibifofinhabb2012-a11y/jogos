@@ -816,6 +816,23 @@ public class ConfigActivity extends TelaBase {
         String[] tams = new String[8];
         for (int k = 0; k < 8; k++) tams[k] = (k + 4) + " lugares" + (k + 4 > 6 ? " (rola de lado)" : "");
         entrada("Tamanho da doca", d.tamDoca + " lugares", () -> escolher("Tamanho da doca", tams, d.tamDoca - 4, k -> { d.tamDoca = k + 4; d.salvar(); mudou(); }));
+        // 2.6: várias docas; na tela inicial, troca-se pelas ações de qualquer app da doca (Próxima doca, Doca anterior)
+        for (int k = 0; k < d.docas.size(); k++) {
+            final int j = k;
+            int n = 0;
+            for (int m = 0; m < d.tamDoca; m++) if (!d.docas.get(k)[m].isEmpty()) n++;
+            List<Object[]> as = new ArrayList<>();
+            if (k != d.docaAtual) as.add(acao("Usar esta doca agora", () -> { d.trocarDoca(j); d.salvar(); mudou(); desenhar(); falar("Agora na " + d.nomeDaDoca(j) + "."); }));
+            as.add(acao("Renomear", () -> pedirTexto("Nome da " + d.nomeDaDoca(j), d.nomesDocas.get(j), t -> { d.nomesDocas.set(j, t.trim()); d.salvar(); mudou(); desenhar(); falar("Renomeada."); })));
+            if (d.docas.size() > 1) as.add(acao("Apagar", () -> confirmar("Apagar a " + d.nomeDaDoca(j) + "?", "Os apps continuam no celular e nas telas; só esta doca some.", "Apagar",
+                    () -> { d.apagarDoca(j); d.salvar(); mudou(); desenhar(); falar("Doca apagada."); })));
+            String txt = d.nomeDaDoca(k) + (k == d.docaAtual && d.docas.size() > 1 ? ", em uso" : "") + ", " + (n == 1 ? "1 app" : n + " apps");
+            linha(txt, null, null, as);
+        }
+        entrada("Adicionar doca", d.docas.size() == 1 ? "para ter mais de uma doca" : d.docas.size() + " docas", () -> {
+            d.adicionarDoca(""); d.salvar(); mudou(); desenhar();
+            falar(d.nomeDaDoca(d.docaAtual) + " criada e em uso. Na tela inicial, toque num lugar vazio da doca para inserir um app. Para dar um nome, use a ação Renomear.");
+        });
         interruptor("Dizer \"na doca\" junto com o nome do app", Build.VERSION.SDK_INT >= 34 ? "desligado, o TalkBack fala Doca ao entrar nela" : null,
                 Visual.prefs(this).getBoolean("docaNoNome", Build.VERSION.SDK_INT < 34), v -> { Visual.prefs(this).edit().putBoolean("docaNoNome", v).apply(); mudou(); });
         cabecalho("Leitura da tela inicial");

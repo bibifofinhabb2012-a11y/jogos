@@ -46,8 +46,43 @@ class Dados {
     boolean novosNaTela = false; // apps instalados vão para a última tela (desde a 1.1, só se a pessoa ligar)
     /** Doca: lugares fixos embaixo, iguais em todas as telas. "" = lugar vazio. 2.4: de 4 a 11 lugares (tamDoca). */
     static final int LUGARES_DOCA = 11;
-    final String[] doca = {"", "", "", "", "", "", "", "", "", "", ""};
+    /** 2.6: várias docas; "doca" é sempre a doca em uso (docas.get(docaAtual)). O tamanho vale para todas. */
+    String[] doca = novaDoca();
+    final List<String[]> docas = new ArrayList<>();
+    final List<String> nomesDocas = new ArrayList<>();
+    int docaAtual = 0;
+    { docas.add(doca); nomesDocas.add(""); }
     int tamDoca = 5;
+
+    static String[] novaDoca() { String[] a = new String[LUGARES_DOCA]; java.util.Arrays.fill(a, ""); return a; }
+
+    /** "Doca 2" ou "Doca 2, Trabalho". */
+    String nomeDaDoca(int k) {
+        String n = k < nomesDocas.size() ? nomesDocas.get(k) : "";
+        return "Doca " + (k + 1) + (n == null || n.isEmpty() ? "" : ", " + n);
+    }
+
+    void trocarDoca(int k) {
+        if (docas.isEmpty()) return;
+        docaAtual = ((k % docas.size()) + docas.size()) % docas.size();
+        doca = docas.get(docaAtual);
+    }
+
+    /** Põe uma doca vazia depois da última e passa para ela. Devolve o número dela (a partir de 0). */
+    int adicionarDoca(String nome) {
+        docas.add(novaDoca());
+        nomesDocas.add(nome == null ? "" : nome.trim());
+        trocarDoca(docas.size() - 1);
+        return docaAtual;
+    }
+
+    boolean apagarDoca(int k) {
+        if (docas.size() <= 1 || k < 0 || k >= docas.size()) return false;
+        docas.remove(k);
+        nomesDocas.remove(k);
+        trocarDoca(Math.min(docaAtual > k ? docaAtual - 1 : docaAtual, docas.size() - 1));
+        return true;
+    }
     boolean mostrarNomes = true;
     int formaIcone = 2;         // 0 como o app desenhou, 1 redondo, 2 quadrado arredondado (1.2)
 
@@ -88,6 +123,14 @@ class Dados {
             JSONArray dc = new JSONArray();
             for (String c : doca) dc.put(c);
             o.put("doca", dc);
+            JSONArray ds = new JSONArray(), ns = new JSONArray();
+            for (int k = 0; k < docas.size(); k++) {
+                JSONArray x = new JSONArray();
+                for (String c : docas.get(k)) x.put(c);
+                ds.put(x);
+                ns.put(nomesDocas.get(k));
+            }
+            o.put("docas", ds).put("nomesDocas", ns).put("docaAtual", docaAtual);
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -143,8 +186,26 @@ class Dados {
         }
         JSONArray cs = o.optJSONArray("conhecidos");
         if (cs != null) for (int k = 0; k < cs.length(); k++) conhecidos.add(cs.optString(k));
-        JSONArray dc = o.optJSONArray("doca");
-        for (int k = 0; k < LUGARES_DOCA; k++) doca[k] = dc != null ? dc.optString(k, "") : "";
+        docas.clear();
+        nomesDocas.clear();
+        JSONArray ds = o.optJSONArray("docas"), ns = o.optJSONArray("nomesDocas");
+        if (ds != null && ds.length() > 0) {
+            for (int j = 0; j < ds.length(); j++) {
+                JSONArray x = ds.optJSONArray(j);
+                String[] a = novaDoca();
+                for (int k = 0; k < LUGARES_DOCA; k++) a[k] = x != null ? x.optString(k, "") : "";
+                docas.add(a);
+                nomesDocas.add(ns != null ? ns.optString(j, "") : "");
+            }
+        } else {
+            // antes da 2.6: uma doca só
+            JSONArray dc = o.optJSONArray("doca");
+            String[] a = novaDoca();
+            for (int k = 0; k < LUGARES_DOCA; k++) a[k] = dc != null ? dc.optString(k, "") : "";
+            docas.add(a);
+            nomesDocas.add("");
+        }
+        trocarDoca(Math.max(0, Math.min(docas.size() - 1, o.optInt("docaAtual", 0))));
     }
 
     /** Lugar da doca com este app, ou -1. */
@@ -232,7 +293,7 @@ class Dados {
     /** Tira apps que não existem mais; pastas vazias somem. Devolve true se mudou algo. */
     boolean limpar(Set<String> instalados) {
         boolean mudou = false;
-        for (int k = 0; k < LUGARES_DOCA; k++) if (!doca[k].isEmpty() && !instalados.contains(doca[k])) { doca[k] = ""; mudou = true; }
+        for (String[] dc : docas) for (int k = 0; k < LUGARES_DOCA; k++) if (!dc[k].isEmpty() && !instalados.contains(dc[k])) { dc[k] = ""; mudou = true; }
         for (Tela t : telas) {
             for (int k = t.itens.size() - 1; k >= 0; k--) {
                 Item i = t.itens.get(k);

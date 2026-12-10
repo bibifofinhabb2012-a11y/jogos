@@ -59,6 +59,10 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 2.6 (várias docas)
+- `Dados`: `docas` (lista de vetores de 11), `nomesDocas`, `docaAtual`; `doca` aponta sempre para a doca em uso (`trocarDoca`). JSON grava `docas`, `nomesDocas`, `docaAtual` e ainda `doca` (a atual); arquivo antigo, só com `doca`, vira uma doca. `limpar` passa por todas. O tamanho (`tamDoca`) vale para todas.
+- `MainActivity`: ações nos apps da doca `A_DOCA_PROX`, `A_DOCA_ANT` e `A_DOCAS` (menu: ir para, adicionar, renomear, apagar); `irParaDoca` mantém o foco no mesmo lugar e fala o nome e os apps; título do contêiner vira o nome da doca quando há mais de uma; ação do título "Trocar de doca". Configurações, Doca: lista das docas (usar, renomear, apagar) e Adicionar doca.
+
 ## Novidades da 2.5 (Bloco de notas braille)
 - `Braille.java`: tabela do braille português grau 1 (letras com acento, sinal de maiúscula 46, de número 3456, pontuação), notas (JSON em `prefs("braille").notas`), atalhos de texto (`atalhos`), sons (AudioTrack com seno, cacheado), calibragem (`calib<jeito>`: 12 floats, pontos 1 a 6) e `liberarToque`, que pede ao Ajudante `setTouchExplorationPassthroughRegion` e `setGestureDetectionPassthroughRegion` (Android 11+) na área de escrita. A pref `braille` entra na cópia de segurança.
 - `BrailleTeclas`: a vista dos seis dedos; cada dedo vira o ponto mais perto; ao soltar todos, a combinação vira letra; movimento acima de 60 dp é gesto (1, 2 ou 3 dedos).

@@ -65,7 +65,6 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 
 - **Pasta dizer "recolhida" ou "expandida"** quando o Poco receber o Android 16.
 - **Trocar o jeito de falar avisos** quando o Poco receber o Android 16 (o atual foi marcado como obsoleto).
-- **Várias docas com um gesto**, se a doca de até 11 apps que rola de lado não bastar.
 
 ### Vários apps
 
@@ -81,3 +80,4 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 
 - **Criador de figurinhas acessíveis, sem som** (pedida em 10/12/2026): virou o app Figurinhas Acessíveis 0.1 (nome provisório), e o Lançador 2.1 descreve figurinhas no WhatsApp.
 - **Lançador: IA mais clara, Ágata única, IAs pagas, sem volume, resumo em widget, tela Agora e cores do papel** (pedida em 10/12/2026): entrou na versão 2.2 do Lançador.
+- **Lançador: várias docas** (pedida em 10/12/2026): entrou na versão 2.6, com Adicionar doca, nomes e as ações Próxima doca e Doca anterior.

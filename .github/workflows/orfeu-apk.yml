@@ -121,9 +121,15 @@ jobs:
           apk = "downloads/orfeu.apk"
           b = open(apk, "rb").read()
           nov = open("orfeu/novidades.txt", encoding="utf-8").read().strip()
-          json.dump({"versionCode": int(sys.argv[2]), "versionName": sys.argv[1], "tamanho": len(b),
-                     "sha256": hashlib.sha256(b).hexdigest(), "novidades": nov},
-                    open("downloads/orfeu.json", "w", encoding="utf-8"), ensure_ascii=False)
+          j = {"versionCode": int(sys.argv[2]), "versionName": sys.argv[1], "tamanho": len(b),
+               "sha256": hashlib.sha256(b).hexdigest(), "novidades": nov}
+          # o Orfeu com Phonon se atualiza pelo APK dele (release orfeu-apk), conferido pelo próprio sha256
+          f = os.path.join(os.environ["RUNNER_TEMP"], "orfeu-phonon.apk")
+          if os.path.exists(f):
+              p = open(f, "rb").read()
+              j.update({"apkPhonon": "https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/orfeu-apk/orfeu-phonon.apk",
+                        "tamanhoPhonon": len(p), "sha256Phonon": hashlib.sha256(p).hexdigest()})
+          json.dump(j, open("downloads/orfeu.json", "w", encoding="utf-8"), ensure_ascii=False)
           PY
             git add downloads/orfeu.apk downloads/orfeu.json
             if git diff --cached --quiet -- downloads/orfeu.apk; then echo "O APK em downloads/ já é este."; exit 0; fi

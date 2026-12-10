@@ -18,6 +18,8 @@ Quem prefere botões: Configurações, Gestos e botões, Botões fixos na tela i
 Doca: lugares fixos embaixo, iguais em todas as telas. Toque num lugar vazio para escolher o app.
 Ao entrar na doca, o TalkBack fala Doca; depois, cada app só pelo nome. Para ouvir "na doca" junto com o nome: Configurações, Tela inicial e tela Agora, Doca.
 Tamanho da doca: de 4 a 11 lugares, no mesmo lugar. Com mais de 6, ela rola de lado: arraste o dedo, ou deslize para passar de um app ao outro com o TalkBack.
+Leitura da tela inicial (Configurações, Tela inicial e tela Agora): "Dizer a posição dos apps" (desligado: só o nome; movendo um app, a posição é dita sempre) e "Ao abrir uma pasta, ir para o primeiro app" (ligado: o TalkBack fala "Pasta Social" e para no primeiro app; desligado: o foco vai para o nome da pasta).
+A barra de atalhos e os widgets são grupos: o TalkBack fala Atalhos ou Widgets ao entrar neles.
 Com o TalkBack, use as ações do item: mover uma casa, uma linha, para o começo ou o fim, para outra tela, para uma pasta, para a doca.
 Mover pega o item; depois, em outro item: Soltar antes, Soltar depois ou Juntar numa pasta.
 Apagar e mudar não pedem confirmação: tudo se desfaz com Desfazer a última mudança, nas ações do título.

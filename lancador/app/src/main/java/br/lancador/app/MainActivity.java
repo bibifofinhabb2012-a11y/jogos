@@ -300,6 +300,7 @@ public class MainActivity extends Activity {
         wTempo = textoWidget(this::verTempo);
         wAgenda = textoWidget(this::abrirAgenda);
         montarWidgetResumo();
+        grupo(caixaWidgets, "Widgets");
         topo.addView(caixaWidgets);
         // barra de atalhos (1.3): Procurar, Central de controle, O que chegou, Arquivos
         barraAtalhos = new LinearLayout(this);
@@ -310,6 +311,7 @@ public class MainActivity extends Activity {
         botaoChegou = botaoAtalho("✉", "Chegou", "O que chegou: notificações", () -> startActivity(new Intent(this, ChegouActivity.class)));
         naBarra(barraAtalhos, botaoChegou);
         naBarra(barraAtalhos, botaoAtalho("▤", "Arquivos", "Arquivos e conectar ao computador", () -> startActivity(new Intent(this, ArquivosActivity.class))));
+        grupo(barraAtalhos, "Atalhos");
         topo.addView(barraAtalhos);
         LinearLayout linhaTitulo = new LinearLayout(this);
         linhaTitulo.setOrientation(LinearLayout.HORIZONTAL);
@@ -324,6 +326,8 @@ public class MainActivity extends Activity {
         titulo.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(v, info);
+                // 2.4: ao voltar para o Lançador, o TalkBack começa pelo título da tela (Android 14+)
+                if (Build.VERSION.SDK_INT >= 34) info.setRequestInitialAccessibilityFocus(true);
                 if (pegado != null && !gavetaAberta) info.addAction(new AccessibilityAction(A_SOLTAR_FIM, pastaAberta != null ? "Soltar no fim desta pasta" : "Soltar no fim desta tela"));
                 if (pegado != null) info.addAction(new AccessibilityAction(A_CANCELAR, "Cancelar o movimento"));
                 List<Object[]> at = acoesDoTitulo();
@@ -492,6 +496,8 @@ public class MainActivity extends Activity {
         if (gavetaAberta) desenharGaveta();
         else if (pastaAberta != null) desenharPasta();
         else desenharTela();
+        // 2.4: a pasta aberta é um painel com nome: o TalkBack fala "Pasta Social" ao abrir
+        if (Build.VERSION.SDK_INT >= 28) conteudo.setAccessibilityPaneTitle(pastaAberta != null && !gavetaAberta ? "Pasta " + pastaAberta.nome : null);
         desenharDoca();
         desenharBarraMover();
         barraBaixo.setVisibility(barraBaixo.getChildCount() > 0 ? View.VISIBLE : View.GONE);
@@ -710,7 +716,8 @@ public class MainActivity extends Activity {
             if (nn > 0) s.append(", ").append(textoNotificacoes(nn));
             if (ModoIA.marcado(this, ModoIA.ICONES)) { String di = ModoIA.descricaoDoIcone(this, it.comp); if (!di.isEmpty()) s.append(". ").append(di); }
         }
-        s.append(". ").append(pos + 1).append(" de ").append(lista.size());
+        // 2.4: a posição ("3 de 20") só se a pessoa ligar, ou enquanto move um item (aí ajuda a escolher onde soltar)
+        if (pegado != null || Visual.prefs(this).getBoolean("posicaoFala", false)) s.append(". ").append(pos + 1).append(" de ").append(lista.size());
         return s.toString();
     }
 
@@ -1189,7 +1196,11 @@ public class MainActivity extends Activity {
             conteudo.post(() -> conteudo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(240).withLayer()
                     .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start());
         }
-        focarTitulo();
+        // 2.4: o painel já fala "Pasta Social"; o foco vai direto para o primeiro app (o título continua acima, com as ações).
+        // Movendo um item, ou com a pasta vazia, o foco fica no título, onde estão Soltar no fim e Cancelar.
+        if (pegado == null && !p.apps.isEmpty() && Visual.prefs(this).getBoolean("pastaPrimeiro", true)) focarDepois = p.apps.get(0);
+        else focarTitulo();
+        if (focarDepois != null) focarPendente();
     }
 
     private void fecharPasta() {
@@ -2747,6 +2758,16 @@ public class MainActivity extends Activity {
             alvoV.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
             pular(alvoV);
         }, 120);
+    }
+
+    /** 2.4: grupo com nome: o TalkBack fala o nome (Atalhos, Widgets, Doca) uma vez, ao entrar nele (Android 14+). */
+    private void grupo(View v, String nome) {
+        v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View x, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(x, info);
+                if (Build.VERSION.SDK_INT >= 34) info.setContainerTitle(nome);
+            }
+        });
     }
 
     private void focarTitulo() {

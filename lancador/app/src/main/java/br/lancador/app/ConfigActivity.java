@@ -817,6 +817,11 @@ public class ConfigActivity extends TelaBase {
         entrada("Tamanho da doca", d.tamDoca + " lugares", () -> escolher("Tamanho da doca", tams, d.tamDoca - 4, k -> { d.tamDoca = k + 4; d.salvar(); mudou(); }));
         interruptor("Dizer \"na doca\" junto com o nome do app", Build.VERSION.SDK_INT >= 34 ? "desligado, o TalkBack fala Doca ao entrar nela" : null,
                 Visual.prefs(this).getBoolean("docaNoNome", Build.VERSION.SDK_INT < 34), v -> { Visual.prefs(this).edit().putBoolean("docaNoNome", v).apply(); mudou(); });
+        cabecalho("Leitura da tela inicial");
+        interruptor("Dizer a posição dos apps", "como \"3 de 20\"; movendo um app, a posição é dita sempre",
+                Visual.prefs(this).getBoolean("posicaoFala", false), v -> { Visual.prefs(this).edit().putBoolean("posicaoFala", v).apply(); mudou(); });
+        interruptor("Ao abrir uma pasta, ir para o primeiro app", "desligado, o foco vai para o nome da pasta, como antes",
+                Visual.prefs(this).getBoolean("pastaPrimeiro", true), v -> Visual.prefs(this).edit().putBoolean("pastaPrimeiro", v).apply());
         cabecalho("Na tela inicial");
         interruptor("Resumo do que chegou", "uma linha curta; tocar abre o resumo inteiro", Widgets.ligado(this, "resumo"), v -> {
             Widgets.prefs(this).edit().putBoolean("resumo", v).apply(); mudou();

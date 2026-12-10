@@ -99,3 +99,9 @@ O Atendente não entra no Lançador: os dois apps se ligam. Detalhes do lado do 
 
 - Importar o perfil (ou os dados do Mago) como ficha no Atendimento do Lançador: o formato `atendente-perfil` serve para isso. A pessoa disse "vejo isso depois".
 - Nome definitivo do app.
+
+## Visual do painel (1.1)
+
+- Todo no `CSS` de `bot/src/painel/html.js`: variáveis de cor para claro e escuro (`prefers-color-scheme`), topo fixo escuro com a marca e o menu em pílulas que rola para o lado, cartões (`.cartao`, fieldset, dl, `ul.lista > li`), botões arredondados, animação de entrada que some com `prefers-reduced-motion`.
+- Ícones do menu são emojis dentro de `<span aria-hidden="true">`: o TalkBack lê só o nome.
+- Início: `ul.painel` com cartões de resumo (WhatsApp, pedidos novos, perfil, envios ligados), cada um um link inteiro; a cor da borda de cima diz o estado (`bom`, `meio`, `ruim`), e o texto diz o mesmo. As frases que repetiam isso saíram.

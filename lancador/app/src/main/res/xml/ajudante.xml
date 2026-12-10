@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 2.0: o resto é pedido só quando uma função ligada precisa (Ajudante.aplicarConfig) -->
 <!-- 1.5: o Ajudante do Lançador (atalho do volume, botões sem nome, ler a tela, agente e rotinas) -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/ajudante_descricao"
     android:summary="@string/ajudante_resumo"
-    android:accessibilityEventTypes="typeViewAccessibilityFocused|typeWindowStateChanged|typeWindowContentChanged|typeViewTextChanged"
+    android:accessibilityEventTypes="typeViewAccessibilityFocused"
     android:accessibilityFeedbackType="feedbackSpoken"
-    android:accessibilityFlags="flagRequestFilterKeyEvents|flagRetrieveInteractiveWindows|flagReportViewIds|flagIncludeNotImportantViews|flagRequestAccessibilityButton"
+    android:accessibilityFlags="flagRequestFilterKeyEvents|flagRetrieveInteractiveWindows|flagReportViewIds|flagRequestAccessibilityButton"
     android:canRetrieveWindowContent="true"
     android:canRequestFilterKeyEvents="true"
     android:canPerformGestures="true"
     android:canTakeScreenshot="true"
     android:isAccessibilityTool="true"
-    android:notificationTimeout="100" />
+    android:notificationTimeout="400" />

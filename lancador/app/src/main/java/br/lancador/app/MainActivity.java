@@ -1930,6 +1930,8 @@ public class MainActivity extends Activity {
         op.add(new Object[]{"Procurar", (Runnable) () -> startActivity(new Intent(this, BuscaActivity.class))});
         op.add(new Object[]{"Arquivos", (Runnable) () -> startActivity(new Intent(this, ArquivosActivity.class))});
         op.add(new Object[]{"Configurações", (Runnable) () -> startActivity(new Intent(this, ConfigActivity.class))});
+        op.add(new Object[]{"Ajustes da IA", (Runnable) () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ia"))});
+        op.add(new Object[]{"Ajuda", (Runnable) () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajuda"))});
         if (d.podeDesfazer()) op.add(new Object[]{"Desfazer a última mudança", (Runnable) () -> {
             if (d.desfazer()) { sincronizar(); falar("Desfeito."); desenhar(); } }});
         if (d.telas.size() > 1) op.add(new Object[]{"Ir para outra tela", (Runnable) this::escolherIrParaTela});

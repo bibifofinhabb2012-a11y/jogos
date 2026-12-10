@@ -84,6 +84,7 @@
         <!-- 1.9: apps que complementam o Lançador (ver se estão instalados e a versão) e a ligação com o Atendente -->
         <package android:name="br.atendente.app" />
         <package android:name="br.tarotacessivel.app" />
+        <package android:name="br.orfeu.app" />
         <package android:name="br.cenafalada.app" />
         <!-- 1.6: vozes instaladas no Android (para a voz da assistente) -->
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>

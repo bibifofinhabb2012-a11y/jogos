@@ -56,7 +56,9 @@ final class Complementos {
             new App("anima", "Ânima", "br.tarotacessivel.app", "tarot-acessivel.json", "tarot-acessivel.apk",
                     "Tarot virtual: tiragens que viram imagem para mandar ao consulente, baralhos próprios por foto e embaralhar sacudindo."),
             new App("linear", "Linear Video", "br.cenafalada.app", "cena-falada.json", "cena-falada.apk",
-                    "Gravador e editor de vídeo acessível, com efeitos, textos, música e narração.")
+                    "Gravador e editor de vídeo acessível, com efeitos, textos, música e narração."),
+            new App("orfeu", "Orfeu", "br.orfeu.app", "orfeu.json", "orfeu.apk",
+                    "Vozes que rodam no celular, clonagem de voz e voz para o TalkBack. Instalado, as vozes dele aparecem para a assistente do Lançador.")
     };
 
     static App app(String id) {

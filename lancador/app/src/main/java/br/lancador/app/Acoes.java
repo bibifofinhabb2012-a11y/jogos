@@ -47,7 +47,7 @@ final class Acoes {
             + "{\"tipo\":\"ajuste\",\"item\":\"wifi|dados|bluetooth|aviao|localizacao|nfc|economia|lanterna|nao_perturbe|rotacao\",\"ligar\":true}\n"
             + "{\"tipo\":\"brilho\",\"porcento\":50}\n"
             + "{\"tipo\":\"volume\",\"porcento\":50,\"de\":\"midia|toque|alarme|notificacao\"}\n"
-            + "{\"tipo\":\"abrir\",\"tela\":\"chegou|resumo_chegou|central|arquivos|procurar|configuracoes|apps|funcoes_ia|organizar|rotinas|camera|audios|memoria|lugares|relatorio|conversa\"} (conversa: conversa ao vivo por voz com a assistente)\n"
+            + "{\"tipo\":\"abrir\",\"tela\":\"chegou|resumo_chegou|central|arquivos|procurar|configuracoes|apps|funcoes_ia|organizar|rotinas|camera|audios|memoria|lugares|relatorio|conversa|ajuda|ajustes_ia|o_que_esta_ligado\"} (conversa: conversa ao vivo por voz com a assistente)\n"
             + "{\"tipo\":\"ir_para_tela\",\"numero\":1}\n"
             + "{\"tipo\":\"por_na_tela\",\"app\":\"nome\",\"numero\":1}\n"
             + "{\"tipo\":\"procurar\",\"texto\":\"...\"} (apps, contatos, arquivos e ajustes do celular)\n"
@@ -71,6 +71,7 @@ final class Acoes {
             + "{\"tipo\":\"tarefa\",\"pedido\":\"...\"} (para fazer DENTRO de outro app, com vários toques: o agente usa o app pela pessoa, "
             + "como mandar áudio, ver saldo, pedir corrida, curtir, procurar no app. Use só quando nenhuma ação acima resolve)\n"
             + "{\"tipo\":\"descrever_tela\"} (o que está na tela agora)\n"
+            + "{\"tipo\":\"ajuda\",\"pergunta\":\"...\"} (dúvida sobre como usar o próprio Lançador, os ajustes ou as funções dele: a resposta vem do manual)\n"
             + "{\"tipo\":\"criar_rotina\",\"pedido\":\"...\"} (quando a pessoa pede algo automático: 'quando eu chegar em casa...', 'todo dia às 7...', 'quando o fone conectar...')\n";
 
     // ---------------------------------------------------------------- Fazer
@@ -226,6 +227,7 @@ final class Acoes {
             case "relatorio": s.dizer("espaco".equals(x.optString("de")) ? Relatorio.espaco(c) : Relatorio.bateria(c)); return false;
             case "tarefa": Agente.comecar(c, x.optString("pedido")); return true;
             case "criar_rotina": abrir(c, new Intent(c, RotinasActivity.class).putExtra("pedido", x.optString("pedido"))); return true;
+            case "ajuda": s.dizer(Ajuda.responder(c, x.optString("pergunta"))); return false;
             case "descrever_tela":
                 if (Ajudante.ativo == null) throw new Exception("Para descrever a tela, ligue o Ajudante em Configurações.");
                 Ajudante.ativo.descreverTela(false);
@@ -260,6 +262,9 @@ final class Acoes {
             case "arquivos": i = new Intent(c, ArquivosActivity.class); break;
             case "procurar": i = new Intent(c, BuscaActivity.class); break;
             case "configuracoes": i = new Intent(c, ConfigActivity.class); break;
+            case "ajuda": i = new Intent(c, ConfigActivity.class).putExtra("secao", "ajuda"); break;
+            case "ajustes_ia": i = new Intent(c, ConfigActivity.class).putExtra("secao", "ia"); break;
+            case "o_que_esta_ligado": i = new Intent(c, ConfigActivity.class).putExtra("secao", "ligado"); break;
             case "funcoes_ia": i = new Intent(c, FuncoesIAActivity.class); break;
             case "organizar": i = new Intent(c, OrganizarActivity.class); break;
             case "rotinas": i = new Intent(c, RotinasActivity.class); break;

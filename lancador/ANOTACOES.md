@@ -59,6 +59,13 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
+## Novidades da 2.0
+- **Ajudante mais leve** (`Ajudante.aplicarConfig`): o XML pede o mínimo; em `onServiceConnected` e a cada mudança dos ajustes (ouvintes nas prefs `ajudante`, `atendimento` e `ia`) o serviço refaz `eventTypes`, `flags` e `notificationTimeout`. Foco só com botões sem nome; texto digitado só com WhatsApp + Atendimento ligados; mudanças de janela e `flagIncludeNotImportantViews` só enquanto o agente roda (`Agente.comecar`/fim/`parar` chamam `Ajudante.reconfigurar()`) ou durante `descreverTela` (`lerTudo`). Teclas só com o atalho do volume ligado; botão de acessibilidade só com a ajuda "botao".
+- **Configurações enxutas**: nomes curtos, só o estado no resumo; sem parágrafos de explicação. Funções de IA = Serviço e chave, Mensagens (`ia_mensagens`), Ícones e fotos (`ia_ver`), Resumo ao desbloquear, Sacudir para falar, Assistente, Ajudante, IA local. Cada tela termina com "Ajuda", que abre a seção do manual (`ajudaSobre`).
+- **O que está ligado / Modo leve** (`Leve.java`, seção `ligado`): lista o que roda sozinho, com interruptor. Modo leve desliga os itens `pesado` (ícones, fotos dos Arquivos, áudios, resumo ao desbloquear, sacudir, nomes de botões, golpe, animações) e guarda em prefs `leve`/`antes` para desfazer.
+- **Ajuda** (`assets/ajuda.md`, `Ajuda.java`): manual em seções `## Título`. Tela Ajuda: Perguntar sobre o Lançador (IA com o manual inteiro nas instruções) e um botão por assunto. Ação de voz `{"tipo":"ajuda","pergunta":...}` e `abrir` com `ajuda|ajustes_ia|o_que_esta_ligado`. Ações do título ganharam Ajustes da IA e Ajuda. **Ao mudar uma função, atualize o `ajuda.md`** (os nomes de seção usados em `ajudaSobre` precisam existir lá).
+- Orfeu (`br.orfeu.app`, `orfeu.json`/`orfeu.apk`) nos Apps que complementam.
+
 ## Novidades da 1.9.1 (voz sem chiado no fim, de novo)
 
 - A pessoa ainda ouvia chiado e arranhado no fim da voz depois da 1.8.

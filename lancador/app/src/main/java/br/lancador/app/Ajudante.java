@@ -113,13 +113,11 @@ public class Ajudante extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         ativo = this;
-        AccessibilityServiceInfo i = getServiceInfo();
-        if (i != null) {
-            i.flags |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
-                    | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-                    | AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
-            setServiceInfo(i);
-        }
+        aplicarConfig();
+        // 2.0: o Ajudante só recebe do Android o que as funções ligadas usam (ver aplicarConfig)
+        prefs(this).registerOnSharedPreferenceChangeListener(mudouAjuste);
+        Atendimento.prefs(this).registerOnSharedPreferenceChangeListener(mudouAjuste);
+        IA.prefs(this).registerOnSharedPreferenceChangeListener(mudouAjuste);
         // botão de acessibilidade (ou gesto de acessibilidade do Android): Falar com o Lançador
         try {
             getAccessibilityButtonController().registerAccessibilityButtonCallback(new AccessibilityButtonController.AccessibilityButtonCallback() {
@@ -129,8 +127,44 @@ public class Ajudante extends AccessibilityService {
         if (faz(this, "rotinas")) Gatilhos.ligar(this);
     }
 
+    // ---------------------------------------------------------------- Mais leve (2.0)
+    // Antes o Ajudante pedia ao Android todos os eventos (inclusive cada mudança de conteúdo da tela) e todos os itens,
+    // até os que não importam, em todos os apps. Isso pesa no celular inteiro junto com o TalkBack. Agora cada coisa
+    // só é pedida enquanto uma função ligada precisa dela.
+    private final SharedPreferences.OnSharedPreferenceChangeListener mudouAjuste = (sp, k) -> reconfigurar();
+    private int leituraCompleta = 0;
+
+    /** Refaz o que o Ajudante pede ao Android (chamar quando um ajuste muda ou o agente começa e termina). */
+    static void reconfigurar() { Ajudante a = ativo; if (a != null) a.h.post(a::aplicarConfig); }
+
+    private void aplicarConfig() {
+        AccessibilityServiceInfo i = getServiceInfo();
+        if (i == null) return;
+        boolean agente = Agente.rodando;
+        int ev = 0;
+        if (nomearBotoes(this)) ev |= AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED;
+        if (faz(this, "whatsapp") && Atendimento.ligado(this)) ev |= AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED;
+        if (agente) ev |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
+        int f = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+        if (atalhoVolume(this)) f |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+        if (faz(this, "botao")) f |= AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
+        if (agente || leituraCompleta > 0) f |= AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+        i.eventTypes = ev;
+        i.flags = f;
+        i.notificationTimeout = agente ? 100 : 400;
+        try { setServiceInfo(i); } catch (Exception e) { /* nada */ }
+    }
+
+    /** Para ler a tela inteira (descrever, agente): pede também os itens que não importam, só durante a leitura. */
+    void lerTudo(boolean sim) { leituraCompleta = Math.max(0, leituraCompleta + (sim ? 1 : -1)); aplicarConfig(); }
+
     @Override
     public boolean onUnbind(Intent intent) {
+        try {
+            prefs(this).unregisterOnSharedPreferenceChangeListener(mudouAjuste);
+            Atendimento.prefs(this).unregisterOnSharedPreferenceChangeListener(mudouAjuste);
+            IA.prefs(this).unregisterOnSharedPreferenceChangeListener(mudouAjuste);
+        } catch (Exception e) { /* nada */ }
         Gatilhos.desligar(this);
         if (ativo == this) ativo = null;
         return super.onUnbind(intent);
@@ -287,7 +321,9 @@ public class Ajudante extends AccessibilityService {
         if (IA.chave(this).isEmpty()) { Fala.falar(this, "Falta a chave da IA. Configurações, Funções de IA."); return; }
         Fala.falar(this, "Olhando a tela.", true);
         List<AccessibilityNodeInfo> nos = new ArrayList<>();
-        String arvore = telaEmTexto(nos);
+        lerTudo(true);
+        String arvore;
+        try { arvore = telaEmTexto(nos); } finally { lerTudo(false); }
         capturar((b, erro) -> {
             TelaGuardada.foto = b;
             TelaGuardada.arvore = arvore;

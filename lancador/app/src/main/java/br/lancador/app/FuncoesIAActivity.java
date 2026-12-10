@@ -32,49 +32,49 @@ public class FuncoesIAActivity extends TelaBase {
         boolean chave = !IA.chave(this).isEmpty();
         titulo.setContentDescription("Funções de IA" + (chave ? ", com o " + IA.nomeServico(this) : ", falta a chave"));
         if (!chave) {
-            texto("A IA usa o Groq ou o Gemini, com uma chave sua (os dois têm uso grátis).");
-            linha("Escolher o serviço e inserir a chave", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "chave")), null);
+            linha("Inserir a chave da IA", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "chave")), null);
         }
         cabecalho("Pedir");
-        if (!IA.chaveGemini(this).isEmpty()) linha("Conversar com " + Persona.nome(this), "Conversar com " + Persona.nome(this) + ": conversa ao vivo por voz, como uma ligação",
+        if (!IA.chaveGemini(this).isEmpty()) linha("Conversar com " + Persona.nome(this), null,
                 () -> startActivity(new Intent(this, ConversaActivity.class)), null);
-        linha("Assistente: nome, jeito e voz", (Persona.temNome(this) ? Persona.nome(this) : "Sem nome ainda") + ". Assistente: nome, jeito e voz",
+        linha("Assistente", null,
                 () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "assistente")), null);
-        linha("Falar com o Lançador", "Falar com o Lançador: peça qualquer coisa falando, como abrir um app, mandar mensagem, ligar o Wi-Fi ou perguntar",
+        linha("Falar com o Lançador", null,
                 () -> startActivity(new Intent(this, ComandoActivity.class)), null);
         linha("Perguntar escrevendo", null, () -> { if (temChave()) pedirTexto("Sua pergunta", "", q -> Respostas.perguntar(this, "Resposta da IA", null, IA.PERGUNTAR, q, null)); }, null);
-        linha("Atendimento dos clientes", "Atendimento dos clientes: responde no WhatsApp com mensagens prontas e IA, e marca consultas. "
-                + (Atendimento.ligado(this) ? "Ligado" : "Desligado"), () -> startActivity(new Intent(this, AtendimentoActivity.class)), null);
-        linha("Rotinas", "Rotinas: quando algo acontece, o Lançador faz sozinho. " + Rotinas.lista(this).size() + " criadas",
+        linha("Atendimento dos clientes", "Atendimento dos clientes, " + (Atendimento.ligado(this) ? "ligado" : "desligado"), () -> startActivity(new Intent(this, AtendimentoActivity.class)), null);
+        linha("Rotinas", "Rotinas, " + Rotinas.lista(this).size(),
                 () -> startActivity(new Intent(this, RotinasActivity.class)), null);
-        linha("Fazer uma tarefa num app", "Fazer uma tarefa num app: o Lançador toca nos apps por você e pergunta antes de enviar ou pagar", () -> {
+        linha("Tarefa num app", null, () -> {
             if (!Ajudante.ligado(this)) { falar("Primeiro ligue o Ajudante."); startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajudante")); return; }
             pedirTexto("Qual tarefa? Por exemplo: manda no WhatsApp para a Ana que vou atrasar", "", t -> {
                 try { Agente.comecar(this, t); moveTaskToBack(true); } catch (Exception e) { falar(e.getMessage()); }
             });
         }, null);
-        linha("Memória", "Memória: o que você pediu para o Lançador lembrar", () -> startActivity(new Intent(this, MemoriaActivity.class)), null);
+        linha("Memória", null, () -> startActivity(new Intent(this, MemoriaActivity.class)), null);
         cabecalho("Câmera ao vivo");
         for (String[] m : CameraActivity.MODOS) linha(m[1], null, () -> startActivity(new Intent(this, CameraActivity.class).putExtra("modo", m[0])), null);
         cabecalho("Onde estou");
-        linha("Lugares", "Lugares: onde estou, lugares salvos, caminho e bússola", () -> startActivity(new Intent(this, LugaresActivity.class)), null);
+        linha("Lugares", null, () -> startActivity(new Intent(this, LugaresActivity.class)), null);
         linha("Bússola", null, () -> startActivity(new Intent(this, BussolaActivity.class)), null);
         cabecalho("Ver e ouvir");
-        linha("Áudios transcritos", "Áudios transcritos: mensagens de voz do WhatsApp em texto", () -> startActivity(new Intent(this, AudiosActivity.class)), null);
+        linha("Áudios transcritos", null, () -> startActivity(new Intent(this, AudiosActivity.class)), null);
         linha("Descrever uma foto da galeria", null, () -> escolherImagem(P_FOTO_DESCREVER), null);
         linha("Tirar uma foto e descrever", null, this::tirarFoto, null);
         linha("Ler o texto de uma foto", null, () -> escolherImagem(P_FOTO_LER), null);
-        linha("Transcrever um áudio", "Transcrever um áudio, como uma mensagem de voz", this::escolherAudio, null);
+        linha("Transcrever um áudio", null, this::escolherAudio, null);
         linha("Descrever a tela de qualquer app", null, this::ajudaTela, null);
         linha("Descrever o papel de parede", null, () -> { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", "ouvirPapel")); }, null);
         cabecalho("Organizar e resumir");
-        linha("Resumir o que chegou", "Resumir o que chegou: a IA junta as notificações por app e por pessoa", () -> startActivity(new Intent(this, ChegouActivity.class).putExtra("resumir", true)), null);
-        linha("Organizar as telas em pastas", "Organizar as telas em pastas: a IA propõe, você ouve e decide", () -> startActivity(new Intent(this, OrganizarActivity.class)), null);
+        linha("Resumir o que chegou", null, () -> startActivity(new Intent(this, ChegouActivity.class).putExtra("resumir", true)), null);
+        linha("Organizar as telas em pastas", null, () -> startActivity(new Intent(this, OrganizarActivity.class)), null);
         int feitos = ModoIA.quantosIcones(this);
         linha("Descrever os ícones agora", "Descrever os ícones agora" + (feitos > 0 ? ", " + feitos + " já descritos" : ""),
                 () -> { if (temChave()) { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", "descreverIcones")); } }, null);
         cabecalho("Celular");
-        linha("Bateria e espaço", "Bateria e espaço: o que mais gasta e o que mais ocupa", () -> startActivity(new Intent(this, RelatorioActivity.class)), null);
+        linha("Bateria e espaço", null, () -> startActivity(new Intent(this, RelatorioActivity.class)), null);
+        cabecalho("Ajuda");
+        linha("Perguntar sobre o Lançador", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajuda")), null);
         cabecalho("Outros assistentes");
         linha("Abrir o assistente do celular", null, this::abrirAssistente, null);
         linha("Abrir o Google Lens", null, this::abrirLens, null);

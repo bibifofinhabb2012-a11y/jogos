@@ -180,6 +180,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Visual.aplicarBarras(this);
         Atualizar.ouvinte = ouvinteAt;
         // 1.3, bateria: só recarrega e redesenha tudo se algo mudou (app instalado ou removido, ou 6 horas passaram,
         // para o ponto de "novo" sumir). Instalar e remover já chegam pelo LauncherApps; aqui, só os números.
@@ -433,8 +434,9 @@ public class MainActivity extends Activity {
 
         setContentView(raiz);
         aplicarVisual(false);
-        // Android 15 ou mais novo: o app vai até as bordas; a área livre fica entre as barras do sistema
-        if (Build.VERSION.SDK_INT >= 35) {
+        Visual.aplicarBarras(this);
+        // o app vai até as bordas; a área livre fica entre as barras do sistema (transparentes)
+        if (Build.VERSION.SDK_INT >= 30) {
             raiz.setOnApplyWindowInsetsListener((v, ins) -> {
                 android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 v.setPadding(i.left, i.top, i.right, i.bottom);
@@ -2051,8 +2053,8 @@ public class MainActivity extends Activity {
         if (telaAtual < d.telas.size() - 1) op.add(new Object[]{"Próxima tela", (Runnable) () -> deslizarPara(telaAtual + 1)});
         if (telaAtual > 0) op.add(new Object[]{"Tela anterior", (Runnable) () -> deslizarPara(telaAtual - 1)});
         op.add(new Object[]{"Todos os apps", (Runnable) () -> abrirGaveta(0)});
-        // 2.2: uma assistente só (a Ágata, ou o nome escolhido); o resumo do que chegou virou ação própria
-        op.add(new Object[]{Persona.falarCom(this), (Runnable) () -> startActivity(new Intent(this, Persona.telaDoAtalho(this)))});
+        // 2.8: uma porta só da assistente no título (o painel, mais abaixo). O "Falar com" rápido fica no gesto,
+        // no botão de ligar e no bloco dos ajustes rápidos, que é a função dele, e dentro do próprio painel.
         int n = Avisos.total();
         if (d.docas.size() > 1) op.add(new Object[]{"Trocar de doca, agora na " + d.nomeDaDoca(d.docaAtual), (Runnable) () -> menuDocas(0)});
         op.add(new Object[]{"Resumo do que chegou", (Runnable) () -> Resumo.mostrar(this, () -> atualizarWidgets())});

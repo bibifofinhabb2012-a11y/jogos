@@ -47,7 +47,6 @@ public class ConfigActivity extends TelaBase {
     private void desenhar() {
         limpar();
         switch (secao) {
-            case "telas": telas(); break;
             case "gestos": gestos(); break;
             case "ia": ia(); break;
             case "ia_mensagens": case "ia_ver": case "ia_sozinha": iaSozinha(); break;
@@ -82,12 +81,11 @@ public class ConfigActivity extends TelaBase {
         entrada("Permissões", faltaPerm == 0 ? "tudo liberado" : faltaPerm == 1 ? "falta 1" : "faltam " + faltaPerm, () -> startActivity(new Intent(this, PermissoesActivity.class)));
         int lig = Leve.ligados(this).size();
         entrada("O que está ligado", Leve.ativo(this) ? "modo leve" : lig == 1 ? "1 coisa" : lig + " coisas", () -> abrir("ligado"));
-        entrada("Telas e ícones", d.colunas + " colunas", () -> abrir("telas"));
         entrada("Gestos e botões", Visual.botoesFixos(this) ? "com botões" : "só gestos", () -> abrir("gestos"));
         entrada("IA e assistente", Persona.nome(this) + ", " + IA.resumoServicos(this), () -> abrir("ia"));
         entrada("Notificações", Avisos.permitido(this) ? null : "falta o acesso", () -> abrir("notificacoes"));
-        entrada("Aparência", null, () -> abrir("aparencia"));
-        entrada("Tela inicial e tela Agora", "widgets e o que aparece na Agora", () -> abrir("widgets"));
+        entrada("Aparência", "papel, ícones, cores, doca e barras", () -> abrir("aparencia"));
+        entrada("Tela inicial e tela Agora", d.colunas + " colunas, doca, leitura e Agora", () -> abrir("widgets"));
         entrada("Pastas", NOMES_PASTA[Visual.prefs(this).getInt("pastaFala", 0)], () -> escolher("Ao passar numa pasta, falar", NOMES_PASTA, Visual.prefs(this).getInt("pastaFala", 0),
                 k -> { Visual.prefs(this).edit().putInt("pastaFala", k).apply(); mudou(); }));
         entrada("Blocos nos ajustes rápidos", null, () -> abrir("blocos"));
@@ -130,39 +128,8 @@ public class ConfigActivity extends TelaBase {
     }
     private android.view.View titulo() { return titulo; }
 
-    // ---------------------------------------------------------------- Telas e ícones
-
-    private void telas() {
-        fixarTitulo("Telas e ícones");
-        // 2.7: perfil de trabalho
-        if (Apps.temTrabalho(this)) {
-            interruptor("Apps do perfil de trabalho", "aparecem com (trabalho) no nome; desligado, saem também das telas e da doca", Apps.mostrarTrabalho(this),
-                    v -> { Visual.prefs(this).edit().putBoolean("trabalho", v).apply(); mudou(); });
-            boolean pausado = Apps.trabalhoPausado(this);
-            entrada(pausado ? "Voltar o perfil de trabalho" : "Pausar o perfil de trabalho", pausado ? "pausado agora" : "ligado agora", () -> {
-                if (Apps.pausarTrabalho(this, !pausado)) { falar(pausado ? "Pedido para voltar o trabalho. O Android pode pedir o PIN do trabalho." : "Trabalho pausado: os apps dele não abrem nem avisam."); h.postDelayed(this::desenhar, 1500); }
-                else falar("O Android só deixa a tela inicial padrão fazer isso. Use Tornar este o lançador do celular, ou pause pelo painel de ajustes rápidos.");
-            });
-        }
-        entrada("Colunas", String.valueOf(d.colunas), () -> escolher("Colunas", new String[]{"3", "4", "5", "6"}, d.colunas - 3, k -> { d.colunas = k + 3; d.salvar(); mudou(); }));
-        String[] tam = {"Pequeno", "Normal", "Grande"};
-        entrada("Tamanho dos ícones", tam[d.tamanho].toLowerCase(Locale.ROOT), () -> escolher("Tamanho dos ícones", tam, d.tamanho, k -> { d.tamanho = k; d.salvar(); mudou(); }));
-        String[] forma = {"Como cada app desenhou", "Redondo", "Quadrado arredondado"};
-        entrada("Formato dos ícones", forma[d.formaIcone].toLowerCase(Locale.ROOT), () -> escolher("Formato dos ícones", forma, d.formaIcone, k -> { d.formaIcone = k; d.salvar(); mudou(); }));
-        entrada("Pacote de ícones", nomePacote(), this::escolherPacote);
-        interruptor("Nomes embaixo dos ícones", "o leitor de tela fala os nomes de qualquer jeito", d.mostrarNomes, v -> { d.mostrarNomes = v; d.salvar(); mudou(); });
-        interruptor("Apps instalados vão para a última tela", "desligado, ficam só em Todos os apps", d.novosNaTela, v -> { d.novosNaTela = v; d.salvar(); mudou(); });
-        interruptor("Número de notificações nos ícones", "o leitor de tela fala quantas de qualquer jeito", Visual.contador(this), v -> { Visual.prefs(this).edit().putBoolean("contador", v).apply(); mudou(); });
-        cabecalho("Começar do zero");
-        linha("Esvaziar todas as telas", "Esvaziar todas as telas: fica uma tela vazia; a doca não muda; dá para desfazer", () -> {
-            d.lembrar();
-            d.telas.clear();
-            d.telas.add(new Dados.Tela());
-            d.salvar();
-            mudou();
-            falar("Telas esvaziadas. Para voltar: nas ações do título da tela, Desfazer a última mudança.");
-        }, null);
-    }
+    // (2.8) "Telas e ícones" foi desfeito: o jeito dos ícones foi para Aparência, e colunas, perfil de trabalho,
+    // leitura e esvaziar foram para "Tela inicial e tela Agora" — para não haver dois lugares sobre a tela inicial.
 
     private String nomePacote() {
         String pac = Visual.pacoteEscolhido(this);
@@ -837,31 +804,62 @@ public class ConfigActivity extends TelaBase {
     private void aparencia() {
         fixarTitulo("Aparência");
         SharedPreferences vp = Visual.prefs(this);
+        cabecalho("Papel de parede");
         entrada("Papel de parede da tela inicial", "HyperOS, foto da galeria ou outro app; com descrição", () -> lancador("papel"));
         entrada("Papel da tela de bloqueio", "uma foto da galeria", () -> {
             Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
             try { startActivityForResult(Intent.createChooser(i, "Escolha a imagem"), P_BLOQUEIO); } catch (Exception e) { falar("Não achei a galeria."); }
         });
+        entrada("Escurecer o papel de parede", Visual.NOMES_ESCURO[vp.getInt("escuro", 0)], () -> escolher("Escurecer o papel", Visual.NOMES_ESCURO, vp.getInt("escuro", 0), k -> visualInt("escuro", k)));
+        cabecalho("Cores e letras");
         interruptor("Cores que seguem o papel de parede", "o cartão, a doca e as janelas ganham o tom do papel", Visual.corDoPapel(this), v -> {
             vp.edit().putBoolean("corPapel", v).apply(); Visual.esquecerCorPapel(); mudou(); });
         boolean escuro = vp.getInt("escuro", 0) == 2 && vp.getInt("cartao", 2) >= 3;
         interruptor("Modo escuro", "papel escurecido, cartão e doca escuros", escuro, v -> {
             vp.edit().putInt("escuro", v ? 2 : 0).putInt("cartao", v ? 3 : 2).putInt("doca", 0).apply(); mudou(); });
-        entrada("Escurecer o papel de parede", Visual.NOMES_ESCURO[vp.getInt("escuro", 0)], () -> escolher("Escurecer o papel", Visual.NOMES_ESCURO, vp.getInt("escuro", 0), k -> visualInt("escuro", k)));
         entrada("Fundo do cartão dos ícones", Visual.NOMES_CARTAO[vp.getInt("cartao", 2)], () -> escolher("Fundo do cartão", Visual.NOMES_CARTAO, vp.getInt("cartao", 2), k -> visualInt("cartao", k)));
+        entrada("Cor do contorno de foco", Visual.NOMES_COR[vp.getInt("corFoco", 0)], () -> escolher("Cor do contorno de foco", Visual.NOMES_COR, vp.getInt("corFoco", 0), k -> { visualInt("corFoco", k); recreate(); }));
         entrada("Tamanho das letras", Visual.NOMES_LETRA[vp.getInt("letra", 1)], () -> escolher("Tamanho das letras", Visual.NOMES_LETRA, vp.getInt("letra", 1), k -> visualInt("letra", k)));
         entrada("Relógio", Visual.NOMES_RELOGIO[Visual.relogio(this)], () -> escolher("Relógio", Visual.NOMES_RELOGIO, Visual.relogio(this), k -> visualInt("relogio", k)));
+        cabecalho("Ícones");
+        String[] tam = {"Pequeno", "Normal", "Grande"};
+        entrada("Tamanho dos ícones", tam[d.tamanho].toLowerCase(Locale.ROOT), () -> escolher("Tamanho dos ícones", tam, d.tamanho, k -> { d.tamanho = k; d.salvar(); mudou(); }));
+        String[] forma = {"Como cada app desenhou", "Redondo", "Quadrado arredondado"};
+        entrada("Formato dos ícones", forma[d.formaIcone].toLowerCase(Locale.ROOT), () -> escolher("Formato dos ícones", forma, d.formaIcone, k -> { d.formaIcone = k; d.salvar(); mudou(); }));
+        entrada("Pacote de ícones", nomePacote(), this::escolherPacote);
+        cabecalho("Doca e animações");
         entrada("Estilo da doca", Visual.NOMES_DOCA[Visual.docaEstilo(this)], () -> escolher("Estilo da doca", Visual.NOMES_DOCA, Visual.docaEstilo(this), k -> visualInt("doca", k)));
         if (Visual.docaEstilo(this) == 3) entrada("Cor da doca", Visual.NOMES_COR_DOCA[vp.getInt("docaCor", 0)], () -> escolher("Cor da doca", Visual.NOMES_COR_DOCA, vp.getInt("docaCor", 0), k -> visualInt("docaCor", k)));
-        entrada("Cor do contorno de foco", Visual.NOMES_COR[vp.getInt("corFoco", 0)], () -> escolher("Cor do contorno de foco", Visual.NOMES_COR, vp.getInt("corFoco", 0), k -> { visualInt("corFoco", k); recreate(); }));
         entrada("Animações", Visual.NOMES_ANIMACAO[Visual.animacao(this)], () -> escolher("Animações", Visual.NOMES_ANIMACAO, Visual.animacao(this), k -> visualInt("animacao", k)));
         entrada("Velocidade das animações", Visual.NOMES_VELOCIDADE[vp.getInt("velocidade", 1)], () -> escolher("Velocidade das animações", Visual.NOMES_VELOCIDADE, vp.getInt("velocidade", 1), k -> visualInt("velocidade", k)));
+        cabecalho("Barras do sistema");
+        texto("A barra de cima (relógio, sinal) e a de baixo (voltar, início, recentes). Transparentes, o papel de parede aparece atrás, sem as faixas opacas.");
+        entrada("Barras", Visual.NOMES_BARRAS[Visual.barras(this)], () -> escolher("Barras do sistema", Visual.NOMES_BARRAS, Visual.barras(this), k -> {
+            vp.edit().putInt("barras", k).apply(); Visual.aplicarBarras(this); mudou(); }));
+        entrada("Ícones das barras", Visual.NOMES_BARRAS_ICONES[Visual.barrasIcones(this)], () -> escolher("Ícones das barras", Visual.NOMES_BARRAS_ICONES, Visual.barrasIcones(this), k -> {
+            vp.edit().putInt("barrasIcones", k).apply(); Visual.aplicarBarras(this); mudou(); }));
     }
 
     // ---------------------------------------------------------------- Widgets
 
     private void widgets() {
         fixarTitulo("Tela inicial e tela Agora");
+        // 2.8: colunas, perfil de trabalho e leitura vieram de "Telas e ícones" (desfeito)
+        cabecalho("Telas e apps");
+        if (Apps.temTrabalho(this)) {
+            interruptor("Apps do perfil de trabalho", "aparecem com (trabalho) no nome; desligado, saem também das telas e da doca", Apps.mostrarTrabalho(this),
+                    v -> { Visual.prefs(this).edit().putBoolean("trabalho", v).apply(); mudou(); });
+            boolean pausado = Apps.trabalhoPausado(this);
+            entrada(pausado ? "Voltar o perfil de trabalho" : "Pausar o perfil de trabalho", pausado ? "pausado agora" : "ligado agora", () -> {
+                if (Apps.pausarTrabalho(this, !pausado)) { falar(pausado ? "Pedido para voltar o trabalho. O Android pode pedir o PIN do trabalho." : "Trabalho pausado: os apps dele não abrem nem avisam."); h.postDelayed(this::desenhar, 1500); }
+                else falar("O Android só deixa a tela inicial padrão fazer isso. Use Tornar este o lançador do celular, ou pause pelo painel de ajustes rápidos.");
+            });
+        }
+        entrada("Colunas", String.valueOf(d.colunas), () -> escolher("Colunas", new String[]{"3", "4", "5", "6"}, d.colunas - 3, k -> { d.colunas = k + 3; d.salvar(); mudou(); }));
+        interruptor("Nomes embaixo dos ícones", "o leitor de tela fala os nomes de qualquer jeito", d.mostrarNomes, v -> { d.mostrarNomes = v; d.salvar(); mudou(); });
+        interruptor("Apps instalados vão para a última tela", "desligado, ficam só em Todos os apps", d.novosNaTela, v -> { d.novosNaTela = v; d.salvar(); mudou(); });
+        interruptor("Número de notificações nos ícones", "o leitor de tela fala quantas de qualquer jeito", Visual.contador(this), v -> { Visual.prefs(this).edit().putBoolean("contador", v).apply(); mudou(); });
+        cabecalho("Tempo e agenda");
         // 2.3: bateria, tempo e agenda saíram da tela inicial; ficam na tela Agora
         String cid = Widgets.prefs(this).getString("cidade", "");
         entrada("Lugar do tempo", cid.isEmpty() ? "pela localização do celular" : cid, () -> pedirTexto("Cidade do tempo (vazio: pela localização)", cid, nome -> {
@@ -915,6 +913,15 @@ public class ConfigActivity extends TelaBase {
             interruptor(AgoraActivity.CARTOES[k][1], null, AgoraActivity.mostra(this, id), v -> Widgets.prefs(this).edit().putBoolean("agora_" + id, v).apply());
         }
         linha("Abrir a tela Agora", null, () -> startActivity(new Intent(this, AgoraActivity.class)), null);
+        cabecalho("Começar do zero");
+        linha("Esvaziar todas as telas", "Esvaziar todas as telas: fica uma tela vazia; a doca não muda; dá para desfazer", () -> {
+            d.lembrar();
+            d.telas.clear();
+            d.telas.add(new Dados.Tela());
+            d.salvar();
+            mudou();
+            falar("Telas esvaziadas. Para voltar: nas ações do título da tela, Desfazer a última mudança.");
+        }, null);
     }
 
     // ---------------------------------------------------------------- 2.3: blocos dos ajustes rápidos

@@ -16,7 +16,7 @@ Quem prefere botões: Configurações, Gestos e botões, Botões fixos na tela i
 
 ## Organizar telas, pastas e doca
 Arrastar e soltar do Android: além de Mover, cada app tem as ações Arrastar, Soltar (antes do app onde está o foco, ou dentro da pasta) e Cancelar o arrasto, as mesmas do menu do TalkBack. No título da tela, Soltar no fim.
-Perfil de trabalho: se o celular tiver um, os apps dele aparecem com (trabalho) no nome e a maleta no ícone. Em Configurações, Telas e ícones: esconder os apps do trabalho e pausar ou voltar o perfil.
+Perfil de trabalho: se o celular tiver um, os apps dele aparecem com (trabalho) no nome e a maleta no ícone. Em Configurações, Tela inicial e tela Agora, Telas e apps: esconder os apps do trabalho e pausar ou voltar o perfil.
 Doca: lugares fixos embaixo, iguais em todas as telas. Toque num lugar vazio para escolher o app.
 Ao entrar na doca, o TalkBack fala Doca; depois, cada app só pelo nome. Para ouvir "na doca" junto com o nome: Configurações, Tela inicial e tela Agora, Doca.
 Tamanho da doca: de 4 a 11 lugares, no mesmo lugar. Com mais de 6, ela rola de lado: arraste o dedo, ou deslize para passar de um app ao outro com o TalkBack.
@@ -160,8 +160,11 @@ Configurações, IA e assistente, IA local.
 Configurações, O que está ligado: mostra tudo o que roda sozinho, com um interruptor para cada coisa.
 Modo leve desliga de uma vez o que mais pesa: descrever ícones e fotos sozinho, transcrever áudios, resumo ao desbloquear, sacudir, dar nome a botões, aviso de golpe e as animações. Desfazer o modo leve volta como estava.
 
+## Aparência
+Em Configurações, Aparência, por grupos: Papel de parede (da tela inicial e da de bloqueio, e escurecer o papel), Cores e letras (cores que seguem o papel de parede — o cartão, a doca e as janelas ganham o tom dele —, modo escuro, fundo do cartão, cor do foco, tamanho das letras, relógio), Ícones (tamanho, formato e pacote de ícones), Doca e animações, e Barras do sistema.
+Barras do sistema: a barra de cima (relógio, sinal) e a de baixo (Voltar, Início, recentes). Antes elas ficavam com faixas opacas feias sobre o papel; agora dá para deixá-las Transparentes (o papel aparece atrás), Escurecidas de leve ou Escondidas (tela cheia; voltam ao deslizar da borda). E os ícones das barras podem ser claros (bom sobre fundo escuro) ou escuros. Nada disso atrapalha o TalkBack.
+
 ## Cópia de segurança e atualizações
 Cópia de segurança: guarda e restaura telas, doca e ajustes.
-Aparência: as cores podem seguir o papel de parede (Cores que seguem o papel de parede): o cartão, a doca e as janelas ganham o tom dele.
 Atualizações: o Lançador procura sozinho e avisa; também em Configurações, Atualizações.
 Mais apps: outros apps acessíveis para baixar, instalar e atualizar daqui, como o Atendente, o Ânima, o Linear Video, o Orfeu e o Figurinhas Acessíveis.

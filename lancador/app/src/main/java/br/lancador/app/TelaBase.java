@@ -82,7 +82,8 @@ abstract class TelaBase extends Activity {
         Deslizar raiz = new Deslizar(this);
         raiz.addView(col, new FrameLayout.LayoutParams(-1, -1));
         setContentView(raiz);
-        if (Build.VERSION.SDK_INT >= 35) {
+        Visual.aplicarBarras(this);
+        if (Build.VERSION.SDK_INT >= 30) {
             col.setOnApplyWindowInsetsListener((v, ins) -> {
                 android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 v.setPadding(i.left, i.top, i.right, i.bottom);

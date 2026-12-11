@@ -10,9 +10,15 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
+import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.accessibility.AccessibilityManager;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -37,6 +43,46 @@ class Visual {
     static final String[] NOMES_LETRA = {"Pequena", "Normal", "Grande", "Muito grande"};
     static final float[] ESCALAS = {0.88f, 1f, 1.18f, 1.38f};
     static float escalaLetra(Context c) { return ESCALAS[Math.max(0, Math.min(3, prefs(c).getInt("letra", 1)))]; }
+
+    // ---------------------------------------------------------------- Barras do sistema (2.8)
+    // A barra de cima (relógio, sinal) e a de baixo (voltar, início, recentes). Antes o Lançador não mexia nelas,
+    // então a de baixo ficava com uma faixa clara opaca e a de cima com uma faixa escura — feio sobre o papel.
+    // Agora o app vai até as bordas e deixa as barras transparentes (ou levemente escurecidas, ou escondidas).
+    static final String[] NOMES_BARRAS = {"Transparentes (o papel aparece atrás)", "Escurecidas de leve", "Escondidas (tela cheia)"};
+    static final String[] NOMES_BARRAS_ICONES = {"Automático", "Claros (bom sobre fundo escuro)", "Escuros (bom sobre fundo claro)"};
+    static int barras(Context c) { return Math.max(0, Math.min(2, prefs(c).getInt("barras", 0))); }
+    static int barrasIcones(Context c) { return Math.max(0, Math.min(2, prefs(c).getInt("barrasIcones", 0))); }
+
+    /** Põe a janela até as bordas e aplica a escolha das barras. Chame depois de setContentView e no onResume. */
+    static void aplicarBarras(Activity a) {
+        Window w = a.getWindow();
+        if (w == null) return;
+        int modo = barras(a), ic = barrasIcones(a);
+        try {
+            if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false);
+            else w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        } catch (Exception e) { /* nada */ }
+        WindowInsetsController ctl = Build.VERSION.SDK_INT >= 30 ? w.getInsetsController() : null;
+        if (modo == 2) { // esconder, tela cheia; volta por um instante ao deslizar da borda
+            try {
+                if (ctl != null) { ctl.hide(WindowInsets.Type.systemBars()); ctl.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
+            } catch (Exception e) { /* nada */ }
+            return;
+        }
+        try { if (ctl != null) ctl.show(WindowInsets.Type.systemBars()); } catch (Exception e) { /* nada */ }
+        int cor = modo == 1 ? 0x55000000 : Color.TRANSPARENT; // escurecidas de leve, ou transparentes
+        try { w.setStatusBarColor(cor); w.setNavigationBarColor(cor); } catch (Exception e) { /* nada */ }
+        try { // sem isto, o sistema põe uma faixa opaca atrás da barra de baixo (a "linha branca" feia)
+            if (Build.VERSION.SDK_INT >= 29) { w.setStatusBarContrastEnforced(false); w.setNavigationBarContrastEnforced(false); }
+        } catch (Exception e) { /* nada */ }
+        try {
+            if (ctl != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                int val = ic == 2 ? mask : 0; // escuros = ícones pretos (fundo claro); automático/claros = ícones brancos
+                ctl.setSystemBarsAppearance(val, mask);
+            }
+        } catch (Exception e) { /* nada */ }
+    }
 
     static final String[] NOMES_COR = {"Amarelo", "Branco", "Ciano", "Verde", "Rosa", "Laranja", "Lilás"};
     static final int[] CORES = {0xFFFFC43D, 0xFFFFFFFF, 0xFF4DD8FF, 0xFF6BEA7A, 0xFFFF6FB5, 0xFFFF9A3D, 0xFFB79CFF};

@@ -17,9 +17,10 @@ import java.util.Map;
  * de opções na mesma janela (Voltar volta à categoria). Nada de caixas de diálogo para ajustes.
  */
 public class ConfigActivity extends TelaBase {
-    private static final int P_BLOQUEIO = 1, P_SALVAR = 2, P_ABRIR = 3, P_PERM = 4, P_MODELO = 5, P_CLONE = 6;
+    private static final int P_BLOQUEIO = 1, P_SALVAR = 2, P_ABRIR = 3, P_PERM = 4, P_MODELO = 5, P_CLONE = 6, P_SOM = 7;
     private String secao;
     private Dados d;
+    private String evImport; // 2.13: evento para o qual se está importando um som
     private Runnable naEscolha = null; // escolhendo uma opção: Voltar volta para a categoria
 
     @Override
@@ -65,6 +66,7 @@ public class ConfigActivity extends TelaBase {
             case "ajudante_apps": ajudanteApps(); break;
             case "banco": banco(); break;
             case "assistente": assistente(); break;
+            case "sons": sons(); break;
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
             case "complementos": complementos(); break;
@@ -644,6 +646,7 @@ public class ConfigActivity extends TelaBase {
         linha("Ouvir a voz", null, () -> Voz.dizer(this, "Oi" + (Persona.chamarDe(this).isEmpty() ? "" : ", " + Persona.chamarDe(this)) + "! Eu sou "
                 + Persona.nome(this) + ". Tô aqui pro que você precisar.", true), null);
         interruptor("Sininho antes de falar", null, Persona.somAntes(this), x -> pp().edit().putBoolean("som_antes", x).apply());
+        entrada("Sons de " + Persona.nome(this), resumoSons(), () -> abrir("sons"));
 
         cabecalho("Como chamar " + Persona.nome(this));
         entrada("Gesto ou botão de acessibilidade", "abre os ajustes do Android; use para voltar o botão do assistente, se você o tirou", this::atalhoAcessibilidade);
@@ -679,6 +682,73 @@ public class ConfigActivity extends TelaBase {
             }
             pp().edit().putString("nome", sug[k]).apply(); desenhar(); Voz.dizer(this, "Oi! Agora eu sou " + sug[k] + ".", true);
         });
+    }
+
+    // ---------------------------------------------------------------- Sons da assistente (2.13)
+
+    private String resumoSons() {
+        if (!Sons.ligado(this)) return "desligados";
+        int n = 0;
+        for (String ev : Sons.EVENTOS) if (Sons.evOn(this, ev)) n++;
+        return "ligados, " + n + (n == 1 ? " evento" : " eventos") + ", " + Sons.NOMES_VOLUME[Sons.idxVolume(this)].toLowerCase(Locale.getDefault());
+    }
+
+    private void sons() {
+        String nome = Persona.nome(this);
+        fixarTitulo("Sons de " + nome);
+        interruptor("Ligar os sons", "sons curtos quando " + nome + " faz coisas", Sons.ligado(this),
+                x -> { Sons.prefs(this).edit().putBoolean("ligado", x).apply(); desenhar(); });
+        if (Sons.ligado(this)) {
+            int kp = Sons.pacote(this);
+            entrada("De onde vêm os sons", Sons.NOMES_PACOTE[kp], () -> escolher("De onde vêm os sons", Sons.NOMES_PACOTE, kp,
+                    k -> { Sons.prefs(this).edit().putInt("pacote", k).apply(); Sons.preview(this, "resumo"); }));
+            int kv = Sons.idxVolume(this);
+            entrada("Volume", Sons.NOMES_VOLUME[kv], () -> escolher("Volume dos sons", Sons.NOMES_VOLUME, kv,
+                    k -> { Sons.prefs(this).edit().putInt("volume", Sons.VALS_VOLUME[k]).apply(); Sons.preview(this, "resumo"); }));
+            texto("Toque num evento para ligar ou desligar, ouvir o som ou pôr um som seu.");
+            cabecalho("Eventos");
+            for (int i = 0; i < Sons.EVENTOS.length; i++) {
+                final String ev = Sons.EVENTOS[i];
+                String est = Sons.evOn(this, ev) ? (Sons.temImport(this, ev) ? "ligado, som seu" : "ligado") : "desligado";
+                entrada(Sons.NOMES[i], Sons.DESC[i] + " (" + est + ")", () -> menuSom(ev));
+            }
+        }
+        ajudaSobre("Assistente");
+    }
+
+    private void menuSom(String ev) {
+        boolean on = Sons.evOn(this, ev);
+        List<String> ops = new ArrayList<>();
+        List<Runnable> acs = new ArrayList<>();
+        ops.add(on ? "Desligar este som" : "Ligar este som");
+        acs.add(() -> { Sons.evLigar(this, ev, !on); if (!on) Sons.preview(this, ev); });
+        ops.add("Ouvir");
+        acs.add(() -> Sons.preview(this, ev));
+        ops.add("Pôr um som meu (do celular)");
+        acs.add(() -> importarSom(ev));
+        if (Sons.temImport(this, ev)) {
+            ops.add("Voltar ao som padrão");
+            acs.add(() -> { Sons.limparImport(this, ev); falar("Voltou ao som padrão."); });
+        }
+        escolherAcao("O som de " + Sons.nomeDe(ev).toLowerCase(Locale.getDefault()), ops.toArray(new String[0]), acs);
+    }
+
+    /** Como escolher(), mas uma lista de ações (sem opção "atual" marcada): roda a ação e volta à tela. */
+    private void escolherAcao(String titulo, String[] nomes, List<Runnable> acoes) {
+        naEscolha = () -> {};
+        limpar();
+        fixarTitulo(titulo);
+        for (int k = 0; k < nomes.length; k++) {
+            int j = k;
+            opcao(nomes[k], false, () -> { naEscolha = null; acoes.get(j).run(); desenhar(); });
+        }
+        focar(titulo());
+    }
+
+    private void importarSom(String ev) {
+        evImport = ev;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+        try { startActivityForResult(i, P_SOM); } catch (Exception e) { falar("Não achei onde escolher o som."); }
     }
 
     /** Lista os modelos do Gemini com um método (ou "tts" no nome) para escolher; o primeiro é Automático. */
@@ -1189,6 +1259,7 @@ public class ConfigActivity extends TelaBase {
         if (p == P_BLOQUEIO) Visual.papelDeBloqueio(this, u);
         else if (p == P_SALVAR) Copia.salvar(this, u, Dados.ler(this).json());
         else if (p == P_ABRIR) { MainActivity.recarregar = true; Copia.abrir(this, u); }
+        else if (p == P_SOM && evImport != null) { boolean ok = Sons.importar(this, evImport, u); falar(ok ? "Som importado." : "Não deu pra importar esse som."); }
     }
 
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { mudou(); }

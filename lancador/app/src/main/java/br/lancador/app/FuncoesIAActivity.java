@@ -19,6 +19,7 @@ public class FuncoesIAActivity extends TelaBase {
         fixarTitulo(Persona.nome(this));
         botaoBarra("Voltar às telas", () -> voltarDeslizando(1));
         h.postDelayed(this::focarTitulo, 200);
+        Sons.tocar(this, "abrir");
     }
 
     @Override protected void onResume() { super.onResume(); desenhar(); }

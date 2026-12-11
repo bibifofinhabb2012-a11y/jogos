@@ -30,6 +30,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
   const jaVistas = new Set()
   const cacheJid = new Map()
   const contatos = new Map() // jid -> { nome, pushName, visto } para achar a conversa pelo nome (áudio da Ágata)
+  const recentes = [] // { jid, texto, quando } das últimas mensagens recebidas, para casar pela mensagem que chegou
 
   function normalizarNome (s) {
     return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -56,34 +57,60 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     }
   }
 
-  // Acha o jid de quem tem esse nome (o nome que aparece na notificação do WhatsApp da pessoa). Olha os contatos
-  // que o WhatsApp sincronizou (nome salvo na agenda) e os clientes do atendimento; escolhe o melhor e, em empate,
-  // o mais recente. Devolve o jid ou null.
-  function resolverPorNome (nome) {
-    const alvo = normalizarNome(nome)
-    if (!alvo) return null
-    const candidatos = []
-    const pontuar = (texto) => {
-      const n = normalizarNome(texto)
-      if (!n) return 0
-      if (n === alvo) return 3
-      if (n.startsWith(alvo + ' ') || alvo.startsWith(n + ' ')) return 2
-      if (n.includes(alvo) || alvo.includes(n)) return 1
-      return 0
-    }
-    for (const [jid, c] of contatos) {
-      const pontos = Math.max(pontuar(c.nome), pontuar(c.pushName))
-      if (pontos) candidatos.push({ jid, pontos, visto: c.visto || 0 })
-    }
-    try {
-      for (const cl of (banco.clientesRecentes ? banco.clientesRecentes(500) : [])) {
-        const pontos = pontuar(cl.nome_whatsapp)
-        if (pontos) candidatos.push({ jid: cl.jid, pontos, visto: cl.visto_em || 0 })
+  function lembrarRecebida (jid, texto) {
+    if (!jid || !texto) return
+    recentes.push({ jid, texto: normalizarNome(texto), quando: Date.now() })
+    if (recentes.length > 300) recentes.shift()
+  }
+
+  // Acha o jid da conversa para onde mandar o áudio da Ágata. Como o Atendente está na mesma conta e recebeu a mesma
+  // mensagem que gerou a notificação do Lançador, o jeito mais certeiro é casar pela MENSAGEM que chegou ('dica');
+  // depois, pelo NOME (contatos sincronizados e clientes); e, por último, pela conversa que recebeu algo agora há
+  // pouco (a mensagem que está sendo respondida). Devolve o jid ou null.
+  function resolverPorNome (nome, dica) {
+    const agora = Date.now()
+    // 1) pela mensagem recebida (a dica), nos últimos 20 minutos
+    const d = normalizarNome(dica)
+    if (d && d.length >= 2) {
+      for (let i = recentes.length - 1; i >= 0; i--) {
+        const r = recentes[i]
+        if (agora - r.quando > 20 * 60 * 1000) break
+        if (r.texto === d || (r.texto.length >= 4 && d.length >= 4 && (r.texto.includes(d) || d.includes(r.texto)))) return r.jid
       }
-    } catch { /* sem o método: tudo bem */ }
-    if (!candidatos.length) return null
-    candidatos.sort((a, b) => b.pontos - a.pontos || b.visto - a.visto)
-    return candidatos[0].jid
+    }
+    // 2) pelo nome
+    const alvo = normalizarNome(nome)
+    if (alvo) {
+      const candidatos = []
+      const pontuar = (texto) => {
+        const n = normalizarNome(texto)
+        if (!n) return 0
+        if (n === alvo) return 3
+        if (n.startsWith(alvo + ' ') || alvo.startsWith(n + ' ')) return 2
+        if (n.includes(alvo) || alvo.includes(n)) return 1
+        return 0
+      }
+      for (const [jid, c] of contatos) {
+        const pontos = Math.max(pontuar(c.nome), pontuar(c.pushName))
+        if (pontos) candidatos.push({ jid, pontos, visto: c.visto || 0 })
+      }
+      try {
+        for (const cl of (banco.clientesRecentes ? banco.clientesRecentes(500) : [])) {
+          const pontos = pontuar(cl.nome_whatsapp)
+          if (pontos) candidatos.push({ jid: cl.jid, pontos, visto: cl.visto_em || 0 })
+        }
+      } catch { /* sem o método: tudo bem */ }
+      if (candidatos.length) {
+        candidatos.sort((a, b) => b.pontos - a.pontos || b.visto - a.visto)
+        return candidatos[0].jid
+      }
+    }
+    // 3) a conversa que recebeu mensagem nos últimos 3 minutos (é o que está sendo respondido agora)
+    for (let i = recentes.length - 1; i >= 0; i--) {
+      if (agora - recentes[i].quando > 3 * 60 * 1000) break
+      return recentes[i].jid
+    }
+    return null
   }
 
   const eu = () => [sock?.user?.id, sock?.user?.lid].filter(Boolean).map(j => jidNormalizedUser(j))
@@ -240,6 +267,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     }
 
     lembrarContato(jid, { pushName: m.pushName, visto: Date.now() })
+    if (texto) lembrarRecebida(jid, texto)
     const msg = { jid, nomeWhatsapp: m.pushName, texto, tipo: 'outro' }
     if (tipo === 'conversation' || tipo === 'extendedTextMessage') msg.tipo = 'texto'
     else if (tipo === 'imageMessage') { msg.tipo = 'imagem'; msg.mimetype = conteudo.imageMessage.mimetype }

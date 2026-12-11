@@ -1,6 +1,6 @@
 {
   "name": "atendente",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Atendente: assistente de atendimento no WhatsApp com perfis (Mago, agendamento, loja...), envios programados e painel.",
   "type": "module",

@@ -184,45 +184,58 @@ final class Perguntador {
     }
 
     /**
-     * Gera a voz da assistente para 'texto' e manda como mensagem de voz pelo Atendente, para a conversa 'nome'.
-     * Bloqueia (chame fora da linha principal), não fala nada e devolve a frase de sucesso; lança em qualquer falha.
-     * É a peça comum do botão "Mandar em áudio" e do Modo ausente em áudio.
+     * Gera a voz da assistente para 'texto' e manda como mensagem de voz pelo Atendente, para a conversa de 'nome'
+     * (nome que apareceu na notificação) e 'dica' (o texto da mensagem recebida, que o Atendente usa para achar a
+     * conversa certa pela mensagem que acabou de chegar — bem melhor que só o nome). Bloqueia (chame fora da linha
+     * principal), não fala nada e devolve a frase de sucesso; lança em qualquer falha. Peça comum do botão e do Modo ausente.
      */
-    static String enviarAudioSync(Context c, String nome, String texto) throws Exception {
+    static String enviarAudioSync(Context c, String nome, String dica, String texto) throws Exception {
         if (texto == null || texto.trim().isEmpty()) throw new Exception("não há o que mandar");
-        if (nome == null || nome.trim().isEmpty()) throw new Exception("não sei de quem é a conversa");
+        if ((nome == null || nome.trim().isEmpty()) && (dica == null || dica.trim().isEmpty())) throw new Exception("não sei de quem é a conversa");
         Context app = c.getApplicationContext();
         java.io.File ogg = java.io.File.createTempFile("agata", ".ogg", app.getCacheDir());
         try {
             if (!AudioOpus.gerarOgg(app, texto, ogg)) throw new Exception("não consegui gerar a voz");
-            return AtendenteApp.mandarAudio(app, nome, ogg);
+            return AtendenteApp.mandarAudio(app, nome, dica, ogg);
         } finally {
             ogg.delete();
         }
     }
 
     /**
-     * Gera a voz da assistente para 'texto' e manda como mensagem de voz pelo Atendente, para a conversa 'nome'
-     * (o nome que apareceu na notificação). Roda fora da linha principal e fala o resultado.
+     * Gera a voz da assistente para 'texto' e manda como mensagem de voz pelo Atendente, para a conversa de 'nome'
+     * (o nome que apareceu na notificação) e 'dica'. Roda fora da linha principal e fala o resultado.
      */
-    static void mandarAudio(Context c, String nome, String texto) {
+    static void mandarAudio(Context c, String nome, String dica, String texto) {
         if (texto == null || texto.trim().isEmpty()) { Fala.falar(c, "Não há o que mandar."); return; }
-        if (nome == null || nome.trim().isEmpty()) { Fala.falar(c, "Não sei de quem é a conversa para mandar o áudio."); return; }
         Context app = c.getApplicationContext();
         Fala.falar(app, "Gravando o áudio.");
         new Thread(() -> {
             try {
-                Fala.falar(app, enviarAudioSync(app, nome, texto));
+                Fala.falar(app, enviarAudioSync(app, nome, dica, texto));
             } catch (Exception e) {
                 Fala.falar(app, "Não consegui mandar o áudio: " + e.getMessage());
             }
         }).start();
     }
 
-    /** Como mandarAudio, mas acha o nome da conversa pela chave da notificação. */
+    /** O texto da última mensagem recebida nesta notificação (sem o "Nome: " da frente), para o Atendente casar a conversa. */
+    static String ultimaMensagem(StatusBarNotification s) {
+        if (s == null) return "";
+        String[] tt = ChegouActivity.textos(s);
+        String full = tt[2].isEmpty() ? tt[1] : tt[2];
+        if (full == null) return "";
+        int nl = full.lastIndexOf('\n');
+        String ultima = nl >= 0 ? full.substring(nl + 1) : full;
+        int dp = ultima.indexOf(": ");
+        if (dp > 0 && dp <= 40) ultima = ultima.substring(dp + 2); // tira "Fulano: "
+        return ultima.trim();
+    }
+
+    /** Como mandarAudio, mas acha o nome e a dica da conversa pela chave da notificação. */
     static void mandarAudioDaChave(Context c, String chave, String texto) {
         StatusBarNotification s = achar(chave);
-        mandarAudio(c, s != null ? ChegouActivity.textos(s)[0] : "", texto);
+        mandarAudio(c, s != null ? ChegouActivity.textos(s)[0] : "", ultimaMensagem(s), texto);
     }
 
     /** Botão de resposta na notificação da assistente. */

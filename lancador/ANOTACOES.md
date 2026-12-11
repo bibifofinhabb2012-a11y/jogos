@@ -3,7 +3,7 @@
 ## Resumo (memória rápida)
 - **O que é:** tela inicial (launcher) do Android para quem usa TalkBack: telas, pastas, docas, mover/pegar/soltar pelas ações do leitor; assistente Ágata (várias IAs, conversa, resumo), Ajudante (serviço de acessibilidade), e integração funda com o Shizuku (central de controle, poder de dev, pausa nos apps de banco, autoliberar permissões).
 - **Tecnologia:** **Java puro, sem WebView** (as ações do TalkBack precisam de views nativas); a única biblioteca é a do Shizuku. Código em `lancador/app/src/main/java/br/lancador/app/`.
-- **Versão atual:** 2.20. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
+- **Versão atual:** 2.21. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
 - **Convenções entre apps:** `../CONVENCOES.md` (aparência e barras do sistema nasceram aqui, em `Visual.aplicarBarras`).
 
 Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com apps e pastas, tudo organizável só com as ações do leitor de tela. Pedido: mover, soltar, reorganizar, criar pastas e pôr itens nelas, várias telas, pegar um item de um lugar e pôr em outro com ações do TalkBack. A pessoa usa no Poco X7 Pro (HyperOS, Android 15) como tela inicial do dia a dia, desde as primeiras versões.
@@ -65,6 +65,11 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - O HyperAI da Xiaomi e o Circular para pesquisar do Google não têm API para outros apps: não há como usar a IA deles. O papel de parede atual só pode ser lido em Android antigo (nas versões novas o sistema não deixa); por isso a descrição vem do papel escolhido pelo próprio lançador.
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
+
+## Novidades da 2.21 (achar a conversa pela mensagem que chegou, não só pelo nome)
+- **Problema real (testado pelo William):** a Ágata dizia "não achei a conversa de [irmã]". O `resolverPorNome` casava só por **nome**, e o nome da notificação (`tt[0]`, o nome salvo na agenda/apelido) não bate com o `pushName` (nome que a pessoa pôs no WhatsApp dela), que é tudo que o bot conhece. Fixar a conversa não ajuda (é do WhatsApp da pessoa, não do bot).
+- **Solução:** o Atendente está na **mesma conta** e **recebeu a mesma mensagem** que gerou a notificação. Então o Lançador manda junto a **dica** = o texto da mensagem recebida, e o bot casa por ela. `Perguntador.ultimaMensagem(s)` tira a última linha de `ChegouActivity.textos(s)` (sem o "Fulano: " da frente). Vai no cabeçalho `X-Dica` (base64) de `AtendenteApp.mandarAudio(c, nome, dica, ogg)`. Assinaturas novas: `enviarAudioSync(c, nome, dica, texto)`, `mandarAudio(c, nome, dica, texto)`; `mandarAudioDaChave`/`Ausente` calculam a dica do `s`.
+- **Bot (`whatsapp.js` + `lancador.js`):** `recentes[]` guarda `{jid, texto, quando}` de cada mensagem recebida (em `tratar`). `resolverPorNome(nome, dica)` por ordem: (1) dica — procura nos `recentes` dos últimos 20 min, igual ou contém (guarda de tamanho); (2) nome (contatos + clientes, como antes); (3) a conversa que recebeu algo nos últimos 3 min (a que está sendo respondida). A rota `/audio` lê `X-Dica` e aceita nome **ou** dica. Teste novo cobre o caso da dica. Bot 0.3.1.
 
 ## Novidades da 2.20 (a Ágata manda nota de voz pelo WhatsApp, via Atendente)
 - **Pedido:** "faça tudo sugerido… adorei a ideia da ágata falar pelo atendente." A ponte que a 2.19 deixou anotada: a nota de voz, que o WhatsApp não deixa um app de fora mandar pela ação "Responder" da notificação, agora sai pelo **Atendente** (Baileys, `ptt`). Ordem combinada: (1) botão "Mandar em áudio" no "quer responder?"; (2) Modo ausente em áudio.

@@ -161,13 +161,14 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
   // A Ágata manda um áudio (OGG/Opus pronto) para o Atendente enviar como mensagem de voz a quem tem esse nome.
   // O nome vem no cabeçalho X-Nome em base64 (pode ter acento). O corpo é o arquivo cru.
   r.post('/audio', express.raw({ type: () => true, limit: '3mb' }), async (req, res) => {
-    let nome = ''
-    try { nome = Buffer.from(req.get('x-nome') || '', 'base64').toString('utf8').trim() } catch { nome = '' }
-    if (!nome) return res.status(400).json({ ok: false, texto: 'Faltou dizer de quem é a conversa.' })
+    const deBase64 = (h) => { try { return Buffer.from(req.get(h) || '', 'base64').toString('utf8').trim() } catch { return '' } }
+    const nome = deBase64('x-nome')
+    const dica = deBase64('x-dica')
+    if (!nome && !dica) return res.status(400).json({ ok: false, texto: 'Faltou dizer de quem é a conversa.' })
     if (!Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ ok: false, texto: 'O áudio chegou vazio.' })
     if (whatsapp.estado.situacao !== 'conectado') return res.json({ ok: false, texto: 'O WhatsApp do Atendente não está conectado.' })
-    const jid = whatsapp.resolverPorNome(nome)
-    if (!jid) return res.json({ ok: false, texto: `Não achei a conversa de ${nome} no Atendente. Abra essa conversa no WhatsApp uma vez para o Atendente conhecê-la.` })
+    const jid = whatsapp.resolverPorNome(nome, dica)
+    if (!jid) return res.json({ ok: false, texto: `Não achei a conversa de ${nome || 'quem chamou'} no Atendente. Mande uma mensagem de teste para o Atendente ver a conversa.` })
     try {
       await whatsapp.envio.enviarAudio(jid, req.body)
       res.json({ ok: true, texto: `Mandei o áudio para ${nome}.` })

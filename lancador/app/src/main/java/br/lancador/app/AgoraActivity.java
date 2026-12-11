@@ -72,6 +72,16 @@ public class AgoraActivity extends TelaBase {
         fixarTitulo("Agora");
         botaoBarra("Atualizar o resumo", this::atualizarResumo);
         botaoBarra("Voltar", this::finish);
+        if (Avatar.mostrarAgora(this)) {
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            int tam = dp(88);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(tam, tam);
+            lp.gravity = android.view.Gravity.CENTER_HORIZONTAL; lp.topMargin = dp(8); lp.bottomMargin = dp(2);
+            iv.setLayoutParams(lp);
+            iv.setImageBitmap(Avatar.bitmap(this, tam, Avatar.FELIZ));
+            iv.setContentDescription(Persona.nome(this) + ". " + Avatar.descrever(this));
+            lista.addView(iv);
+        }
         hora = new Cartao("Hora", 44, null);
         hora.valor.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
         tempo = new Cartao("Tempo", 20, this::verTempo);

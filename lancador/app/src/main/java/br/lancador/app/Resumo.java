@@ -70,6 +70,7 @@ final class Resumo {
 
     /** 2.2: o gesto de acessibilidade fala o resumo, sem sair do app em que a pessoa está. */
     static void falar(Context c) {
+        Sons.tocar(c, "resumo");
         String t = guardado(c);
         if (!t.isEmpty() && System.currentTimeMillis() - quando(c) < 10 * 60000L) { Voz.dizer(c, t, true); return; }
         if (!IA.temTexto(c) || !Avisos.permitido(c)) {

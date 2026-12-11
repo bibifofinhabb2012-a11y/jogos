@@ -38,6 +38,27 @@ final class Persona {
     /** 2.2: sem nome escolhido, a assistente se chama Ágata (antes era "Lançador", e parecia outra coisa). */
     static final String NOME_PADRAO = "Ágata";
     static String nome(Context c) { String n = prefs(c).getString("nome", "").trim(); return n.isEmpty() ? NOME_PADRAO : n; }
+
+    /** 2.12: sugestões de nome (o nome é livre; isto é só para escolher rápido). Femininos, masculinos e neutros. */
+    static final String[] SUGESTOES_NOME = {"Ágata", "Aurora", "Íris", "Luna", "Nina", "Sofia", "Cora",
+            "Theo", "Davi", "Caio", "Léo", "Noah", "Iuri", "Bento",
+            "Alex", "Kai", "Sol", "Anis"};
+
+    /** 2.12: gênero da assistente, para as palavras (ligada/ligado) e para ela falar de si no feminino ou masculino. */
+    static final String[] NOMES_GENERO = {"Feminino (ela)", "Masculino (ele)"};
+    static int genero(Context c) { return prefs(c).getInt("genero", 0) == 1 ? 1 : 0; } // 0 = feminino (padrão), 1 = masculino
+    /** Sufixo de gênero: "a" (feminino) ou "o" (masculino). Use como "ligad" + Persona.a(c). */
+    static String a(Context c) { return genero(c) == 1 ? "o" : "a"; }
+    /** "ela" ou "ele". */
+    static String elaEle(Context c) { return genero(c) == 1 ? "ele" : "ela"; }
+
+    /** 2.12: na conversa ao vivo, usar a voz escolhida da assistente (mais lenta) em vez da voz rápida do Gemini. */
+    static boolean conversaComVoz(Context c) { return prefs(c).getBoolean("conversa_voz", false); }
+    /** A tela da conversa ao vivo, conforme a escolha: a voz da assistente, ou a voz rápida do Gemini (se houver chave). */
+    static Class<?> telaConversa(Context c) {
+        if (conversaComVoz(c) || IA.chaveGemini(c).isEmpty()) return ConversaVozActivity.class;
+        return ConversaActivity.class;
+    }
     /** "Falar com Ágata": o nome do botão que chama a assistente. */
     static String falarCom(Context c) { return "Falar com " + nome(c); }
     /** O Ajudante (serviço de acessibilidade), como aparece para a pessoa: "Ágata nos outros apps". */
@@ -52,9 +73,7 @@ final class Persona {
      *  "conversa" (ao vivo) ou "resumo" (o gesto fala o resumo do que chegou; o botão de ligar e o bloco abrem o Falar com a assistente). */
     static String atalho(Context c) { return prefs(c).getString("atalho", "comando"); }
     static Class<?> telaDoAtalho(Context c) {
-        String a = atalho(c);
-        if (a.equals("conversa") && !IA.chaveGemini(c).isEmpty()) return ConversaActivity.class;
-        if (a.equals("voz")) return ConversaVozActivity.class;
+        if (atalho(c).equals("conversa")) return telaConversa(c);
         return ComandoActivity.class;
     }
     static boolean somAntes(Context c) { return prefs(c).getBoolean("som_antes", true); }
@@ -65,6 +84,7 @@ final class Persona {
     static String instrucao(Context c) {
         StringBuilder s = new StringBuilder("Você se chama ").append(nome(c))
                 .append(" e é a assistente pessoal de uma pessoa cega que usa leitor de tela, dentro do Lançador Acessível, no celular dela. ");
+        s.append(genero(c) == 1 ? "Fale de si mesmo no masculino. " : "Fale de si mesma no feminino. ");
         int k = indice(JEITOS, jeito(c));
         if (JEITOS[k].equals("livre")) {
             String l = prefs(c).getString("jeito_livre", "").trim();

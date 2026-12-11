@@ -94,7 +94,7 @@ public class ConversaVozActivity extends TelaBase {
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L);
-        try { ouvido.startListening(i); ouvindo = true; estado.setText("Ouvindo…"); }
+        try { ouvido.startListening(i); ouvindo = true; estado.setText("Ouvindo…"); Sons.tocar(this, "ouvir_inicio"); }
         catch (Exception e) { estado.setText("Não consegui ouvir: " + e.getMessage()); }
     }
 
@@ -108,7 +108,7 @@ public class ConversaVozActivity extends TelaBase {
         @Override public void onBeginningOfSpeech() { }
         @Override public void onRmsChanged(float v) { }
         @Override public void onBufferReceived(byte[] b) { }
-        @Override public void onEndOfSpeech() { estado.setText("Entendendo…"); }
+        @Override public void onEndOfSpeech() { estado.setText("Entendendo…"); Sons.tocar(ConversaVozActivity.this, "ouvir_fim"); }
         @Override public void onPartialResults(Bundle p) { }
         @Override public void onEvent(int t, Bundle p) { }
         @Override public void onError(int erro) {
@@ -164,7 +164,7 @@ public class ConversaVozActivity extends TelaBase {
                 return;
             }
             JSONObject fo = o;
-            h.post(() -> { pensando = false; seguir(fo); });
+            h.post(() -> { pensando = false; Sons.tocar(this, "resposta"); seguir(fo); });
         });
     }
 

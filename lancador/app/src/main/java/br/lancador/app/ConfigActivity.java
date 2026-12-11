@@ -17,9 +17,10 @@ import java.util.Map;
  * de opções na mesma janela (Voltar volta à categoria). Nada de caixas de diálogo para ajustes.
  */
 public class ConfigActivity extends TelaBase {
-    private static final int P_BLOQUEIO = 1, P_SALVAR = 2, P_ABRIR = 3, P_PERM = 4, P_MODELO = 5, P_CLONE = 6;
+    private static final int P_BLOQUEIO = 1, P_SALVAR = 2, P_ABRIR = 3, P_PERM = 4, P_MODELO = 5, P_CLONE = 6, P_SOM = 7, P_FOTO_AVATAR = 8;
     private String secao;
     private Dados d;
+    private String evImport; // 2.13: evento para o qual se está importando um som
     private Runnable naEscolha = null; // escolhendo uma opção: Voltar volta para a categoria
 
     @Override
@@ -65,6 +66,8 @@ public class ConfigActivity extends TelaBase {
             case "ajudante_apps": ajudanteApps(); break;
             case "banco": banco(); break;
             case "assistente": assistente(); break;
+            case "sons": sons(); break;
+            case "avatar": avatar(); break;
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
             case "complementos": complementos(); break;
@@ -80,7 +83,7 @@ public class ConfigActivity extends TelaBase {
         int faltaPerm = PermissoesActivity.faltando(this);
         entrada("Permissões", faltaPerm == 0 ? "tudo liberado" : faltaPerm == 1 ? "falta 1" : "faltam " + faltaPerm, () -> startActivity(new Intent(this, PermissoesActivity.class)));
         int lig = Leve.ligados(this).size();
-        entrada("O que está ligado", Leve.ativo(this) ? "modo leve" : lig == 1 ? "1 coisa" : lig + " coisas", () -> abrir("ligado"));
+        entrada("Modo leve e o que está ligado", Leve.ativo(this) ? "modo leve" : lig == 1 ? "1 coisa" : lig + " coisas", () -> abrir("ligado"));
         entrada("Gestos e botões", Visual.botoesFixos(this) ? "com botões" : "só gestos", () -> abrir("gestos"));
         entrada("IA e assistente", Persona.nome(this) + ", " + IA.resumoServicos(this), () -> abrir("ia"));
         entrada("Notificações", Avisos.permitido(this) ? null : "falta o acesso", () -> abrir("notificacoes"));
@@ -89,7 +92,7 @@ public class ConfigActivity extends TelaBase {
         entrada("Pastas", NOMES_PASTA[Visual.prefs(this).getInt("pastaFala", 0)], () -> escolher("Ao passar numa pasta, falar", NOMES_PASTA, Visual.prefs(this).getInt("pastaFala", 0),
                 k -> { Visual.prefs(this).edit().putInt("pastaFala", k).apply(); mudou(); }));
         entrada("Blocos nos ajustes rápidos", null, () -> abrir("blocos"));
-        entrada("Central de controle e Shizuku", null, () -> startActivity(new Intent(this, CentralActivity.class)));
+        entrada("Shizuku (central de controle)", null, () -> startActivity(new Intent(this, CentralActivity.class)));
         entrada("Notas em braille", "atalhos de texto e ajustes da escrita", () -> startActivity(new Intent(this, NotasActivity.class)));
         entrada("Arquivos e computador", null, () -> startActivity(new Intent(this, ArquivosActivity.class)));
         entrada("Bateria sem restrições", null, this::semRestricoes);
@@ -162,7 +165,7 @@ public class ConfigActivity extends TelaBase {
         fixarTitulo("Gestos e botões");
         interruptor("Botões fixos na tela inicial", null,
                 Visual.botoesFixos(this), v -> { Visual.prefs(this).edit().putBoolean("botoes", v).apply(); mudou(); falar(v ? "Botões aparecendo." : "Só gestos e as ações do título."); });
-        interruptor("Sacudir para falar", null, ModoIA.marcado(this, ModoIA.SACUDIR), v -> { ModoIA.marcar(this, ModoIA.SACUDIR, v); mudou(); });
+        // 2.12: "Sacudir para falar" foi para IA e assistente > Ágata > Como chamar (junto dos outros jeitos de chamá-la).
         String[] baixo = {"Uma vez: Central de controle; duas vezes: tela Agora", "Uma vez: tela Agora; duas vezes: Central de controle"};
         int kb = Visual.prefs(this).getInt("gestoBaixo", 0);
         entrada("Deslizar para baixo", baixo[kb], () -> escolher("Deslizar para baixo", baixo, kb, k -> Visual.prefs(this).edit().putInt("gestoBaixo", k).apply()));
@@ -177,10 +180,10 @@ public class ConfigActivity extends TelaBase {
         entrada("Serviços e chaves", IA.resumoServicos(this), () -> abrir("chave"));
         entrada("Qual IA para quê", resumoPara(), () -> abrir("ia_para"));
         entrada(n + ": nome, jeito e voz", Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))], () -> abrir("assistente"));
-        entrada("O que " + n + " faz sozinha", quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
-        entrada(Persona.nosOutrosApps(this), Ajudante.ligado(this) ? "ligada" : "desligada", () -> abrir("ajudante"));
+        entrada("O que " + n + " faz sozinh" + Persona.a(this), quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
+        entrada(Persona.nosOutrosApps(this), Ajudante.ligado(this) ? "ligad" + Persona.a(this) : "desligad" + Persona.a(this), () -> abrir("ajudante"));
         entrada("IA local", IaLocal.temModelo(this) ? "instalada" : "nenhuma", () -> abrir("ialocal"));
-        entrada("Abrir a tela da " + n, null, () -> startActivity(new Intent(this, FuncoesIAActivity.class)));
+        // 2.12: "Abrir a tela da Ágata" saiu daqui — o painel é tela de uso, alcançado pelo gesto (deslizar depois da última tela).
         ajudaSobre("IA e assistente");
     }
 
@@ -203,7 +206,7 @@ public class ConfigActivity extends TelaBase {
     /** 2.2: tudo o que a assistente faz sem pedir, numa lista só (antes espalhado em Mensagens, Ícones e Notificações). */
     private void iaSozinha() {
         String n = Persona.nome(this);
-        fixarTitulo("O que " + n + " faz sozinha");
+        fixarTitulo("O que " + n + " faz sozinh" + Persona.a(this));
         if (!IA.temTexto(this)) texto("Nada disso funciona sem uma IA. Insira uma chave em Serviços e chaves.");
         cabecalho("Mensagens");
         interruptor("Resumo ao desbloquear", null, ModoIA.marcado(this, ModoIA.DESBLOQUEAR), v -> { ModoIA.marcar(this, ModoIA.DESBLOQUEAR, v); mudou(); });
@@ -491,15 +494,7 @@ public class ConfigActivity extends TelaBase {
             entrada("Parado: desligar e ligar de novo", null, () -> Ajudante.ligar(this, null));
         } else texto("Ligado.");
         entrada("O que faz nos outros apps", resumoAjudas(), () -> abrir("ajudante_faz"));
-        cabecalho("Como chamar");
-        entrada("Gesto ou botão de acessibilidade", null, this::atalhoAcessibilidade);
-        String at = Persona.atalho(this);
-        String[] ats = {"comando", "voz", "conversa", "resumo"};
-        String[] nomesAt = {Persona.falarCom(this) + " (uma pergunta)", "Conversa com a voz de " + Persona.nome(this), "Conversa ao vivo pelo Gemini",
-                "Gesto: falar o resumo do que chegou, sem sair do app (o botão de ligar e o bloco abrem " + Persona.falarCom(this) + ")"};
-        int ka = Math.max(0, java.util.Arrays.asList(ats).indexOf(at));
-        entrada("O gesto, o botão de ligar e o bloco abrem", nomesAt[ka], () -> escolher("O que abre", nomesAt, ka, k -> pp().edit().putString("atalho", ats[k]).apply()));
-
+        // 2.12: "Como chamar" (gesto/botão de acessibilidade, o que abre, sacudir) foi para IA e assistente > Ágata > Como chamar.
         boolean asst = Assistente.escolhido(this);
         entrada("Assistente do Android", asst ? "escolhido" : null, () -> {
             if (Privilegio.pronto()) rodarFora(() -> { boolean ok = Assistente.escolher(this); h.post(() -> { if (!ok) abrirAssistentePadrao(); else falar("Escolhido."); desenhar(); }); });
@@ -596,8 +591,9 @@ public class ConfigActivity extends TelaBase {
 
     private void assistente() {
         fixarTitulo(Persona.nome(this) + ": nome, jeito e voz");
-        entrada("Nome", Persona.nome(this),
-                () -> pedirTexto("Nome da assistente", pp().getString("nome", ""), t -> { pp().edit().putString("nome", t).apply(); desenhar(); Voz.dizer(this, "Oi! Agora eu sou " + t + ".", true); }));
+        entrada("Nome", Persona.nome(this), this::escolherNome);
+        entrada("Como me refiro a " + Persona.nome(this), Persona.NOMES_GENERO[Persona.genero(this)], () -> escolher("Feminino ou masculino", Persona.NOMES_GENERO, Persona.genero(this),
+                k -> { pp().edit().putInt("genero", k).apply(); desenhar(); }));
         int kj = Persona.indice(Persona.JEITOS, Persona.jeito(this));
         entrada("Jeito de falar", Persona.NOMES_JEITOS[kj], () -> escolher("Jeito de falar", Persona.NOMES_JEITOS, kj, k -> {
             pp().edit().putString("jeito", Persona.JEITOS[k]).apply();
@@ -606,6 +602,7 @@ public class ConfigActivity extends TelaBase {
         }));
         entrada("Como ela chama você", Persona.chamarDe(this).isEmpty() ? "pelo jeito que ela quiser" : Persona.chamarDe(this),
                 () -> pedirTexto("Como ela deve chamar você (nome ou apelido)", Persona.chamarDe(this), t -> { pp().edit().putString("chamar_de", t).apply(); desenhar(); }));
+        entrada("Avatar (aparência de " + Persona.nome(this) + ")", Avatar.temFoto(this) ? "uma foto sua" : Avatar.TIPOS[Avatar.tipo(this)], () -> abrir("avatar"));
 
         cabecalho("Voz");
         String v = Persona.voz(this);
@@ -651,16 +648,175 @@ public class ConfigActivity extends TelaBase {
         linha("Ouvir a voz", null, () -> Voz.dizer(this, "Oi" + (Persona.chamarDe(this).isEmpty() ? "" : ", " + Persona.chamarDe(this)) + "! Eu sou "
                 + Persona.nome(this) + ". Tô aqui pro que você precisar.", true), null);
         interruptor("Sininho antes de falar", null, Persona.somAntes(this), x -> pp().edit().putBoolean("som_antes", x).apply());
+        entrada("Sons de " + Persona.nome(this), resumoSons(), () -> abrir("sons"));
 
-        cabecalho("Conversa ao vivo pelo Gemini");
-        texto("A conversa ao vivo é a mais rápida, mas usa sempre uma voz do Gemini. Para ouvir a voz escolhida acima, use a Conversa com a voz de " + Persona.nome(this) + ".");
-        entrada("Conversar ao vivo agora", null, () -> startActivity(new Intent(this, ConversaActivity.class)));
-        entrada("Conversa com a voz de " + Persona.nome(this), null, () -> startActivity(new Intent(this, ConversaVozActivity.class)));
+        cabecalho("Como chamar " + Persona.nome(this));
+        entrada("Gesto ou botão de acessibilidade", "abre os ajustes do Android; use para voltar o botão do assistente, se você o tirou", this::atalhoAcessibilidade);
+        String at = Persona.atalho(this);
+        String[] ats = {"comando", "conversa", "resumo"};
+        String[] nomesAt = {Persona.falarCom(this) + " (uma pergunta)", "Conversa ao vivo", "Falar o resumo do que chegou, sem sair do app (o botão de ligar e o bloco abrem " + Persona.falarCom(this) + ")"};
+        int ka = Math.max(0, java.util.Arrays.asList(ats).indexOf(at));
+        entrada("O gesto, o botão de ligar e o bloco abrem", nomesAt[ka], () -> escolher("O que abre", nomesAt, ka, k -> pp().edit().putString("atalho", ats[k]).apply()));
+        interruptor("Sacudir para falar", null, ModoIA.marcado(this, ModoIA.SACUDIR), lig -> { ModoIA.marcar(this, ModoIA.SACUDIR, lig); mudou(); });
+
+        cabecalho("Conversa ao vivo");
+        texto("A conversa ao vivo abre pelo gesto (se você escolheu acima) e no painel de " + Persona.nome(this) + ", depois da última tela. A voz rápida do Gemini é a mais ágil.");
+        interruptor("Usar a voz de " + Persona.nome(this) + " na conversa", "desligado, usa a voz rápida do Gemini", Persona.conversaComVoz(this), lig -> pp().edit().putBoolean("conversa_voz", lig).apply());
         String mv = pp().getString("modelo_vivo", "");
         entrada("Modelo da conversa ao vivo", mv.isEmpty() ? "automático (o mais novo do Gemini)" : mv, () -> escolherModelo("modelo_vivo", "bidiGenerateContent", "Modelo da conversa ao vivo"));
         String mt = pp().getString("modelo_tts", "");
         entrada("Modelo da voz do Gemini", mt.isEmpty() ? "automático" : mt, () -> escolherModelo("modelo_tts", "tts", "Modelo da voz"));
         ajudaSobre("Assistente");
+    }
+
+    /** 2.12: nome da assistente — sugestões (femininas, masculinas e neutras) ou escrever um nome livre. */
+    private void escolherNome() {
+        String[] sug = Persona.SUGESTOES_NOME;
+        String[] nomes = new String[sug.length + 1];
+        System.arraycopy(sug, 0, nomes, 0, sug.length);
+        nomes[nomes.length - 1] = "Escrever outro nome";
+        int atual = java.util.Arrays.asList(sug).indexOf(Persona.nome(this));
+        escolher("Nome da assistente", nomes, atual, k -> {
+            if (k == nomes.length - 1) {
+                h.post(() -> pedirTexto("Nome da assistente", pp().getString("nome", ""), t -> {
+                    pp().edit().putString("nome", t).apply(); desenhar(); Voz.dizer(this, "Oi! Agora eu sou " + t + ".", true); }));
+                return;
+            }
+            pp().edit().putString("nome", sug[k]).apply(); desenhar(); Voz.dizer(this, "Oi! Agora eu sou " + sug[k] + ".", true);
+        });
+    }
+
+    // ---------------------------------------------------------------- Sons da assistente (2.13)
+
+    private String resumoSons() {
+        if (!Sons.ligado(this)) return "desligados";
+        int n = 0;
+        for (String ev : Sons.EVENTOS) if (Sons.evOn(this, ev)) n++;
+        return "ligados, " + n + (n == 1 ? " evento" : " eventos") + ", " + Sons.NOMES_VOLUME[Sons.idxVolume(this)].toLowerCase(Locale.getDefault());
+    }
+
+    private void sons() {
+        String nome = Persona.nome(this);
+        fixarTitulo("Sons de " + nome);
+        interruptor("Ligar os sons", "sons curtos quando " + nome + " faz coisas", Sons.ligado(this),
+                x -> { Sons.prefs(this).edit().putBoolean("ligado", x).apply(); desenhar(); });
+        if (Sons.ligado(this)) {
+            int kp = Sons.pacote(this);
+            entrada("De onde vêm os sons", Sons.NOMES_PACOTE[kp], () -> escolher("De onde vêm os sons", Sons.NOMES_PACOTE, kp,
+                    k -> { Sons.prefs(this).edit().putInt("pacote", k).apply(); Sons.preview(this, "resumo"); }));
+            int kv = Sons.idxVolume(this);
+            entrada("Volume", Sons.NOMES_VOLUME[kv], () -> escolher("Volume dos sons", Sons.NOMES_VOLUME, kv,
+                    k -> { Sons.prefs(this).edit().putInt("volume", Sons.VALS_VOLUME[k]).apply(); Sons.preview(this, "resumo"); }));
+            texto("Toque num evento para ligar ou desligar, ouvir o som ou pôr um som seu.");
+            cabecalho("Eventos");
+            for (int i = 0; i < Sons.EVENTOS.length; i++) {
+                final String ev = Sons.EVENTOS[i];
+                String est = Sons.evOn(this, ev) ? (Sons.temImport(this, ev) ? "ligado, som seu" : "ligado") : "desligado";
+                entrada(Sons.NOMES[i], Sons.DESC[i] + " (" + est + ")", () -> menuSom(ev));
+            }
+        }
+        ajudaSobre("Assistente");
+    }
+
+    private void menuSom(String ev) {
+        boolean on = Sons.evOn(this, ev);
+        List<String> ops = new ArrayList<>();
+        List<Runnable> acs = new ArrayList<>();
+        ops.add(on ? "Desligar este som" : "Ligar este som");
+        acs.add(() -> { Sons.evLigar(this, ev, !on); if (!on) Sons.preview(this, ev); });
+        ops.add("Ouvir");
+        acs.add(() -> Sons.preview(this, ev));
+        ops.add("Pôr um som meu (do celular)");
+        acs.add(() -> importarSom(ev));
+        if (Sons.temImport(this, ev)) {
+            ops.add("Voltar ao som padrão");
+            acs.add(() -> { Sons.limparImport(this, ev); falar("Voltou ao som padrão."); });
+        }
+        escolherAcao("O som de " + Sons.nomeDe(ev).toLowerCase(Locale.getDefault()), ops.toArray(new String[0]), acs);
+    }
+
+    /** Como escolher(), mas uma lista de ações (sem opção "atual" marcada): roda a ação e volta à tela. */
+    private void escolherAcao(String titulo, String[] nomes, List<Runnable> acoes) {
+        naEscolha = () -> {};
+        limpar();
+        fixarTitulo(titulo);
+        for (int k = 0; k < nomes.length; k++) {
+            int j = k;
+            opcao(nomes[k], false, () -> { naEscolha = null; acoes.get(j).run(); desenhar(); });
+        }
+        focar(titulo());
+    }
+
+    private void importarSom(String ev) {
+        evImport = ev;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+        try { startActivityForResult(i, P_SOM); } catch (Exception e) { falar("Não achei onde escolher o som."); }
+    }
+
+    // ---------------------------------------------------------------- Avatar da assistente (2.14)
+
+    private void avatar() {
+        String nome = Persona.nome(this);
+        fixarTitulo("Avatar de " + nome);
+        Avatar.esquecer();
+        // prévia (quem enxerga vê; o leitor de tela lê a descrição)
+        android.widget.ImageView iv = new android.widget.ImageView(this);
+        int tam = dp(132);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(tam, tam);
+        lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = dp(10); lp.bottomMargin = dp(6);
+        iv.setLayoutParams(lp);
+        iv.setImageBitmap(Avatar.bitmap(this, tam, Avatar.FELIZ));
+        iv.setContentDescription("Prévia do avatar. " + Avatar.descrever(this));
+        iv.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        lista.addView(iv);
+
+        linha("Descrever meu avatar", null, () -> falar(Avatar.descrever(this)), null);
+        linha("Avatar aleatório", "monta um do nada, para experimentar", () -> { Avatar.aleatorio(this); desenhar(); falar(Avatar.descrever(this)); }, null);
+        if (Avatar.temFoto(this))
+            linha("Tirar a foto e voltar ao desenho", null, () -> { Avatar.prefs(this).edit().remove("foto").apply(); Avatar.esquecer(); MainActivity.recarregar = true; desenhar(); }, null);
+        else
+            linha("Pôr uma foto como avatar", "da galeria; é recortada num círculo", this::importarFotoAvatar, null);
+
+        if (!Avatar.temFoto(this)) {
+            cabecalho("Montar");
+            opAv("Tipo", Avatar.TIPOS, "tipo", 0);
+            opAv("Cor de fundo", Avatar.FUNDO_NOMES, "fundo", 0);
+            int t = Avatar.tipo(this);
+            if (t != 2) {
+                opAv("Tom de pele", Avatar.PELE_NOMES, "pele", 2);
+                opAv("Formato do rosto", Avatar.ROSTO_NOMES, "rosto", 1);
+                opAv("Cabelo", Avatar.CABELO_NOMES, "cabelo", 3);
+                opAv("Cor do cabelo", Avatar.COR_CABELO_NOMES, "corCabelo", 2);
+                opAv("Boca", Avatar.BOCA_NOMES, "boca", 0);
+                opAv("Óculos", Avatar.OCULOS_NOMES, "oculos", 0);
+                opAv("Roupa", Avatar.ROUPA_NOMES, "roupa", 0);
+                opAv("Profissão ou acessório", Avatar.PROF_NOMES, "prof", 0);
+            }
+            opAv("Cor dos olhos", Avatar.OLHOS_NOMES, "olhos", 0);
+            if (t != 0) opAv("Cor das orelhas de gato", Avatar.CAT_COR_NOMES, "catCor", 0);
+        }
+        cabecalho("Onde aparece");
+        interruptor("No painel de " + nome, "no alto da tela da assistente", Avatar.mostrarPainel(this),
+                x -> { Avatar.prefs(this).edit().putBoolean("noPainel", x).apply(); MainActivity.recarregar = true; });
+        interruptor("Na tela Agora", null, Avatar.mostrarAgora(this),
+                x -> Avatar.prefs(this).edit().putBoolean("naAgora", x).apply());
+        interruptor("Caras e emoções nas notificações", "o avatar com a expressão da hora (feliz, surpresa, urgente)", Avatar.get(this, "notif", 1) == 1,
+                x -> Avatar.set(this, "notif", x ? 1 : 0));
+        ajudaSobre("Assistente");
+    }
+
+    /** Uma opção do avatar: mostra o valor atual e, ao tocar, a lista de opções; ao escolher, redesenha a prévia. */
+    private void opAv(String titulo, String[] nomes, String chave, int padrao) {
+        int atual = Avatar.get(this, chave, padrao);
+        if (atual < 0 || atual >= nomes.length) atual = 0;
+        final int a = atual;
+        entrada(titulo, nomes[a], () -> escolher(titulo, nomes, a, k -> { Avatar.set(this, chave, k); Avatar.esquecer(); }));
+    }
+
+    private void importarFotoAvatar() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+        try { startActivityForResult(Intent.createChooser(i, "Escolha a foto"), P_FOTO_AVATAR); } catch (Exception e) { falar("Não achei a galeria."); }
     }
 
     /** Lista os modelos do Gemini com um método (ou "tts" no nome) para escolher; o primeiro é Automático. */
@@ -1171,6 +1327,8 @@ public class ConfigActivity extends TelaBase {
         if (p == P_BLOQUEIO) Visual.papelDeBloqueio(this, u);
         else if (p == P_SALVAR) Copia.salvar(this, u, Dados.ler(this).json());
         else if (p == P_ABRIR) { MainActivity.recarregar = true; Copia.abrir(this, u); }
+        else if (p == P_SOM && evImport != null) { boolean ok = Sons.importar(this, evImport, u); falar(ok ? "Som importado." : "Não deu pra importar esse som."); }
+        else if (p == P_FOTO_AVATAR) { boolean ok = Avatar.salvarFoto(this, u); falar(ok ? "Foto posta como avatar." : "Não deu pra usar essa foto."); }
     }
 
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { mudou(); }

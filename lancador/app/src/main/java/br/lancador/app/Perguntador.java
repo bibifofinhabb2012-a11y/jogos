@@ -150,6 +150,8 @@ final class Perguntador {
         Notification.Builder b = new Notification.Builder(c, "responder").setSmallIcon(android.R.drawable.sym_action_chat)
                 .setContentTitle(Persona.nome(c)).setContentText(fala).setStyle(new Notification.BigTextStyle().bigText(fala)).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, id, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        android.graphics.Bitmap cara = Avatar.paraNotificacao(c, Avatar.FELIZ); // mensagem chegou: cara simpática
+        if (cara != null) b.setLargeIcon(cara);
         for (int k = 0; k < Math.min(2, rs.size()); k++) {
             Intent q = new Intent(c, Acao.class).setAction("responder:" + id + ":" + k).putExtra("chave", s.getKey()).putExtra("texto", rs.get(k)).putExtra("id", id);
             b.addAction(new Notification.Action.Builder(null, rs.get(k), PendingIntent.getBroadcast(c, id * 4 + k, q, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());

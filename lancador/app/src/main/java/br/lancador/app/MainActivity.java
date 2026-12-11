@@ -439,7 +439,13 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) {
             raiz.setOnApplyWindowInsetsListener((v, ins) -> {
                 android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
+                // 2.9: o recorte de cima não empurra a tela toda para baixo da barra de status (isso deixava
+                // uma tira de papel acima do degradê escuro do topo, e a borda do degradê virava uma "linha
+                // preta" logo abaixo do relógio). Em vez disso o degradê sobe até a borda da tela, atrás da
+                // barra de status, e só o texto do relógio desce pelo i.top — assim o escuro começa no topo
+                // e desce suave, sem corte. (A barra de status transparente fica sobre o degradê, legível.)
+                v.setPadding(i.left, 0, i.right, i.bottom);
+                topo.setPadding(dp(20), dp(14) + i.top, dp(20), dp(10));
                 return ins;
             });
         }
@@ -2168,7 +2174,12 @@ public class MainActivity extends Activity {
             case "ouvirPapel": ouvirPapel(); break;
             case "procurarAt": falarAt = true; falar("Procurando."); atualizar.verificar(); break;
             case "atualizarPedido": falarAt = true; instalarSeHouver = true; atualizar.verificar(); break; // 1.8: pedido falado ("atualize o Lançador")
-            case "atualizarAgora": atualizarAgora(); break;
+            // 2.9: numa MainActivity recém-aberta (vindo de Configurações), "nova" ainda é null e atualizarAgora saía
+            // sem fazer nada — a pessoa precisava voltar e tocar de novo. Se não há "nova" em mãos, reverifica e instala.
+            case "atualizarAgora":
+                if (nova != null) atualizarAgora();
+                else { falarAt = true; instalarSeHouver = true; falar("Procurando a atualização."); atualizar.verificar(); }
+                break;
             case "descreverIcones": descreverTodosOsIcones(); break;
         }
     }

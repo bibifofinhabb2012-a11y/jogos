@@ -12,6 +12,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 
@@ -132,6 +134,7 @@ public class PermissoesActivity extends TelaBase {
                     + "Em cada tela, ligue o Lançador e volte (gesto de voltar): eu sigo para a próxima.");
             linha("Pedir tudo agora", "Pedir tudo agora, " + (falta == 1 ? "falta 1" : "faltam " + falta), this::pedirTudo, null);
             if (Privilegio.pronto()) linha("Liberar tudo com o Shizuku", "Liberar tudo com o Shizuku, sem abrir telas", this::comShizuku, null);
+            if (Privilegio.instalado(this)) interruptor("Conceder sozinho pelo Shizuku", "ao abrir o Lançador, libera as permissões que faltam sem abrir telas (precisa do Shizuku pronto)", autoLigado(this), v -> autoLigado(this, v));
             if (Build.VERSION.SDK_INT >= 33 && (!Avisos.permitido(this) || !Ajudante.ligado(this)))
                 linha("Se aparecer Configuração restrita", "Se o Android disser Configuração restrita ao ligar as notificações ou a assistente nos outros apps: toque aqui, depois em Mais opções, no alto, e em Permitir configurações restritas. Depois volte e tente de novo.",
                         () -> abrirTela(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))), null);
@@ -224,8 +227,21 @@ public class PermissoesActivity extends TelaBase {
     private void comShizuku() {
         falar("Liberando.");
         seguindo = false;
-        rodarFora(() -> {
-            String pk = getPackageName();
+        liberarComShizuku(this, true, () -> {
+            desenhar();
+            int falta = faltando(this);
+            falar(falta == 0 ? "Pronto, tudo liberado." : (falta == 1 ? "Ficou faltando 1" : "Ficaram faltando " + falta) + ". Use Pedir tudo agora para o resto.");
+        });
+    }
+
+    /**
+     * 2.8: libera as permissões do próprio Lançador pelo Shizuku, sem abrir tela nenhuma. Reaproveitável: a tela de
+     * Permissões usa com retorno falado, e o MainActivity usa sozinho ao abrir (ver autoLiberar). Só concede as
+     * permissões DESTE app; não mexe em outros apps, não esconde nada e não burla verificação de ninguém.
+     */
+    static void liberarComShizuku(Context c, boolean comAjudante, Runnable depois) {
+        final String pk = c.getPackageName();
+        new Thread(() -> {
             for (String[] p : comuns()) Privilegio.rodar("pm grant " + pk + " " + p[0]);
             Privilegio.rodar("pm grant " + pk + " " + Manifest.permission.ACCESS_COARSE_LOCATION);
             Privilegio.rodar("pm grant " + pk + " " + Manifest.permission.ACCESS_BACKGROUND_LOCATION);
@@ -239,11 +255,26 @@ public class PermissoesActivity extends TelaBase {
             Privilegio.rodar("appops set " + pk + " GET_USAGE_STATS allow");
             Privilegio.rodar("appops set " + pk + " SCHEDULE_EXACT_ALARM allow");
             Privilegio.rodar("appops set " + pk + " REQUEST_INSTALL_PACKAGES allow");
-            runOnUiThread(() -> Ajudante.ligar(this, () -> runOnUiThread(() -> {
-                desenhar();
-                int falta = faltando(this);
-                falar(falta == 0 ? "Pronto, tudo liberado." : (falta == 1 ? "Ficou faltando 1" : "Ficaram faltando " + falta) + ". Use Pedir tudo agora para o resto.");
-            })));
-        });
+            Handler m = new Handler(Looper.getMainLooper());
+            if (comAjudante) m.post(() -> Ajudante.ligar(c, () -> { if (depois != null) m.post(depois); }));
+            else if (depois != null) m.post(depois);
+        }).start();
+    }
+
+    /** Conceder sozinho pelo Shizuku está ligado (padrão: sim; só faz efeito com o Shizuku pronto). */
+    static boolean autoLigado(Context c) { return c.getSharedPreferences("ajustes", Context.MODE_PRIVATE).getBoolean("auto_permissoes", true); }
+    static void autoLigado(Context c, boolean v) { c.getSharedPreferences("ajustes", Context.MODE_PRIVATE).edit().putBoolean("auto_permissoes", v).apply(); }
+
+    private static boolean jaAutoLiberou = false;
+
+    /**
+     * 2.8: ao abrir o Lançador, se o Shizuku está pronto e falta permissão, libera tudo sozinho pelo Shizuku, uma vez
+     * por abertura do app. Avisa a pessoa (nada é escondido). Sem Shizuku pronto, não faz nada.
+     */
+    static void autoLiberar(Context c) {
+        if (jaAutoLiberou || !autoLigado(c) || !Privilegio.pronto() || faltando(c) == 0) return;
+        jaAutoLiberou = true;
+        Fala.falar(c, "Shizuku pronto. Liberando sozinho as permissões do Lançador.");
+        liberarComShizuku(c, true, null);
     }
 }

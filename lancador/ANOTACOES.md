@@ -68,6 +68,7 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - Por que pelo Shizuku: no Android 13+ um app lateral não religa um serviço de acessibilidade sem passar pela tela (e por "configuração restrita"); o Shizuku (poder de shell) faz isso direto, e é o que torna a volta automática. Sem Shizuku pronto, a pausa automática não liga (seria preciso religar à mão).
 - Configurações, IA e assistente, Nos outros apps, "Apps de banco (pausar o Ajudante)" (`ConfigActivity.banco`): interruptor da pausa, aviso se falta o Shizuku (leva à Central), lista "Tratados como banco" (desmarcar tira) e "Acrescentar outro app" (marcar inclui).
 - A conferir no aparelho: se o `dumpsys` do HyperOS traz o pacote da frente nos padrões usados; se a volta acontece em segundos ao sair do Nubank; se o TalkBack lê o Nubank com o Ajudante pausado.
+- Conceder permissões sozinho pelo Shizuku: `PermissoesActivity.liberarComShizuku(c, comAjudante, depois)` (o que o botão "Liberar tudo com o Shizuku" já fazia, agora estático e reusável, numa thread). `autoLiberar(c)` roda no `MainActivity.onResume`: se o Shizuku está pronto, `auto_permissoes` (padrão sim) e falta permissão, libera tudo uma vez por abertura e avisa por fala. Interruptor "Conceder sozinho pelo Shizuku" na tela Permissões (aparece se o Shizuku está instalado). Concede só as permissões DESTE app (`pm grant`, `appops`, `cmd notification`, `dumpsys deviceidle whitelist`); não mexe em outros apps nem burla verificação de ninguém.
 
 ## Novidades da 2.7 (as ideias técnicas antigas)
 - Perfil de trabalho: `Apps.carregar` passa por todos os perfis (pref `trabalho` em `visual`, padrão ligada); o do trabalho tem `comp` com `#serial`, nome com "(trabalho)" e ícone com a maleta (`getBadgedIcon`). Abrir com o perfil pausado chama `requestQuietModeEnabled(false)` (só a tela inicial padrão pode). Configurações, Telas e ícones: interruptor e Pausar/Voltar o perfil (só aparecem se houver perfil). Desinstalar app do trabalho abre a tela do app. Desligar a pref tira os apps do trabalho também das telas e da doca (limpeza normal).
@@ -268,6 +269,7 @@ Pedido: Groq como IA paga, gerenciador de arquivos com conexão ao computador, c
 - 2.5: se o toque dos seis dedos passa direto com o TalkBack (`setTouchExplorationPassthroughRegion` pelo Ajudante).
 - 2.7: perfil de trabalho (o Poco precisa ter um; pausar só funciona sendo a tela inicial padrão), Arrastar e Soltar no menu do TalkBack, o interruptor do ponto de acesso no HyperOS (a página e o texto do interruptor podem mudar), áudio salvo com a voz escolhida.
 - 2.8: pausa do Ajudante no Nubank e outros bancos (com o Shizuku pronto): se o banco deixa de bloquear, se o Ajudante volta sozinho ao sair, e se o `dumpsys activity activities` do HyperOS entrega o pacote da frente.
+- 2.8: liberar as permissões sozinho pelo Shizuku ao abrir (se o `pm grant`/`appops`/`cmd` do HyperOS aceitam todos; alguns OEM barram um ou outro appop mesmo pelo shell).
 
 ## Publicar
 

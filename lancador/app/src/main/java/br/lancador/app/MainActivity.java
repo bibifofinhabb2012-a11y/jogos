@@ -185,6 +185,8 @@ public class MainActivity extends Activity {
         naFrente = true;
         // 1.8: uma vez por versão de permissões, a tela que pede tudo (depois da pergunta de esvaziar as telas)
         if (aj.getBoolean("perguntouEsvaziar", false)) h.postDelayed(() -> { if (naFrente) PermissoesActivity.talvezAbrir(this); }, 2500);
+        // 2.8: com o Shizuku pronto, libera sozinho as permissões que faltam, sem abrir telas (uma vez por abertura)
+        PermissoesActivity.autoLiberar(this);
         if (recarregar) {
             // Configurações ou Organizar mudaram algo: relê os dados (o desfazer continua valendo) e a aparência
             recarregar = false;

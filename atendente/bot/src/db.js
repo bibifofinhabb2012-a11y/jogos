@@ -99,6 +99,14 @@ CREATE TABLE IF NOT EXISTS acessos (
   expira INTEGER NOT NULL,
   tentativas INTEGER NOT NULL DEFAULT 0
 );
+-- Para a Ágata achar a conversa ao mandar áudio: guarda cada conversa vista (sobrevive a reinícios do bot).
+CREATE TABLE IF NOT EXISTS contatos (
+  jid TEXT PRIMARY KEY,
+  nome_salvo TEXT,       -- nome na agenda (sincronizado pelo WhatsApp)
+  push_name TEXT,        -- nome que a pessoa usa no WhatsApp dela
+  ultimo_texto TEXT,     -- texto da última mensagem recebida (para casar pela mensagem que chegou)
+  visto_em INTEGER
+);
 `
 
 export const SITUACOES = {
@@ -225,6 +233,18 @@ function criarConsultas (db) {
     cliente: (jid) => q('SELECT * FROM clientes WHERE jid = ?').get(jid),
     // Para o Lançador achar uma conversa pelo nome quando a Ágata manda áudio pelo Atendente.
     clientesRecentes: (limite = 500) => q('SELECT jid, nome_whatsapp, visto_em FROM clientes WHERE ignorado = 0 ORDER BY visto_em DESC LIMIT ?').all(limite),
+    // Contatos vistos (guardados no banco para a Ágata achar a conversa do áudio mesmo depois de o bot reiniciar).
+    tocarContato (jid, { nomeSalvo, pushName, texto, quando } = {}) {
+      q(`INSERT INTO contatos (jid, nome_salvo, push_name, ultimo_texto, visto_em) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(jid) DO UPDATE SET
+           nome_salvo = COALESCE(excluded.nome_salvo, contatos.nome_salvo),
+           push_name = COALESCE(excluded.push_name, contatos.push_name),
+           ultimo_texto = COALESCE(excluded.ultimo_texto, contatos.ultimo_texto),
+           visto_em = MAX(COALESCE(excluded.visto_em, 0), COALESCE(contatos.visto_em, 0))`)
+        .run(jid, nomeSalvo ?? null, pushName ?? null, texto ?? null, quando ?? null)
+    },
+    contatosRecentes: (limite = 1000) => q('SELECT jid, nome_salvo, push_name, ultimo_texto, visto_em FROM contatos ORDER BY visto_em DESC LIMIT ?').all(limite),
+    contarContatos: () => q('SELECT COUNT(*) n FROM contatos').get().n,
     tocarCliente (jid, nomeWhatsapp, agora) {
       q(`INSERT INTO clientes (jid, nome_whatsapp, visto_em, criado_em) VALUES (?, ?, ?, ?)
          ON CONFLICT(jid) DO UPDATE SET visto_em = excluded.visto_em,

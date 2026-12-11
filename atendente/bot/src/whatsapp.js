@@ -29,53 +29,50 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
   const enviadasPeloAssistente = new Set()
   const jaVistas = new Set()
   const cacheJid = new Map()
-  const contatos = new Map() // jid -> { nome, pushName, visto } para achar a conversa pelo nome (áudio da Ágata)
-  const recentes = [] // { jid, texto, quando } das últimas mensagens recebidas, para casar pela mensagem que chegou
-
+  // Os contatos e a última mensagem de cada um ficam no BANCO (banco.contatos), não só na memória, para a Ágata achar
+  // a conversa do áudio mesmo depois de o bot reiniciar (instalar um APK novo reinicia o bot e zeraria a memória).
   function normalizarNome (s) {
     return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
   }
-  function lembrarContato (jid, { nome, pushName, visto } = {}) {
-    if (!jid) return
-    let j
-    try { j = jidNormalizedUser(jid) } catch { return }
-    if (isJidGroup(j) || j.endsWith('@broadcast') || j.endsWith('@newsletter')) return
-    const atual = contatos.get(j) || {}
-    contatos.set(j, {
-      nome: nome || atual.nome || '',
-      pushName: pushName || atual.pushName || '',
-      visto: Math.max(visto || 0, atual.visto || 0)
-    })
-    if (contatos.size > 3000) contatos.delete(contatos.keys().next().value)
+  function jidBom (jid) {
+    try {
+      const j = jidNormalizedUser(jid)
+      if (isJidGroup(j) || j.endsWith('@broadcast') || j.endsWith('@newsletter')) return null
+      return j
+    } catch { return null }
+  }
+  function lembrarContato (jid, { nomeSalvo, pushName, texto, quando } = {}) {
+    const j = jidBom(jid)
+    if (!j) return
+    try { banco.tocarContato(j, { nomeSalvo, pushName, texto, quando }) } catch (e) { log.warn({ err: e }, 'não guardei o contato') }
   }
   function registrarContatos (lista) {
     if (!Array.isArray(lista)) return
     for (const c of lista) {
       if (!c?.id) continue
-      lembrarContato(c.id, { nome: c.name || c.verifiedName || '', pushName: c.notify || '' })
+      lembrarContato(c.id, { nomeSalvo: c.name || c.verifiedName || '', pushName: c.notify || '' })
     }
   }
 
-  function lembrarRecebida (jid, texto) {
-    if (!jid || !texto) return
-    recentes.push({ jid, texto: normalizarNome(texto), quando: Date.now() })
-    if (recentes.length > 300) recentes.shift()
+  function contatosConhecidos () {
+    try { return banco.contatosRecentes ? banco.contatosRecentes(2000) : [] } catch { return [] }
   }
 
   // Acha o jid da conversa para onde mandar o áudio da Ágata. Como o Atendente está na mesma conta e recebeu a mesma
   // mensagem que gerou a notificação do Lançador, o jeito mais certeiro é casar pela MENSAGEM que chegou ('dica');
-  // depois, pelo NOME (contatos sincronizados e clientes); e, por último, pela conversa que recebeu algo agora há
-  // pouco (a mensagem que está sendo respondida). Devolve o jid ou null.
+  // depois, pelo NOME (nome salvo na agenda, nome do WhatsApp e clientes do atendimento); e, por último, pela
+  // conversa que recebeu algo agora há pouco (a mensagem que está sendo respondida). Devolve o jid ou null.
   function resolverPorNome (nome, dica) {
     const agora = Date.now()
-    // 1) pela mensagem recebida (a dica), nos últimos 20 minutos
+    const conhecidos = contatosConhecidos() // já vêm do mais recente para o mais antigo
+    // 1) pela mensagem recebida (a dica)
     const d = normalizarNome(dica)
     if (d && d.length >= 2) {
-      for (let i = recentes.length - 1; i >= 0; i--) {
-        const r = recentes[i]
-        if (agora - r.quando > 20 * 60 * 1000) break
-        if (r.texto === d || (r.texto.length >= 4 && d.length >= 4 && (r.texto.includes(d) || d.includes(r.texto)))) return r.jid
+      for (const c of conhecidos) {
+        const t = normalizarNome(c.ultimo_texto)
+        if (!t) continue
+        if (t === d || (t.length >= 4 && d.length >= 4 && (t.includes(d) || d.includes(t)))) return c.jid
       }
     }
     // 2) pelo nome
@@ -90,9 +87,9 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
         if (n.includes(alvo) || alvo.includes(n)) return 1
         return 0
       }
-      for (const [jid, c] of contatos) {
-        const pontos = Math.max(pontuar(c.nome), pontuar(c.pushName))
-        if (pontos) candidatos.push({ jid, pontos, visto: c.visto || 0 })
+      for (const c of conhecidos) {
+        const pontos = Math.max(pontuar(c.nome_salvo), pontuar(c.push_name))
+        if (pontos) candidatos.push({ jid: c.jid, pontos, visto: c.visto_em || 0 })
       }
       try {
         for (const cl of (banco.clientesRecentes ? banco.clientesRecentes(500) : [])) {
@@ -106,21 +103,19 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
       }
     }
     // 3) a conversa que recebeu mensagem nos últimos 10 minutos (é o que está sendo respondido agora)
-    for (let i = recentes.length - 1; i >= 0; i--) {
-      if (agora - recentes[i].quando > 10 * 60 * 1000) break
-      return recentes[i].jid
-    }
+    if (conhecidos.length && agora - (conhecidos[0].visto_em || 0) <= 10 * 60 * 1000) return conhecidos[0].jid
     return null
   }
 
   // Para a mensagem de erro do áudio dizer o que o Atendente conhece (se for tudo zero, ele não está vendo as
-  // mensagens: conta de WhatsApp diferente ou bot desatualizado).
+  // mensagens: conta de WhatsApp diferente, ou ninguém mandou mensagem ainda).
   function diagnostico () {
     const agora = Date.now()
-    const recentes10min = recentes.filter(r => agora - r.quando <= 10 * 60 * 1000).length
+    const conhecidos = contatosConhecidos()
+    const recentes10min = conhecidos.filter(c => agora - (c.visto_em || 0) <= 10 * 60 * 1000).length
     let clientes = 0
     try { clientes = (banco.clientesRecentes ? banco.clientesRecentes(500) : []).length } catch { clientes = 0 }
-    return { recentes: recentes.length, recentes10min, contatos: contatos.size, clientes, conectado: estado.situacao === 'conectado' }
+    return { recentes: conhecidos.length, recentes10min, contatos: conhecidos.length, clientes, conectado: estado.situacao === 'conectado' }
   }
 
   const eu = () => [sock?.user?.id, sock?.user?.lid].filter(Boolean).map(j => jidNormalizedUser(j))
@@ -276,8 +271,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
       return
     }
 
-    lembrarContato(jid, { pushName: m.pushName, visto: Date.now() })
-    if (texto) lembrarRecebida(jid, texto)
+    lembrarContato(jid, { pushName: m.pushName, texto: texto || undefined, quando: Date.now() })
     const msg = { jid, nomeWhatsapp: m.pushName, texto, tipo: 'outro' }
     if (tipo === 'conversation' || tipo === 'extendedTextMessage') msg.tipo = 'texto'
     else if (tipo === 'imageMessage') { msg.tipo = 'imagem'; msg.mimetype = conteudo.imageMessage.mimetype }
@@ -296,6 +290,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     usarAssistente (a) { assistente = a },
     jidDoTelefone,
     resolverPorNome,
+    diagnostico,
     async pedirCodigoPareamento (telefone) {
       if (estado.situacao !== 'aguardando_pareamento') throw new Error('O WhatsApp não está esperando conexão.')
       return sock.requestPairingCode(soDigitos(telefone))

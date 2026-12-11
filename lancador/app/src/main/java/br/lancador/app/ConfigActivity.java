@@ -496,7 +496,8 @@ public class ConfigActivity extends TelaBase {
         entrada("O que faz nos outros apps", resumoAjudas(), () -> abrir("ajudante_faz"));
         // 2.12: "Como chamar" (gesto/botão de acessibilidade, o que abre, sacudir) foi para IA e assistente > Ágata > Como chamar.
         boolean asst = Assistente.escolhido(this);
-        entrada("Assistente do Android", asst ? "escolhido" : null, () -> {
+        if (asst) Assistente.marcarQuis(this); // 2.15: lembra a escolha para reaplicar depois de reboot/atualização
+        entrada("Assistente do Android", asst ? "escolhido, volta sozinho" : null, () -> {
             if (Privilegio.pronto()) rodarFora(() -> { boolean ok = Assistente.escolher(this); h.post(() -> { if (!ok) abrirAssistentePadrao(); else falar("Escolhido."); desenhar(); }); });
             else abrirAssistentePadrao();
         });

@@ -130,6 +130,7 @@ public class MainActivity extends Activity {
     private android.content.SharedPreferences aj;
     private org.json.JSONObject nova = null;
     private boolean baixada = false, baixandoAt = false, tentouInstalar = false, falarAt = false;
+    private Object ouvinteShizuku; // 2.15: avisa quando o Shizuku conecta, para reaplicar o papel de assistente
 
     // pedidos a outros apps (galeria, câmera, voz)
     private static final int P_FOTO_DESCREVER = 11, P_FOTO_LER = 12, P_CAMERA = 13, P_VOZ = 14, P_PAPEL = 15, P_AUDIO = 16, P_BACKUP_SALVAR = 17, P_BACKUP_ABRIR = 18, P_PAPEL_BLOQUEIO = 19, P_PERM_WIDGETS = 20;
@@ -162,6 +163,9 @@ public class MainActivity extends Activity {
         if (aj.getBoolean("restaurou", false)) { aj.edit().remove("restaurou").apply(); h.postDelayed(() -> falar("Cópia restaurada: telas, doca e ajustes."), 900); }
         IntentFilter fd = new IntentFilter(Intent.ACTION_USER_PRESENT);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(ouvirDesbloqueio, fd, Context.RECEIVER_EXPORTED); else registerReceiver(ouvirDesbloqueio, fd);
+        // 2.15: no boot, a tela inicial abre antes do Shizuku subir; quando ele conectar, reaplica o papel de assistente
+        // se a pessoa o tinha escolhido (reboot/atualização do HyperOS costumam derrubá-lo).
+        ouvinteShizuku = Privilegio.ouvir(() -> new Thread(() -> Assistente.manter(this)).start());
         if (getIntent() != null && getIntent().hasExtra("fazer")) { Intent i = getIntent(); h.postDelayed(() -> fazerPedido(i), 300); }
     }
 
@@ -169,6 +173,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         try { unregisterReceiver(ouvirDesbloqueio); } catch (Exception e) { /* nada */ }
+        Privilegio.pararDeOuvir(ouvinteShizuku);
     }
 
     @Override
@@ -190,6 +195,8 @@ public class MainActivity extends Activity {
         if (aj.getBoolean("perguntouEsvaziar", false)) h.postDelayed(() -> { if (naFrente) PermissoesActivity.talvezAbrir(this); }, 2500);
         // 2.8: com o Shizuku pronto, libera sozinho as permissões que faltam, sem abrir telas (uma vez por abertura)
         PermissoesActivity.autoLiberar(this);
+        // 2.15: se o papel de assistente se perdeu (reboot/atualização) e a pessoa o tinha escolhido, reaplica pelo Shizuku
+        if (Privilegio.pronto() && Assistente.quis(this) && !Assistente.escolhido(this)) new Thread(() -> Assistente.manter(this)).start();
         if (recarregar) {
             // Configurações ou Organizar mudaram algo: relê os dados (o desfazer continua valendo) e a aparência
             recarregar = false;

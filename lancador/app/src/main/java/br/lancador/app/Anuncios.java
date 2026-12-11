@@ -120,9 +120,11 @@ final class Anuncios {
         if (nm == null) return;
         if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("avisos_ia") == null)
             nm.createNotificationChannel(new NotificationChannel("avisos_ia", "Avisos da IA (golpes)", NotificationManager.IMPORTANCE_HIGH));
-        Notification n = new Notification.Builder(c, "avisos_ia").setSmallIcon(android.R.drawable.stat_sys_warning)
-                .setContentTitle(titulo).setContentText(texto).setStyle(new Notification.BigTextStyle().bigText(texto)).setAutoCancel(true).build();
-        try { nm.notify((int) (System.currentTimeMillis() & 0xffffff), n); } catch (Exception e) { /* sem permissão */ }
+        Notification.Builder b = new Notification.Builder(c, "avisos_ia").setSmallIcon(android.R.drawable.stat_sys_warning)
+                .setContentTitle(titulo).setContentText(texto).setStyle(new Notification.BigTextStyle().bigText(texto)).setAutoCancel(true);
+        android.graphics.Bitmap cara = Avatar.paraNotificacao(c, Avatar.ASSUSTADA); // golpe/urgente: cara assustada
+        if (cara != null) b.setLargeIcon(cara);
+        try { nm.notify((int) (System.currentTimeMillis() & 0xffffff), b.build()); } catch (Exception e) { /* sem permissão */ }
     }
 
     /** Quem está ligando (o Gatilhos chama quando o telefone toca). */

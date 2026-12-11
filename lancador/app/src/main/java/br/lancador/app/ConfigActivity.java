@@ -17,7 +17,7 @@ import java.util.Map;
  * de opções na mesma janela (Voltar volta à categoria). Nada de caixas de diálogo para ajustes.
  */
 public class ConfigActivity extends TelaBase {
-    private static final int P_BLOQUEIO = 1, P_SALVAR = 2, P_ABRIR = 3, P_PERM = 4, P_MODELO = 5, P_CLONE = 6, P_SOM = 7;
+    private static final int P_BLOQUEIO = 1, P_SALVAR = 2, P_ABRIR = 3, P_PERM = 4, P_MODELO = 5, P_CLONE = 6, P_SOM = 7, P_FOTO_AVATAR = 8;
     private String secao;
     private Dados d;
     private String evImport; // 2.13: evento para o qual se está importando um som
@@ -67,6 +67,7 @@ public class ConfigActivity extends TelaBase {
             case "banco": banco(); break;
             case "assistente": assistente(); break;
             case "sons": sons(); break;
+            case "avatar": avatar(); break;
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
             case "complementos": complementos(); break;
@@ -601,6 +602,7 @@ public class ConfigActivity extends TelaBase {
         }));
         entrada("Como ela chama você", Persona.chamarDe(this).isEmpty() ? "pelo jeito que ela quiser" : Persona.chamarDe(this),
                 () -> pedirTexto("Como ela deve chamar você (nome ou apelido)", Persona.chamarDe(this), t -> { pp().edit().putString("chamar_de", t).apply(); desenhar(); }));
+        entrada("Avatar (aparência de " + Persona.nome(this) + ")", Avatar.temFoto(this) ? "uma foto sua" : Avatar.TIPOS[Avatar.tipo(this)], () -> abrir("avatar"));
 
         cabecalho("Voz");
         String v = Persona.voz(this);
@@ -749,6 +751,72 @@ public class ConfigActivity extends TelaBase {
         evImport = ev;
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
         try { startActivityForResult(i, P_SOM); } catch (Exception e) { falar("Não achei onde escolher o som."); }
+    }
+
+    // ---------------------------------------------------------------- Avatar da assistente (2.14)
+
+    private void avatar() {
+        String nome = Persona.nome(this);
+        fixarTitulo("Avatar de " + nome);
+        Avatar.esquecer();
+        // prévia (quem enxerga vê; o leitor de tela lê a descrição)
+        android.widget.ImageView iv = new android.widget.ImageView(this);
+        int tam = dp(132);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(tam, tam);
+        lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = dp(10); lp.bottomMargin = dp(6);
+        iv.setLayoutParams(lp);
+        iv.setImageBitmap(Avatar.bitmap(this, tam, Avatar.FELIZ));
+        iv.setContentDescription("Prévia do avatar. " + Avatar.descrever(this));
+        iv.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        lista.addView(iv);
+
+        linha("Descrever meu avatar", null, () -> falar(Avatar.descrever(this)), null);
+        linha("Avatar aleatório", "monta um do nada, para experimentar", () -> { Avatar.aleatorio(this); desenhar(); falar(Avatar.descrever(this)); }, null);
+        if (Avatar.temFoto(this))
+            linha("Tirar a foto e voltar ao desenho", null, () -> { Avatar.prefs(this).edit().remove("foto").apply(); Avatar.esquecer(); MainActivity.recarregar = true; desenhar(); }, null);
+        else
+            linha("Pôr uma foto como avatar", "da galeria; é recortada num círculo", this::importarFotoAvatar, null);
+
+        if (!Avatar.temFoto(this)) {
+            cabecalho("Montar");
+            opAv("Tipo", Avatar.TIPOS, "tipo", 0);
+            opAv("Cor de fundo", Avatar.FUNDO_NOMES, "fundo", 0);
+            int t = Avatar.tipo(this);
+            if (t != 2) {
+                opAv("Tom de pele", Avatar.PELE_NOMES, "pele", 2);
+                opAv("Formato do rosto", Avatar.ROSTO_NOMES, "rosto", 1);
+                opAv("Cabelo", Avatar.CABELO_NOMES, "cabelo", 3);
+                opAv("Cor do cabelo", Avatar.COR_CABELO_NOMES, "corCabelo", 2);
+                opAv("Boca", Avatar.BOCA_NOMES, "boca", 0);
+                opAv("Óculos", Avatar.OCULOS_NOMES, "oculos", 0);
+                opAv("Roupa", Avatar.ROUPA_NOMES, "roupa", 0);
+                opAv("Profissão ou acessório", Avatar.PROF_NOMES, "prof", 0);
+            }
+            opAv("Cor dos olhos", Avatar.OLHOS_NOMES, "olhos", 0);
+            if (t != 0) opAv("Cor das orelhas de gato", Avatar.CAT_COR_NOMES, "catCor", 0);
+        }
+        cabecalho("Onde aparece");
+        interruptor("No painel de " + nome, "no alto da tela da assistente", Avatar.mostrarPainel(this),
+                x -> { Avatar.prefs(this).edit().putBoolean("noPainel", x).apply(); MainActivity.recarregar = true; });
+        interruptor("Na tela Agora", null, Avatar.mostrarAgora(this),
+                x -> Avatar.prefs(this).edit().putBoolean("naAgora", x).apply());
+        interruptor("Caras e emoções nas notificações", "o avatar com a expressão da hora (feliz, surpresa, urgente)", Avatar.get(this, "notif", 1) == 1,
+                x -> Avatar.set(this, "notif", x ? 1 : 0));
+        ajudaSobre("Assistente");
+    }
+
+    /** Uma opção do avatar: mostra o valor atual e, ao tocar, a lista de opções; ao escolher, redesenha a prévia. */
+    private void opAv(String titulo, String[] nomes, String chave, int padrao) {
+        int atual = Avatar.get(this, chave, padrao);
+        if (atual < 0 || atual >= nomes.length) atual = 0;
+        final int a = atual;
+        entrada(titulo, nomes[a], () -> escolher(titulo, nomes, a, k -> { Avatar.set(this, chave, k); Avatar.esquecer(); }));
+    }
+
+    private void importarFotoAvatar() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+        try { startActivityForResult(Intent.createChooser(i, "Escolha a foto"), P_FOTO_AVATAR); } catch (Exception e) { falar("Não achei a galeria."); }
     }
 
     /** Lista os modelos do Gemini com um método (ou "tts" no nome) para escolher; o primeiro é Automático. */
@@ -1260,6 +1328,7 @@ public class ConfigActivity extends TelaBase {
         else if (p == P_SALVAR) Copia.salvar(this, u, Dados.ler(this).json());
         else if (p == P_ABRIR) { MainActivity.recarregar = true; Copia.abrir(this, u); }
         else if (p == P_SOM && evImport != null) { boolean ok = Sons.importar(this, evImport, u); falar(ok ? "Som importado." : "Não deu pra importar esse som."); }
+        else if (p == P_FOTO_AVATAR) { boolean ok = Avatar.salvarFoto(this, u); falar(ok ? "Foto posta como avatar." : "Não deu pra usar essa foto."); }
     }
 
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { mudou(); }

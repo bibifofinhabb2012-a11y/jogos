@@ -19,6 +19,10 @@ public class Assistente extends VoiceInteractionService {
         return s != null && s.startsWith(c.getPackageName() + "/");
     }
 
+    /** A pessoa já escolheu o Lançador como assistente alguma vez (para reaplicar depois de reboot/atualização). */
+    static boolean quis(Context c) { return c.getSharedPreferences("persona", Context.MODE_PRIVATE).getBoolean("quis_assistente", false); }
+    static void marcarQuis(Context c) { c.getSharedPreferences("persona", Context.MODE_PRIVATE).edit().putBoolean("quis_assistente", true).apply(); }
+
     /** Escolhe pelo Shizuku (papel de assistente); devolve false se precisar da tela do Android. Fora da linha principal. */
     static boolean escolher(Context c) {
         if (!Privilegio.pronto()) return false;
@@ -29,7 +33,21 @@ public class Assistente extends VoiceInteractionService {
             Privilegio.rodar("settings put secure voice_interaction_service " + p + "/" + Assistente.class.getName());
             Privilegio.rodar("settings put secure voice_recognition_service " + p + "/" + Assistente.Ouvinte.class.getName());
         }
-        return escolhido(c);
+        boolean ok = escolhido(c);
+        if (ok) marcarQuis(c);
+        return ok;
+    }
+
+    /**
+     * 2.15: se a pessoa já tinha escolhido o Lançador como assistente e o sistema o perdeu (um reboot ou uma
+     * atualização derrubam esse papel no HyperOS), reaplica sozinho assim que o Shizuku está pronto — sem telas,
+     * sem pedir nada. Não faz nada se a pessoa nunca escolheu. Chamar FORA da linha principal.
+     */
+    static void manter(Context c) {
+        try {
+            if (escolhido(c)) { marcarQuis(c); return; }
+            if (quis(c) && Privilegio.pronto()) escolher(c);
+        } catch (Throwable t) { /* nada */ }
     }
 
     /** As sessões: cada uma só abre o Falar com a assistente e some. */

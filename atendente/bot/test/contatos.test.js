@@ -36,6 +36,7 @@ test('resolverPorNome: pela mensagem, pelo nome salvo, e pela conversa recente',
   const d = w.diagnostico()
   assert.equal(d.contatos, 2)
   assert.equal(d.recentes10min, 2)
+  assert.equal(typeof d.recebidas, 'number') // contador de mensagens recebidas desde que ligou
 })
 
 test('contatos sobrevivem a reabrir o banco (reinício do bot)', () => {

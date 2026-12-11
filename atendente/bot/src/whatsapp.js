@@ -26,6 +26,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
   let assistente = null
   let reconectando = false
   let falhas = 0
+  let recebidas = 0 // quantas mensagens recebidas o bot viu desde que ligou (para o diagnóstico do áudio)
   const enviadasPeloAssistente = new Set()
   const jaVistas = new Set()
   const cacheJid = new Map()
@@ -115,7 +116,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     const recentes10min = conhecidos.filter(c => agora - (c.visto_em || 0) <= 10 * 60 * 1000).length
     let clientes = 0
     try { clientes = (banco.clientesRecentes ? banco.clientesRecentes(500) : []).length } catch { clientes = 0 }
-    return { recentes: conhecidos.length, recentes10min, contatos: conhecidos.length, clientes, conectado: estado.situacao === 'conectado' }
+    return { recentes: conhecidos.length, recentes10min, contatos: conhecidos.length, clientes, recebidas, conectado: estado.situacao === 'conectado' }
   }
 
   const eu = () => [sock?.user?.id, sock?.user?.lid].filter(Boolean).map(j => jidNormalizedUser(j))
@@ -263,6 +264,13 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
       }
       return
     }
+    // Anota o contato e a última mensagem de QUALQUER mensagem recebida (seja 'notify' ou 'append': o WhatsApp
+    // às vezes entrega mensagens novas como 'append'), com o HORÁRIO REAL da mensagem — assim o histórico antigo
+    // não vira "recente", mas a mensagem nova fica, e a Ágata acha a conversa do áudio. O atendimento em si
+    // (comandoDoMago, mensagemDoCliente) continua só para as mensagens ao vivo ('notify').
+    const quando = Number(m.messageTimestamp || 0) * 1000 || Date.now()
+    lembrarContato(jid, { pushName: m.pushName, texto: texto || undefined, quando })
+    recebidas++
     if (tipoEvento !== 'notify') return
 
     const aviso = banco.ajuste('aviso_numero')
@@ -271,7 +279,6 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
       return
     }
 
-    lembrarContato(jid, { pushName: m.pushName, texto: texto || undefined, quando: Date.now() })
     const msg = { jid, nomeWhatsapp: m.pushName, texto, tipo: 'outro' }
     if (tipo === 'conversation' || tipo === 'extendedTextMessage') msg.tipo = 'texto'
     else if (tipo === 'imageMessage') { msg.tipo = 'imagem'; msg.mimetype = conteudo.imageMessage.mimetype }

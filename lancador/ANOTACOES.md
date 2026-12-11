@@ -66,7 +66,12 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
 
-## Novidades da 2.9 (atualização manual de primeira)
+## Novidades da 2.9 (linha escura no topo e atualização manual de primeira)
+- Linha escura no alto da tela, abaixo do relógio: era a **borda de cima do degradê** do `topo` (`degrade(0xCC0B0F1C, 0x000B0F1C)`), que escurece o alto para o relógio/data ficarem legíveis sobre o papel. Com a tela de ponta a ponta, o listener de insets fazia `raiz.setPadding(i.left, i.top, i.right, i.bottom)`, empurrando o `topo` para **baixo** da barra de status; acima dele sobrava uma tira de papel de parede, e a divisa papel→escuro-a-80% virava uma linha dura. A base não tinha isso (lá o problema era a faixa do sistema, já resolvida com `setNavigationBarContrastEnforced(false)`).
+- Correção (`MainActivity`, listener de insets): `raiz` recebe padding só de `i.left/i.right/i.bottom` (topo = 0) e o recorte de cima vai para o padding de cima do `topo` (`dp(14) + i.top`). Assim o fundo do `topo` (background cobre padding) sobe até y=0, atrás da barra de status, e o degradê desce suave sem corte; o texto do relógio continua abaixo da barra. A barra de status transparente fica por cima do escuro (ícones legíveis). Só `col` é filho direto de `raiz`, então nada mais é afetado.
+
+
+### Atualização manual de primeira
 - Bug antigo: em Configurações, "Procurar atualização agora" achava a atualização, mas ao tocar em "Atualizar" o diálogo fechava e voltava à tela inicial sem instalar; só funcionava indo de novo às Configurações e tocando em "Atualizar agora". Causa: toda ação de atualização do `ConfigActivity` faz `lancador("...")`, que abre uma `MainActivity` nova com `putExtra("fazer", ...)`. Numa `MainActivity` recém-aberta o campo de instância `nova` é `null`, e `case "atualizarAgora"` chamava `atualizarAgora()`, que sai no começo quando `nova == null` — nada acontecia. (Na segunda vez funcionava porque a `MainActivity` já estava viva e tinha `nova` em mãos.)
 - Correção (`MainActivity.fazerPedido`, `case "atualizarAgora"`): se `nova != null`, instala como antes; senão, reverifica sozinho (`falarAt = true; instalarSeHouver = true; atualizar.verificar();`) e instala ao encontrar — mesmo caminho do `case "atualizarPedido"`. Assim tocar em "Atualizar" basta de primeira.
 

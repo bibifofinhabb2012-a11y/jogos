@@ -123,6 +123,10 @@ public class OrfeuTts extends TextToSpeechService {
             if (!comecou[0]) { int t = Motores.taxa(this, voz); cb.start(t, AudioFormat.ENCODING_PCM_16BIT, 1); }
             cb.done();
         } catch (Exception e) {
+            // 0.7: a síntese falhou — solta o motor para a próxima fala recarregá-lo do zero.
+            // Recupera um motor nativo que ficou em estado ruim depois de um tempo (ou de pouca memória),
+            // para o Orfeu não parar de responder até reiniciar o app.
+            try { Motores.soltar(); } catch (Throwable t) { /* nada */ }
             if (!comecou[0]) cb.error(TextToSpeech.ERROR_SYNTHESIS); else cb.done();
         }
     }

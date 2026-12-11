@@ -32,6 +32,8 @@ public class ConfigActivity extends TelaBase {
     }
 
     @Override protected void onResume() { super.onResume(); d = Dados.ler(this); if (naEscolha == null) desenhar(); }
+    // Ao sair desta tela, volta o perfil de avatar ao normal (a tela "avatar_ausente" mexe num perfil à parte).
+    @Override protected void onPause() { super.onPause(); Avatar.usarPerfil("avatar"); }
 
     @Override public void onBackPressed() {
         if (naEscolha != null) { naEscolha = null; desenhar(); return; }
@@ -47,6 +49,8 @@ public class ConfigActivity extends TelaBase {
 
     private void desenhar() {
         limpar();
+        // 2.19: a tela "avatar_ausente" edita o avatar do Modo ausente; qualquer outra tela usa o avatar normal.
+        Avatar.usarPerfil(secao.equals("avatar_ausente") ? Ausente.PERFIL_AVATAR : "avatar");
         switch (secao) {
             case "gestos": gestos(); break;
             case "ia": ia(); break;
@@ -66,8 +70,9 @@ public class ConfigActivity extends TelaBase {
             case "ajudante_apps": ajudanteApps(); break;
             case "banco": banco(); break;
             case "assistente": assistente(); break;
+            case "ausente": modoAusente(); break;
             case "sons": sons(); break;
-            case "avatar": avatar(); break;
+            case "avatar": case "avatar_ausente": avatar(); break;
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
             case "complementos": complementos(); break;
@@ -216,6 +221,7 @@ public class ConfigActivity extends TelaBase {
             if (k > 0 && !Avisos.permitido(this)) falar("Falta o acesso às notificações, em Configurações, Notificações.");
         }));
         interruptor("Sugerir respostas", null, ModoIA.marcado(this, ModoIA.RESPOSTAS), v -> ModoIA.marcar(this, ModoIA.RESPOSTAS, v));
+        entrada("Modo ausente", Ausente.ligado(this) ? "ligado" : "desligado", () -> abrir("ausente"));
         interruptor("Avisar mensagens com cara de golpe", null, Anuncios.golpe(this), v -> Anuncios.prefs(this).edit().putBoolean("golpe", v).apply());
         interruptor("Transcrever áudios do WhatsApp", null, ModoIA.marcado(this, Transcricoes.LIGADO), v -> {
             ModoIA.marcar(this, Transcricoes.LIGADO, v);
@@ -231,6 +237,63 @@ public class ConfigActivity extends TelaBase {
         entrada("Botões sem nome, figurinhas e mais", resumoAjudas(), () -> abrir("ajudante_faz"));
         entrada("Apps de banco (pausar o Ajudante)", resumoBanco(), () -> abrir("banco"));
         ajudaSobre("IA e assistente");
+    }
+
+    // ---------------------------------------------------------------- Modo ausente (2.19)
+    private void modoAusente() {
+        String n = Persona.nome(this);
+        fixarTitulo("Modo ausente");
+        texto("Quando você não pode atender (dormindo, longe, em atendimento), " + n + " responde sozinha, uma vez por pessoa, "
+                + "quem te mandar mensagem no WhatsApp. A resposta é em texto (o WhatsApp não deixa um app de fora mandar áudio). "
+                + "Fica tudo no celular e só funciona enquanto este modo está ligado.");
+        boolean on = Ausente.ligado(this);
+        interruptor("Ligar o Modo ausente", on ? "ligado: respondendo sozinha" : "desligado", on, v -> {
+            Ausente.ligar(this, v);
+            if (v && !Avisos.permitido(this)) falar("Para responder sozinha, falta o acesso às notificações, em Configurações, Notificações.");
+            desenhar();
+        });
+        cabecalho("A mensagem");
+        entrada("Ver e editar a mensagem", "o {nome} vira " + n, this::editarMsgAusente);
+        linha("Pedir ajuda a " + n + " para escrever", "a IA monta a mensagem do seu jeito", this::ajudaMsgAusente, null);
+        linha("Ouvir como vai ficar", null, () -> falar(Ausente.mensagemFinal(this)), null);
+        linha("Voltar à mensagem sugerida", null, () -> { Ausente.definirMensagem(this, ""); desenhar(); falar("Voltou à mensagem sugerida."); }, null);
+        cabecalho("Avatar");
+        entrada("Avatar do Modo ausente", "um visual à parte, diferente do da tela inicial", () -> abrir("avatar_ausente"));
+        cabecalho("Quem chamou");
+        List<String> q = Ausente.quemChamou(this);
+        if (q.isEmpty()) texto("Ninguém chamou ainda (a lista zera quando você liga o modo).");
+        else {
+            for (String it : q) texto("• " + it);
+            linha("Limpar a lista", null, () -> { Ausente.limparLog(this); desenhar(); falar("Lista limpa."); }, null);
+        }
+        ajudaSobre("IA e assistente");
+    }
+
+    private void editarMsgAusente() {
+        pedirTexto("Mensagem do Modo ausente (o {nome} vira " + Persona.nome(this) + ")", Ausente.mensagem(this), t -> {
+            Ausente.definirMensagem(this, t); desenhar(); falar("Mensagem salva.");
+        });
+    }
+
+    private void ajudaMsgAusente() {
+        if (!IA.temTexto(this)) { falar("Para isso preciso de uma IA. Insira uma chave em Serviços e chaves."); return; }
+        String n = Persona.nome(this);
+        pedirTexto("Como você quer a mensagem? (ex.: estou dormindo, volto de manhã — ou deixe vazio)", "", pedido -> {
+            falar("Pensando...");
+            new Thread(() -> {
+                try {
+                    List<Object> partes = new ArrayList<>();
+                    partes.add("Escreva uma mensagem curta e gentil de resposta automática do WhatsApp, em primeira pessoa, como a assistente "
+                            + n + " respondendo por quem não pode atender agora. "
+                            + (pedido.trim().isEmpty() ? "" : "Contexto de quem pediu: " + pedido.trim() + ". ")
+                            + "Uma ou duas frases, sem supor o gênero de quem escreve nem de quem recebe, com no máximo um emoji. "
+                            + "Pode usar {nome} no lugar do nome da assistente. Responda só com a mensagem, sem aspas nem explicações.");
+                    String r = IA.perguntar(this, partes, Persona.instrucao(this)).trim().replaceAll("^\"|\"$", "");
+                    final String msg = r;
+                    h.post(() -> pedirTexto("Que tal assim? (edite se quiser)", msg, t -> { Ausente.definirMensagem(this, t); desenhar(); falar("Mensagem salva."); }));
+                } catch (Exception e) { h.post(() -> falar("Não consegui agora. Tente de novo.")); }
+            }).start();
+        });
     }
 
     private String resumoBanco() {
@@ -708,6 +771,14 @@ public class ConfigActivity extends TelaBase {
             int kv = Sons.idxVolume(this);
             entrada("Volume", Sons.NOMES_VOLUME[kv], () -> escolher("Volume dos sons", Sons.NOMES_VOLUME, kv,
                     k -> { Sons.prefs(this).edit().putInt("volume", Sons.VALS_VOLUME[k]).apply(); Sons.preview(this, "resumo"); }));
+            int kc = Sons.idxCaracter(this);
+            String rc = Sons.CARACTER_NOMES[kc] + (kc == 0 ? " — " + Sons.caracterNomeAtual(this) : "");
+            entrada("Tipo de som (voz de " + nome + ")", rc, () -> escolher("Tipo de som", Sons.CARACTER_NOMES, kc,
+                    k -> { Sons.prefs(this).edit().putString("caracter", Sons.CARACTERES[k]).apply(); Sons.preview(this, "sucesso"); }));
+            if (kp == 1) {
+                texto("As gravações reais seguem o tipo acima (que segue o avatar): gatinho mia, cachorrinho late, coruja pia, passarinho chilra, sininho toca. Para Vozinha e Toninhos suaves não há gravação, então cai nos sons gerados.");
+                entrada("Créditos dos sons", "autores e licenças (Freesound)", () -> ler("Créditos dos sons reais", Sons.creditos(this)));
+            }
             texto("Toque num evento para ligar ou desligar, ouvir o som ou pôr um som seu.");
             cabecalho("Eventos");
             for (int i = 0; i < Sons.EVENTOS.length; i++) {
@@ -758,7 +829,9 @@ public class ConfigActivity extends TelaBase {
 
     private void avatar() {
         String nome = Persona.nome(this);
-        fixarTitulo("Avatar de " + nome);
+        boolean ausente = secao.equals("avatar_ausente");
+        fixarTitulo(ausente ? "Avatar do Modo ausente" : "Avatar de " + nome);
+        if (ausente) texto("Um avatar à parte, só para o Modo ausente — diferente do que você usa na tela inicial. Aparece na notificação enquanto o modo está ligado.");
         Avatar.esquecer();
         // prévia (quem enxerga vê; o leitor de tela lê a descrição)
         android.widget.ImageView iv = new android.widget.ImageView(this);
@@ -782,8 +855,10 @@ public class ConfigActivity extends TelaBase {
         if (!Avatar.temFoto(this)) {
             cabecalho("Montar");
             opAv("Tipo", Avatar.TIPOS, "tipo", 0);
-            opAv("Cor de fundo", Avatar.FUNDO_NOMES, "fundo", 0);
             int t = Avatar.tipo(this);
+            if (t == 2) opAv("Animal", Avatar.BICHO_NOMES, "bicho", 0);
+            if (t == 1) opAv("Orelhas", Avatar.ORELHA_NOMES, "orelha", 0);
+            opAv("Cor de fundo", Avatar.FUNDO_NOMES, "fundo", 0);
             if (t != 2) {
                 opAv("Tom de pele", Avatar.PELE_NOMES, "pele", 2);
                 opAv("Formato do rosto", Avatar.ROSTO_NOMES, "rosto", 1);
@@ -792,10 +867,15 @@ public class ConfigActivity extends TelaBase {
                 opAv("Boca", Avatar.BOCA_NOMES, "boca", 0);
                 opAv("Óculos", Avatar.OCULOS_NOMES, "oculos", 0);
                 opAv("Roupa", Avatar.ROUPA_NOMES, "roupa", 0);
+                opAv("Estilo (tema)", Avatar.ESTILO_NOMES, "estilo", 0);
+                opAv("Maquiagem", Avatar.MAQ_NOMES, "maquiagem", 0);
+                opAv("Marca no rosto", Avatar.MARCA_NOMES, "marca", 0);
+                opAv("Joia (brinco, piercing)", Avatar.JOIA_NOMES, "joia", 0);
                 opAv("Profissão ou acessório", Avatar.PROF_NOMES, "prof", 0);
             }
             opAv("Cor dos olhos", Avatar.OLHOS_NOMES, "olhos", 0);
-            if (t != 0) opAv("Cor das orelhas de gato", Avatar.CAT_COR_NOMES, "catCor", 0);
+            if (t == 1) opAv("Cor das orelhas", Avatar.CAT_COR_NOMES, "catCor", 0);
+            else if (t == 2) opAv("Cor do bichinho", Avatar.CAT_COR_NOMES, "catCor", 0);
         }
         cabecalho("Onde aparece");
         interruptor("No painel de " + nome, "no alto da tela da assistente", Avatar.mostrarPainel(this),
@@ -1329,7 +1409,7 @@ public class ConfigActivity extends TelaBase {
         else if (p == P_SALVAR) Copia.salvar(this, u, Dados.ler(this).json());
         else if (p == P_ABRIR) { MainActivity.recarregar = true; Copia.abrir(this, u); }
         else if (p == P_SOM && evImport != null) { boolean ok = Sons.importar(this, evImport, u); falar(ok ? "Som importado." : "Não deu pra importar esse som."); }
-        else if (p == P_FOTO_AVATAR) { boolean ok = Avatar.salvarFoto(this, u); falar(ok ? "Foto posta como avatar." : "Não deu pra usar essa foto."); }
+        else if (p == P_FOTO_AVATAR) { Avatar.usarPerfil(secao.equals("avatar_ausente") ? Ausente.PERFIL_AVATAR : "avatar"); boolean ok = Avatar.salvarFoto(this, u); falar(ok ? "Foto posta como avatar." : "Não deu pra usar essa foto."); }
     }
 
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { mudou(); }

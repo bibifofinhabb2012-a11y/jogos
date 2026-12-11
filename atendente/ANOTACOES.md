@@ -3,7 +3,7 @@
 ## Resumo (memória rápida)
 - **O que é:** bot de atendimento no WhatsApp rodando dentro do celular, sem Termux; perfis import/export (modelos Mago, agendamento, loja, dúvidas, programadas), envios programados (carta do dia, signos). Liga-se ao Lançador por `/api/lancador`.
 - **Tecnologia:** bot em `atendente/bot/` (testes `npm test`); app Android `br.atendente.app` com painel em WebView; IA no painel com Gemini e Groq.
-- **Versão atual:** 1.1. APK no fluxo `atendente-apk.yml` (`downloads/atendente.apk`); mudanças no bot vão sem APK novo por `atendente-programa.yml` (`downloads/atendente-programa.zip`). **Os dois fluxos contam como compilar.**
+- **Versão atual:** 1.2. APK no fluxo `atendente-apk.yml` (`downloads/atendente.apk`); mudanças no bot vão sem APK novo por `atendente-programa.yml` (`downloads/atendente-programa.zip`). **Os dois fluxos contam como compilar.**
 - **Convenções entre apps:** `../CONVENCOES.md`.
 
 App separado. Quando a pessoa disser "Atendente", é este.
@@ -38,6 +38,7 @@ O Atendimento do Mago antigo (branch `atendimento-mago`, instaladores de Termux 
   - `ferramentas/node_android.py` baixa os pacotes no fluxo do GitHub, porque a sessão do Claude não alcança o packages.termux.dev.
   - O `bin/node` vira `jniLibs/arm64-v8a/libnode.so`. É a única pasta de onde o Android deixa um app rodar um programa.
   - As bibliotecas que não terminam em `.so` recebem `.so` no fim, e `Node.preparar()` cria em `files/nodelib` os atalhos com o nome certo.
+    - **Bug corrigido na 1.2 ("não liga" depois de atualizar, `symlink failed: EEXIST`):** `apagar()` usava `f.exists()`, que segue o symlink; depois de atualizar o app, os atalhos antigos ficavam pendurados (alvo em `pastaLibs` removido) e `exists()` dava false, então não eram apagados e `Os.symlink` falhava com EEXIST. Como `preparar()` lançava antes de gravar a pref `preparado`, repetia a cada tentativa. Conserto: `apagar()` detecta symlink com `Files.isSymbolicLink` (NOFOLLOW) e apaga com `Files.deleteIfExists`, mesmo pendurado; e o laço apaga o destino antes de `Os.symlink` (idempotente). É código Java do app, então **precisa de APK novo** (o `atendente-programa.yml` só troca o bot JS, não resolve).
   - O gradle tem `useLegacyPackaging` e `keepDebugSymbols`, e o manifesto `extractNativeLibs`.
   - Ambiente do node: `LD_LIBRARY_PATH`, `TZ` e `FUSO` (o fuso do aparelho, usado nos envios), `TMPDIR`, `HOME`, `SSL_CERT_FILE` e `NODE_EXTRA_CA_CERTS`.
 - **Programa:** o `assets/programa.zip` é aberto em `files/programa`. `programa.txt` traz a versão: "segundos do último commit do bot-commit".

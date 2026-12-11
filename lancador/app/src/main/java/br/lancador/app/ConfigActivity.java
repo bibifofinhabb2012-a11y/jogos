@@ -830,6 +830,11 @@ public class ConfigActivity extends TelaBase {
         entrada("Tamanho dos ícones", tam[d.tamanho].toLowerCase(Locale.ROOT), () -> escolher("Tamanho dos ícones", tam, d.tamanho, k -> { d.tamanho = k; d.salvar(); mudou(); }));
         String[] forma = {"Como cada app desenhou", "Redondo", "Quadrado arredondado"};
         entrada("Formato dos ícones", forma[d.formaIcone].toLowerCase(Locale.ROOT), () -> escolher("Formato dos ícones", forma, d.formaIcone, k -> { d.formaIcone = k; d.salvar(); mudou(); }));
+        // 2.11: estilo dos ícones, como no iPhone (claro, escuro, tingido, transparência); padrão transparência (branco suave)
+        entrada("Estilo dos ícones", Visual.NOMES_ICONE_MODO[Visual.iconeModo(this)], () -> escolher("Estilo dos ícones", Visual.NOMES_ICONE_MODO, Visual.iconeModo(this), k -> visualInt("iconeModo", k)));
+        if (Visual.iconeModo(this) == 3) entrada("Cor do tingido", Visual.NOMES_ICONE_COR[Visual.iconeCorIdx(this)], () -> escolher("Cor do tingido", Visual.NOMES_ICONE_COR, Visual.iconeCorIdx(this), k -> visualInt("iconeCor", k)));
+        texto("O estilo fica melhor nos apps que trazem o ícone temático (Android 13 ou mais novo). Transparência deixa todos com um branco suave.");
+        interruptor("Legenda embaixo dos ícones", "o nome do app escrito sob cada ícone; o leitor de tela fala de qualquer jeito", d.mostrarNomes, v -> { d.mostrarNomes = v; d.salvar(); mudou(); });
         entrada("Pacote de ícones", nomePacote(), this::escolherPacote);
         cabecalho("Doca e animações");
         entrada("Estilo da doca", Visual.NOMES_DOCA[Visual.docaEstilo(this)], () -> escolher("Estilo da doca", Visual.NOMES_DOCA, Visual.docaEstilo(this), k -> visualInt("doca", k)));

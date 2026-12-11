@@ -2460,6 +2460,7 @@ public class MainActivity extends Activity {
         if (apps == null || d == null) return;
         final int g = geracaoIcones, t = tamIcone(), forma = d.formaIcone;
         final String pacote = Visual.pacoteEscolhido(this);
+        final int modo = Visual.iconeModo(this), cor = Visual.iconeCor(this);
         final int m = Math.round(t * (forma == 1 ? 0.17f : 0.1f)), q = (t - 3 * m) / 2;
         final List<Apps.App> lista = new ArrayList<>();
         final List<Apps.App> mini = new ArrayList<>();
@@ -2484,14 +2485,14 @@ public class MainActivity extends Activity {
         }
         new Thread(() -> {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-            for (Apps.App a : mini) { if (g != geracaoIcones) return; base(a, q, forma, pacote); }
-            for (Apps.App a : lista) { if (g != geracaoIcones) return; base(a, t, forma, pacote); a.instaladoEm(this); }
+            for (Apps.App a : mini) { if (g != geracaoIcones) return; base(a, q, forma, pacote, modo, cor); }
+            for (Apps.App a : lista) { if (g != geracaoIcones) return; base(a, t, forma, pacote, modo, cor); a.instaladoEm(this); }
         }, "aquecer-icones").start();
     }
 
     /** O desenho do app no formato escolhido, sem bolinhas. Pode rodar fora da linha principal. */
-    private Bitmap base(Apps.App a, int t, int forma, String pacote) {
-        String chave = a.comp + "|" + forma + "|" + t + "|" + pacote;
+    private Bitmap base(Apps.App a, int t, int forma, String pacote, int modo, int cor) {
+        String chave = a.comp + "|" + forma + "|" + t + "|" + pacote + "|" + modo + "|" + cor;
         Bitmap b = cacheBase.get(chave);
         if (b != null) return b;
         Drawable ic = pacote.isEmpty() ? null : Visual.iconeDoPacote(this, a.cn);
@@ -2528,6 +2529,10 @@ public class MainActivity extends Activity {
             }
             c.restore();
         }
+        if (modo != 0) { // 2.11: estilo dos ícones (claro/escuro/tingido/transparência), como no iPhone
+            Bitmap est = Visual.iconeEstilo(this, ic, b, t, forma, modo, cor);
+            if (est != null) b = est;
+        }
         if (cacheBase.size() > 800) cacheBase.clear();
         cacheBase.put(chave, b);
         return b;
@@ -2542,10 +2547,11 @@ public class MainActivity extends Activity {
         boolean novo = ponto && eNovo(a.comp);
         int nn = ponto && Visual.contador(this) ? notificacoes(a.comp) : 0;
         String pacote = Visual.pacoteEscolhido(this);
-        String chave = a.comp + "|" + d.formaIcone + "|" + t + "|" + novo + "|" + nn + "|" + pacote;
+        int modo = Visual.iconeModo(this), cor = Visual.iconeCor(this);
+        String chave = a.comp + "|" + d.formaIcone + "|" + t + "|" + novo + "|" + nn + "|" + pacote + "|" + modo + "|" + cor;
         Drawable pronto = cacheIcones.get(chave);
         if (pronto != null) return pronto;
-        Bitmap bb = base(a, t, d.formaIcone, pacote);
+        Bitmap bb = base(a, t, d.formaIcone, pacote, modo, cor);
         if (bb == null) return null;
         if (!novo && nn == 0) {
             pronto = new BitmapDrawable(getResources(), bb);
@@ -2587,7 +2593,7 @@ public class MainActivity extends Activity {
 
     private Drawable iconeDaPasta(Dados.Item p) {
         int t = tamIcone();
-        StringBuilder ch = new StringBuilder("pasta|").append(d.formaIcone).append('|').append(t).append('|').append(Visual.pacoteEscolhido(this));
+        StringBuilder ch = new StringBuilder("pasta|").append(d.formaIcone).append('|').append(t).append('|').append(Visual.pacoteEscolhido(this)).append('|').append(Visual.iconeModo(this)).append('|').append(Visual.iconeCor(this));
         for (int k = 0; k < Math.min(4, p.apps.size()); k++) ch.append('|').append(p.apps.get(k).comp);
         String chave = ch.toString();
         Drawable feito = cacheIcones.get(chave);

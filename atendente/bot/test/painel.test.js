@@ -31,7 +31,7 @@ before(async () => {
     estado: { situacao: 'conectado', numero: '5551900000000' },
     envio,
     jidDoTelefone: async (t) => `${t}@s.whatsapp.net`,
-    resolverPorNome: (nome) => (/ana/i.test(nome) ? '5551977776666@s.whatsapp.net' : null),
+    resolverPorNome: (nome, dica) => ((/ana/i.test(nome || '') || /domingo/i.test(dica || '')) ? '5551977776666@s.whatsapp.net' : null),
     qrImagem: async () => null,
     pedirCodigoPareamento: async () => 'ABCD1234'
   }
@@ -252,12 +252,11 @@ test('Lançador: sem código não entra; com código vê o estado e confirma pag
 test('Lançador: áudio da Ágata vira nota de voz para a conversa achada pelo nome', async () => {
   const token = 'a'.repeat(40)
   fs.writeFileSync(path.join(pastaDados, 'lancador.json'), JSON.stringify({ token }))
-  const mandarAudio = async (nome, corpo) => {
-    const r = await fetch(base + '/api/lancador/audio', {
-      method: 'POST',
-      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/ogg', 'x-nome': Buffer.from(nome, 'utf8').toString('base64') },
-      body: corpo
-    })
+  const mandarAudio = async (nome, corpo, dica) => {
+    const headers = { authorization: 'Bearer ' + token, 'content-type': 'application/ogg' }
+    if (nome != null) headers['x-nome'] = Buffer.from(nome, 'utf8').toString('base64')
+    if (dica != null) headers['x-dica'] = Buffer.from(dica, 'utf8').toString('base64')
+    const r = await fetch(base + '/api/lancador/audio', { method: 'POST', headers, body: corpo })
     return { status: r.status, j: await r.json() }
   }
   const ogg = Buffer.alloc(500, 7)
@@ -268,10 +267,14 @@ test('Lançador: áudio da Ágata vira nota de voz para a conversa achada pelo n
   assert.equal(audios.length, 1)
   assert.equal(audios[0].jid, '5551977776666@s.whatsapp.net')
   assert.equal(audios[0].bytes, 500)
-  // nome que o Atendente não conhece: não manda e explica
+  // acha pela mensagem recebida (dica) mesmo sem nome que bata
+  r = await mandarAudio('Apelido Que Não Bate', ogg, 'Você vai no almoço domingo?')
+  assert.equal(r.j.ok, true)
+  assert.equal(audios.length, 2)
+  // nome que o Atendente não conhece e sem dica: não manda e explica
   r = await mandarAudio('Fulano Desconhecido', ogg)
   assert.equal(r.j.ok, false)
-  assert.equal(audios.length, 1)
+  assert.equal(audios.length, 2)
   // sem o cabeçalho do nome: erro
   r = await fetch(base + '/api/lancador/audio', {
     method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/ogg' }, body: ogg

@@ -202,7 +202,7 @@ final class AtendenteApp {
      * para a conversa de quem tem esse nome. O Atendente acha a conversa pelo nome (conversas recentes e clientes).
      * Devolve o texto que a Ágata deve falar (quem recebeu, ou por que não deu). Bloqueia; chame fora da linha principal.
      */
-    static String mandarAudio(Context c, String nome, File ogg) throws Exception {
+    static String mandarAudio(Context c, String nome, String dica, File ogg) throws Exception {
         if (!instalado(c)) throw new Exception("O Atendente não está instalado. Baixe em Configurações, Mais apps.");
         if (codigo(c).isEmpty()) throw new Exception("O Lançador ainda não está ligado ao Atendente. Ligue em Configurações, Mais apps, Atendente.");
         if (ogg == null || !ogg.exists() || ogg.length() < 100) throw new Exception("O áudio ficou vazio.");
@@ -220,6 +220,8 @@ final class AtendenteApp {
             // o nome pode ter acento e espaço; vai em base64 para caber num cabeçalho HTTP
             h.setRequestProperty("X-Nome", android.util.Base64.encodeToString(
                     (nome == null ? "" : nome).getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP));
+            h.setRequestProperty("X-Dica", android.util.Base64.encodeToString(
+                    (dica == null ? "" : dica).getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP));
             try (OutputStream o = h.getOutputStream(); InputStream fi = new java.io.FileInputStream(ogg)) {
                 byte[] b = new byte[8192];
                 int n;

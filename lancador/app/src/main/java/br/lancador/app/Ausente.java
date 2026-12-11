@@ -94,9 +94,9 @@ final class Ausente {
         if (responderEmAudio(c) && Perguntador.podeAudio(c)) {
             // manda em áudio pelo Atendente, em segundo plano; se falhar, cai no texto pela notificação
             final Context app = c.getApplicationContext();
-            final String nome = quem.trim(), key = s.getKey(), msg = mensagemFinal(c);
+            final String nome = quem.trim(), dica = Perguntador.ultimaMensagem(s), key = s.getKey(), msg = mensagemFinal(c);
             new Thread(() -> {
-                try { Perguntador.enviarAudioSync(app, nome, msg); }
+                try { Perguntador.enviarAudioSync(app, nome, dica, msg); }
                 catch (Exception e) { Perguntador.mandar(app, key, msg); }
             }).start();
             ok = true;

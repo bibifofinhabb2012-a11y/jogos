@@ -212,7 +212,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     if (!sock || estado.situacao !== 'conectado') throw new Error('WhatsApp desconectado')
     const id = generateMessageIDV2(sock.user?.id)
     lembrar(enviadasPeloAssistente, id)
-    await sock.sendMessage(jid, conteudo, { messageId: id })
+    return await sock.sendMessage(jid, conteudo, { messageId: id })
   }
 
   async function digitando (jid, texto) {
@@ -235,8 +235,24 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     enviarTextoMago: async (texto) => mandar(await destinoMago(), { text: texto }),
     enviarArquivoMago: async (arq) => mandar(await destinoMago(), conteudoArquivo(arq)),
     // Mensagem de voz (o "áudio" do WhatsApp, com a bolinha): recebe OGG/Opus pronto (a Ágata fez no Lançador).
+    // Depois de enviar, confere baixando a própria mídia de volta do servidor do WhatsApp: se não baixar, o
+    // problema é o envio/armazenamento (não chegou inteiro ao servidor); se baixar, a mídia está no servidor e o
+    // "áudio indisponível" de quem recebe é do formato. Devolve { bytes, conferencia } para a Ágata falar.
     async enviarAudio (jid, ogg) {
-      await mandar(jid, { audio: ogg, ptt: true, mimetype: 'audio/ogg; codecs=opus' })
+      const bytes = Buffer.isBuffer(ogg) ? ogg.length : (ogg?.length || 0)
+      const enviada = await mandar(jid, { audio: ogg, ptt: true, mimetype: 'audio/ogg; codecs=opus' })
+      log.info({ bytes }, 'áudio ptt enviado')
+      let conferencia = ''
+      try {
+        const volta = await downloadMediaMessage(enviada, 'buffer', {}, { logger: log, reuploadRequest: sock.updateMediaMessage })
+        const vb = volta?.length || 0
+        log.info({ enviados: bytes, baixados: vb }, 'conferência do áudio: baixei de volta')
+        conferencia = ` Conferência: ${Math.round(bytes / 1024)} kilobytes enviados e baixei de volta ${Math.round(vb / 1024)}.`
+      } catch (e) {
+        log.warn({ err: e }, 'conferência do áudio: NÃO consegui baixar de volta')
+        conferencia = ` Conferência: ${Math.round(bytes / 1024)} kilobytes enviados, mas não consegui baixar o áudio de volta do WhatsApp.`
+      }
+      return { bytes, conferencia }
     }
   }
 

@@ -183,8 +183,8 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
       return res.json({ ok: false, texto })
     }
     try {
-      await whatsapp.envio.enviarAudio(jid, req.body)
-      res.json({ ok: true, texto: `Mandei o áudio para ${nome}.` })
+      const info = await whatsapp.envio.enviarAudio(jid, req.body)
+      res.json({ ok: true, texto: `Mandei o áudio para ${nome}.${info?.conferencia || ''}` })
     } catch (e) {
       res.status(500).json({ ok: false, texto: 'Não consegui mandar o áudio: ' + (e.message || e) })
     }

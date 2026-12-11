@@ -148,7 +148,7 @@ abstract class TelaBase extends Activity {
         GradientDrawable foco = redondo(0x33FFFFFF, dp(16));
         foco.setStroke(dp(2), Visual.corFoco(this));
         st.addState(new int[]{android.R.attr.state_focused}, foco);
-        st.addState(new int[]{}, Visual.vidro(0x1CFFFFFF, dp(16), dp(1)));
+        st.addState(new int[]{}, Visual.vidro(Visual.corAbas(this), dp(16), dp(1))); // 2.9: cor das abas escolhível em Aparência
         b.setBackground(st);
         b.setStateListAnimator(null);
         b.setMinHeight(dp(56));
@@ -186,7 +186,7 @@ abstract class TelaBase extends Activity {
         GradientDrawable foco = redondo(0x33FFFFFF, dp(20));
         foco.setStroke(dp(2), Visual.corFoco(this));
         st.addState(new int[]{android.R.attr.state_focused}, foco);
-        st.addState(new int[]{}, Visual.vidro(0x22FFFFFF, dp(20), dp(1)));
+        st.addState(new int[]{}, Visual.vidro(Visual.corAbas(this), dp(20), dp(1))); // 2.9: mesma cor das abas
         b.setBackground(st);
         b.setStateListAnimator(null);
         b.setMinHeight(dp(52));

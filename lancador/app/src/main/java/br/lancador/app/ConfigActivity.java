@@ -821,6 +821,10 @@ public class ConfigActivity extends TelaBase {
         entrada("Cor do contorno de foco", Visual.NOMES_COR[vp.getInt("corFoco", 0)], () -> escolher("Cor do contorno de foco", Visual.NOMES_COR, vp.getInt("corFoco", 0), k -> { visualInt("corFoco", k); recreate(); }));
         entrada("Tamanho das letras", Visual.NOMES_LETRA[vp.getInt("letra", 1)], () -> escolher("Tamanho das letras", Visual.NOMES_LETRA, vp.getInt("letra", 1), k -> visualInt("letra", k)));
         entrada("Relógio", Visual.NOMES_RELOGIO[Visual.relogio(this)], () -> escolher("Relógio", Visual.NOMES_RELOGIO, Visual.relogio(this), k -> visualInt("relogio", k)));
+        cabecalho("Cores das telas de ajustes");
+        texto("O fundo e as abas arredondadas destas telas de Configurações. Vêm índigo com abas num azul mais claro.");
+        entrada("Cor de fundo das telas", Visual.NOMES_COR_TELAS[Visual.corTelas(this)], () -> escolher("Cor de fundo das telas", Visual.NOMES_COR_TELAS, Visual.corTelas(this), k -> { visualInt("corTelas", k); recreate(); }));
+        entrada("Cor das abas das linhas", Visual.NOMES_COR_ABAS[Visual.corAbasIdx(this)], () -> escolher("Cor das abas das linhas", Visual.NOMES_COR_ABAS, Visual.corAbasIdx(this), k -> { visualInt("corAbas", k); recreate(); }));
         cabecalho("Ícones");
         String[] tam = {"Pequeno", "Normal", "Grande"};
         entrada("Tamanho dos ícones", tam[d.tamanho].toLowerCase(Locale.ROOT), () -> escolher("Tamanho dos ícones", tam, d.tamanho, k -> { d.tamanho = k; d.salvar(); mudou(); }));

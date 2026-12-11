@@ -147,11 +147,45 @@ class Visual {
         return misturar(cor, android.graphics.Color.HSVToColor(hsv), 0.55f);
     }
 
-    /** O degradê do fundo das janelas, no tom do papel de parede (ou o azul-noite de sempre). */
+    // ---------------------------------------------------------------- 2.9: cores das telas de ajustes (fundo e abas), escolhíveis em Aparência
+    static final String[] NOMES_COR_TELAS = {"Índigo (padrão)", "Azul-noite", "Roxo", "Azul-aço", "Verde-escuro", "Vinho", "Grafite", "Automático (segue o papel)"};
+    // Três paradas de degradê, todas escuras, para o texto branco continuar legível. A última opção ("Automático")
+    // não está aqui: ela segue o papel de parede, como era antes (base azul-noite).
+    private static final int[][] CORES_TELAS = {
+            {0xFF1A2060, 0xFF232B7A, 0xFF2E2A6E}, // índigo
+            {0xFF0B0F1C, 0xFF121A33, 0xFF1E1538}, // azul-noite (o de antes)
+            {0xFF1E1230, 0xFF2A1A47, 0xFF3A1E5E}, // roxo
+            {0xFF0E1A2A, 0xFF16293F, 0xFF1C3350}, // azul-aço
+            {0xFF0C1E16, 0xFF123022, 0xFF154030}, // verde-escuro
+            {0xFF24101A, 0xFF3A1626, 0xFF4A1A2A}, // vinho
+            {0xFF17181C, 0xFF212329, 0xFF2A2D34}, // grafite
+    };
+    static int corTelas(Context c) { return Math.max(0, Math.min(NOMES_COR_TELAS.length - 1, prefs(c).getInt("corTelas", 0))); }
+
+    static final String[] NOMES_COR_ABAS = {"Azul claro (padrão)", "Branco suave", "Índigo", "Roxo", "Verde", "Rosa", "Âmbar", "Grafite"};
+    // Cor-base das abas (linhas) das telas de ajustes. O alfa dá a transparência; vidro() clareia o topo num degradê leve.
+    private static final int[] CORES_ABAS = {
+            0xC05C6BC0, // azul claro translúcido (índigo 400) — padrão: um azul mais claro com leve transparência
+            0x1CFFFFFF, // branco suave (o de antes)
+            0xC03F51B5, // índigo
+            0xC07E57C2, // roxo
+            0xC02E8B57, // verde
+            0xC0C85C8E, // rosa
+            0xC0C9971F, // âmbar
+            0xB0343842, // grafite
+    };
+    static int corAbasIdx(Context c) { return Math.max(0, Math.min(CORES_ABAS.length - 1, prefs(c).getInt("corAbas", 0))); }
+    static int corAbas(Context c) { return CORES_ABAS[corAbasIdx(c)]; }
+
+    /** O degradê do fundo das telas de ajustes: índigo por padrão, ou a cor escolhida, ou (Automático) o tom do papel. */
     static int[] fundoJanelas(Context c) {
-        int[] padrao = {0xFF0B0F1C, 0xFF121A33, 0xFF1E1538};
-        if (corPapel(c) == 0) return padrao;
-        return new int[]{tingir(c, padrao[0]), tingir(c, padrao[1]), tingir(c, padrao[2])};
+        int idx = corTelas(c);
+        if (idx >= CORES_TELAS.length) { // "Automático (segue o papel)" — o comportamento de antes, base azul-noite
+            int[] base = CORES_TELAS[1];
+            if (corPapel(c) == 0) return base.clone();
+            return new int[]{tingir(c, base[0]), tingir(c, base[1]), tingir(c, base[2])};
+        }
+        return CORES_TELAS[idx].clone();
     }
 
     /** Uma cor de destaque clara, do papel de parede (para enfeites; o contorno de foco continua o escolhido). */

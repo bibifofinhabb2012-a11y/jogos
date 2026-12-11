@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import express from 'express'
+import { ehWav, ehOgg, wavParaOggOpus, segundosDoWav } from '../opus.js'
 import { SITUACOES } from '../db.js'
 import { diaLocal } from '../util.js'
 import { quandoTexto } from '../envios.js'
@@ -172,19 +173,28 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
       const d = whatsapp.diagnostico ? whatsapp.diagnostico() : null
       let texto = `Não achei a conversa de ${nome || 'quem chamou'} no Atendente.`
       if (d) {
-        if (!d.recebidas && !d.recentes && !d.contatos && !d.clientes) {
-          texto += ` O Atendente não recebeu nenhuma mensagem desde que ligou — confira se ele está ligado na MESMA conta de WhatsApp onde a mensagem chegou, e peça uma mensagem nova.`
+        if (!d.recebidas) {
+          texto += ` O Atendente não recebeu nenhuma mensagem desde que ligou (conheço ${d.contatos} contato(s) da agenda, mas isso não é mensagem). Confira se ele está na MESMA conta de WhatsApp onde a mensagem chegou; se estiver, desconecte e conecte o WhatsApp de novo no Atendente, e peça uma mensagem nova.`
         } else if (!d.recentes10min) {
-          texto += ` O Atendente conhece ${d.contatos} contato(s), mas não vi uma mensagem recente dessa pessoa. Peça a ela para mandar uma mensagem nova agora e tente de novo.`
+          texto += ` Recebi ${d.recebidas} mensagem(ns) desde que liguei, mas nenhuma recente dessa pessoa. Peça a ela para mandar uma mensagem nova agora e tente de novo.`
         } else {
-          texto += ` O Atendente viu ${d.recentes10min} conversa(s) de agora há pouco, mas nenhuma bateu com esse nome. Tente de novo logo depois de a mensagem chegar.`
+          texto += ` Vi ${d.recentes10min} conversa(s) de agora há pouco, mas nenhuma bateu com esse nome. Tente de novo logo depois de a mensagem chegar.`
         }
       }
       return res.json({ ok: false, texto })
     }
     try {
-      await whatsapp.envio.enviarAudio(jid, req.body)
-      res.json({ ok: true, texto: `Mandei o áudio para ${nome}.` })
+      // O Lançador manda WAV (PCM) e o OGG/Opus é feito aqui (formato que o WhatsApp toca); aceita OGG pronto também.
+      let ogg = req.body
+      let segundos
+      if (ehWav(req.body)) {
+        segundos = segundosDoWav(req.body)
+        ogg = wavParaOggOpus(req.body)
+      } else if (!ehOgg(req.body)) {
+        return res.status(400).json({ ok: false, texto: 'O áudio veio num formato que não reconheço.' })
+      }
+      const info = await whatsapp.envio.enviarAudio(jid, ogg, segundos)
+      res.json({ ok: true, texto: `Mandei o áudio para ${nome}.${info?.conferencia || ''}` })
     } catch (e) {
       res.status(500).json({ ok: false, texto: 'Não consegui mandar o áudio: ' + (e.message || e) })
     }

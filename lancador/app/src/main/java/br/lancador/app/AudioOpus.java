@@ -1,45 +1,43 @@
 package br.lancador.app;
 
 import android.content.Context;
-import android.media.MediaCodec;
-import android.media.MediaFormat;
-import android.media.MediaMuxer;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Transforma a voz da Ágata (o mesmo áudio que ela fala) num arquivo OGG/Opus, que é o formato que o WhatsApp usa
- * para mensagem de voz (o "áudio" com a bolinha). O Atendente manda esse arquivo como mensagem de voz pelo Baileys.
+ * Gera a voz da Ágata (o mesmo áudio que ela fala) num arquivo WAV (PCM 16 bits mono), que o Atendente recebe e
+ * transforma em mensagem de voz OGG/Opus pelo Baileys (ver atendente/bot/src/opus.js). O Atendente manda como o
+ * "áudio" do WhatsApp (a bolinha, ptt).
  *
- * Por que aqui e não no Atendente: o Atendente roda Node embutido, sem ffmpeg; já o Android tem o codificador de
- * Opus (c2.android.opus.encoder) e o empacotador OGG (MediaMuxer) prontos desde o Android 10 (API 29). Assim a voz
- * sai na qualidade e na voz escolhidas na Ágata, sem biblioteca nova e sem passar por conversão de ninguém.
+ * Por que WAV aqui e o OGG/Opus no Atendente: o codificador de Opus do Android (c2.android.opus.encoder) + MediaMuxer
+ * variam por aparelho e geravam um OGG que o WhatsApp mostrava mas não tocava (nem no aparelho de quem recebe, nem no
+ * de quem manda). Fazer o OGG/Opus no Node (opusscript, Opus puro em JS) sai igual em qualquer aparelho e dá para
+ * testar o arquivo fora do celular. Aqui ficou só o PCM cru (WAV), que é simples e sempre o mesmo.
  *
- * gerarOgg escolhe a voz igual ao Respostas.salvarAudio: Gemini ou ElevenLabs viram PCM direto; as outras (voz do
- * Android, Groq, gerada) passam pelo mecanismo do Android gravando um WAV, que a gente relê. Depois o PCM é
- * codificado em Opus e empacotado em OGG. Mono, para ficar leve e igual a uma mensagem de voz de verdade.
+ * gerarAudio escolhe a voz igual ao Respostas.salvarAudio: Gemini ou ElevenLabs viram PCM direto; as outras (voz do
+ * Android, Groq, gerada) passam pelo mecanismo do Android gravando um WAV, que a gente relê. Mono.
  */
 final class AudioOpus {
     private AudioOpus() {}
 
-    /** true se o aparelho tem como fazer o OGG/Opus (Android 10+ com o codificador). */
+    /** true se dá para gerar o áudio da Ágata (agora é só WAV: vale em qualquer versão do Android). */
     static boolean disponivel() {
-        return android.os.Build.VERSION.SDK_INT >= 29;
+        return true;
     }
 
     /**
-     * Gera o áudio da fala da Ágata em OGG/Opus no arquivo saida. Bloqueia (chame fora da linha principal).
-     * Devolve true se deu certo e o arquivo tem conteúdo.
+     * Gera o áudio da fala da Ágata em WAV (PCM 16 bits mono) no arquivo saida. Bloqueia (chame fora da linha
+     * principal). Devolve true se deu certo e o arquivo tem conteúdo.
      */
-    static boolean gerarOgg(Context c, String texto, File saida) throws Exception {
-        if (!disponivel()) throw new Exception("Preciso do Android 10 ou mais novo para mandar áudio.");
+    static boolean gerarAudio(Context c, String texto, File saida) throws Exception {
         int[] taxa = new int[1];
         byte[] pcm = vozParaPcm(c, texto, taxa);
         if (pcm == null || pcm.length < 200) throw new Exception("Não consegui gerar a voz.");
-        pcmParaOgg(pcm, taxa[0], saida);
+        pcmParaWav(pcm, taxa[0], saida);
         return saida.exists() && saida.length() > 100;
     }
 
@@ -123,94 +121,29 @@ final class AudioOpus {
         return mono;
     }
 
-    /** Codifica o PCM (16 bits, mono) em Opus e empacota em OGG no arquivo saida. */
-    static void pcmParaOgg(byte[] pcm, int taxa, File saida) throws Exception {
+    /** Escreve o PCM (16 bits, mono) num WAV com cabeçalho RIFF. */
+    static void pcmParaWav(byte[] pcm, int taxa, File saida) throws Exception {
         if (saida.exists()) saida.delete();
-        // o codificador de Opus aceita 8000, 12000, 16000, 24000 e 48000; se vier outra, cai para 24000
-        int tx = (taxa == 8000 || taxa == 12000 || taxa == 16000 || taxa == 24000 || taxa == 48000) ? taxa : 24000;
-        if (tx != taxa) pcm = reamostrar(pcm, taxa, tx);
-
-        MediaFormat fmt = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, tx, 1);
-        fmt.setInteger(MediaFormat.KEY_BIT_RATE, 24000);
-        fmt.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 32768);
-
-        MediaCodec enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS);
-        MediaMuxer mux = null;
-        int trilha = -1;
-        boolean iniciado = false;
-        try {
-            enc.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            enc.start();
-            mux = new MediaMuxer(saida.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG);
-
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            int lido = 0;
-            boolean fimEntrada = false, fimSaida = false;
-            long usPorAmostra = 1_000_000L;
-            while (!fimSaida) {
-                if (!fimEntrada) {
-                    int ib = enc.dequeueInputBuffer(10000);
-                    if (ib >= 0) {
-                        ByteBuffer entrada = enc.getInputBuffer(ib);
-                        entrada.clear();
-                        int cabe = entrada.capacity();
-                        int resta = pcm.length - lido;
-                        int tamanho = Math.min(cabe, resta);
-                        if (tamanho > 0) entrada.put(pcm, lido, tamanho);
-                        long us = (lido / 2L) * usPorAmostra / tx;
-                        if (tamanho >= resta) {
-                            enc.queueInputBuffer(ib, 0, tamanho, us, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                            fimEntrada = true;
-                        } else {
-                            enc.queueInputBuffer(ib, 0, tamanho, us, 0);
-                            lido += tamanho;
-                        }
-                    }
-                }
-                int ob = enc.dequeueOutputBuffer(info, 10000);
-                if (ob == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    trilha = mux.addTrack(enc.getOutputFormat());
-                    mux.start();
-                    iniciado = true;
-                } else if (ob >= 0) {
-                    ByteBuffer saidaBuf = enc.getOutputBuffer(ob);
-                    if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) info.size = 0;
-                    if (info.size > 0 && iniciado) {
-                        saidaBuf.position(info.offset);
-                        saidaBuf.limit(info.offset + info.size);
-                        mux.writeSampleData(trilha, saidaBuf, info);
-                    }
-                    enc.releaseOutputBuffer(ob, false);
-                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) fimSaida = true;
-                }
-            }
-        } finally {
-            try { enc.stop(); } catch (Exception e) { /* ignora */ }
-            try { enc.release(); } catch (Exception e) { /* ignora */ }
-            if (mux != null) {
-                try { if (iniciado) mux.stop(); } catch (Exception e) { /* ignora */ }
-                try { mux.release(); } catch (Exception e) { /* ignora */ }
-            }
+        int canais = 1, bits = 16;
+        int blocoBytes = canais * bits / 8;
+        int bytesPorSeg = taxa * blocoBytes;
+        ByteBuffer cab = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
+        cab.put("RIFF".getBytes("US-ASCII"));
+        cab.putInt(36 + pcm.length);
+        cab.put("WAVE".getBytes("US-ASCII"));
+        cab.put("fmt ".getBytes("US-ASCII"));
+        cab.putInt(16); // tamanho do fmt
+        cab.putShort((short) 1); // PCM
+        cab.putShort((short) canais);
+        cab.putInt(taxa);
+        cab.putInt(bytesPorSeg);
+        cab.putShort((short) blocoBytes);
+        cab.putShort((short) bits);
+        cab.put("data".getBytes("US-ASCII"));
+        cab.putInt(pcm.length);
+        try (FileOutputStream out = new FileOutputStream(saida)) {
+            out.write(cab.array());
+            out.write(pcm);
         }
-    }
-
-    /** Reamostragem simples (linear) para uma taxa que o Opus aceita. */
-    private static byte[] reamostrar(byte[] pcm, int de, int para) {
-        int n = pcm.length / 2;
-        ByteBuffer src = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN);
-        short[] a = new short[n];
-        for (int k = 0; k < n; k++) a[k] = src.getShort();
-        int m = (int) ((long) n * para / de);
-        byte[] saida = new byte[m * 2];
-        ByteBuffer dst = ByteBuffer.wrap(saida).order(ByteOrder.LITTLE_ENDIAN);
-        for (int k = 0; k < m; k++) {
-            double pos = (double) k * de / para;
-            int i = (int) pos;
-            double f = pos - i;
-            int s0 = a[Math.min(i, n - 1)];
-            int s1 = a[Math.min(i + 1, n - 1)];
-            dst.putShort((short) (s0 + (s1 - s0) * f));
-        }
-        return saida;
     }
 }

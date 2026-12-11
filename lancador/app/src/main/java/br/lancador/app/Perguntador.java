@@ -193,12 +193,12 @@ final class Perguntador {
         if (texto == null || texto.trim().isEmpty()) throw new Exception("não há o que mandar");
         if ((nome == null || nome.trim().isEmpty()) && (dica == null || dica.trim().isEmpty())) throw new Exception("não sei de quem é a conversa");
         Context app = c.getApplicationContext();
-        java.io.File ogg = java.io.File.createTempFile("agata", ".ogg", app.getCacheDir());
+        java.io.File wav = java.io.File.createTempFile("agata", ".wav", app.getCacheDir());
         try {
-            if (!AudioOpus.gerarOgg(app, texto, ogg)) throw new Exception("não consegui gerar a voz");
-            return AtendenteApp.mandarAudio(app, nome, dica, ogg);
+            if (!AudioOpus.gerarAudio(app, texto, wav)) throw new Exception("não consegui gerar a voz");
+            return AtendenteApp.mandarAudio(app, nome, dica, wav);
         } finally {
-            ogg.delete();
+            wav.delete();
         }
     }
 

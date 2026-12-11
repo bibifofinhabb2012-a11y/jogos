@@ -138,6 +138,8 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     sock.ev.on('creds.update', saveCreds)
     sock.ev.on('connection.update', aoMudarConexao)
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
+      // Fica no registro para diagnosticar o áudio da Ágata: mostra se o Atendente recebe mesmo as mensagens.
+      log.info({ tipo: type, quantas: messages?.length || 0 }, 'chegou messages.upsert')
       for (const m of messages) {
         try { await tratar(m, type) } catch (e) { log.error({ err: e }, 'falha ao tratar mensagem') }
       }
@@ -210,7 +212,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     if (!sock || estado.situacao !== 'conectado') throw new Error('WhatsApp desconectado')
     const id = generateMessageIDV2(sock.user?.id)
     lembrar(enviadasPeloAssistente, id)
-    await sock.sendMessage(jid, conteudo, { messageId: id })
+    return await sock.sendMessage(jid, conteudo, { messageId: id })
   }
 
   async function digitando (jid, texto) {
@@ -233,14 +235,35 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     enviarTextoMago: async (texto) => mandar(await destinoMago(), { text: texto }),
     enviarArquivoMago: async (arq) => mandar(await destinoMago(), conteudoArquivo(arq)),
     // Mensagem de voz (o "áudio" do WhatsApp, com a bolinha): recebe OGG/Opus pronto (a Ágata fez no Lançador).
-    async enviarAudio (jid, ogg) {
-      await mandar(jid, { audio: ogg, ptt: true, mimetype: 'audio/ogg; codecs=opus' })
+    // Depois de enviar, confere baixando a própria mídia de volta do servidor do WhatsApp: se não baixar, o
+    // problema é o envio/armazenamento (não chegou inteiro ao servidor); se baixar, a mídia está no servidor e o
+    // "áudio indisponível" de quem recebe é do formato. Devolve { bytes, conferencia } para a Ágata falar.
+    async enviarAudio (jid, ogg, segundos) {
+      const bytes = Buffer.isBuffer(ogg) ? ogg.length : (ogg?.length || 0)
+      const conteudo = { audio: ogg, ptt: true, mimetype: 'audio/ogg; codecs=opus' }
+      if (segundos) conteudo.seconds = segundos
+      const enviada = await mandar(jid, conteudo)
+      log.info({ bytes }, 'áudio ptt enviado')
+      let conferencia = ''
+      try {
+        const volta = await downloadMediaMessage(enviada, 'buffer', {}, { logger: log, reuploadRequest: sock.updateMediaMessage })
+        const vb = volta?.length || 0
+        log.info({ enviados: bytes, baixados: vb }, 'conferência do áudio: baixei de volta')
+        conferencia = ` Conferência: ${Math.round(bytes / 1024)} kilobytes enviados e baixei de volta ${Math.round(vb / 1024)}.`
+      } catch (e) {
+        log.warn({ err: e }, 'conferência do áudio: NÃO consegui baixar de volta')
+        conferencia = ` Conferência: ${Math.round(bytes / 1024)} kilobytes enviados, mas não consegui baixar o áudio de volta do WhatsApp.`
+      }
+      return { bytes, conferencia }
     }
   }
 
   async function tratar (m, tipoEvento) {
     const k = m.key
-    if (!k?.remoteJid || !m.message || !k.id) return
+    if (!k?.remoteJid || !m.message || !k.id) {
+      if (tipoEvento === 'notify' && !m.message) log.info({ jid: k?.remoteJid }, 'mensagem ao vivo sem conteúdo (não decifrou) — ignorada')
+      return
+    }
     if (jaVistas.has(k.id) || enviadasPeloAssistente.has(k.id)) return
     lembrar(jaVistas, k.id)
 
@@ -271,6 +294,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     const quando = Number(m.messageTimestamp || 0) * 1000 || Date.now()
     lembrarContato(jid, { pushName: m.pushName, texto: texto || undefined, quando })
     recebidas++
+    log.info({ jid, tipoEvento, tipo, pushName: m.pushName }, 'mensagem recebida anotada')
     if (tipoEvento !== 'notify') return
 
     const aviso = banco.ajuste('aviso_numero')

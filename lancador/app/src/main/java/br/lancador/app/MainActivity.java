@@ -2168,7 +2168,12 @@ public class MainActivity extends Activity {
             case "ouvirPapel": ouvirPapel(); break;
             case "procurarAt": falarAt = true; falar("Procurando."); atualizar.verificar(); break;
             case "atualizarPedido": falarAt = true; instalarSeHouver = true; atualizar.verificar(); break; // 1.8: pedido falado ("atualize o Lançador")
-            case "atualizarAgora": atualizarAgora(); break;
+            // 2.9: numa MainActivity recém-aberta (vindo de Configurações), "nova" ainda é null e atualizarAgora saía
+            // sem fazer nada — a pessoa precisava voltar e tocar de novo. Se não há "nova" em mãos, reverifica e instala.
+            case "atualizarAgora":
+                if (nova != null) atualizarAgora();
+                else { falarAt = true; instalarSeHouver = true; falar("Procurando a atualização."); atualizar.verificar(); }
+                break;
             case "descreverIcones": descreverTodosOsIcones(); break;
         }
     }

@@ -708,6 +708,12 @@ public class ConfigActivity extends TelaBase {
             int kv = Sons.idxVolume(this);
             entrada("Volume", Sons.NOMES_VOLUME[kv], () -> escolher("Volume dos sons", Sons.NOMES_VOLUME, kv,
                     k -> { Sons.prefs(this).edit().putInt("volume", Sons.VALS_VOLUME[k]).apply(); Sons.preview(this, "resumo"); }));
+            if (kp == 0) {
+                int kc = Sons.idxCaracter(this);
+                String rc = Sons.CARACTER_NOMES[kc] + (kc == 0 ? " — " + Sons.caracterNomeAtual(this) : "");
+                entrada("Tipo de som (voz de " + nome + ")", rc, () -> escolher("Tipo de som", Sons.CARACTER_NOMES, kc,
+                        k -> { Sons.prefs(this).edit().putString("caracter", Sons.CARACTERES[k]).apply(); Sons.preview(this, "sucesso"); }));
+            }
             texto("Toque num evento para ligar ou desligar, ouvir o som ou pôr um som seu.");
             cabecalho("Eventos");
             for (int i = 0; i < Sons.EVENTOS.length; i++) {
@@ -782,8 +788,10 @@ public class ConfigActivity extends TelaBase {
         if (!Avatar.temFoto(this)) {
             cabecalho("Montar");
             opAv("Tipo", Avatar.TIPOS, "tipo", 0);
-            opAv("Cor de fundo", Avatar.FUNDO_NOMES, "fundo", 0);
             int t = Avatar.tipo(this);
+            if (t == 2) opAv("Animal", Avatar.BICHO_NOMES, "bicho", 0);
+            if (t == 1) opAv("Orelhas", Avatar.ORELHA_NOMES, "orelha", 0);
+            opAv("Cor de fundo", Avatar.FUNDO_NOMES, "fundo", 0);
             if (t != 2) {
                 opAv("Tom de pele", Avatar.PELE_NOMES, "pele", 2);
                 opAv("Formato do rosto", Avatar.ROSTO_NOMES, "rosto", 1);
@@ -792,10 +800,15 @@ public class ConfigActivity extends TelaBase {
                 opAv("Boca", Avatar.BOCA_NOMES, "boca", 0);
                 opAv("Óculos", Avatar.OCULOS_NOMES, "oculos", 0);
                 opAv("Roupa", Avatar.ROUPA_NOMES, "roupa", 0);
+                opAv("Estilo (tema)", Avatar.ESTILO_NOMES, "estilo", 0);
+                opAv("Maquiagem", Avatar.MAQ_NOMES, "maquiagem", 0);
+                opAv("Marca no rosto", Avatar.MARCA_NOMES, "marca", 0);
+                opAv("Joia (brinco, piercing)", Avatar.JOIA_NOMES, "joia", 0);
                 opAv("Profissão ou acessório", Avatar.PROF_NOMES, "prof", 0);
             }
             opAv("Cor dos olhos", Avatar.OLHOS_NOMES, "olhos", 0);
-            if (t != 0) opAv("Cor das orelhas de gato", Avatar.CAT_COR_NOMES, "catCor", 0);
+            if (t == 1) opAv("Cor das orelhas", Avatar.CAT_COR_NOMES, "catCor", 0);
+            else if (t == 2) opAv("Cor do bichinho", Avatar.CAT_COR_NOMES, "catCor", 0);
         }
         cabecalho("Onde aparece");
         interruptor("No painel de " + nome, "no alto da tela da assistente", Avatar.mostrarPainel(this),

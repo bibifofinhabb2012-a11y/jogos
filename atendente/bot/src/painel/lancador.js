@@ -168,7 +168,18 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
     if (!Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ ok: false, texto: 'O áudio chegou vazio.' })
     if (whatsapp.estado.situacao !== 'conectado') return res.json({ ok: false, texto: 'O WhatsApp do Atendente não está conectado.' })
     const jid = whatsapp.resolverPorNome(nome, dica)
-    if (!jid) return res.json({ ok: false, texto: `Não achei a conversa de ${nome || 'quem chamou'} no Atendente. Mande uma mensagem de teste para o Atendente ver a conversa.` })
+    if (!jid) {
+      const d = whatsapp.diagnostico ? whatsapp.diagnostico() : null
+      let texto = `Não achei a conversa de ${nome || 'quem chamou'} no Atendente.`
+      if (d) {
+        if (!d.recentes && !d.contatos && !d.clientes) {
+          texto += ` O Atendente não está vendo nenhuma mensagem — confira se ele está ligado na MESMA conta de WhatsApp onde a mensagem chegou.`
+        } else {
+          texto += ` O Atendente conhece ${d.recentes10min} conversa(s) de agora há pouco e ${d.contatos} contato(s). Peça a essa pessoa para mandar uma mensagem nova agora e tente de novo.`
+        }
+      }
+      return res.json({ ok: false, texto })
+    }
     try {
       await whatsapp.envio.enviarAudio(jid, req.body)
       res.json({ ok: true, texto: `Mandei o áudio para ${nome}.` })

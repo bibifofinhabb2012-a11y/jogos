@@ -172,12 +172,12 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
       const d = whatsapp.diagnostico ? whatsapp.diagnostico() : null
       let texto = `Não achei a conversa de ${nome || 'quem chamou'} no Atendente.`
       if (d) {
-        if (!d.recebidas && !d.recentes && !d.contatos && !d.clientes) {
-          texto += ` O Atendente não recebeu nenhuma mensagem desde que ligou — confira se ele está ligado na MESMA conta de WhatsApp onde a mensagem chegou, e peça uma mensagem nova.`
+        if (!d.recebidas) {
+          texto += ` O Atendente não recebeu nenhuma mensagem desde que ligou (conheço ${d.contatos} contato(s) da agenda, mas isso não é mensagem). Confira se ele está na MESMA conta de WhatsApp onde a mensagem chegou; se estiver, desconecte e conecte o WhatsApp de novo no Atendente, e peça uma mensagem nova.`
         } else if (!d.recentes10min) {
-          texto += ` O Atendente conhece ${d.contatos} contato(s), mas não vi uma mensagem recente dessa pessoa. Peça a ela para mandar uma mensagem nova agora e tente de novo.`
+          texto += ` Recebi ${d.recebidas} mensagem(ns) desde que liguei, mas nenhuma recente dessa pessoa. Peça a ela para mandar uma mensagem nova agora e tente de novo.`
         } else {
-          texto += ` O Atendente viu ${d.recentes10min} conversa(s) de agora há pouco, mas nenhuma bateu com esse nome. Tente de novo logo depois de a mensagem chegar.`
+          texto += ` Vi ${d.recentes10min} conversa(s) de agora há pouco, mas nenhuma bateu com esse nome. Tente de novo logo depois de a mensagem chegar.`
         }
       }
       return res.json({ ok: false, texto })

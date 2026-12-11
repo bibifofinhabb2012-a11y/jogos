@@ -138,6 +138,8 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     sock.ev.on('creds.update', saveCreds)
     sock.ev.on('connection.update', aoMudarConexao)
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
+      // Fica no registro para diagnosticar o áudio da Ágata: mostra se o Atendente recebe mesmo as mensagens.
+      log.info({ tipo: type, quantas: messages?.length || 0 }, 'chegou messages.upsert')
       for (const m of messages) {
         try { await tratar(m, type) } catch (e) { log.error({ err: e }, 'falha ao tratar mensagem') }
       }
@@ -240,7 +242,10 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
 
   async function tratar (m, tipoEvento) {
     const k = m.key
-    if (!k?.remoteJid || !m.message || !k.id) return
+    if (!k?.remoteJid || !m.message || !k.id) {
+      if (tipoEvento === 'notify' && !m.message) log.info({ jid: k?.remoteJid }, 'mensagem ao vivo sem conteúdo (não decifrou) — ignorada')
+      return
+    }
     if (jaVistas.has(k.id) || enviadasPeloAssistente.has(k.id)) return
     lembrar(jaVistas, k.id)
 
@@ -271,6 +276,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     const quando = Number(m.messageTimestamp || 0) * 1000 || Date.now()
     lembrarContato(jid, { pushName: m.pushName, texto: texto || undefined, quando })
     recebidas++
+    log.info({ jid, tipoEvento, tipo, pushName: m.pushName }, 'mensagem recebida anotada')
     if (tipoEvento !== 'notify') return
 
     const aviso = banco.ajuste('aviso_numero')

@@ -1115,6 +1115,21 @@ public class ConfigActivity extends TelaBase {
     }
 
     private void virarPadrao() {
+        if (Comandos.pronto()) {
+            final String comp = getPackageName() + "/" + MainActivity.class.getName();
+            new Thread(() -> {
+                Privilegio.Saida s = Comandos.lancadorPadrao(this, comp);
+                runOnUiThread(() -> {
+                    if (s.ok()) falar("Pronto: o Lançador Acessível é a tela inicial.");
+                    else { falar("O celular não deixou pelo Shizuku; escolha na tela."); virarPadraoPelaTela(); }
+                });
+            }).start();
+            return;
+        }
+        virarPadraoPelaTela();
+    }
+
+    private void virarPadraoPelaTela() {
         try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
         catch (Exception e) {
             try { startActivity(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)); } catch (Exception x) { falar("Abra os Ajustes do Android, Apps, Apps padrão, Tela inicial."); return; }

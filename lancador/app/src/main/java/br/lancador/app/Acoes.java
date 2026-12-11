@@ -73,6 +73,12 @@ final class Acoes {
             + "{\"tipo\":\"tarefa\",\"pedido\":\"...\"} (para fazer DENTRO de outro app, com vários toques: o agente usa o app pela pessoa, "
             + "como mandar áudio, ver saldo, pedir corrida, curtir, procurar no app. Use só quando nenhuma ação acima resolve)\n"
             + "{\"tipo\":\"descrever_tela\"} (o que está na tela agora; também 'o que é essa figurinha?': descreve a figurinha em que o leitor parou)\n"
+            + "{\"tipo\":\"ler_tela_shizuku\"} (lê o que está escrito na tela pelo Shizuku, sem o serviço de acessibilidade; use quando o Ajudante estiver desligado)\n"
+            + "{\"tipo\":\"fechar_app\",\"app\":\"nome\"} (força a parada de um app travado, pelo Shizuku)\n"
+            + "{\"tipo\":\"desativar_app\",\"app\":\"nome\"} (desativa um app sem desinstalar, pelo Shizuku)\n"
+            + "{\"tipo\":\"abrir_notificacoes\"} (abre a central de notificações)\n"
+            + "{\"tipo\":\"abrir_ajustes_rapidos\"} (abre os ajustes rápidos, o painel de atalhos)\n"
+            + "{\"tipo\":\"tecla\",\"qual\":\"voltar|inicio|recentes|menu|poder|busca|volume_mais|volume_menos\"} (aperta uma tecla do sistema, pelo Shizuku)\n"
             + "{\"tipo\":\"ajuda\",\"pergunta\":\"...\"} (dúvida sobre como usar o próprio Lançador, os ajustes ou as funções dele: a resposta vem do manual)\n"
             + "{\"tipo\":\"criar_rotina\",\"pedido\":\"...\"} (quando a pessoa pede algo automático: 'quando eu chegar em casa...', 'todo dia às 7...', 'quando o fone conectar...')\n";
 
@@ -237,9 +243,49 @@ final class Acoes {
             case "criar_rotina": abrir(c, new Intent(c, RotinasActivity.class).putExtra("pedido", x.optString("pedido"))); return true;
             case "ajuda": s.dizer(Ajuda.responder(c, x.optString("pergunta"))); return false;
             case "descrever_tela":
-                if (Ajudante.ativo == null) throw new Exception("Para descrever a tela, ligue " + Persona.nome(c) + " nos outros apps, em Configurações, IA e assistente.");
+                if (Ajudante.ativo == null) {
+                    if (Comandos.pronto()) { s.dizer(Comandos.textoDaTela()); return false; }
+                    throw new Exception("Para descrever a tela, ligue " + Persona.nome(c) + " nos outros apps, em Configurações, IA e assistente.");
+                }
                 Ajudante.ativo.descreverFoco();
                 return true;
+            case "ler_tela_shizuku":
+                if (!Comandos.pronto()) throw new Exception("Para ler a tela assim, ligue o Shizuku, na Central.");
+                s.dizer(Comandos.textoDaTela());
+                return false;
+            case "fechar_app": {
+                if (!Comandos.pronto()) throw new Exception("Para fechar um app assim, ligue o Shizuku, na Central.");
+                ComponentName cn = acharApp(c, x.optString("app"));
+                if (cn == null) throw new Exception("Não achei o app " + x.optString("app") + ".");
+                final String pk = cn.getPackageName();
+                s.dizer("Fechando " + x.optString("app") + ".");
+                new Thread(() -> Comandos.forcarParar(pk)).start();
+                return false;
+            }
+            case "desativar_app": {
+                if (!Comandos.pronto()) throw new Exception("Para desativar um app assim, ligue o Shizuku, na Central.");
+                ComponentName cn = acharApp(c, x.optString("app"));
+                if (cn == null) throw new Exception("Não achei o app " + x.optString("app") + ".");
+                final String pk = cn.getPackageName();
+                s.dizer("Desativando " + x.optString("app") + ".");
+                new Thread(() -> Comandos.desativar(pk)).start();
+                return false;
+            }
+            case "abrir_notificacoes":
+                if (!Comandos.pronto()) throw new Exception("Para isso, ligue o Shizuku, na Central.");
+                new Thread(Comandos::abrirNotificacoes).start();
+                return true;
+            case "abrir_ajustes_rapidos":
+                if (!Comandos.pronto()) throw new Exception("Para isso, ligue o Shizuku, na Central.");
+                new Thread(Comandos::abrirAjustesRapidos).start();
+                return true;
+            case "tecla": {
+                if (!Comandos.pronto()) throw new Exception("Para apertar teclas do sistema, ligue o Shizuku, na Central.");
+                final String kc = teclaDoNome(x.optString("qual"));
+                if (kc == null) throw new Exception("Não conheço a tecla " + x.optString("qual") + ".");
+                new Thread(() -> Comandos.tecla(kc)).start();
+                return false;
+            }
         }
         throw new Exception("Não sei fazer " + tipo + ".");
     }
@@ -254,6 +300,22 @@ final class Acoes {
             try { saiu |= fazer(c, x, s); } catch (Exception e) { s.dizer(e.getMessage()); }
         }
         return saiu;
+    }
+
+    /** Nome falado da tecla do sistema → keycode do {@code input keyevent}. */
+    static String teclaDoNome(String q) {
+        if (q == null) return null;
+        switch (q.trim().toLowerCase()) {
+            case "voltar": return "KEYCODE_BACK";
+            case "inicio": case "início": case "home": return "KEYCODE_HOME";
+            case "recentes": case "apps": return "KEYCODE_APP_SWITCH";
+            case "menu": return "KEYCODE_MENU";
+            case "poder": case "ligar": return "KEYCODE_POWER";
+            case "busca": case "procurar": return "KEYCODE_SEARCH";
+            case "volume_mais": case "aumentar": return "KEYCODE_VOLUME_UP";
+            case "volume_menos": case "abaixar": return "KEYCODE_VOLUME_DOWN";
+            default: return null;
+        }
     }
 
     static void abrir(Context c, Intent i) {

@@ -109,6 +109,8 @@ public class MainActivity extends Activity {
     private static final int A_ATUALIZAR_RESUMO = 0x7f0b7001;
     // 2.6: várias docas
     private static final int A_DOCA_PROX = 0x7e0001a1, A_DOCA_ANT = 0x7e0001a2, A_DOCAS = 0x7e0001a3;
+    // 2.8: ações de app pelo Shizuku
+    private static final int A_FORCAR = 0x7e0001b1, A_DESATIVAR = 0x7e0001b2;
     /** 2.2: confere o resumo do que chegou a cada minuto, com a tela inicial aberta (só atualiza se passou o intervalo escolhido). */
     private final Runnable tiqueResumo = new Runnable() { @Override public void run() { if (naFrente) { resumoSozinho(); h.postDelayed(this, 60000); } } };
     private Button botaoChegou;
@@ -855,6 +857,10 @@ public class MainActivity extends Activity {
             r.add(new Object[]{A_TIRAR_TELA, "Tirar da tela (continua em Todos os apps)"});
             r.add(new Object[]{A_ICONE_IA, ModoIA.descricaoDoIcone(this, it.comp).isEmpty() ? "Descrever o ícone com a IA" : "Ouvir a descrição do ícone"});
             r.add(new Object[]{A_INFO, "Informações do app"});
+            if (Comandos.pronto()) {
+                r.add(new Object[]{A_FORCAR, "Forçar parada (fechar de vez)"});
+                r.add(new Object[]{A_DESATIVAR, "Desativar sem desinstalar"});
+            }
             r.add(new Object[]{A_DESINSTALAR, "Desinstalar"});
         }
         return r;
@@ -909,7 +915,9 @@ public class MainActivity extends Activity {
             case A_DESFAZER_PASTA: desfazerPasta(it); return true;
             case A_INFO: apps.informacoes(it.comp); return true;
             case A_ICONE_IA: descreverUmIcone(it.comp); return true;
-            case A_DESINSTALAR: apps.desinstalar(it.comp); return true;
+            case A_DESINSTALAR: desinstalarApp(it.comp); return true;
+            case A_FORCAR: forcarPararApp(it.comp); return true;
+            case A_DESATIVAR: desativarApp(it.comp); return true;
             case A_TIRAR_TELA: tirarDaTela(it, lista); return true;
             case A_DOCA: inserirNaDoca(it.comp); focarDepois = it; desenhar(); return true;
             case A_SOLTAR_ANTES: soltar(lista, lista.indexOf(it)); return true;
@@ -1324,6 +1332,10 @@ public class MainActivity extends Activity {
         if (naDoca < 0) as.add(new Object[]{A_DOCA, "Inserir na doca"});
         if (onde != null) as.add(new Object[]{A_IR_ATE, "Ir até ele nas telas"});
         as.add(new Object[]{A_INFO, "Informações do app"});
+        if (Comandos.pronto()) {
+            as.add(new Object[]{A_FORCAR, "Forçar parada (fechar de vez)"});
+            as.add(new Object[]{A_DESATIVAR, "Desativar sem desinstalar"});
+        }
         as.add(new Object[]{A_DESINSTALAR, "Desinstalar"});
         java.util.function.IntConsumer fazerGaveta = id -> {
             Dados.Item item = onde != null ? onde : Dados.Item.app(a.comp);
@@ -1352,7 +1364,9 @@ public class MainActivity extends Activity {
                     break;
                 }
                 case A_INFO: apps.informacoes(a.comp); break;
-                case A_DESINSTALAR: apps.desinstalar(a.comp); break;
+                case A_DESINSTALAR: desinstalarApp(a.comp); break;
+                case A_FORCAR: forcarPararApp(a.comp); break;
+                case A_DESATIVAR: desativarApp(a.comp); break;
             }
         };
         v.setOnLongClickListener(x -> {
@@ -2817,6 +2831,49 @@ public class MainActivity extends Activity {
     private final Runnable esconderAviso = () -> aviso.setVisibility(View.GONE);
 
     private void vibrar() { raiz.performHapticFeedback(HapticFeedbackConstants.CONFIRM); }
+
+    // ---------------------------------------------------------------- 2.8: ações de app pelo Shizuku
+
+    /** Desinstala: com o Shizuku pronto, sem a tela do Android (confirma aqui); senão, pela tela de sempre. */
+    private void desinstalarApp(String comp) {
+        if (!Comandos.pronto()) { apps.desinstalar(comp); return; }
+        Apps.App a = apps.app(comp);
+        if (a == null) return;
+        if (a.trabalho) { apps.informacoes(comp); return; }
+        String pkg = a.cn.getPackageName(), nome = a.nome;
+        new AlertDialog.Builder(this).setTitle("Desinstalar " + nome + "?")
+                .setMessage("O app sai do celular. Dá para instalar de novo pela loja.")
+                .setPositiveButton("Desinstalar", (d, k) -> new Thread(() -> {
+                    Privilegio.Saida s = Comandos.desinstalar(pkg);
+                    runOnUiThread(() -> { falar(s.ok() ? nome + " desinstalado." : "Não deu para desinstalar: " + s.texto); desenhar(); });
+                }).start())
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    /** Fecha de vez um app travado (am force-stop). */
+    private void forcarPararApp(String comp) {
+        Apps.App a = apps.app(comp);
+        if (a == null) return;
+        String pkg = a.cn.getPackageName(), nome = a.nome;
+        new Thread(() -> {
+            Privilegio.Saida s = Comandos.forcarParar(pkg);
+            runOnUiThread(() -> falar(s.ok() ? nome + " foi fechado." : "Não deu para fechar: " + s.texto));
+        }).start();
+    }
+
+    /** Desativa (sem desinstalar) um app, inclusive de sistema; confirma e oferece reativar. */
+    private void desativarApp(String comp) {
+        Apps.App a = apps.app(comp);
+        if (a == null) return;
+        String pkg = a.cn.getPackageName(), nome = a.nome;
+        new AlertDialog.Builder(this).setTitle("Desativar " + nome + "?")
+                .setMessage("O app some e para de rodar, mas continua no celular. Para voltar, use Reativar na busca do celular ou nos Ajustes do Android.")
+                .setPositiveButton("Desativar", (d, k) -> new Thread(() -> {
+                    Privilegio.Saida s = Comandos.desativar(pkg);
+                    runOnUiThread(() -> { falar(s.ok() ? nome + " desativado." : "Não deu para desativar: " + s.texto); desenhar(); });
+                }).start())
+                .setNegativeButton("Cancelar", null).show();
+    }
 
     private void focarPendente() {
         final Dados.Item alvo = focarDepois;

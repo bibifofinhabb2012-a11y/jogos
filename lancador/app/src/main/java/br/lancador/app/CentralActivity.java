@@ -142,6 +142,55 @@ public class CentralActivity extends TelaBase {
         // 2.2: vieram da tela da assistente
         linha("Bateria e espaço: relatório", null, () -> startActivity(new Intent(this, RelatorioActivity.class)), null);
         linha("Bússola", null, () -> startActivity(new Intent(this, BussolaActivity.class)), null);
+        linhasDev();
+    }
+
+    /** 2.8: poder de desenvolvedor pelo Shizuku. Só aparece com o Shizuku pronto. */
+    private void linhasDev() {
+        if (!podeShizuku()) return;
+        cabecalho("Poder de desenvolvedor (Shizuku)");
+        boolean atendente = instalado("br.atendente.app");
+        if (atendente) {
+            linha("Manter o Atendente vivo em segundo plano", null,
+                    () -> rodarFora(() -> {
+                        Privilegio.Saida s = Comandos.manterVivo("br.atendente.app");
+                        h.post(() -> falar(s.ok() ? "Pronto: o Atendente não vai ser morto pela bateria." : "Não deu: " + s.texto));
+                    }), null);
+        }
+        if (instalado("br.orfeu.app")) {
+            linha("Pôr o Orfeu como voz do sistema", null,
+                    () -> rodarFora(() -> {
+                        Privilegio.Saida s = Comandos.vozDoSistema("br.orfeu.app");
+                        h.post(() -> falar(s.ok() ? "Pronto: o Orfeu é a voz do sistema. Confira no leitor de tela." : "Não deu: " + s.texto));
+                    }), null);
+        }
+        linha("Abrir a central de notificações", null,
+                () -> rodarFora(() -> Comandos.abrirNotificacoes()), null);
+        linha("Abrir os ajustes rápidos", null,
+                () -> rodarFora(() -> Comandos.abrirAjustesRapidos()), null);
+        linha("Relatório de erros para o desenvolvedor", null, this::relatorioErros, null);
+    }
+
+    private boolean instalado(String pkg) {
+        try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
+    }
+
+    /** Lê o log do sistema pelo Shizuku e abre para compartilhar com o desenvolvedor. */
+    private void relatorioErros() {
+        falar("Lendo o relatório.");
+        rodarFora(() -> {
+            String log = Comandos.log();
+            h.post(() -> {
+                String texto = log == null || log.isEmpty() ? "O log veio vazio." : log;
+                new AlertDialog.Builder(this).setTitle("Relatório de erros")
+                        .setMessage(texto.length() > 4000 ? texto.substring(texto.length() - 4000) : texto)
+                        .setPositiveButton("Compartilhar", (d, k) -> {
+                            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto);
+                            startActivity(Intent.createChooser(i, "Enviar o relatório"));
+                        })
+                        .setNegativeButton("Fechar", null).show();
+            });
+        });
     }
 
     /** Lê de novo o estado de tudo e troca só o texto das linhas (o foco do leitor de tela fica onde está). */

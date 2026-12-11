@@ -105,12 +105,22 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
         return candidatos[0].jid
       }
     }
-    // 3) a conversa que recebeu mensagem nos últimos 3 minutos (é o que está sendo respondido agora)
+    // 3) a conversa que recebeu mensagem nos últimos 10 minutos (é o que está sendo respondido agora)
     for (let i = recentes.length - 1; i >= 0; i--) {
-      if (agora - recentes[i].quando > 3 * 60 * 1000) break
+      if (agora - recentes[i].quando > 10 * 60 * 1000) break
       return recentes[i].jid
     }
     return null
+  }
+
+  // Para a mensagem de erro do áudio dizer o que o Atendente conhece (se for tudo zero, ele não está vendo as
+  // mensagens: conta de WhatsApp diferente ou bot desatualizado).
+  function diagnostico () {
+    const agora = Date.now()
+    const recentes10min = recentes.filter(r => agora - r.quando <= 10 * 60 * 1000).length
+    let clientes = 0
+    try { clientes = (banco.clientesRecentes ? banco.clientesRecentes(500) : []).length } catch { clientes = 0 }
+    return { recentes: recentes.length, recentes10min, contatos: contatos.size, clientes, conectado: estado.situacao === 'conectado' }
   }
 
   const eu = () => [sock?.user?.id, sock?.user?.lid].filter(Boolean).map(j => jidNormalizedUser(j))

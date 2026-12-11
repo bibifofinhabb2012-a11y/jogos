@@ -32,6 +32,7 @@ before(async () => {
     envio,
     jidDoTelefone: async (t) => `${t}@s.whatsapp.net`,
     resolverPorNome: (nome, dica) => ((/ana/i.test(nome || '') || /domingo/i.test(dica || '')) ? '5551977776666@s.whatsapp.net' : null),
+    diagnostico: () => ({ recentes: 2, recentes10min: 1, contatos: 3, clientes: 1, conectado: true }),
     qrImagem: async () => null,
     pedirCodigoPareamento: async () => 'ABCD1234'
   }

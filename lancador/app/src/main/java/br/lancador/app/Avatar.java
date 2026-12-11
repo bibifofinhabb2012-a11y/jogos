@@ -36,8 +36,15 @@ public final class Avatar {
     /** Troca o perfil ativo (limpa o cache de bitmaps). Use e restaure para "avatar" na mesma thread. */
     static void usarPerfil(String p) { if (!perfil.equals(p)) { perfil = p; esquecer(); } }
 
+    // 2.22: liga/desliga único do avatar visual inteiro, global (vale para os dois perfis, "avatar" e "avatar_ausente").
+    // A irmã da pessoa achou o avatar estranho; com isto a Ágata funciona sem rosto nenhum (no painel, na tela Agora
+    // e nas caras das notificações) até a pessoa quiser mexer. Guardado num prefs fixo para não depender do perfil.
+    static boolean mostrar(Context c) { return c.getSharedPreferences("avatar-geral", Context.MODE_PRIVATE).getBoolean("mostrar", true); }
+    static void mostrar(Context c, boolean v) { c.getSharedPreferences("avatar-geral", Context.MODE_PRIVATE).edit().putBoolean("mostrar", v).apply(); esquecer(); MainActivity.recarregar = true; }
+
     /** Desenha o avatar de um perfil (p.ex. "avatar_ausente") para notificação, sem mexer no perfil atual fora daqui. */
     static Bitmap paraNotificacaoDoPerfil(Context c, String p, int emocao) {
+        if (!mostrar(c)) return null;
         synchronized (CACHE) {
             String antes = perfil;
             try { usarPerfil(p); return bitmap(c, 128, emocao); }
@@ -128,9 +135,9 @@ public final class Avatar {
         }
     }
 
-    static boolean mostrarPainel(Context c) { return prefs(c).getBoolean("noPainel", true); }
-    static boolean mostrarAgora(Context c) { return prefs(c).getBoolean("naAgora", true); }
-    static boolean caraNasNotificacoes(Context c) { return prefs(c).getInt("notif", 1) == 1; }
+    static boolean mostrarPainel(Context c) { return mostrar(c) && prefs(c).getBoolean("noPainel", true); }
+    static boolean mostrarAgora(Context c) { return mostrar(c) && prefs(c).getBoolean("naAgora", true); }
+    static boolean caraNasNotificacoes(Context c) { return mostrar(c) && prefs(c).getInt("notif", 1) == 1; }
 
     /** Avatar para ser o ícone grande de uma notificação, com a emoção da hora; null se a pessoa desligou as caras. */
     static Bitmap paraNotificacao(Context c, int emocao) {

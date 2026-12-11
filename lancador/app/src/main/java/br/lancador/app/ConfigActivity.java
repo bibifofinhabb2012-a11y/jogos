@@ -846,6 +846,15 @@ public class ConfigActivity extends TelaBase {
         boolean ausente = secao.equals("avatar_ausente");
         fixarTitulo(ausente ? "Avatar do Modo ausente" : "Avatar de " + nome);
         if (ausente) texto("Um avatar à parte, só para o Modo ausente — diferente do que você usa na tela inicial. Aparece na notificação enquanto o modo está ligado.");
+        // 2.22: desligar o avatar da assistente e os sons dela, logo no topo (fácil de achar).
+        interruptor("Mostrar o avatar", "quando desligado, " + nome + " funciona sem rosto — no painel, na tela Agora e nas notificações", Avatar.mostrar(this),
+                x -> { Avatar.mostrar(this, x); desenhar(); });
+        if (!ausente)
+            interruptor("Sons de " + nome, "os sons curtos que ela faz; abra \"Sons de " + nome + "\" para ajustar cada um", Sons.ligado(this),
+                    x -> { Sons.prefs(this).edit().putBoolean("ligado", x).apply(); });
+        if (!Avatar.mostrar(this)) {
+            texto("O avatar está desligado. Dá para montar e ajustar aqui mesmo; ele só volta a aparecer quando você ligar \"Mostrar o avatar\".");
+        }
         Avatar.esquecer();
         // prévia (quem enxerga vê; o leitor de tela lê a descrição)
         android.widget.ImageView iv = new android.widget.ImageView(this);

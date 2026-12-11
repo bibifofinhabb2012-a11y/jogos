@@ -85,6 +85,8 @@ O Atendente não entra no Lançador: os dois apps se ligam. Detalhes do lado do 
   - `estado`: frase pronta e números. `hoje` e `pedidos` (os que esperam a pessoa). `pedido/:id`.
   - `pedido` (POST): usa as mesmas `assistente.acoes` dos comandos pelo WhatsApp.
   - `enviar` (POST): por id ou nome, responde já e manda em segundo plano.
+  - `audio` (POST, novo na 0.3 do bot): a Ágata manda uma **nota de voz** pelo WhatsApp. Corpo cru = OGG/Opus pronto (o Lançador gera na voz dela com `AudioOpus`); nome da conversa no cabeçalho `X-Nome` (base64). Usa `express.raw` (limite 3MB; o `express.json` de 20kb não pega porque o tipo é `application/ogg`). Resolve o jid por `whatsapp.resolverPorNome(nome)` e envia por `whatsapp.envio.enviarAudio(jid, buffer)` (`sendMessage` com `audio`, `ptt:true`, `mimetype: audio/ogg; codecs=opus`). Se não estiver conectado, ou não achar a conversa, devolve `ok:false` com a frase que a Ágata fala. **Para a voz sair do número da pessoa, o Atendente tem de estar na MESMA conta de WhatsApp.**
+  - **`whatsapp.resolverPorNome`:** acha o jid pelo nome que apareceu na notificação do Lançador (a notificação não traz telefone/jid). Fontes: mapa `contatos` em memória (preenchido por `messages.upsert` com o `pushName`, e pelos eventos `contacts.upsert`/`contacts.update`/`messaging-history.set` com o nome salvo na agenda) e `banco.clientesRecentes` (clientes do atendimento). Pontua nome exato > começa igual > contém; empate, o mais recente.
   - Teste no fim de `bot/test/painel.test.js`.
 
 ## Compilar

@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -194,6 +195,54 @@ final class AtendenteApp {
         if (!g.isEmpty()) corpo.put("gemini", g);
         if (!q.isEmpty()) corpo.put("groq", q);
         return api(c, "/ia", corpo).optString("texto", "Pronto.");
+    }
+
+    /**
+     * Manda ao Atendente um áudio (OGG/Opus, a voz da Ágata) para ele enviar como mensagem de voz no WhatsApp,
+     * para a conversa de quem tem esse nome. O Atendente acha a conversa pelo nome (conversas recentes e clientes).
+     * Devolve o texto que a Ágata deve falar (quem recebeu, ou por que não deu). Bloqueia; chame fora da linha principal.
+     */
+    static String mandarAudio(Context c, String nome, File ogg) throws Exception {
+        if (!instalado(c)) throw new Exception("O Atendente não está instalado. Baixe em Configurações, Mais apps.");
+        if (codigo(c).isEmpty()) throw new Exception("O Lançador ainda não está ligado ao Atendente. Ligue em Configurações, Mais apps, Atendente.");
+        if (ogg == null || !ogg.exists() || ogg.length() < 100) throw new Exception("O áudio ficou vazio.");
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(ENDERECO + "/audio").openConnection();
+            h.setConnectTimeout(3000);
+            h.setReadTimeout(20000);
+            h.setUseCaches(false);
+            h.setRequestMethod("POST");
+            h.setDoOutput(true);
+            h.setFixedLengthStreamingMode(ogg.length());
+            h.setRequestProperty("Authorization", "Bearer " + codigo(c));
+            h.setRequestProperty("Content-Type", "application/ogg");
+            // o nome pode ter acento e espaço; vai em base64 para caber num cabeçalho HTTP
+            h.setRequestProperty("X-Nome", android.util.Base64.encodeToString(
+                    (nome == null ? "" : nome).getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP));
+            try (OutputStream o = h.getOutputStream(); InputStream fi = new java.io.FileInputStream(ogg)) {
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = fi.read(b)) > 0) o.write(b, 0, n);
+            }
+            int r = h.getResponseCode();
+            InputStream in = r < 400 ? h.getInputStream() : h.getErrorStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            if (in != null) try (InputStream i = in) {
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = i.read(b)) > 0 && out.size() < 200_000) out.write(b, 0, n);
+            }
+            JSONObject j;
+            try { j = new JSONObject(out.toString("UTF-8")); } catch (Exception e) { j = new JSONObject().put("ok", false).put("texto", "O Atendente respondeu " + r + "."); }
+            if (r == 401) { esquecer(c); throw new Exception("O Atendente desfez a ligação. Ligue de novo em Configurações, Mais apps, Atendente."); }
+            if (!j.optBoolean("ok")) throw new Exception(j.optString("texto", "O Atendente não conseguiu mandar o áudio."));
+            return j.optString("texto", "Mandei o áudio.");
+        } catch (java.net.ConnectException | java.net.SocketTimeoutException e) {
+            throw new Exception("O atendimento do Atendente está desligado. Peça: ligue o atendimento.");
+        } finally {
+            if (h != null) h.disconnect();
+        }
     }
 
     private static String valorFalado(double v) {

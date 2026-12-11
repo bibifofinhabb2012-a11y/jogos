@@ -260,7 +260,7 @@ test('Lançador: áudio da Ágata vira nota de voz para a conversa achada pelo n
     const r = await fetch(base + '/api/lancador/audio', { method: 'POST', headers, body: corpo })
     return { status: r.status, j: await r.json() }
   }
-  const ogg = Buffer.alloc(500, 7)
+  const ogg = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(496, 7)]) // começa com OggS: a rota manda como está
   audios = []
   let r = await mandarAudio('Ana Souza', ogg)
   assert.equal(r.status, 200)

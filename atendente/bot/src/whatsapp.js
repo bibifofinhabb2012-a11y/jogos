@@ -238,9 +238,11 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     // Depois de enviar, confere baixando a própria mídia de volta do servidor do WhatsApp: se não baixar, o
     // problema é o envio/armazenamento (não chegou inteiro ao servidor); se baixar, a mídia está no servidor e o
     // "áudio indisponível" de quem recebe é do formato. Devolve { bytes, conferencia } para a Ágata falar.
-    async enviarAudio (jid, ogg) {
+    async enviarAudio (jid, ogg, segundos) {
       const bytes = Buffer.isBuffer(ogg) ? ogg.length : (ogg?.length || 0)
-      const enviada = await mandar(jid, { audio: ogg, ptt: true, mimetype: 'audio/ogg; codecs=opus' })
+      const conteudo = { audio: ogg, ptt: true, mimetype: 'audio/ogg; codecs=opus' }
+      if (segundos) conteudo.seconds = segundos
+      const enviada = await mandar(jid, conteudo)
       log.info({ bytes }, 'áudio ptt enviado')
       let conferencia = ''
       try {

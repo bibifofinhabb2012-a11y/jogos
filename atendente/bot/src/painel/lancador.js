@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import express from 'express'
+import { ehWav, ehOgg, wavParaOggOpus, segundosDoWav } from '../opus.js'
 import { SITUACOES } from '../db.js'
 import { diaLocal } from '../util.js'
 import { quandoTexto } from '../envios.js'
@@ -183,7 +184,16 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
       return res.json({ ok: false, texto })
     }
     try {
-      const info = await whatsapp.envio.enviarAudio(jid, req.body)
+      // O Lançador manda WAV (PCM) e o OGG/Opus é feito aqui (formato que o WhatsApp toca); aceita OGG pronto também.
+      let ogg = req.body
+      let segundos
+      if (ehWav(req.body)) {
+        segundos = segundosDoWav(req.body)
+        ogg = wavParaOggOpus(req.body)
+      } else if (!ehOgg(req.body)) {
+        return res.status(400).json({ ok: false, texto: 'O áudio veio num formato que não reconheço.' })
+      }
+      const info = await whatsapp.envio.enviarAudio(jid, ogg, segundos)
       res.json({ ok: true, texto: `Mandei o áudio para ${nome}.${info?.conferencia || ''}` })
     } catch (e) {
       res.status(500).json({ ok: false, texto: 'Não consegui mandar o áudio: ' + (e.message || e) })

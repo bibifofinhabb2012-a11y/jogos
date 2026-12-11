@@ -3,7 +3,7 @@
 ## Resumo (memória rápida)
 - **O que é:** tela inicial (launcher) do Android para quem usa TalkBack: telas, pastas, docas, mover/pegar/soltar pelas ações do leitor; assistente Ágata (várias IAs, conversa, resumo), Ajudante (serviço de acessibilidade), e integração funda com o Shizuku (central de controle, poder de dev, pausa nos apps de banco, autoliberar permissões).
 - **Tecnologia:** **Java puro, sem WebView** (as ações do TalkBack precisam de views nativas); a única biblioteca é a do Shizuku. Código em `lancador/app/src/main/java/br/lancador/app/`.
-- **Versão atual:** 2.17. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
+- **Versão atual:** 2.18. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
 - **Convenções entre apps:** `../CONVENCOES.md` (aparência e barras do sistema nasceram aqui, em `Visual.aplicarBarras`).
 
 Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com apps e pastas, tudo organizável só com as ações do leitor de tela. Pedido: mover, soltar, reorganizar, criar pastas e pôr itens nelas, várias telas, pegar um item de um lugar e pôr em outro com ações do TalkBack. A pessoa usa no Poco X7 Pro (HyperOS, Android 15) como tela inicial do dia a dia, desde as primeiras versões.
@@ -65,6 +65,14 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - O HyperAI da Xiaomi e o Circular para pesquisar do Google não têm API para outros apps: não há como usar a IA deles. O papel de parede atual só pode ser lido em Android antigo (nas versões novas o sistema não deixa); por isso a descrição vem do papel escolhido pelo próprio lançador.
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
+
+## Novidades da 2.18 (pacote de sons reais do Freesound, seguindo o avatar)
+- **Pedido:** parte do "os dois" da 2.17 — além dos sons gerados melhores, trazer gravações **reais**.
+- **Busca:** fluxo `freesound.yml` (segredo `FREESOUND_API_KEY`), disparado por `gh api .../workflows/freesound.yml/dispatches` (ref `main`), salva candidatos em `sons-candidatos/<grupo>/<id>.mp3` + `creditos.json` na branch `sons-candidatos`. O filtro do `buscar.py` é CC0/Attribution + duração ≤ `duracao_max`; vozes humanas em CC são raras (quase nada veio), então **voz fica na síntese**. Vieram bons: gato, cachorro, coruja, pássaro (chilros expressivos do qubodup) e sino.
+- **Processamento (ffmpeg, aqui na sessão):** por caráter, mapeei takes distintos reais para os 10 eventos (sucesso mais agudo/brilhante, erro mais grave/arrastado, etc.), com `silenceremove`→`loudnorm I=-15`→`afade`→`asetrate` (pitch leve)→`volume` (eventos discretos mais baixos)→`alimiter`. Saída OGG mono 22050 `-q:a 3`. **Cuidado:** `ffmpeg` come o stdin do `while read` — usar `-nostdin`. Arquivos em `app/src/main/assets/sons-agata/<caracter>/<ev>.ogg` (gato, cachorro, coruja, passaro, sino × 10 eventos = 50, ~468 KB).
+- **Código (`Sons.java`):** `assetDe(c,ev)` tenta `sons-agata/<caracter>/<ev>.ogg` (caráter resolvido por `caracter(c)`, que segue o avatar no "auto"), depois `sons-agata/<ev>.ogg` (geral, hoje vazio), senão null → gerados. `temAsset`/`tocarAsset` usam `assetDe`. `creditos(c)` lê `assets/sons-agata/CREDITOS.txt`. `NOMES_PACOTE[1]` virou "Gravações reais do Freesound (seguem o avatar)".
+- **UI (`ConfigActivity.sons()`):** "Tipo de som" agora aparece sempre (vale para os dois pacotes, pois ambos usam `caracter(c)`); com pacote 1, um texto explicando que segue o avatar e a entrada "Créditos dos sons" (`ler(...)` com `Sons.creditos`).
+- **Créditos:** CC-BY exige citar — CGEffex, freemaster2, redjamie7, mokasza (os demais são CC0). Lista em `CREDITOS.txt` por caráter, com autor, licença e `freesound.org/s/<id>`.
 
 ## Novidades da 2.17 (sons com caráter + avatar com bichos e estilos)
 - **Pedido:** os sons "gerados pelo app" soavam só tons; a pessoa queria algo mais real — voz tipo "iéééé", miado de gato. No avatar, "só tem gatinho?": esperava cachorro, coruja, águia; estilos rockeira, k-pop, vampira, gótica, fantasma (citou o Diablo 4 como referência de personalização). Escolheu "os dois" (sons orgânicos melhores **e** buscar gravações reais no Freesound — este segundo ainda pendente) e que o caráter do som siga o avatar mas dê pra trocar.

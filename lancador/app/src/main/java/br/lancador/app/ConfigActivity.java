@@ -708,11 +708,13 @@ public class ConfigActivity extends TelaBase {
             int kv = Sons.idxVolume(this);
             entrada("Volume", Sons.NOMES_VOLUME[kv], () -> escolher("Volume dos sons", Sons.NOMES_VOLUME, kv,
                     k -> { Sons.prefs(this).edit().putInt("volume", Sons.VALS_VOLUME[k]).apply(); Sons.preview(this, "resumo"); }));
-            if (kp == 0) {
-                int kc = Sons.idxCaracter(this);
-                String rc = Sons.CARACTER_NOMES[kc] + (kc == 0 ? " — " + Sons.caracterNomeAtual(this) : "");
-                entrada("Tipo de som (voz de " + nome + ")", rc, () -> escolher("Tipo de som", Sons.CARACTER_NOMES, kc,
-                        k -> { Sons.prefs(this).edit().putString("caracter", Sons.CARACTERES[k]).apply(); Sons.preview(this, "sucesso"); }));
+            int kc = Sons.idxCaracter(this);
+            String rc = Sons.CARACTER_NOMES[kc] + (kc == 0 ? " — " + Sons.caracterNomeAtual(this) : "");
+            entrada("Tipo de som (voz de " + nome + ")", rc, () -> escolher("Tipo de som", Sons.CARACTER_NOMES, kc,
+                    k -> { Sons.prefs(this).edit().putString("caracter", Sons.CARACTERES[k]).apply(); Sons.preview(this, "sucesso"); }));
+            if (kp == 1) {
+                texto("As gravações reais seguem o tipo acima (que segue o avatar): gatinho mia, cachorrinho late, coruja pia, passarinho chilra, sininho toca. Para Vozinha e Toninhos suaves não há gravação, então cai nos sons gerados.");
+                entrada("Créditos dos sons", "autores e licenças (Freesound)", () -> ler("Créditos dos sons reais", Sons.creditos(this)));
             }
             texto("Toque num evento para ligar ou desligar, ouvir o som ou pôr um som seu.");
             cabecalho("Eventos");

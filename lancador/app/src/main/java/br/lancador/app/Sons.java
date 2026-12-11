@@ -24,7 +24,9 @@ import java.util.Random;
  * Três fontes, escolhidas pela pessoa:
  *  - "gerados pelo app": sintetizados aqui mesmo (tons suaves e estalos, no espírito do baralho do Ânima). Funciona
  *    sem internet e sem baixar nada.
- *  - "Freesound": toca de assets/sons-agata/&lt;evento&gt;.ogg, quando houver; se faltar, cai nos gerados.
+ *  - "Freesound": gravações reais (Creative Commons) em assets/sons-agata/. Seguem o caráter/avatar:
+ *    tenta assets/sons-agata/&lt;caráter&gt;/&lt;evento&gt;.ogg (gato, cachorro, coruja, passaro, sino), depois
+ *    assets/sons-agata/&lt;evento&gt;.ogg (geral); se faltar (p.ex. caráter "voz"), cai nos gerados.
  *  - importar um som: a pessoa escolhe um arquivo de áudio do celular para um evento (vale para qualquer fonte).
  *
  * Tudo é acessível: cada evento liga/desliga por conta própria, dá para ouvir (testar) e trocar. Os sons usam
@@ -47,7 +49,7 @@ public class Sons {
     // quais já vêm ligados (os discretos e úteis; "pensando" e "aviso" ficam desligados para não cansar)
     private static final boolean[] PADRAO = {true, true, true, false, true, true, true, true, false, true};
 
-    static final String[] NOMES_PACOTE = {"Sons gerados pelo app", "Sons do Freesound (quando houver)"};
+    static final String[] NOMES_PACOTE = {"Sons gerados pelo app", "Gravações reais do Freesound (seguem o avatar)"};
 
     static final String[] NOMES_VOLUME = {"Baixo", "Médio", "Alto", "Bem alto"};
     static final int[] VALS_VOLUME = {35, 60, 80, 100};
@@ -140,9 +142,34 @@ public class Sons {
     }
     static void limparImport(Context c, String ev) { File f = arquivoDe(c, ev); if (f.exists()) f.delete(); }
 
-    private static boolean temAsset(Context c, String ev) {
-        try { AssetFileDescriptor a = c.getAssets().openFd("sons-agata/" + ev + ".ogg"); a.close(); return true; }
+    private static boolean existeAsset(Context c, String caminho) {
+        try { AssetFileDescriptor a = c.getAssets().openFd(caminho); a.close(); return true; }
         catch (Exception e) { return false; }
+    }
+
+    /** Caminho do .ogg do pacote Freesound para este evento, seguindo o caráter (e o avatar),
+     *  com reserva no conjunto geral; null quando não há gravação real (cai nos gerados). */
+    private static String assetDe(Context c, String ev) {
+        String car = caracter(c);
+        String porCar = "sons-agata/" + car + "/" + ev + ".ogg";
+        if (existeAsset(c, porCar)) return porCar;
+        String geral = "sons-agata/" + ev + ".ogg";
+        if (existeAsset(c, geral)) return geral;
+        return null;
+    }
+
+    private static boolean temAsset(Context c, String ev) { return assetDe(c, ev) != null; }
+
+    /** Créditos dos sons reais do pacote Freesound (autor e licença), lidos do asset. */
+    static String creditos(Context c) {
+        try {
+            InputStream in = c.getAssets().open("sons-agata/CREDITOS.txt");
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[4096]; int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            in.close();
+            return new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) { return "Sons do Freesound (freesound.org), em licença Creative Commons."; }
     }
 
     // ---------------------------------------------------------------- Tocar
@@ -209,7 +236,9 @@ public class Sons {
 
     private static void tocarAsset(Context c, String ev, float vol) {
         try {
-            AssetFileDescriptor afd = c.getAssets().openFd("sons-agata/" + ev + ".ogg");
+            String caminho = assetDe(c, ev);
+            if (caminho == null) { String car = caracter(c); tocarPcm(ev + "@" + car + "@g" + (int) (vol * 100), gerar(car, ev, 0.9 * vol)); return; }
+            AssetFileDescriptor afd = c.getAssets().openFd(caminho);
             MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(ATTR);
             mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());

@@ -20,9 +20,12 @@ import java.util.List;
  * sozinha, UMA vez por contato, quem mandar mensagem no WhatsApp, com uma mensagem que a pessoa escreve (e pode pedir
  * ajuda à IA para montar). Fica tudo no celular. Só funciona quando a pessoa liga o modo.
  *
- * A resposta é texto, pela própria ação "Responder" da notificação (o WhatsApp só deixa responder em texto; áudio não
- * há como mandar por aqui — isso só pelo Atendente, que conecta pelo protocolo do WhatsApp). O avatar do Modo ausente
- * (perfil "avatar_ausente", à parte do da tela inicial) aparece na notificação de status enquanto o modo está ligado.
+ * A resposta é em texto pela própria ação "Responder" da notificação. Desde a 2.20, se o Atendente estiver ligado e a
+ * opção "Responder em áudio" marcada, a assistente manda a mesma mensagem como áudio (a voz dela) pelo Atendente — que
+ * conecta pelo protocolo do WhatsApp e consegue o que a notificação não deixa. Se o áudio falhar (Atendente desligado,
+ * conversa desconhecida), cai no texto, para a pessoa nunca ficar sem resposta. Para o áudio sair do SEU número, ligue
+ * o Atendente na MESMA conta de WhatsApp. O avatar do Modo ausente (perfil "avatar_ausente", à parte do da tela
+ * inicial) aparece na notificação de status enquanto o modo está ligado.
  */
 final class Ausente {
     private Ausente() {}
@@ -87,10 +90,25 @@ final class Ausente {
         if (respondidoRecente(c, chaveContato)) return true; // já respondi há pouco: cuido, mas não repito
         marcarRespondido(c, chaveContato);
         registrar(c, quem.trim());
-        boolean ok = Perguntador.mandar(c, s.getKey(), mensagemFinal(c));
+        boolean ok;
+        if (responderEmAudio(c) && Perguntador.podeAudio(c)) {
+            // manda em áudio pelo Atendente, em segundo plano; se falhar, cai no texto pela notificação
+            final Context app = c.getApplicationContext();
+            final String nome = quem.trim(), key = s.getKey(), msg = mensagemFinal(c);
+            new Thread(() -> {
+                try { Perguntador.enviarAudioSync(app, nome, msg); }
+                catch (Exception e) { Perguntador.mandar(app, key, msg); }
+            }).start();
+            ok = true;
+        } else {
+            ok = Perguntador.mandar(c, s.getKey(), mensagemFinal(c));
+        }
         if (ok) { somar(c); mostrarStatus(c.getApplicationContext()); }
         return true;
     }
+
+    static boolean responderEmAudio(Context c) { return Persona.prefs(c).getBoolean("ausente_audio", false); }
+    static void responderEmAudio(Context c, boolean on) { Persona.prefs(c).edit().putBoolean("ausente_audio", on).apply(); }
 
     private static boolean ehApp(String p) {
         for (String a : APPS) if (a.equals(p)) return true;

@@ -46,16 +46,21 @@ public class ResponderActivity extends TelaBase {
 
     private void desenhar() {
         limpar();
+        boolean audio = Perguntador.podeAudio(this);
         android.widget.TextView t = cabecalho(fala == null ? "Mensagem nova" : fala);
         if (!ditado.isEmpty()) {
             cabecalho("Sua resposta");
             texto(ditado);
             linha("Mandar", "Mandar: " + ditado, () -> mandar(ditado), null);
+            if (audio) linha("Mandar em áudio", "Mandar em áudio, na voz da " + Persona.nome(this) + ": " + ditado, () -> mandarAudio(ditado), null);
             linha("Melhorar com a IA", "Melhorar com a IA: corrige e deixa mais natural, sem mudar o sentido", this::melhorar, null);
             linha("Falar de novo", null, this::ouvir, null);
             linha("Mudar escrevendo", null, () -> pedirTexto("Sua resposta", ditado, this::mandar), null);
         } else {
-            for (String r : respostas) linha("Mandar: " + r, null, () -> mandar(r), null);
+            for (String r : respostas) {
+                linha("Mandar: " + r, null, () -> mandar(r), null);
+                if (audio) linha("Mandar em áudio: " + r, null, () -> mandarAudio(r), null);
+            }
             linha("Responder falando", null, this::ouvir, null);
             linha("Escrever a resposta", null, () -> pedirTexto("Sua resposta", "", this::mandar), null);
         }
@@ -118,5 +123,12 @@ public class ResponderActivity extends TelaBase {
             if (nm != null && chave != null) nm.cancel(chave.hashCode());
             finish();
         } else falar("Não consegui mandar: a mensagem já foi dispensada. Use Abrir no app.");
+    }
+
+    private void mandarAudio(String t) {
+        Perguntador.mandarAudioDaChave(this, chave, t);
+        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null && chave != null) nm.cancel(chave.hashCode());
+        finish();
     }
 }

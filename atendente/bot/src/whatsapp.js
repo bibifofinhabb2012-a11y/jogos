@@ -29,6 +29,62 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
   const enviadasPeloAssistente = new Set()
   const jaVistas = new Set()
   const cacheJid = new Map()
+  const contatos = new Map() // jid -> { nome, pushName, visto } para achar a conversa pelo nome (áudio da Ágata)
+
+  function normalizarNome (s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  }
+  function lembrarContato (jid, { nome, pushName, visto } = {}) {
+    if (!jid) return
+    let j
+    try { j = jidNormalizedUser(jid) } catch { return }
+    if (isJidGroup(j) || j.endsWith('@broadcast') || j.endsWith('@newsletter')) return
+    const atual = contatos.get(j) || {}
+    contatos.set(j, {
+      nome: nome || atual.nome || '',
+      pushName: pushName || atual.pushName || '',
+      visto: Math.max(visto || 0, atual.visto || 0)
+    })
+    if (contatos.size > 3000) contatos.delete(contatos.keys().next().value)
+  }
+  function registrarContatos (lista) {
+    if (!Array.isArray(lista)) return
+    for (const c of lista) {
+      if (!c?.id) continue
+      lembrarContato(c.id, { nome: c.name || c.verifiedName || '', pushName: c.notify || '' })
+    }
+  }
+
+  // Acha o jid de quem tem esse nome (o nome que aparece na notificação do WhatsApp da pessoa). Olha os contatos
+  // que o WhatsApp sincronizou (nome salvo na agenda) e os clientes do atendimento; escolhe o melhor e, em empate,
+  // o mais recente. Devolve o jid ou null.
+  function resolverPorNome (nome) {
+    const alvo = normalizarNome(nome)
+    if (!alvo) return null
+    const candidatos = []
+    const pontuar = (texto) => {
+      const n = normalizarNome(texto)
+      if (!n) return 0
+      if (n === alvo) return 3
+      if (n.startsWith(alvo + ' ') || alvo.startsWith(n + ' ')) return 2
+      if (n.includes(alvo) || alvo.includes(n)) return 1
+      return 0
+    }
+    for (const [jid, c] of contatos) {
+      const pontos = Math.max(pontuar(c.nome), pontuar(c.pushName))
+      if (pontos) candidatos.push({ jid, pontos, visto: c.visto || 0 })
+    }
+    try {
+      for (const cl of (banco.clientesRecentes ? banco.clientesRecentes(500) : [])) {
+        const pontos = pontuar(cl.nome_whatsapp)
+        if (pontos) candidatos.push({ jid: cl.jid, pontos, visto: cl.visto_em || 0 })
+      }
+    } catch { /* sem o método: tudo bem */ }
+    if (!candidatos.length) return null
+    candidatos.sort((a, b) => b.pontos - a.pontos || b.visto - a.visto)
+    return candidatos[0].jid
+  }
 
   const eu = () => [sock?.user?.id, sock?.user?.lid].filter(Boolean).map(j => jidNormalizedUser(j))
   const meuJid = () => jidNormalizedUser(sock.user.id)
@@ -53,6 +109,10 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
         try { await tratar(m, type) } catch (e) { log.error({ err: e }, 'falha ao tratar mensagem') }
       }
     })
+    // nomes dos contatos (para a Ágata achar a conversa pelo nome ao mandar áudio pelo Atendente)
+    sock.ev.on('contacts.upsert', registrarContatos)
+    sock.ev.on('contacts.update', registrarContatos)
+    sock.ev.on('messaging-history.set', ({ contacts }) => registrarContatos(contacts))
   }
 
   async function aoMudarConexao ({ connection, lastDisconnect, qr }) {
@@ -138,7 +198,11 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     },
     enviarArquivo: (jid, arq) => mandar(jid, conteudoArquivo(arq)),
     enviarTextoMago: async (texto) => mandar(await destinoMago(), { text: texto }),
-    enviarArquivoMago: async (arq) => mandar(await destinoMago(), conteudoArquivo(arq))
+    enviarArquivoMago: async (arq) => mandar(await destinoMago(), conteudoArquivo(arq)),
+    // Mensagem de voz (o "áudio" do WhatsApp, com a bolinha): recebe OGG/Opus pronto (a Ágata fez no Lançador).
+    async enviarAudio (jid, ogg) {
+      await mandar(jid, { audio: ogg, ptt: true, mimetype: 'audio/ogg; codecs=opus' })
+    }
   }
 
   async function tratar (m, tipoEvento) {
@@ -175,6 +239,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
       return
     }
 
+    lembrarContato(jid, { pushName: m.pushName, visto: Date.now() })
     const msg = { jid, nomeWhatsapp: m.pushName, texto, tipo: 'outro' }
     if (tipo === 'conversation' || tipo === 'extendedTextMessage') msg.tipo = 'texto'
     else if (tipo === 'imageMessage') { msg.tipo = 'imagem'; msg.mimetype = conteudo.imageMessage.mimetype }
@@ -192,6 +257,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     conectar,
     usarAssistente (a) { assistente = a },
     jidDoTelefone,
+    resolverPorNome,
     async pedirCodigoPareamento (telefone) {
       if (estado.situacao !== 'aguardando_pareamento') throw new Error('O WhatsApp não está esperando conexão.')
       return sock.requestPairingCode(soDigitos(telefone))

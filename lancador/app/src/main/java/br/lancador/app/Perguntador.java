@@ -156,6 +156,10 @@ final class Perguntador {
             Intent q = new Intent(c, Acao.class).setAction("responder:" + id + ":" + k).putExtra("chave", s.getKey()).putExtra("texto", rs.get(k)).putExtra("id", id);
             b.addAction(new Notification.Action.Builder(null, rs.get(k), PendingIntent.getBroadcast(c, id * 4 + k, q, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         }
+        if (podeAudio(c) && !rs.isEmpty()) {
+            Intent qa = new Intent(c, Acao.class).setAction("audio:" + id).putExtra("chave", s.getKey()).putExtra("texto", rs.get(0)).putExtra("audio", true).putExtra("id", id);
+            b.addAction(new Notification.Action.Builder(null, "Áudio: " + rs.get(0), PendingIntent.getBroadcast(c, id * 4 + 3, qa, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        }
         b.addAction(new Notification.Action.Builder(null, "Outra resposta", PendingIntent.getActivity(c, id + 1, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         try { nm.notify(id, b.build()); } catch (Exception e) { /* sem permissão de notificação */ }
     }
@@ -174,11 +178,62 @@ final class Perguntador {
         try { ac.actionIntent.send(c, 0, i); return true; } catch (Exception e) { return false; }
     }
 
+    /** A assistente pode mandar a resposta como áudio (na voz dela) pelo Atendente? */
+    static boolean podeAudio(Context c) {
+        return AudioOpus.disponivel() && AtendenteApp.ligado(c);
+    }
+
+    /**
+     * Gera a voz da assistente para 'texto' e manda como mensagem de voz pelo Atendente, para a conversa 'nome'.
+     * Bloqueia (chame fora da linha principal), não fala nada e devolve a frase de sucesso; lança em qualquer falha.
+     * É a peça comum do botão "Mandar em áudio" e do Modo ausente em áudio.
+     */
+    static String enviarAudioSync(Context c, String nome, String texto) throws Exception {
+        if (texto == null || texto.trim().isEmpty()) throw new Exception("não há o que mandar");
+        if (nome == null || nome.trim().isEmpty()) throw new Exception("não sei de quem é a conversa");
+        Context app = c.getApplicationContext();
+        java.io.File ogg = java.io.File.createTempFile("agata", ".ogg", app.getCacheDir());
+        try {
+            if (!AudioOpus.gerarOgg(app, texto, ogg)) throw new Exception("não consegui gerar a voz");
+            return AtendenteApp.mandarAudio(app, nome, ogg);
+        } finally {
+            ogg.delete();
+        }
+    }
+
+    /**
+     * Gera a voz da assistente para 'texto' e manda como mensagem de voz pelo Atendente, para a conversa 'nome'
+     * (o nome que apareceu na notificação). Roda fora da linha principal e fala o resultado.
+     */
+    static void mandarAudio(Context c, String nome, String texto) {
+        if (texto == null || texto.trim().isEmpty()) { Fala.falar(c, "Não há o que mandar."); return; }
+        if (nome == null || nome.trim().isEmpty()) { Fala.falar(c, "Não sei de quem é a conversa para mandar o áudio."); return; }
+        Context app = c.getApplicationContext();
+        Fala.falar(app, "Gravando o áudio.");
+        new Thread(() -> {
+            try {
+                Fala.falar(app, enviarAudioSync(app, nome, texto));
+            } catch (Exception e) {
+                Fala.falar(app, "Não consegui mandar o áudio: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    /** Como mandarAudio, mas acha o nome da conversa pela chave da notificação. */
+    static void mandarAudioDaChave(Context c, String chave, String texto) {
+        StatusBarNotification s = achar(chave);
+        mandarAudio(c, s != null ? ChegouActivity.textos(s)[0] : "", texto);
+    }
+
     /** Botão de resposta na notificação da assistente. */
     public static class Acao extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
-            boolean ok = mandar(c, i.getStringExtra("chave"), i.getStringExtra("texto"));
-            Fala.falar(c, ok ? "Mandei: " + i.getStringExtra("texto") : "Não consegui mandar: a mensagem já foi dispensada.");
+            if (i.getBooleanExtra("audio", false)) {
+                mandarAudioDaChave(c, i.getStringExtra("chave"), i.getStringExtra("texto"));
+            } else {
+                boolean ok = mandar(c, i.getStringExtra("chave"), i.getStringExtra("texto"));
+                Fala.falar(c, ok ? "Mandei: " + i.getStringExtra("texto") : "Não consegui mandar: a mensagem já foi dispensada.");
+            }
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.cancel(i.getIntExtra("id", 0));
         }

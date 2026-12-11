@@ -244,7 +244,7 @@ public class ConfigActivity extends TelaBase {
         String n = Persona.nome(this);
         fixarTitulo("Modo ausente");
         texto("Quando você não pode atender (dormindo, longe, em atendimento), " + n + " responde sozinha, uma vez por pessoa, "
-                + "quem te mandar mensagem no WhatsApp. A resposta é em texto (o WhatsApp não deixa um app de fora mandar áudio). "
+                + "quem te mandar mensagem no WhatsApp. A resposta é em texto; com o Atendente ligado, pode ser em áudio, na voz de " + n + ". "
                 + "Fica tudo no celular e só funciona enquanto este modo está ligado.");
         boolean on = Ausente.ligado(this);
         interruptor("Ligar o Modo ausente", on ? "ligado: respondendo sozinha" : "desligado", on, v -> {
@@ -257,6 +257,20 @@ public class ConfigActivity extends TelaBase {
         linha("Pedir ajuda a " + n + " para escrever", "a IA monta a mensagem do seu jeito", this::ajudaMsgAusente, null);
         linha("Ouvir como vai ficar", null, () -> falar(Ausente.mensagemFinal(this)), null);
         linha("Voltar à mensagem sugerida", null, () -> { Ausente.definirMensagem(this, ""); desenhar(); falar("Voltou à mensagem sugerida."); }, null);
+        cabecalho("Responder em áudio");
+        if (!AudioOpus.disponivel()) {
+            texto("Precisa do Android 10 ou mais novo para mandar áudio.");
+        } else if (!AtendenteApp.ligado(this)) {
+            texto("Para " + n + " responder em áudio (a voz dela), ligue o Atendente em Configurações, Mais apps — e ligue-o na MESMA conta de WhatsApp, para o áudio sair do seu número. Sem o Atendente, a resposta vai em texto.");
+            linha("Ir para Mais apps", null, () -> abrir("complementos"), null);
+        } else {
+            boolean aud = Ausente.responderEmAudio(this);
+            interruptor("Responder em áudio", aud ? "em áudio, na voz de " + n + " (reserva: texto)" : "em texto", aud, v -> {
+                Ausente.responderEmAudio(this, v);
+                desenhar();
+            });
+            texto("O áudio sai pelo Atendente. Ligue-o na MESMA conta de WhatsApp para a mensagem de voz sair do seu número. Se o áudio não der, " + n + " responde em texto.");
+        }
         cabecalho("Avatar");
         entrada("Avatar do Modo ausente", "um visual à parte, diferente do da tela inicial", () -> abrir("avatar_ausente"));
         cabecalho("Quem chamou");

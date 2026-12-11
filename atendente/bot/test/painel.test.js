@@ -10,7 +10,7 @@ import { criarPainel } from '../src/painel/app.js'
 import { criarEnvios } from '../src/envios.js'
 import { hashSenha } from '../src/painel/acesso.js'
 
-let servidor, base, banco, bot, enviadas, pastaDados
+let servidor, base, banco, bot, enviadas, audios, pastaDados
 const log = { error: () => {}, info: () => {}, warn: () => {} }
 
 before(async () => {
@@ -19,16 +19,19 @@ before(async () => {
   banco = abrirBanco(':memory:')
   aplicarPerfil(banco, modelo('mago'))
   enviadas = []
+  audios = []
   const envio = {
     enviarTexto: async (jid, texto) => enviadas.push({ jid, texto }),
     enviarArquivo: async () => {},
     enviarTextoMago: async (texto) => enviadas.push({ jid: 'MAGO', texto }),
-    enviarArquivoMago: async () => {}
+    enviarArquivoMago: async () => {},
+    enviarAudio: async (jid, ogg) => audios.push({ jid, bytes: ogg.length })
   }
   const whatsapp = {
     estado: { situacao: 'conectado', numero: '5551900000000' },
     envio,
     jidDoTelefone: async (t) => `${t}@s.whatsapp.net`,
+    resolverPorNome: (nome) => (/ana/i.test(nome) ? '5551977776666@s.whatsapp.net' : null),
     qrImagem: async () => null,
     pedirCodigoPareamento: async () => 'ABCD1234'
   }
@@ -244,4 +247,34 @@ test('Lançador: sem código não entra; com código vê o estado e confirma pag
   assert.equal(r.status, 400)
   r = await api('/enviar', { token, corpo: { lista: 'lista que não existe' } })
   assert.equal(r.j.ok, false)
+})
+
+test('Lançador: áudio da Ágata vira nota de voz para a conversa achada pelo nome', async () => {
+  const token = 'a'.repeat(40)
+  fs.writeFileSync(path.join(pastaDados, 'lancador.json'), JSON.stringify({ token }))
+  const mandarAudio = async (nome, corpo) => {
+    const r = await fetch(base + '/api/lancador/audio', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/ogg', 'x-nome': Buffer.from(nome, 'utf8').toString('base64') },
+      body: corpo
+    })
+    return { status: r.status, j: await r.json() }
+  }
+  const ogg = Buffer.alloc(500, 7)
+  audios = []
+  let r = await mandarAudio('Ana Souza', ogg)
+  assert.equal(r.status, 200)
+  assert.equal(r.j.ok, true)
+  assert.equal(audios.length, 1)
+  assert.equal(audios[0].jid, '5551977776666@s.whatsapp.net')
+  assert.equal(audios[0].bytes, 500)
+  // nome que o Atendente não conhece: não manda e explica
+  r = await mandarAudio('Fulano Desconhecido', ogg)
+  assert.equal(r.j.ok, false)
+  assert.equal(audios.length, 1)
+  // sem o cabeçalho do nome: erro
+  r = await fetch(base + '/api/lancador/audio', {
+    method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/ogg' }, body: ogg
+  })
+  assert.equal(r.status, 400)
 })

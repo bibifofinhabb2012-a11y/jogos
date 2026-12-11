@@ -223,6 +223,8 @@ function criarConsultas (db) {
 
     // Clientes
     cliente: (jid) => q('SELECT * FROM clientes WHERE jid = ?').get(jid),
+    // Para o Lançador achar uma conversa pelo nome quando a Ágata manda áudio pelo Atendente.
+    clientesRecentes: (limite = 500) => q('SELECT jid, nome_whatsapp, visto_em FROM clientes WHERE ignorado = 0 ORDER BY visto_em DESC LIMIT ?').all(limite),
     tocarCliente (jid, nomeWhatsapp, agora) {
       q(`INSERT INTO clientes (jid, nome_whatsapp, visto_em, criado_em) VALUES (?, ?, ?, ?)
          ON CONFLICT(jid) DO UPDATE SET visto_em = excluded.visto_em,

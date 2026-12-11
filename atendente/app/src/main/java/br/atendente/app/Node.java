@@ -129,19 +129,28 @@ final class Node {
         if (fs == null || !new File(pastaLibs(c), "libnode.so").exists()) throw new Exception("o Node.js não veio dentro do app.");
         for (File f : fs) {
             Matcher m = p.matcher(f.getName());
-            if (m.matches()) Os.symlink(f.getAbsolutePath(), new File(l, m.group(1)).getAbsolutePath());
+            if (m.matches()) {
+                File destino = new File(l, m.group(1));
+                try { java.nio.file.Files.deleteIfExists(destino.toPath()); } catch (Exception e) { destino.delete(); } // idempotente: nunca EEXIST
+                Os.symlink(f.getAbsolutePath(), destino.getAbsolutePath());
+            }
         }
         dados(c).mkdirs();
         prefs(c).edit().putString("preparado", versao).apply();
     }
 
     static void apagar(File f) {
-        if (f == null || !f.exists()) return;
-        if (f.isDirectory() && !java.nio.file.Files.isSymbolicLink(f.toPath())) {
+        if (f == null) return;
+        java.nio.file.Path path = f.toPath();
+        boolean link = java.nio.file.Files.isSymbolicLink(path);
+        // Cuidado: f.exists() segue o symlink, então um atalho pendurado (alvo sumiu, p.ex. depois de
+        // atualizar o app) daria "não existe" e não seria apagado — e o próximo symlink falharia com EEXIST.
+        if (!link && !f.exists()) return;
+        if (!link && f.isDirectory()) {
             File[] fs = f.listFiles();
             if (fs != null) for (File x : fs) apagar(x);
         }
-        f.delete();
+        try { java.nio.file.Files.deleteIfExists(path); } catch (Exception e) { f.delete(); }
     }
 
     /** O comando node com o ambiente certo, rodando na pasta do programa. */

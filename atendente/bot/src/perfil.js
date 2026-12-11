@@ -13,7 +13,7 @@ export const FORMATO = 'atendente-perfil'
 export const PASTA_MODELOS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'perfis')
 
 const AJUSTES_DO_PERFIL = ['nome_atendente', 'pagamento', 'passos', 'palavra_sair', 'pausa_horas', 'limite_horas', 'retencao_dias',
-  'cmd_pagou', 'cmd_assumir', 'cmd_liberar', 'cmd_valor', 'cmd_hoje', 'cmd_ajuda', 'cmd_painel']
+  'modo_atendimento', 'cmd_pagou', 'cmd_assumir', 'cmd_liberar', 'cmd_valor', 'cmd_hoje', 'cmd_ajuda', 'cmd_painel']
 const AJUSTES_PIX = ['pix_tipo', 'pix_chave', 'pix_titular', 'pix_banco']
 const CAMPOS_ITEM = ['tipo', 'nome', 'titulo', 'no_nome', 'preco', 'preco_primeira', 'sob_consulta', 'disponivel', 'esconder', 'resposta']
 const CAMPOS_LISTA = ['nome', 'por_signo', 'modo', 'horario', 'dias', 'modelo', 'ativa']

@@ -125,6 +125,10 @@ export const PASSOS_PADRAO = [{ tipo: 'nome', completo: true }]
 export const AJUSTES_PADRAO = {
   perfil_nome: '',
   nome_atendente: '',
+  // Quem responde os clientes: 'robo' (o menu do Atendente, como sempre), 'agata' (o bot fica quieto e a Ágata,
+  // no Lançador, responde cada mensagem) ou 'recado' (o bot fica quieto e a Ágata deixa um recado). Troca-se pelo
+  // Lançador (POST /api/lancador/modo).
+  modo_atendimento: 'robo',
   pagamento: 'pix',               // pix: serviço com preço pede Pix e comprovante; nenhum: o pedido vai direto para você
   passos: JSON.stringify(PASSOS_PADRAO),
   palavra_sair: 'sair',

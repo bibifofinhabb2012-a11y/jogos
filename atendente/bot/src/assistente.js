@@ -375,6 +375,9 @@ export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agor
       }
       if (c.com_mago) return
       if (c.pausado_ate && c.pausado_ate > agora()) return
+      // Modo da Ágata: o bot não roda o menu; quem responde é a Ágata (no Lançador), que viu a mesma mensagem
+      // pela notificação do WhatsApp. O contato já ficou anotado (whatsapp.tratar), então ela acha a conversa.
+      if ((banco.ajuste('modo_atendimento') || 'robo') !== 'robo') return
 
       let estado = c.estado ? JSON.parse(c.estado) : null
       const limite = Number(banco.ajuste('limite_horas')) * HORA

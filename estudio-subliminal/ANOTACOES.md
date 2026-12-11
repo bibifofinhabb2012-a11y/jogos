@@ -1,5 +1,11 @@
 # Estúdio Subliminal: anotações do projeto
 
+## Resumo (memória rápida)
+- **O que é:** app Android para criar áudios subliminais: afirmações viram voz (TTS do Android), misturadas com música, natureza, frequências, batidas binaurais, tons isocrônicos e ruídos, num arquivo só.
+- **Tecnologia:** fonte em `estudio-subliminal/web/`, lida direto como assets; controles HTML nativos com rótulo e região `#status`.
+- **Versão atual:** 1.2.1. APK no fluxo `estudio-subliminal-apk.yml` (`estudio-subliminal-apk`).
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 App Android para criar áudios subliminais: afirmações digitadas viram voz (TextToSpeech do Android), misturadas com música enviada, natureza, frequências, batidas binaurais, tons isocrônicos e ruídos, e gravadas num arquivo só. Quem usa é cega e usa TalkBack: tudo é controle HTML nativo, com rótulo, e cada ação é anunciada na região `#status`.
 
 ## Onde está cada coisa

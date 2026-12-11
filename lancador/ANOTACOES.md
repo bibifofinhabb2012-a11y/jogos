@@ -1,5 +1,11 @@
 # Lançador Acessível: anotações
 
+## Resumo (memória rápida)
+- **O que é:** tela inicial (launcher) do Android para quem usa TalkBack: telas, pastas, docas, mover/pegar/soltar pelas ações do leitor; assistente Ágata (várias IAs, conversa, resumo), Ajudante (serviço de acessibilidade), e integração funda com o Shizuku (central de controle, poder de dev, pausa nos apps de banco, autoliberar permissões).
+- **Tecnologia:** **Java puro, sem WebView** (as ações do TalkBack precisam de views nativas); a única biblioteca é a do Shizuku. Código em `lancador/app/src/main/java/br/lancador/app/`.
+- **Versão atual:** 2.8. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
+- **Convenções entre apps:** `../CONVENCOES.md` (aparência e barras do sistema nasceram aqui, em `Visual.aplicarBarras`).
+
 Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com apps e pastas, tudo organizável só com as ações do leitor de tela. Pedido: mover, soltar, reorganizar, criar pastas e pôr itens nelas, várias telas, pegar um item de um lugar e pôr em outro com ações do TalkBack. A pessoa usa no Poco X7 Pro (HyperOS, Android 15) como tela inicial do dia a dia, desde as primeiras versões.
 
 ## Como funciona

@@ -1,5 +1,11 @@
 # Figurinhas Acessíveis (nome provisório)
 
+## Resumo (memória rápida)
+- **O que é:** app Android para criar figurinhas do WhatsApp com descrição para leitor de tela no texto de acessibilidade (foto, GIF, figurinha, quadro ou trecho de vídeo), com pacotes e recebidas descritas; IA com Gemini ou Groq.
+- **Tecnologia:** fonte em `figurinhas/web/`, lida direto como assets; pacote `br.figurinhas.app`. App à parte do Orfeu; está em Mais apps do Lançador.
+- **Versão atual:** 0.1. APK no fluxo `figurinhas-apk.yml` (`figurinhas-apk`), assinado por `VOZ_FRASE` (`downloads/figurinhas.apk`).
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 App Android separado (pacote `br.figurinhas.app`) para criar figurinhas do WhatsApp com descrição para leitor de tela. A pessoa pediu que fosse um app à parte do Orfeu (que é só mecanismo de voz). Faz parte da "marca" de apps acessíveis; está em Mais apps do Lançador.
 
 ## Ideia central

@@ -1,5 +1,11 @@
 # Atendente (app Android)
 
+## Resumo (memória rápida)
+- **O que é:** bot de atendimento no WhatsApp rodando dentro do celular, sem Termux; perfis import/export (modelos Mago, agendamento, loja, dúvidas, programadas), envios programados (carta do dia, signos). Liga-se ao Lançador por `/api/lancador`.
+- **Tecnologia:** bot em `atendente/bot/` (testes `npm test`); app Android `br.atendente.app` com painel em WebView; IA no painel com Gemini e Groq.
+- **Versão atual:** 1.1. APK no fluxo `atendente-apk.yml` (`downloads/atendente.apk`); mudanças no bot vão sem APK novo por `atendente-programa.yml` (`downloads/atendente-programa.zip`). **Os dois fluxos contam como compilar.**
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 App separado. Quando a pessoa disser "Atendente", é este.
 
 O bot de atendimento no WhatsApp roda dentro do celular, sem Termux:

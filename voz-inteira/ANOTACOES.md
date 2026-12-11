@@ -1,5 +1,11 @@
 # Voz Inteira: anotações do projeto
 
+## Resumo (memória rápida)
+- **O que é:** ligação de voz entre duas pessoas com som cru e de alta qualidade (Opus até 510 kbps, estéreo, 48 kHz, sem eco/ruído/AGC — cada um vira opção). Quem usa é cega; a outra pessoa também usa leitor de tela.
+- **Tecnologia:** fonte em `voz-inteira/web/`, lida direto como assets; controles HTML nativos com rótulo e região `#status`. PC em `voz-inteira/pc/` (Electron + captura em C++). Servidor de nomes em `voz-inteira/nomes/` (Cloudflare Worker + Durable Object).
+- **Versão atual:** 2.2. APK no fluxo `voz-inteira-apk.yml` (`voz-inteira-apk`), assinatura fixa derivada de `VOZ_FRASE` (conferir `chave.txt` no artefato antes de publicar); PC `voz-inteira-pc.yml`; nomes `voz-inteira-nomes.yml`.
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 App Android de ligação de voz entre duas pessoas, com som cru e de alta qualidade, como o TeamTalk com tudo desligado: Opus até 510 kbps, estéreo, 48 kHz, sem cancelamento de eco, sem supressão de ruído e sem controle automático de volume (cada um vira opção). Quem usa é cega e usa TalkBack; a outra pessoa também usa leitor de tela. Tudo é controle HTML nativo com rótulo, e cada acontecimento é anunciado em `#status`.
 
 ## Como funciona

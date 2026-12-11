@@ -1,5 +1,11 @@
 # Meu Bebê: anotações do projeto
 
+## Resumo (memória rápida)
+- **O que é:** jogo acessível para quem usa TalkBack (a pessoa que pede e testa é cega).
+- **Tecnologia / fonte da verdade:** `meu-bebe/web/meu-bebe.html` — **em toda mudança, copiar para** `meu-bebe/app/src/main/assets/index.html`. Sons novos em `meu-bebe/sons/`, embutidos com `python3 meu-bebe/ferramentas/embutir_sons.py` (registrar autor e licença nos créditos de "Como jogar").
+- **Versão atual:** 2.3. APK no fluxo (`meu-bebe-apk`); cada versão sobe `versionCode` e `versionName` em `meu-bebe/app/build.gradle`.
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 Tudo o que uma sessão nova precisa para continuar o trabalho sem a conversa original.
 
 ## Quem joga e como conversar

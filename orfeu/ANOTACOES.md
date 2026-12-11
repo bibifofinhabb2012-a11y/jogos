@@ -1,5 +1,11 @@
 # Orfeu (vozes no aparelho, clonagem e ajustes no estilo do Eloquence)
 
+## Resumo (memória rápida)
+- **O que é:** app de vozes (Android e Windows): motores que rodam no aparelho, clonagem instantânea (Pocket, ZipVoice, Phonon pela Gradium), desenhar vozes misturando, ajustes no estilo do Eloquence, estúdio para a voz refinada e mecanismo de voz do Android para o TalkBack.
+- **Tecnologia:** página em `orfeu/web/` (a mesma no Android e no Windows); Java em `orfeu/app/`. PC em `orfeu/pc/` (Electron, sherpa-onnx-node, Phonon via koffi).
+- **Versão atual:** 0.6. APK no fluxo `orfeu-apk.yml` (`orfeu-apk`), assinado por `VOZ_FRASE` (`downloads/orfeu.apk`); PC no fluxo `orfeu-pc.yml` (release `orfeu-pc`, `downloads/orfeu-pc.json`).
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 Pedido da pessoa (dez/2026): um app que clone vozes e crie vozes, que rode no Android (Poco X7 Pro) e possa ser treinado no computador (Ryzen 5 2600, 16 GB, RX 580 8 GB), com ajustes como os do Eloquence (tom, velocidade, respiração, tamanho da cabeça). Todas as bibliotecas de clonagem instantânea, e a opção de pagar para treinar uma voz refinada. Android e Windows.
 
 ## Estrutura

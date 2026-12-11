@@ -1,5 +1,11 @@
 # Simulador de Vida: anotações do projeto
 
+## Resumo (memória rápida)
+- **O que é:** audiogame de sobrevivência em 3D para computador (Windows), em C++. Quem pede e testa é cega e joga com NVDA.
+- **Tecnologia:** C++; fala pelo NVDA (controller client). Aqui na sessão, testa-se com `--roteiro` (sem som nem janela).
+- **Versão:** sem APK — compila para Windows no fluxo `simulador-windows.yml` (`simulador-de-vida-windows`).
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 Audiogame de sobrevivência em 3D para computador (Windows), em C++. Quem pede e testa é cega e joga com NVDA. Leia também o `CLAUDE.md` da raiz.
 
 ## Para continuar numa sessão nova

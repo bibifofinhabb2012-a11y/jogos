@@ -1,5 +1,11 @@
 # Linear Video (antes Cena Falada): anotações
 
+## Resumo (memória rápida)
+- **O que é:** gravador e editor de vídeo acessível (Android); atualiza-se sozinho por `downloads/cena-falada.json`, com as novidades de `cena-falada/novidades.txt`.
+- **Tecnologia:** interface em `cena-falada/web/`; Java com CameraX, Media3 Transformer e ML Kit. O nome mudou na 2.7, mas pasta, pacote (`br.cenafalada.app`) e fluxo seguem com o nome antigo.
+- **Versão atual:** 3.1. APK no fluxo `cena-falada-apk.yml` (`downloads/cena-falada.apk`), assinado por `VOZ_FRASE`. PC em `cena-falada/pc/` (Electron + C++ + softcam); desde a 3.0 é o editor completo; fluxo `cena-falada-pc.yml`.
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 O nome do app mudou na 2.7: pasta, pacote (`br.cenafalada.app`), fluxo e arquivos em `downloads/` continuam com o nome antigo, e a câmera virtual do Windows ainda se chama "Cena Falada" (o atalho do programa virou "Linear Video" na 3.0).
 
 Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um gravador e editor de vídeo totalmente acessível", para gravar vídeos em geral e mandar para amigos.

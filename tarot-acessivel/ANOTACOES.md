@@ -1,5 +1,11 @@
 # Ânima: anotações
 
+## Resumo (memória rápida)
+- **O que é:** tarot virtual (nome mudou de "Tarot Acessível" para "Ânima" na 1.8; pasta, pacote e fluxo seguem com o nome antigo). Tiragens viram imagem reta e alinhada para mandar ao consulente; baralhos próprios por foto; embaralhar sacudindo. Link da mesa para o consulente (Cloudflare Worker `anima-mesa`).
+- **Tecnologia:** fonte em `tarot-acessivel/web/`, lida direto como assets. Perfis de oraculista, abertura e aparência em `web/anima.js`. Desde a 1.29, Ajustes é um menu de categorias. PC em `tarot-acessivel/pc/` (Electron); versão Tauri em teste em `pc-tauri/` (separada até ser aprovada).
+- **Versão atual:** 1.29. APK no fluxo `tarot-acessivel-apk.yml` (`tarot-acessivel-apk`), assinado por `VOZ_FRASE` (`downloads/tarot-acessivel.apk`); PC `anima-pc.yml`; mesa `anima-mesa.yml`.
+- **Convenções entre apps:** `../CONVENCOES.md`.
+
 Tarot virtual para quem atende com leitor de tela (TalkBack). Pedido: só as imagens das cartas com os nomes, sem significado nem palavra-chave; tiragens organizadas para virar uma imagem reta e alinhada que se manda ao consulente (as fotos de cartas físicas saíam tortas); baralhos próprios fotografados com ajuda de quem enxerga; embaralhar sacudindo o celular, com botão para parar e travar.
 
 ## Onde está cada coisa

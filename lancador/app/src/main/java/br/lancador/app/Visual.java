@@ -215,6 +215,90 @@ class Visual {
     /** 1.4: botões fixos (barra de atalhos no alto e Anterior, Apps, IA, Ajustes, Próxima embaixo). Sem eles, gestos e as ações do título. */
     static boolean botoesFixos(Context c) { return prefs(c).getBoolean("botoes", false); }
 
+    // ---------------------------------------------------------------- 2.11: estilo dos ícones (como no iPhone): normal, claro, escuro, tingido, transparência
+    static final String[] NOMES_ICONE_MODO = {"Normal (cada app)", "Claro", "Escuro", "Tingido com uma cor", "Transparência (padrão)"};
+    static int iconeModo(Context c) { return Math.max(0, Math.min(NOMES_ICONE_MODO.length - 1, prefs(c).getInt("iconeModo", 4))); } // 4 = Transparência (padrão)
+
+    static final String[] NOMES_ICONE_COR = {"Branco suave", "Azul", "Índigo", "Roxo", "Verde", "Rosa", "Âmbar", "Vermelho", "Ciano", "Cinza-claro"};
+    private static final int[] ICONE_CORES = {0xFFEFF2F8, 0xFF5B9DFF, 0xFF8A93FF, 0xFFB69CFF, 0xFF6BEA7A, 0xFFFF8FBE, 0xFFFFC43D, 0xFFFF6B6B, 0xFF4DD8FF, 0xFFC7CDD9};
+    static int iconeCorIdx(Context c) { return Math.max(0, Math.min(ICONE_CORES.length - 1, prefs(c).getInt("iconeCor", 0))); }
+    static int iconeCor(Context c) { return ICONE_CORES[iconeCorIdx(c)]; }
+
+    /**
+     * Devolve o ícone no estilo escolhido (modo != 0). Quando o app oferece a camada monocromática temática
+     * (Android 13+), vira um glifo limpo (como no iPhone); senão, no modo Transparência faz um efeito universal
+     * de "branco suave" pela luminância, e nos outros modos mantém o ícone (só sobre a plaquinha do modo).
+     * `moldado` é o ícone já recortado no formato; `original` é o desenho cru (para pegar a camada monocromática).
+     */
+    static android.graphics.Bitmap iconeEstilo(Context ctx, Drawable original, android.graphics.Bitmap moldado, int t, int forma, int modo, int cor) {
+        if (modo == 0 || moldado == null || t <= 0) return moldado;
+        int plaquinha, glifo; boolean fosco = false;
+        switch (modo) {
+            case 1: plaquinha = 0xF5EEF1F7; glifo = 0xFF21252E; break;          // claro: plaquinha clara, glifo escuro
+            case 2: plaquinha = 0xF01A1D26; glifo = 0xFFECEFF5; break;          // escuro: plaquinha escura, glifo claro
+            case 3: plaquinha = 0xE6191C24; glifo = cor; break;                 // tingido: glifo na cor escolhida
+            default: plaquinha = 0x1FFFFFFF; glifo = 0xF2EFF2F8; fosco = true; break; // transparência: branco suave
+        }
+        android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(t, t, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        float raio = forma == 1 ? t / 2f : t * 0.3f;
+        android.graphics.Path f = new android.graphics.Path();
+        if (forma == 1) f.addCircle(t / 2f, t / 2f, t / 2f, android.graphics.Path.Direction.CW);
+        else f.addRoundRect(new android.graphics.RectF(0, 0, t, t), raio, raio, android.graphics.Path.Direction.CW);
+        c.save();
+        c.clipPath(f);
+        android.graphics.Paint pl = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        pl.setColor(plaquinha);
+        c.drawRect(0, 0, t, t, pl);
+        Drawable mono = null;
+        if (android.os.Build.VERSION.SDK_INT >= 33 && original instanceof android.graphics.drawable.AdaptiveIconDrawable) {
+            try { mono = ((android.graphics.drawable.AdaptiveIconDrawable) original).getMonochrome(); } catch (Exception e) { mono = null; }
+        }
+        if (mono != null) {
+            // glifo temático do app: usa só o alfa dele, pintado na cor do modo
+            int extra = Math.round(t * 0.25f);
+            android.graphics.Bitmap mk = android.graphics.Bitmap.createBitmap(t, t, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas mc = new android.graphics.Canvas(mk);
+            try { mono = mono.mutate(); } catch (Exception e) { /* nada */ }
+            mono.setBounds(-extra, -extra, t + extra, t + extra);
+            mono.draw(mc);
+            android.graphics.Paint pg = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+            pg.setColorFilter(new android.graphics.PorterDuffColorFilter(glifo, android.graphics.PorterDuff.Mode.SRC_IN));
+            float ins = t * 0.12f;
+            c.drawBitmap(mk, null, new android.graphics.RectF(ins, ins, t - ins, t - ins), pg);
+        } else if (fosco) {
+            // transparência sem camada temática: branco suave pela luminância (as partes claras do ícone viram branco)
+            android.graphics.Paint pi = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+            float[] m = {
+                    0, 0, 0, 0, 239,
+                    0, 0, 0, 0, 242,
+                    0, 0, 0, 0, 248,
+                    0.33f, 0.5f, 0.17f, 0, 0};
+            pi.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));
+            pi.setAlpha(230);
+            float ins = t * 0.1f;
+            c.drawBitmap(moldado, null, new android.graphics.RectF(ins, ins, t - ins, t - ins), pi);
+        } else {
+            // claro/escuro/tingido sem camada temática: mantém o ícone (dessaturado de leve), sobre a plaquinha
+            android.graphics.Paint pi = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+            android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+            cm.setSaturation(0.65f);
+            pi.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+            float ins = t * 0.1f;
+            c.drawBitmap(moldado, null, new android.graphics.RectF(ins, ins, t - ins, t - ins), pi);
+        }
+        c.restore();
+        if (fosco) {
+            android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            pb.setStyle(android.graphics.Paint.Style.STROKE);
+            pb.setStrokeWidth(Math.max(1f, t * 0.03f));
+            pb.setColor(0x40FFFFFF);
+            if (forma == 1) c.drawCircle(t / 2f, t / 2f, t / 2f - pb.getStrokeWidth() / 2, pb);
+            else c.drawRoundRect(new android.graphics.RectF(1, 1, t - 1, t - 1), raio, raio, pb);
+        }
+        return out;
+    }
+
     // ---------------------------------------------------------------- Papel da tela de bloqueio
 
     static void papelDeBloqueio(Activity a, Uri u) {

@@ -66,6 +66,12 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Pasta dizer "recolhida" ou "expandida"** quando o Poco receber o Android 16.
 - **Trocar o jeito de falar avisos** quando o Poco receber o Android 16 (o atual foi marcado como obsoleto).
 
+- **Resposta em áudio no Modo ausente (voz da Ágata)** (anotada em 11/12/2026)
+  - No Modo ausente (2.19), hoje a Ágata responde em TEXTO, porque o WhatsApp só deixa um app de fora responder pela ação da notificação, que aceita só texto. Não dá para mandar nota de voz por aí.
+  - Desejo: quando a pessoa ligar o modo, a Ágata responder com um ÁUDIO na voz escolhida dela.
+  - Caminho possível: pelo **Atendente**, que conecta ao WhatsApp pelo protocolo (Baileys) e consegue, sim, enviar nota de voz (ptt). A ideia é o Modo ausente do Lançador pedir ao Atendente (por `/api/lancador`) para gerar o áudio (TTS na voz da Ágata, via Orfeu/mecanismo de voz) e enviar como nota de voz à conversa. Precisa do Atendente pareado ao mesmo WhatsApp.
+  - Enquanto isso não existe, fica o texto no Lançador e, com a pessoa presente, o "Enviar o áudio" da resposta da IA (2.7).
+
 ### Vários apps
 
 - **Pensar em um nome para a marca de desenvolver apps** (anotada em 10/12/2026)

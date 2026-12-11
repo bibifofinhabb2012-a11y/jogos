@@ -28,7 +28,23 @@ import java.io.File;
 public final class Avatar {
     private Avatar() {}
 
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("avatar", Context.MODE_PRIVATE); }
+    // Perfil de avatar ativo: "avatar" é o normal (tela inicial); "avatar_ausente" é o do Modo ausente.
+    // Troca-se com usarPerfil(...) só na thread principal (desenho e edição), restaurando logo em seguida.
+    static volatile String perfil = "avatar";
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(perfil, Context.MODE_PRIVATE); }
+
+    /** Troca o perfil ativo (limpa o cache de bitmaps). Use e restaure para "avatar" na mesma thread. */
+    static void usarPerfil(String p) { if (!perfil.equals(p)) { perfil = p; esquecer(); } }
+
+    /** Desenha o avatar de um perfil (p.ex. "avatar_ausente") para notificação, sem mexer no perfil atual fora daqui. */
+    static Bitmap paraNotificacaoDoPerfil(Context c, String p, int emocao) {
+        synchronized (CACHE) {
+            String antes = perfil;
+            try { usarPerfil(p); return bitmap(c, 128, emocao); }
+            catch (Exception e) { return null; }
+            finally { usarPerfil(antes); }
+        }
+    }
 
     // ---------------------------------------------------------------- Emoções
     static final int NEUTRO = 0, FELIZ = 1, MUITO_FELIZ = 2, SURPRESA = 3, ASSUSTADA = 4, TRISTE = 5, PENSANDO = 6, PISCANDO = 7;

@@ -45,7 +45,7 @@ public class Avisos extends NotificationListenerService {
         synchronized (contagem) { int t = 0; for (int n : contagem.values()) t += n; return t; }
     }
 
-    @Override public void onListenerConnected() { ativo = this; recontar(); }
+    @Override public void onListenerConnected() { ativo = this; recontar(); try { if (Ausente.ligado(this)) Ausente.mostrarStatus(getApplicationContext()); } catch (Throwable e) { /* nada */ } }
     @Override public void onListenerDisconnected() { if (ativo == this) ativo = null; synchronized (contagem) { contagem.clear(); } avisar(); }
     @Override public void onNotificationPosted(StatusBarNotification s) {
         recontar();
@@ -57,7 +57,10 @@ public class Avisos extends NotificationListenerService {
         try { atendendo = Atendimento.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         if (!atendendo) try { Anuncios.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         try { Gatilhos.notificacao(this, s); } catch (Throwable e) { /* nada */ }
-        if (!atendendo) try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        // 2.19: o Modo ausente responde sozinho; quando cuida, não pergunta "quer responder?"
+        boolean ausente = false;
+        if (!atendendo) try { ausente = Ausente.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!atendendo && !ausente) try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
     }
     @Override public void onNotificationRemoved(StatusBarNotification s) { recontar(); if (aoMudarLista != null) avisar(); }
 

@@ -3,7 +3,7 @@
 ## Resumo (memória rápida)
 - **O que é:** tela inicial (launcher) do Android para quem usa TalkBack: telas, pastas, docas, mover/pegar/soltar pelas ações do leitor; assistente Ágata (várias IAs, conversa, resumo), Ajudante (serviço de acessibilidade), e integração funda com o Shizuku (central de controle, poder de dev, pausa nos apps de banco, autoliberar permissões).
 - **Tecnologia:** **Java puro, sem WebView** (as ações do TalkBack precisam de views nativas); a única biblioteca é a do Shizuku. Código em `lancador/app/src/main/java/br/lancador/app/`.
-- **Versão atual:** 2.9. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
+- **Versão atual:** 2.10. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
 - **Convenções entre apps:** `../CONVENCOES.md` (aparência e barras do sistema nasceram aqui, em `Visual.aplicarBarras`).
 
 Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com apps e pastas, tudo organizável só com as ações do leitor de tela. Pedido: mover, soltar, reorganizar, criar pastas e pôr itens nelas, várias telas, pegar um item de um lugar e pôr em outro com ações do TalkBack. A pessoa usa no Poco X7 Pro (HyperOS, Android 15) como tela inicial do dia a dia, desde as primeiras versões.
@@ -65,6 +65,13 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - O HyperAI da Xiaomi e o Circular para pesquisar do Google não têm API para outros apps: não há como usar a IA deles. O papel de parede atual só pode ser lido em Android antigo (nas versões novas o sistema não deixa); por isso a descrição vem do papel escolhido pelo próprio lançador.
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
+
+## Novidades da 2.10 (cores das telas de ajustes, escolhíveis)
+### Cores das telas de ajustes (fundo e abas, escolhíveis)
+- Antes, o fundo das telas internas (`TelaBase`, usado por Configurações, Arquivos, Central, O que chegou, Procurar) vinha de `Visual.fundoJanelas` tingido pelo papel de parede (2.2), e as abas das linhas eram `vidro(0x1CFFFFFF)` (branco bem translúcido). Agora o padrão é **índigo** no fundo e **azul mais claro com leve transparência** nas abas, e a pessoa escolhe em Aparência.
+- `Visual`: `NOMES_COR_TELAS` + `CORES_TELAS` (7 temas de 3 paradas de degradê, todas escuras para o branco ficar legível) e `corTelas(c)` (pref `corTelas`, 0 = índigo); a última opção, "Automático (segue o papel)", não tem entrada em `CORES_TELAS` — cai no caminho antigo de tingir o azul-noite pelo papel. `NOMES_COR_ABAS` + `CORES_ABAS` (cor-base com alfa ~0xC0 = leve transparência; `vidro()` clareia o topo) e `corAbas(c)`/`corAbasIdx(c)` (pref `corAbas`, 0 = azul claro índigo-400 `0xC05C6BC0`). `fundoJanelas` reescrito para ler `corTelas`.
+- `TelaBase`: `linha()` e `botaoBarra()` usam `Visual.vidro(Visual.corAbas(this), …)` no estado em repouso (foco/pressionado continuam brancos, como destaque). O fundo (`col`) já lia `fundoJanelas`.
+- `ConfigActivity.aparencia()`: grupo novo "Cores das telas de ajustes" com "Cor de fundo das telas" e "Cor das abas das linhas"; cada escolha salva (`visualInt`) e chama `recreate()` (como `corFoco`), então a cor aparece na hora. Só o `TelaBase` usa `fundoJanelas`, então a tela inicial (papel) não muda.
 
 ## Novidades da 2.9 (linha escura no topo e atualização manual de primeira)
 - Linha escura no alto da tela, abaixo do relógio: era a **borda de cima do degradê** do `topo` (`degrade(0xCC0B0F1C, 0x000B0F1C)`), que escurece o alto para o relógio/data ficarem legíveis sobre o papel. Com a tela de ponta a ponta, o listener de insets fazia `raiz.setPadding(i.left, i.top, i.right, i.bottom)`, empurrando o `topo` para **baixo** da barra de status; acima dele sobrava uma tira de papel de parede, e a divisa papel→escuro-a-80% virava uma linha dura. A base não tinha isso (lá o problema era a faixa do sistema, já resolvida com `setNavigationBarContrastEnforced(false)`).

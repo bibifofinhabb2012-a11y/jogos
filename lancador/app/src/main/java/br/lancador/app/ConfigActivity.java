@@ -1383,6 +1383,30 @@ public class ConfigActivity extends TelaBase {
             linha("Ligar o atendimento", null, () -> AtendenteApp.comando(this, "ligar"), null);
             linha("Desligar o atendimento", null, () -> AtendenteApp.comando(this, "desligar"), null);
             linha("Desligar do Atendente", "Desligar do Atendente: o Lançador esquece o código e não vê mais os pedidos", () -> { AtendenteApp.esquecer(this); desenhar(); falar("Desligado do Atendente."); }, null);
+
+            // 2.23: quem responde os clientes — o robô do Atendente, ou a assistente (responde cada mensagem, ou deixa um recado).
+            cabecalho("Quem responde os clientes");
+            final String nome = Persona.nome(this);
+            final String[] modosNomes = {"Robô: o menu do Atendente (como sempre)", nome + " responde cada mensagem (com IA)", nome + " deixa um recado"};
+            final java.util.List<String> modos = java.util.Arrays.asList(AtendenteApp.MODOS);
+            int mi = Math.max(0, modos.indexOf(AtendenteApp.modoAtende(this)));
+            entrada("Como o Atendente atende", modosNomes[mi], () -> escolher("Como o Atendente atende", modosNomes, Math.max(0, modos.indexOf(AtendenteApp.modoAtende(this))),
+                    k -> { AtendenteApp.definirModo(this, AtendenteApp.MODOS[k]); desenhar();
+                        falar(k == 0 ? "O Atendente atende sozinho pelo menu." : k == 1 ? nome + " vai responder cada mensagem." : nome + " vai deixar um recado."); }));
+            String modo = AtendenteApp.modoAtende(this);
+            if (!modo.equals("robo")) {
+                texto("Para " + nome + " atender, o Atendente fica quieto (sem o menu) e precisa estar ligado na MESMA conta de WhatsApp. " + nome + " vê a mensagem na notificação e responde pela própria conversa — texto pela notificação, ou áudio na voz dela pelo Atendente.");
+                interruptor("Responder em áudio (a voz de " + nome + ")", "quando der; se não der, vai em texto",
+                        AtendenteApp.responderAudio(this), v -> AtendenteApp.responderAudio(this, v));
+                if (modo.equals("agata"))
+                    interruptor("Confirmar antes de enviar", "mostra a resposta e espera você tocar em Mandar; desligado, " + nome + " manda sozinha",
+                            AtendenteApp.confirmar(this), v -> { AtendenteApp.confirmar(this, v); desenhar(); });
+                if (modo.equals("recado")) {
+                    String rec = AtendenteApp.recado(this);
+                    entrada("O recado de " + nome, rec.length() > 42 ? rec.substring(0, 42) + "…" : rec,
+                            () -> pedirTexto("O recado de " + nome, AtendenteApp.recado(this), t -> { AtendenteApp.recado(this, t); desenhar(); }));
+                }
+            }
         }
         interruptor("Falar os avisos do Atendente", "pedido novo, comprovante e WhatsApp desconectado, mesmo sem fone",
                 AtendenteApp.falarAvisos(this), v -> AtendenteApp.prefs(this).edit().putBoolean("falar", v).apply());

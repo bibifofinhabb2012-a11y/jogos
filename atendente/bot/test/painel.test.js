@@ -250,6 +250,53 @@ test('Lançador: sem código não entra; com código vê o estado e confirma pag
   assert.equal(r.j.ok, false)
 })
 
+test('Lançador: modo de atendimento (robô/Ágata/recado) e resumo do perfil', async () => {
+  const api = async (caminho, { token, corpo } = {}) => {
+    const r = await fetch(base + '/api/lancador' + caminho, {
+      method: corpo ? 'POST' : 'GET',
+      headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...(corpo ? { 'content-type': 'application/json' } : {}) },
+      body: corpo ? JSON.stringify(corpo) : undefined
+    })
+    return { status: r.status, j: await r.json() }
+  }
+  const token = 'a'.repeat(40)
+  fs.writeFileSync(path.join(pastaDados, 'lancador.json'), JSON.stringify({ token }))
+  // começa como robô
+  let r = await api('/modo', { token })
+  assert.equal(r.j.modo, 'robo')
+  r = await api('/estado', { token })
+  assert.equal(r.j.modo, 'robo')
+  // troca para Ágata
+  r = await api('/modo', { token, corpo: { modo: 'agata' } })
+  assert.equal(r.j.ok, true)
+  assert.equal(r.j.modo, 'agata')
+  assert.equal(banco.ajuste('modo_atendimento'), 'agata')
+  r = await api('/estado', { token })
+  assert.equal(r.j.modo, 'agata')
+  // modo inválido: 400
+  r = await api('/modo', { token, corpo: { modo: 'voar' } })
+  assert.equal(r.status, 400)
+  assert.equal(banco.ajuste('modo_atendimento'), 'agata')
+  // resumo do perfil para a IA
+  r = await api('/perfil', { token })
+  assert.equal(r.j.ok, true)
+  assert.equal(typeof r.j.resumo, 'string')
+  // volta para robô (para não atrapalhar outros testes)
+  r = await api('/modo', { token, corpo: { modo: 'robo' } })
+  assert.equal(r.j.modo, 'robo')
+})
+
+test('Ágata: no modo agata/recado o bot não roda o menu', async () => {
+  banco.salvarAjuste('modo_atendimento', 'agata')
+  enviadas = []
+  await bot.mensagemDoCliente({ jid: '5551911112222@s.whatsapp.net', nomeWhatsapp: 'Cliente Novo', texto: 'oi', tipo: 'texto' })
+  assert.equal(enviadas.length, 0) // ficou quieto, a Ágata é quem responde
+  banco.salvarAjuste('modo_atendimento', 'robo')
+  enviadas = []
+  await bot.mensagemDoCliente({ jid: '5551911113333@s.whatsapp.net', nomeWhatsapp: 'Outro', texto: 'oi', tipo: 'texto' })
+  assert.ok(enviadas.length >= 1) // no modo robô, o menu responde
+})
+
 test('Lançador: áudio da Ágata vira nota de voz para a conversa achada pelo nome', async () => {
   const token = 'a'.repeat(40)
   fs.writeFileSync(path.join(pastaDados, 'lancador.json'), JSON.stringify({ token }))

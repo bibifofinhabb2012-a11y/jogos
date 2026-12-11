@@ -55,12 +55,15 @@ public class Avisos extends NotificationListenerService {
         // 1.7: o Atendimento dos clientes vem primeiro; quando ele cuida, o anúncio e o "quer responder?" ficam quietos
         boolean atendendo = false;
         try { atendendo = Atendimento.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
-        if (!atendendo) try { Anuncios.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        // 2.23: a assistente atende os clientes pelo Atendente (modo "agata"/"recado"); quando cuida, os outros ficam quietos
+        boolean secretaria = false;
+        if (!atendendo) try { secretaria = Secretaria.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!atendendo && !secretaria) try { Anuncios.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         try { Gatilhos.notificacao(this, s); } catch (Throwable e) { /* nada */ }
         // 2.19: o Modo ausente responde sozinho; quando cuida, não pergunta "quer responder?"
         boolean ausente = false;
-        if (!atendendo) try { ausente = Ausente.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
-        if (!atendendo && !ausente) try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!atendendo && !secretaria) try { ausente = Ausente.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!atendendo && !secretaria && !ausente) try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
     }
     @Override public void onNotificationRemoved(StatusBarNotification s) { recontar(); if (aoMudarLista != null) avisar(); }
 

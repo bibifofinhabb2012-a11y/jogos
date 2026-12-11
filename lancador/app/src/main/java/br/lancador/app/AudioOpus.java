@@ -49,24 +49,35 @@ final class AudioOpus {
             taxa[0] = 24000;
             return pcm;
         }
-        // voz do Android (ou Groq/gerada que caem nela): grava um WAV e relê
+        // voz do Android: usa o MESMO mecanismo e velocidade que a Ágata fala (ver Fala.criar), não o TTS padrão
+        // do sistema — senão o áudio saía na voz padrão do aparelho (p.ex. Eloquence) em vez da voz escolhida.
+        String motor = "sistema".equals(v) ? Persona.prefs(c).getString("motor", "") : "";
+        float vel = c.getSharedPreferences("modo_ia", Context.MODE_PRIVATE).getFloat("velocidade_voz", 1.2f);
         File wav = File.createTempFile("agata", ".wav", c.getCacheDir());
         try {
-            if (!falarParaWav(c, texto, wav)) throw new Exception("A voz do Android não gravou.");
+            if (!falarParaWav(c, texto, wav, motor, vel)) {
+                // o motor escolhido não deu: tenta o padrão do Android, para não ficar sem áudio
+                if (!motor.isEmpty() && falarParaWav(c, texto, wav, "", vel)) return lerWav(wav, taxa);
+                throw new Exception("A voz do Android não gravou.");
+            }
             return lerWav(wav, taxa);
         } finally {
             wav.delete();
         }
     }
 
-    /** Usa o mecanismo de voz do Android para gravar o texto num WAV. Espera terminar. */
-    private static boolean falarParaWav(Context c, String texto, File wav) throws Exception {
+    /**
+     * Usa o mecanismo de voz do Android para gravar o texto num WAV. Espera terminar.
+     * motor: pacote do mecanismo escolhido para a Ágata ("" = o padrão do sistema); vel: velocidade da fala.
+     */
+    private static boolean falarParaWav(Context c, String texto, File wav, String motor, float vel) throws Exception {
         final java.util.concurrent.CountDownLatch pronto = new java.util.concurrent.CountDownLatch(1);
         final boolean[] ok = {false};
         final android.speech.tts.TextToSpeech[] t = new android.speech.tts.TextToSpeech[1];
-        t[0] = new android.speech.tts.TextToSpeech(c.getApplicationContext(), st -> {
+        android.speech.tts.TextToSpeech.OnInitListener init = st -> {
             if (st != android.speech.tts.TextToSpeech.SUCCESS) { pronto.countDown(); return; }
             t[0].setLanguage(new java.util.Locale("pt", "BR"));
+            try { t[0].setSpeechRate(vel); } catch (Exception e) { /* mantém o padrão */ }
             t[0].setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
                 @Override public void onStart(String id) {}
                 @Override public void onDone(String id) { ok[0] = true; pronto.countDown(); }
@@ -74,7 +85,10 @@ final class AudioOpus {
             });
             String limitado = texto.length() > 3900 ? texto.substring(0, 3900) : texto;
             if (t[0].synthesizeToFile(limitado, null, wav, "agata") != android.speech.tts.TextToSpeech.SUCCESS) pronto.countDown();
-        });
+        };
+        t[0] = (motor == null || motor.isEmpty())
+                ? new android.speech.tts.TextToSpeech(c.getApplicationContext(), init)
+                : new android.speech.tts.TextToSpeech(c.getApplicationContext(), init, motor);
         try { pronto.await(30, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { /* segue */ }
         try { t[0].shutdown(); } catch (Exception e) { /* já era */ }
         return ok[0] && wav.exists() && wav.length() > 100;

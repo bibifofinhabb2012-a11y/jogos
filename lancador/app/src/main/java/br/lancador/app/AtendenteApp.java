@@ -43,6 +43,36 @@ final class AtendenteApp {
     static boolean falarAvisos(Context c) { return prefs(c).getBoolean("falar", true); }
     static boolean quieto(Context c) { return prefs(c).getBoolean("quieto", true); }
 
+    // 2.23: quem responde os clientes pelo Atendente — "robo" (o menu do Atendente, como sempre), "agata" (o Atendente
+    // fica quieto e a assistente responde cada mensagem) ou "recado" (o Atendente fica quieto e a assistente deixa um
+    // recado). O modo é guardado aqui e no bot (POST /modo), para os dois combinarem. Quem responde de fato é o
+    // Lançador (Secretaria), pela notificação do WhatsApp — por isso funciona na mesma conta.
+    static final String[] MODOS = {"robo", "agata", "recado"};
+    static String modoAtende(Context c) { return prefs(c).getString("modo", "robo"); }
+    static boolean respondendoSozinha(Context c) { String m = modoAtende(c); return (m.equals("agata") || m.equals("recado")) && ligado(c); }
+    static boolean confirmar(Context c) { return prefs(c).getBoolean("confirmar", true); }
+    static void confirmar(Context c, boolean v) { prefs(c).edit().putBoolean("confirmar", v).apply(); }
+    static boolean responderAudio(Context c) { return prefs(c).getBoolean("responder_audio", true); }
+    static void responderAudio(Context c, boolean v) { prefs(c).edit().putBoolean("responder_audio", v).apply(); }
+    static String recado(Context c) {
+        String r = prefs(c).getString("recado", "").trim();
+        if (!r.isEmpty()) return r;
+        return "Oi! Aqui é " + Persona.nome(c) + ". No momento não posso responder, mas recebi a sua mensagem e logo retorno. Obrigada!";
+    }
+    static void recado(Context c, String r) { prefs(c).edit().putString("recado", r == null ? "" : r.trim()).apply(); }
+
+    /** Troca o modo: guarda aqui e avisa o bot (POST /modo), para o Atendente ficar quieto no modo da assistente. */
+    static void definirModo(Context c, String modo) {
+        prefs(c).edit().putString("modo", modo).apply();
+        final Context app = c.getApplicationContext();
+        new Thread(() -> { try { api(app, "/modo", new JSONObject().put("modo", modo)); } catch (Exception e) { /* reenvia na próxima vez que abrir a tela */ } }).start();
+    }
+
+    /** Resumo do perfil do Atendente (menu, respostas prontas, preços) para a assistente montar a resposta; "" se não der. */
+    static String perfilResumo(Context c) {
+        try { return api(c, "/perfil", null).optString("resumo", ""); } catch (Exception e) { return ""; }
+    }
+
     static boolean instalado(Context c) {
         try { c.getPackageManager().getPackageInfo(PACOTE, 0); return true; } catch (Exception e) { return false; }
     }

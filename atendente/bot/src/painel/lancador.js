@@ -74,6 +74,7 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
       texto: partes.join(' '),
       whatsapp: whatsapp.estado.situacao,
       perfil: banco.ajuste('perfil_nome') || '',
+      modo: banco.ajuste('modo_atendimento') || 'robo',
       hoje: deHoje,
       situacoes: Object.fromEntries(Object.keys(SITUACOES).map(k => [k, n[k] || 0])),
       listas
@@ -81,6 +82,39 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
   })
 
   r.get('/hoje', (req, res) => res.json(assistente.acoes.pedidosDeHoje()))
+
+  // Quem responde os clientes. GET devolve o modo atual; POST { modo: robo|agata|recado } troca.
+  // 'robo' = o menu do Atendente; 'agata'/'recado' = o bot fica quieto e a Ágata (no Lançador) responde.
+  const MODOS = ['robo', 'agata', 'recado']
+  r.get('/modo', (req, res) => res.json({ ok: true, modo: banco.ajuste('modo_atendimento') || 'robo' }))
+  r.post('/modo', (req, res) => {
+    const modo = String(req.body?.modo || '').trim()
+    if (!MODOS.includes(modo)) return res.status(400).json({ ok: false, texto: 'Modo desconhecido.' })
+    banco.salvarAjuste('modo_atendimento', modo)
+    const texto = modo === 'robo' ? 'O Atendente voltou a atender sozinho pelo menu.'
+      : modo === 'agata' ? 'Pronto. O Atendente ficou quieto; a assistente responde cada mensagem.'
+        : 'Pronto. O Atendente ficou quieto; a assistente deixa um recado.'
+    res.json({ ok: true, modo, texto })
+  })
+
+  // Um resumo curto do perfil (menu, respostas prontas e preços) para a Ágata montar a resposta com a IA.
+  r.get('/perfil', (req, res) => {
+    const itens = banco.todosItens()
+    const brl = (c) => (c == null ? '' : 'R$ ' + (c / 100).toFixed(2).replace('.', ','))
+    const linhas = []
+    for (const it of itens) {
+      if (it.tipo === 'servico') linhas.push(`Serviço: ${it.nome}${it.sob_consulta ? ' (valor sob consulta)' : (it.preco ? ' — ' + brl(it.preco) : '')}`)
+      else if (it.tipo === 'texto' && it.resposta) linhas.push(`${it.nome}: ${String(it.resposta).replace(/\s+/g, ' ').trim()}`)
+      else if (it.tipo === 'menu') linhas.push(`Menu: ${it.nome}`)
+      if (linhas.join('\n').length > 2500) break
+    }
+    res.json({
+      ok: true,
+      nome: banco.ajuste('nome_atendente') || '',
+      perfil: banco.ajuste('perfil_nome') || '',
+      resumo: linhas.join('\n').slice(0, 2500)
+    })
+  })
 
   // Pedidos de uma situação (padrão: os que pedem algo de quem atende), do mais novo para o mais velho.
   r.get('/pedidos', (req, res) => {

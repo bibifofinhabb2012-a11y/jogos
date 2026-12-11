@@ -80,7 +80,7 @@ public class ConfigActivity extends TelaBase {
         int faltaPerm = PermissoesActivity.faltando(this);
         entrada("Permissões", faltaPerm == 0 ? "tudo liberado" : faltaPerm == 1 ? "falta 1" : "faltam " + faltaPerm, () -> startActivity(new Intent(this, PermissoesActivity.class)));
         int lig = Leve.ligados(this).size();
-        entrada("O que está ligado", Leve.ativo(this) ? "modo leve" : lig == 1 ? "1 coisa" : lig + " coisas", () -> abrir("ligado"));
+        entrada("Modo leve e o que está ligado", Leve.ativo(this) ? "modo leve" : lig == 1 ? "1 coisa" : lig + " coisas", () -> abrir("ligado"));
         entrada("Gestos e botões", Visual.botoesFixos(this) ? "com botões" : "só gestos", () -> abrir("gestos"));
         entrada("IA e assistente", Persona.nome(this) + ", " + IA.resumoServicos(this), () -> abrir("ia"));
         entrada("Notificações", Avisos.permitido(this) ? null : "falta o acesso", () -> abrir("notificacoes"));
@@ -89,7 +89,7 @@ public class ConfigActivity extends TelaBase {
         entrada("Pastas", NOMES_PASTA[Visual.prefs(this).getInt("pastaFala", 0)], () -> escolher("Ao passar numa pasta, falar", NOMES_PASTA, Visual.prefs(this).getInt("pastaFala", 0),
                 k -> { Visual.prefs(this).edit().putInt("pastaFala", k).apply(); mudou(); }));
         entrada("Blocos nos ajustes rápidos", null, () -> abrir("blocos"));
-        entrada("Central de controle e Shizuku", null, () -> startActivity(new Intent(this, CentralActivity.class)));
+        entrada("Shizuku (central de controle)", null, () -> startActivity(new Intent(this, CentralActivity.class)));
         entrada("Notas em braille", "atalhos de texto e ajustes da escrita", () -> startActivity(new Intent(this, NotasActivity.class)));
         entrada("Arquivos e computador", null, () -> startActivity(new Intent(this, ArquivosActivity.class)));
         entrada("Bateria sem restrições", null, this::semRestricoes);
@@ -162,7 +162,7 @@ public class ConfigActivity extends TelaBase {
         fixarTitulo("Gestos e botões");
         interruptor("Botões fixos na tela inicial", null,
                 Visual.botoesFixos(this), v -> { Visual.prefs(this).edit().putBoolean("botoes", v).apply(); mudou(); falar(v ? "Botões aparecendo." : "Só gestos e as ações do título."); });
-        interruptor("Sacudir para falar", null, ModoIA.marcado(this, ModoIA.SACUDIR), v -> { ModoIA.marcar(this, ModoIA.SACUDIR, v); mudou(); });
+        // 2.12: "Sacudir para falar" foi para IA e assistente > Ágata > Como chamar (junto dos outros jeitos de chamá-la).
         String[] baixo = {"Uma vez: Central de controle; duas vezes: tela Agora", "Uma vez: tela Agora; duas vezes: Central de controle"};
         int kb = Visual.prefs(this).getInt("gestoBaixo", 0);
         entrada("Deslizar para baixo", baixo[kb], () -> escolher("Deslizar para baixo", baixo, kb, k -> Visual.prefs(this).edit().putInt("gestoBaixo", k).apply()));
@@ -177,10 +177,10 @@ public class ConfigActivity extends TelaBase {
         entrada("Serviços e chaves", IA.resumoServicos(this), () -> abrir("chave"));
         entrada("Qual IA para quê", resumoPara(), () -> abrir("ia_para"));
         entrada(n + ": nome, jeito e voz", Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))], () -> abrir("assistente"));
-        entrada("O que " + n + " faz sozinha", quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
-        entrada(Persona.nosOutrosApps(this), Ajudante.ligado(this) ? "ligada" : "desligada", () -> abrir("ajudante"));
+        entrada("O que " + n + " faz sozinh" + Persona.a(this), quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
+        entrada(Persona.nosOutrosApps(this), Ajudante.ligado(this) ? "ligad" + Persona.a(this) : "desligad" + Persona.a(this), () -> abrir("ajudante"));
         entrada("IA local", IaLocal.temModelo(this) ? "instalada" : "nenhuma", () -> abrir("ialocal"));
-        entrada("Abrir a tela da " + n, null, () -> startActivity(new Intent(this, FuncoesIAActivity.class)));
+        // 2.12: "Abrir a tela da Ágata" saiu daqui — o painel é tela de uso, alcançado pelo gesto (deslizar depois da última tela).
         ajudaSobre("IA e assistente");
     }
 
@@ -203,7 +203,7 @@ public class ConfigActivity extends TelaBase {
     /** 2.2: tudo o que a assistente faz sem pedir, numa lista só (antes espalhado em Mensagens, Ícones e Notificações). */
     private void iaSozinha() {
         String n = Persona.nome(this);
-        fixarTitulo("O que " + n + " faz sozinha");
+        fixarTitulo("O que " + n + " faz sozinh" + Persona.a(this));
         if (!IA.temTexto(this)) texto("Nada disso funciona sem uma IA. Insira uma chave em Serviços e chaves.");
         cabecalho("Mensagens");
         interruptor("Resumo ao desbloquear", null, ModoIA.marcado(this, ModoIA.DESBLOQUEAR), v -> { ModoIA.marcar(this, ModoIA.DESBLOQUEAR, v); mudou(); });
@@ -491,15 +491,7 @@ public class ConfigActivity extends TelaBase {
             entrada("Parado: desligar e ligar de novo", null, () -> Ajudante.ligar(this, null));
         } else texto("Ligado.");
         entrada("O que faz nos outros apps", resumoAjudas(), () -> abrir("ajudante_faz"));
-        cabecalho("Como chamar");
-        entrada("Gesto ou botão de acessibilidade", null, this::atalhoAcessibilidade);
-        String at = Persona.atalho(this);
-        String[] ats = {"comando", "voz", "conversa", "resumo"};
-        String[] nomesAt = {Persona.falarCom(this) + " (uma pergunta)", "Conversa com a voz de " + Persona.nome(this), "Conversa ao vivo pelo Gemini",
-                "Gesto: falar o resumo do que chegou, sem sair do app (o botão de ligar e o bloco abrem " + Persona.falarCom(this) + ")"};
-        int ka = Math.max(0, java.util.Arrays.asList(ats).indexOf(at));
-        entrada("O gesto, o botão de ligar e o bloco abrem", nomesAt[ka], () -> escolher("O que abre", nomesAt, ka, k -> pp().edit().putString("atalho", ats[k]).apply()));
-
+        // 2.12: "Como chamar" (gesto/botão de acessibilidade, o que abre, sacudir) foi para IA e assistente > Ágata > Como chamar.
         boolean asst = Assistente.escolhido(this);
         entrada("Assistente do Android", asst ? "escolhido" : null, () -> {
             if (Privilegio.pronto()) rodarFora(() -> { boolean ok = Assistente.escolher(this); h.post(() -> { if (!ok) abrirAssistentePadrao(); else falar("Escolhido."); desenhar(); }); });
@@ -596,8 +588,9 @@ public class ConfigActivity extends TelaBase {
 
     private void assistente() {
         fixarTitulo(Persona.nome(this) + ": nome, jeito e voz");
-        entrada("Nome", Persona.nome(this),
-                () -> pedirTexto("Nome da assistente", pp().getString("nome", ""), t -> { pp().edit().putString("nome", t).apply(); desenhar(); Voz.dizer(this, "Oi! Agora eu sou " + t + ".", true); }));
+        entrada("Nome", Persona.nome(this), this::escolherNome);
+        entrada("Como me refiro a " + Persona.nome(this), Persona.NOMES_GENERO[Persona.genero(this)], () -> escolher("Feminino ou masculino", Persona.NOMES_GENERO, Persona.genero(this),
+                k -> { pp().edit().putInt("genero", k).apply(); desenhar(); }));
         int kj = Persona.indice(Persona.JEITOS, Persona.jeito(this));
         entrada("Jeito de falar", Persona.NOMES_JEITOS[kj], () -> escolher("Jeito de falar", Persona.NOMES_JEITOS, kj, k -> {
             pp().edit().putString("jeito", Persona.JEITOS[k]).apply();
@@ -652,15 +645,40 @@ public class ConfigActivity extends TelaBase {
                 + Persona.nome(this) + ". Tô aqui pro que você precisar.", true), null);
         interruptor("Sininho antes de falar", null, Persona.somAntes(this), x -> pp().edit().putBoolean("som_antes", x).apply());
 
-        cabecalho("Conversa ao vivo pelo Gemini");
-        texto("A conversa ao vivo é a mais rápida, mas usa sempre uma voz do Gemini. Para ouvir a voz escolhida acima, use a Conversa com a voz de " + Persona.nome(this) + ".");
-        entrada("Conversar ao vivo agora", null, () -> startActivity(new Intent(this, ConversaActivity.class)));
-        entrada("Conversa com a voz de " + Persona.nome(this), null, () -> startActivity(new Intent(this, ConversaVozActivity.class)));
+        cabecalho("Como chamar " + Persona.nome(this));
+        entrada("Gesto ou botão de acessibilidade", "abre os ajustes do Android; use para voltar o botão do assistente, se você o tirou", this::atalhoAcessibilidade);
+        String at = Persona.atalho(this);
+        String[] ats = {"comando", "conversa", "resumo"};
+        String[] nomesAt = {Persona.falarCom(this) + " (uma pergunta)", "Conversa ao vivo", "Falar o resumo do que chegou, sem sair do app (o botão de ligar e o bloco abrem " + Persona.falarCom(this) + ")"};
+        int ka = Math.max(0, java.util.Arrays.asList(ats).indexOf(at));
+        entrada("O gesto, o botão de ligar e o bloco abrem", nomesAt[ka], () -> escolher("O que abre", nomesAt, ka, k -> pp().edit().putString("atalho", ats[k]).apply()));
+        interruptor("Sacudir para falar", null, ModoIA.marcado(this, ModoIA.SACUDIR), lig -> { ModoIA.marcar(this, ModoIA.SACUDIR, lig); mudou(); });
+
+        cabecalho("Conversa ao vivo");
+        texto("A conversa ao vivo abre pelo gesto (se você escolheu acima) e no painel de " + Persona.nome(this) + ", depois da última tela. A voz rápida do Gemini é a mais ágil.");
+        interruptor("Usar a voz de " + Persona.nome(this) + " na conversa", "desligado, usa a voz rápida do Gemini", Persona.conversaComVoz(this), lig -> pp().edit().putBoolean("conversa_voz", lig).apply());
         String mv = pp().getString("modelo_vivo", "");
         entrada("Modelo da conversa ao vivo", mv.isEmpty() ? "automático (o mais novo do Gemini)" : mv, () -> escolherModelo("modelo_vivo", "bidiGenerateContent", "Modelo da conversa ao vivo"));
         String mt = pp().getString("modelo_tts", "");
         entrada("Modelo da voz do Gemini", mt.isEmpty() ? "automático" : mt, () -> escolherModelo("modelo_tts", "tts", "Modelo da voz"));
         ajudaSobre("Assistente");
+    }
+
+    /** 2.12: nome da assistente — sugestões (femininas, masculinas e neutras) ou escrever um nome livre. */
+    private void escolherNome() {
+        String[] sug = Persona.SUGESTOES_NOME;
+        String[] nomes = new String[sug.length + 1];
+        System.arraycopy(sug, 0, nomes, 0, sug.length);
+        nomes[nomes.length - 1] = "Escrever outro nome";
+        int atual = java.util.Arrays.asList(sug).indexOf(Persona.nome(this));
+        escolher("Nome da assistente", nomes, atual, k -> {
+            if (k == nomes.length - 1) {
+                h.post(() -> pedirTexto("Nome da assistente", pp().getString("nome", ""), t -> {
+                    pp().edit().putString("nome", t).apply(); desenhar(); Voz.dizer(this, "Oi! Agora eu sou " + t + ".", true); }));
+                return;
+            }
+            pp().edit().putString("nome", sug[k]).apply(); desenhar(); Voz.dizer(this, "Oi! Agora eu sou " + sug[k] + ".", true);
+        });
     }
 
     /** Lista os modelos do Gemini com um método (ou "tts" no nome) para escolher; o primeiro é Automático. */

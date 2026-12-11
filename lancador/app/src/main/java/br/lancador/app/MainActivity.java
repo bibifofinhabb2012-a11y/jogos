@@ -2066,7 +2066,7 @@ public class MainActivity extends Activity {
         op.add(new Object[]{"Resumo do que chegou", (Runnable) () -> Resumo.mostrar(this, () -> atualizarWidgets())});
         op.add(new Object[]{"O que chegou" + (n > 0 ? ", " + textoNotificacoes(n) : ""), (Runnable) this::abrirChegou});
         op.add(new Object[]{"Agora: hora, tempo, agenda e resumo", (Runnable) () -> startActivity(new Intent(this, AgoraActivity.class))});
-        op.add(new Object[]{Persona.nome(this) + ": conversar, ver, ouvir e organizar", (Runnable) this::abrirFuncoesIA});
+        // 2.12: a tela da assistente é alcançada pelo gesto (deslizar depois da última tela); não repetimos aqui.
         op.add(new Object[]{"Central de controle", (Runnable) this::abrirCentral});
         op.add(new Object[]{"Procurar", (Runnable) () -> startActivity(new Intent(this, BuscaActivity.class))});
         op.add(new Object[]{"Arquivos", (Runnable) () -> startActivity(new Intent(this, ArquivosActivity.class))});

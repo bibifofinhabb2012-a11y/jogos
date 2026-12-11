@@ -36,9 +36,7 @@ public class FuncoesIAActivity extends TelaBase {
         if (!chave) texto("Falta a chave da IA: Configurações, IA e assistente, Serviços e chaves.");
         cabecalho("Conversar");
         linha(Persona.falarCom(this), Persona.falarCom(this) + ": um pedido ou uma pergunta, falando", () -> startActivity(new Intent(this, ComandoActivity.class)), null);
-        linha("Conversa com a voz de " + n, null, () -> startActivity(new Intent(this, ConversaVozActivity.class)), null);
-        if (!IA.chaveGemini(this).isEmpty()) linha("Conversa ao vivo pelo Gemini", "Conversa ao vivo pelo Gemini: a mais rápida, com uma voz do Gemini",
-                () -> startActivity(new Intent(this, ConversaActivity.class)), null);
+        linha("Conversa ao vivo", "Conversa ao vivo: por voz, contínua; a voz vem dos ajustes de " + n, () -> startActivity(new Intent(this, Persona.telaConversa(this))), null);
         linha("Perguntar escrevendo", null, () -> { if (temChave()) pedirTexto("Sua pergunta", "", q -> Respostas.perguntar(this, "Resposta da IA", null, IA.PERGUNTAR, q, null)); }, null);
         cabecalho("Ver");
         for (String[] m : CameraActivity.MODOS) linha(m[1], null, () -> startActivity(new Intent(this, CameraActivity.class).putExtra("modo", m[0])), null);

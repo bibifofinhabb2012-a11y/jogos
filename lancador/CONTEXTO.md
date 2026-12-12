@@ -8,7 +8,7 @@
 - **Padrões:** acessibilidade em `_padroes/acessibilidade.md` (este app é a referência).
 
 ## Estado Atual
-Versão 2.26 (IAs OpenRouter e Personalizada, busca nos ajustes, emoji nas notas, calar ao gravar voz).
+Versão 2.27: tela central `RespostasActivity` (Configurações, Respostas automáticas) mostra quem responde sozinho (Ausente, Atendimento, Atendente/Secretaria) e deixa escolher uma forma; as outras desligam. Não testada em aparelho. Antes: 2.26 (IAs OpenRouter e Personalizada, busca nos ajustes, emoji nas notas, calar ao gravar voz).
 
 ## Próximo Passo
-(a preencher)
+Testar a tela em aparelho com TalkBack; pôr um aviso de "respondeu a fulano" opcional; decidir se o modo ausente deve ter horário.

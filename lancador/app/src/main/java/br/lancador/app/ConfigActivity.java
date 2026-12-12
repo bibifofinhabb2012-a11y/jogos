@@ -133,6 +133,7 @@ public class ConfigActivity extends TelaBase {
         l.add(new Object[]{"Assistente nos outros apps", "ajudante acessibilidade botoes sem nome ler tela talkback figurinha", (Runnable) () -> abrir("ajudante")});
         l.add(new Object[]{"O que faz nos outros apps", "ajudante talkback figurinha botao descrever", (Runnable) () -> abrir("ajudante_faz")});
         l.add(new Object[]{"Apps de banco", "banco nubank acessibilidade pausar shizuku", (Runnable) () -> abrir("banco")});
+        l.add(new Object[]{"Respostas automáticas", "respostas automaticas responder sozinha recado ausente atendimento atendente agata quem responde", (Runnable) () -> startActivity(new Intent(this, RespostasActivity.class))});
         l.add(new Object[]{"Atendimento dos clientes (Atendente)", "atendente cliente whatsapp bot robo recado agata", (Runnable) () -> abrir("assistente")});
         l.add(new Object[]{"Modo ausente", "ausente responder sozinha longe dormindo", (Runnable) () -> abrir("ausente")});
         l.add(new Object[]{"Sons de " + Persona.nome(this), "som sons efeito volume miado", (Runnable) () -> abrir("sons")});
@@ -283,6 +284,8 @@ public class ConfigActivity extends TelaBase {
             if (k > 0 && !Avisos.permitido(this)) falar("Falta o acesso às notificações, em Configurações, Notificações.");
         }));
         interruptor("Sugerir respostas", null, ModoIA.marcado(this, ModoIA.RESPOSTAS), v -> ModoIA.marcar(this, ModoIA.RESPOSTAS, v));
+        entrada("Respostas automáticas", RespostasActivity.ligados(this).isEmpty() ? "ninguém responde sozinho" : String.join("; ", RespostasActivity.ligados(this)),
+                () -> startActivity(new Intent(this, RespostasActivity.class)));
         entrada("Modo ausente", Ausente.ligado(this) ? "ligado" : "desligado", () -> abrir("ausente"));
         interruptor("Avisar mensagens com cara de golpe", null, Anuncios.golpe(this), v -> Anuncios.prefs(this).edit().putBoolean("golpe", v).apply());
         interruptor("Transcrever áudios do WhatsApp", null, ModoIA.marcado(this, Transcricoes.LIGADO), v -> {

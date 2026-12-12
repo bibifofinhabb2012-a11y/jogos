@@ -7,7 +7,7 @@
 - **Detalhe:** `ANOTACOES.md`.
 
 ## Estado Atual
-App 1.2; bot 0.3.8 ou mais novo, com modo de atendimento escolhido pelo Lançador. Na branch `claude/eloquent-brahmagupta-fyl7ou` (não compilado, `[skip ci]`), tudo em `bot/`, 61 testes passando, nada testado em aparelho:
+App 1.2; bot 0.4.0 (compilado em 12/12/2026, programa novo pelo `atendente-programa.yml`), com modo de atendimento escolhido pelo Lançador. Tudo em `bot/`, 61 testes passando, nada testado em aparelho:
 - `fichas.js`: fichas de clientes, anotações, quem sumiu, resumo do dia (com aviso diário).
 - `agenda.js`: horários marcados, lembrete antes (padrão 24 h, sem mandar de madrugada) com resposta 1 confirma / 2 cancela, lista de espera; ao cancelar, o Atendente só avisa quem esperava e oferece depois da aprovação (vale 12 h). Textos novos editáveis no painel (`lembrete_consulta`, `vaga_*`, `consulta_*`).
 - Comprovante de Pix lido: `ia.lerComprovante` (só Gemini), começa DESLIGADO (a imagem vai ao Google); só informa valor/data, nunca confirma o pagamento.

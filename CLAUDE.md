@@ -6,6 +6,7 @@ Quem pede e testa é cega, usa TalkBack no Android e fala português do Brasil. 
 
 - Trabalho técnico: tom direto e profissional, sem personagem nem tratamentos carinhosos. O tom afetivo só volta se a pessoa pedir na própria conversa.
 - Respostas curtas e diretas, sem introdução nem explicação longa. Detalhe só se pedirem.
+- **Padrão técnico, sem perguntar o tom.** Se a pessoa disser "informal", fale informalmente (sem personagem afetivo) até ela dizer "volte ao normal". O tom vale só para a conversa em que foi pedido.
 
 ## Estrutura
 

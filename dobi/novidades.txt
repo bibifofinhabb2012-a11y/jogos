@@ -1,3 +1,10 @@
+Dobi 0.5
+
+- Telegram: ao abrir uma conversa, o Dobi carrega o histórico recente (até 40 mensagens) e marca a conversa como lida.
+- Telegram: mensagem apagada por quem enviou continua na lista, marcada como apagada, para você ainda ouvir.
+- Telegram: se a conta pedir confirmação por e-mail, por outro aparelho ou ainda não existir, o Dobi explica o que fazer, em vez de dar erro.
+- Na primeira abertura, o Dobi abre a tela do Android para tirar a restrição de bateria, para as mensagens chegarem com a tela apagada.
+
 Dobi 0.4
 
 - Nota de voz no WhatsApp: dentro da conversa, toque em Gravar nota de voz (o app pede o microfone na primeira vez), toque em Parar de gravar, ouça se quiser e envie, grave de novo ou descarte. Enquanto grava, o app fala a cada 10 segundos.

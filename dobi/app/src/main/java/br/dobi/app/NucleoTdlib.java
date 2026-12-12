@@ -188,7 +188,7 @@ final class NucleoTdlib implements Nucleo {
             set(p, "systemLanguageCode", "pt");
             set(p, "deviceModel", android.os.Build.MODEL == null ? "Android" : android.os.Build.MODEL);
             set(p, "systemVersion", "Android " + android.os.Build.VERSION.RELEASE);
-            set(p, "applicationVersion", "Dobi 0.4");
+            set(p, "applicationVersion", "Dobi 0.5");
             enviar(p);
         } catch (Throwable e) { mudar(Estado.ERRO, "Parâmetros: " + e.getMessage()); }
     }

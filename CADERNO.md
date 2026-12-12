@@ -91,6 +91,14 @@ Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno
   - Avisos ("os avisos"): mensagem nova falada, quem mandou, e "quer ouvir/responder?", como no Lançador.
   - É um caminho de várias etapas, não de uma versão. O que tiver sido montado fica em `dobi/ANOTACOES.md`.
 
+- **Figurinha com som pelo Dobi (como o TeleZapp)** (anotada em 12/12/2026)
+  - Como *cliente* de WhatsApp (fase 2, whatsmeow/Baileys, o mesmo que o TeleZapp usa), **receber e encaminhar figurinha com som funciona** — ela comprova no TeleZapp. O cenário dela: tem uma figurinha com som → usa o Dobi → encaminha para alguém no WhatsApp normal. Funciona, porque é só repassar a mídia que já existe.
+  - A trava de "sem som" é só no canal de **pacotes de terceiros** (o que o app Figurinhas usa para *adicionar* pacotes ao WhatsApp), não no envio como cliente.
+  - *Criar* figurinha com som do zero fica no app **Figurinhas** (a casa disso); o Dobi só precisa saber **mandar/encaminhar** a mídia que o WhatsApp aceita (figurinha com som recebida, figurinha animada muda ou vídeo curto com som).
+
+- **Ações do TalkBack nas mensagens do Dobi (apagar, encaminhar, responder, ouvir)** (anotada em 12/12/2026)
+  - Pôr as ações customizadas do TalkBack em cada mensagem (menu de gestos do leitor), não só botões. Diretriz: acessível e bonito — quanto mais acessível, melhor. Natural de fazer junto com o histórico da conversa (fase 1 do Telegram).
+
 ### Atendente / bot — Telegram e anti-apagar
 
 - **A Ágata (pelo Atendente) atendendo também no Telegram, com bot e IA** (anotada em 12/12/2026)

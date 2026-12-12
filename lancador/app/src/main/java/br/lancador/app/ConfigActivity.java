@@ -21,6 +21,9 @@ public class ConfigActivity extends TelaBase {
     private String secao;
     private Dados d;
     private String evImport; // 2.13: evento para o qual se está importando um som
+    private String ajudaTela = null; // seção da Ajuda desta tela (botão Ajuda na barra)
+    private android.widget.Button botaoAjuda;
+    private String focoRotulo = null;
     private Runnable naEscolha = null; // escolhendo uma opção: Voltar volta para a categoria
 
     @Override
@@ -29,6 +32,8 @@ public class ConfigActivity extends TelaBase {
         secao = getIntent().getStringExtra("secao");
         if (secao == null) secao = "";
         botaoBarra("Voltar", this::onBackPressed);
+        botaoAjuda = botaoBarra("Ajuda", () -> { if (ajudaTela != null) abrir("ajuda:" + ajudaTela); });
+        botaoAjuda.setVisibility(android.view.View.GONE);
     }
 
     @Override protected void onResume() { super.onResume(); d = Dados.ler(this); if (naEscolha == null) desenhar(); }
@@ -49,6 +54,7 @@ public class ConfigActivity extends TelaBase {
 
     private void desenhar() {
         limpar();
+        ajudaTela = null;
         // 2.19: a tela "avatar_ausente" edita o avatar do Modo ausente; qualquer outra tela usa o avatar normal.
         Avatar.usarPerfil(secao.equals("avatar_ausente") ? Ausente.PERFIL_AVATAR : "avatar");
         switch (secao) {
@@ -64,13 +70,13 @@ public class ConfigActivity extends TelaBase {
             case "blocos": blocos(); break;
             case "copia": copia(); break;
             case "atualizacoes": atualizacoes(); break;
-            case "ajuda": ajuda(); break;
+            case "ajuda": ajuda(null); break;
             case "ajudante": ajudante(); break;
             case "ajudante_faz": ajudanteFaz(); break;
             case "ajudante_apps": ajudanteApps(); break;
             case "banco": banco(); break;
             case "assistente": assistente(); break;
-            case "ausente": modoAusente(); break;
+            case "ausente": startActivity(new Intent(this, RespostasActivity.class)); finish(); return;
             case "sons": sons(); break;
             case "avatar": case "avatar_ausente": avatar(); break;
             case "ialocal": iaLocal(); break;
@@ -80,8 +86,10 @@ public class ConfigActivity extends TelaBase {
                 if (secao.startsWith("servico:")) servico(secao.substring(8));
                 else if (secao.startsWith("app:")) complemento(secao.substring(4));
                 else if (secao.startsWith("busca:")) buscaResultado(secao.substring(6));
+                else if (secao.startsWith("ajuda:")) ajuda(secao.substring(6));
                 else inicio();
         }
+        botaoAjuda.setVisibility(ajudaTela != null ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
     // ---------------------------------------------------------------- Início
@@ -95,15 +103,15 @@ public class ConfigActivity extends TelaBase {
         int lig = Leve.ligados(this).size();
         entrada("Modo leve e o que está ligado", Leve.ativo(this) ? "modo leve" : lig == 1 ? "1 coisa" : lig + " coisas", () -> abrir("ligado"));
         entrada("Gestos e botões", Visual.botoesFixos(this) ? "com botões" : "só gestos", () -> abrir("gestos"));
-        entrada("IA e assistente", Persona.nome(this) + ", " + IA.resumoServicos(this), () -> abrir("ia"));
+        entrada("IA e assistente", Persona.nome(this), () -> abrir("ia"));
         entrada("Notificações", Avisos.permitido(this) ? null : "falta o acesso", () -> abrir("notificacoes"));
-        entrada("Aparência", "papel, ícones, cores, doca e barras", () -> abrir("aparencia"));
-        entrada("Tela inicial e tela Agora", d.colunas + " colunas, doca, leitura e Agora", () -> abrir("widgets"));
+        entrada("Aparência", null, () -> abrir("aparencia"));
+        entrada("Tela inicial e tela Agora", d.colunas + " colunas", () -> abrir("widgets"));
         entrada("Pastas", NOMES_PASTA[Visual.prefs(this).getInt("pastaFala", 0)], () -> escolher("Ao passar numa pasta, falar", NOMES_PASTA, Visual.prefs(this).getInt("pastaFala", 0),
                 k -> { Visual.prefs(this).edit().putInt("pastaFala", k).apply(); mudou(); }));
         entrada("Blocos nos ajustes rápidos", null, () -> abrir("blocos"));
         entrada("Shizuku (central de controle)", null, () -> startActivity(new Intent(this, CentralActivity.class)));
-        entrada("Notas em braille", "atalhos de texto e ajustes da escrita", () -> startActivity(new Intent(this, NotasActivity.class)));
+        entrada("Notas em braille", null, () -> startActivity(new Intent(this, NotasActivity.class)));
         entrada("Arquivos e computador", null, () -> startActivity(new Intent(this, ArquivosActivity.class)));
         entrada("Bateria sem restrições", null, this::semRestricoes);
         entrada("Cópia de segurança", null, () -> abrir("copia"));
@@ -133,11 +141,11 @@ public class ConfigActivity extends TelaBase {
         l.add(new Object[]{"Assistente nos outros apps", "ajudante acessibilidade botoes sem nome ler tela talkback figurinha", (Runnable) () -> abrir("ajudante")});
         l.add(new Object[]{"O que faz nos outros apps", "ajudante talkback figurinha botao descrever", (Runnable) () -> abrir("ajudante_faz")});
         l.add(new Object[]{"Apps de banco", "banco nubank acessibilidade pausar shizuku", (Runnable) () -> abrir("banco")});
-        l.add(new Object[]{"Respostas automáticas", "respostas automaticas responder sozinha recado ausente atendimento atendente agata quem responde", (Runnable) () -> startActivity(new Intent(this, RespostasActivity.class))});
-        l.add(new Object[]{"Atendimento dos clientes (Atendente)", "atendente cliente whatsapp bot robo recado agata", (Runnable) () -> abrir("assistente")});
-        l.add(new Object[]{"Modo ausente", "ausente responder sozinha longe dormindo", (Runnable) () -> abrir("ausente")});
-        l.add(new Object[]{"Sons de " + Persona.nome(this), "som sons efeito volume miado", (Runnable) () -> abrir("sons")});
-        l.add(new Object[]{"Avatar de " + Persona.nome(this), "avatar rosto bichinho aparencia cara", (Runnable) () -> abrir("avatar")});
+        l.add(new Object[]{"Respostas automáticas", "respostas automaticas responder sozinha recado ausente atendimento atendente agata quem responde horario", (Runnable) () -> startActivity(new Intent(this, RespostasActivity.class))});
+        l.add(new Object[]{"Atendimento dos clientes (Atendente)", "atendente cliente whatsapp bot robo recado agata horario", (Runnable) () -> startActivity(new Intent(this, RespostasActivity.class))});
+        l.add(new Object[]{"Modo ausente", "ausente responder sozinha longe dormindo horario", (Runnable) () -> startActivity(new Intent(this, RespostasActivity.class))});
+        l.add(new Object[]{"Sons", "som sons efeito volume miado agata", (Runnable) () -> abrir("sons")});
+        l.add(new Object[]{"Avatar", "avatar rosto bichinho aparencia cara agata", (Runnable) () -> abrir("avatar")});
         l.add(new Object[]{"Notificações", "notificacao aviso acesso", (Runnable) () -> abrir("notificacoes")});
         l.add(new Object[]{"Aparência", "aparencia papel de parede cor cores icone icones doca barra barras letra", (Runnable) () -> abrir("aparencia")});
         l.add(new Object[]{"Tela inicial e tela Agora", "tela inicial agora colunas doca leitura trabalho esvaziar", (Runnable) () -> abrir("widgets")});
@@ -188,6 +196,7 @@ public class ConfigActivity extends TelaBase {
     private void escolher(String titulo, String[] nomes, int atual, AoEscolher ao) {
         naEscolha = () -> {};
         limpar();
+        botaoAjuda.setVisibility(android.view.View.GONE);
         fixarTitulo(titulo);
         android.widget.Button foco = null;
         for (int k = 0; k < nomes.length; k++) {
@@ -198,6 +207,20 @@ public class ConfigActivity extends TelaBase {
         focar(foco != null ? foco : titulo());
     }
     private android.view.View titulo() { return titulo; }
+
+    /**
+     * 2.28: regra de escolha. Até 4 opções: botões de opção na própria tela, sob um título (o leitor diz "opção, marcada").
+     * Mais que isso: uma entrada com o valor atual que abre a lista de opções.
+     */
+    private void seletor(String rotulo, String resumo, String tituloLista, String[] nomes, int atual, AoEscolher ao) {
+        if (nomes.length > 4) { entrada(rotulo, resumo, () -> escolher(tituloLista, nomes, atual, ao)); return; }
+        cabecalho(rotulo);
+        for (int k = 0; k < nomes.length; k++) {
+            final int j = k;
+            android.widget.Button b = opcao(nomes[k], k == atual, () -> { focoRotulo = rotulo; ao.escolheu(j); desenhar(); });
+            if (k == atual && rotulo.equals(focoRotulo)) { focoRotulo = null; focar(b); }
+        }
+    }
 
     // (2.8) "Telas e ícones" foi desfeito: o jeito dos ícones foi para Aparência, e colunas, perfil de trabalho,
     // leitura e esvaziar foram para "Tela inicial e tela Agora" — para não haver dois lugares sobre a tela inicial.
@@ -236,7 +259,7 @@ public class ConfigActivity extends TelaBase {
         // 2.12: "Sacudir para falar" foi para IA e assistente > Ágata > Como chamar (junto dos outros jeitos de chamá-la).
         String[] baixo = {"Uma vez: Central de controle; duas vezes: tela Agora", "Uma vez: tela Agora; duas vezes: Central de controle"};
         int kb = Visual.prefs(this).getInt("gestoBaixo", 0);
-        entrada("Deslizar para baixo", baixo[kb], () -> escolher("Deslizar para baixo", baixo, kb, k -> Visual.prefs(this).edit().putInt("gestoBaixo", k).apply()));
+        seletor("Deslizar para baixo", baixo[kb], "Deslizar para baixo", baixo, kb, k -> Visual.prefs(this).edit().putInt("gestoBaixo", k).apply());
         ajudaSobre("Gestos e o título da tela");
     }
 
@@ -245,12 +268,21 @@ public class ConfigActivity extends TelaBase {
     private void ia() {
         String n = Persona.nome(this);
         fixarTitulo("IA e assistente");
+        cabecalho("Quem é " + n);
+        entrada("Nome, jeito e voz", Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))], () -> abrir("assistente"));
+        entrada("Avatar", Avatar.temFoto(this) ? "uma foto sua" : Avatar.TIPOS[Avatar.tipo(this)], () -> abrir("avatar"));
+        entrada("Sons", resumoSons(), () -> abrir("sons"));
+        cabecalho("A IA por trás");
         entrada("Serviços e chaves", IA.resumoServicos(this), () -> abrir("chave"));
         entrada("Qual IA para quê", resumoPara(), () -> abrir("ia_para"));
-        entrada(n + ": nome, jeito e voz", Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))], () -> abrir("assistente"));
-        entrada("O que " + n + " faz sozinh" + Persona.a(this), quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
-        entrada(Persona.nosOutrosApps(this), Ajudante.ligado(this) ? "ligad" + Persona.a(this) : "desligad" + Persona.a(this), () -> abrir("ajudante"));
         entrada("IA local", IaLocal.temModelo(this) ? "instalada" : "nenhuma", () -> abrir("ialocal"));
+        cabecalho("O que " + n + " faz por você");
+        entrada("Nas suas mensagens, ícones e fotos", quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
+        entrada(Persona.nosOutrosApps(this), Ajudante.ligado(this) ? "ligad" + Persona.a(this) : "desligad" + Persona.a(this), () -> abrir("ajudante"));
+        cabecalho("Quando você não pode atender");
+        List<String> on = RespostasActivity.ligados(this);
+        entrada("Respostas automáticas", on.isEmpty() ? "ninguém responde" : on.size() == 1 ? "uma forma ligada" : on.size() + " formas ligadas",
+                () -> startActivity(new Intent(this, RespostasActivity.class)));
         // 2.12: "Abrir a tela da Ágata" saiu daqui — o painel é tela de uso, alcançado pelo gesto (deslizar depois da última tela).
         ajudaSobre("IA e assistente");
     }
@@ -260,10 +292,9 @@ public class ConfigActivity extends TelaBase {
 
     private int contar(String... chaves) { int n = 0; for (String k : chaves) if (ModoIA.marcado(this, k)) n++; return n; }
 
-    /** 2.0: no fim de cada tela, um botão para a seção da Ajuda em vez de textos longos na tela. */
+    /** 2.28: a seção da Ajuda desta tela abre pelo botão Ajuda da barra (antes era um botão no fim da tela). */
     private void ajudaSobre(String secaoAjuda) {
-        String t = Ajuda.secao(this, secaoAjuda);
-        if (!t.isEmpty()) linha("Ajuda", "Ajuda sobre " + secaoAjuda.toLowerCase(Locale.ROOT), () -> ler(secaoAjuda, t), null);
+        if (!Ajuda.secao(this, secaoAjuda).isEmpty()) ajudaTela = secaoAjuda; // o botão Ajuda fica na barra, ao lado de Voltar
     }
 
     private int quantasSozinha() {
@@ -274,19 +305,16 @@ public class ConfigActivity extends TelaBase {
     /** 2.2: tudo o que a assistente faz sem pedir, numa lista só (antes espalhado em Mensagens, Ícones e Notificações). */
     private void iaSozinha() {
         String n = Persona.nome(this);
-        fixarTitulo("O que " + n + " faz sozinh" + Persona.a(this));
+        fixarTitulo("O que " + n + " faz por você");
         if (!IA.temTexto(this)) texto("Nada disso funciona sem uma IA. Insira uma chave em Serviços e chaves.");
         cabecalho("Mensagens");
         interruptor("Resumo ao desbloquear", null, ModoIA.marcado(this, ModoIA.DESBLOQUEAR), v -> { ModoIA.marcar(this, ModoIA.DESBLOQUEAR, v); mudou(); });
         int kp = Persona.indice(Perguntador.MODOS, Perguntador.modo(this));
-        entrada("Perguntar se quer responder", Perguntador.NOMES_MODOS[kp], () -> escolher("Perguntar se quer responder", Perguntador.NOMES_MODOS, kp, k -> {
+        seletor("Perguntar se quer responder", Perguntador.NOMES_MODOS[kp], "Perguntar se quer responder", Perguntador.NOMES_MODOS, kp, k -> {
             pp().edit().putString("perguntar", Perguntador.MODOS[k]).apply();
             if (k > 0 && !Avisos.permitido(this)) falar("Falta o acesso às notificações, em Configurações, Notificações.");
-        }));
+        });
         interruptor("Sugerir respostas", null, ModoIA.marcado(this, ModoIA.RESPOSTAS), v -> ModoIA.marcar(this, ModoIA.RESPOSTAS, v));
-        entrada("Respostas automáticas", RespostasActivity.ligados(this).isEmpty() ? "ninguém responde sozinho" : String.join("; ", RespostasActivity.ligados(this)),
-                () -> startActivity(new Intent(this, RespostasActivity.class)));
-        entrada("Modo ausente", Ausente.ligado(this) ? "ligado" : "desligado", () -> abrir("ausente"));
         interruptor("Avisar mensagens com cara de golpe", null, Anuncios.golpe(this), v -> Anuncios.prefs(this).edit().putBoolean("golpe", v).apply());
         interruptor("Transcrever áudios do WhatsApp", null, ModoIA.marcado(this, Transcricoes.LIGADO), v -> {
             ModoIA.marcar(this, Transcricoes.LIGADO, v);
@@ -298,81 +326,7 @@ public class ConfigActivity extends TelaBase {
         interruptor("Descrever fotos nos Arquivos", null, ModoIA.marcado(this, ModoIA.ARQUIVOS), v -> ModoIA.marcar(this, ModoIA.ARQUIVOS, v));
         int ni = ModoIA.quantosIcones(this);
         if (ni > 0) linha("Apagar descrições guardadas", "Apagar descrições de ícones guardadas, " + ni, () -> { ModoIA.esquecerIcones(this); mudou(); falar("Apagadas."); desenhar(); }, null);
-        cabecalho("Nos outros apps");
-        entrada("Botões sem nome, figurinhas e mais", resumoAjudas(), () -> abrir("ajudante_faz"));
-        entrada("Apps de banco (pausar o Ajudante)", resumoBanco(), () -> abrir("banco"));
         ajudaSobre("IA e assistente");
-    }
-
-    // ---------------------------------------------------------------- Modo ausente (2.19)
-    private void modoAusente() {
-        String n = Persona.nome(this);
-        fixarTitulo("Modo ausente");
-        texto("Quando você não pode atender (dormindo, longe, em atendimento), " + n + " responde sozinha, uma vez por pessoa, "
-                + "quem te mandar mensagem no WhatsApp. A resposta é em texto; com o Atendente ligado, pode ser em áudio, na voz de " + n + ". "
-                + "Fica tudo no celular e só funciona enquanto este modo está ligado.");
-        boolean on = Ausente.ligado(this);
-        interruptor("Ligar o Modo ausente", on ? "ligado: respondendo sozinha" : "desligado", on, v -> {
-            Ausente.ligar(this, v);
-            if (v && !Avisos.permitido(this)) falar("Para responder sozinha, falta o acesso às notificações, em Configurações, Notificações.");
-            desenhar();
-        });
-        cabecalho("A mensagem");
-        entrada("Ver e editar a mensagem", "o {nome} vira " + n, this::editarMsgAusente);
-        linha("Pedir ajuda a " + n + " para escrever", "a IA monta a mensagem do seu jeito", this::ajudaMsgAusente, null);
-        linha("Ouvir como vai ficar", null, () -> falar(Ausente.mensagemFinal(this)), null);
-        linha("Voltar à mensagem sugerida", null, () -> { Ausente.definirMensagem(this, ""); desenhar(); falar("Voltou à mensagem sugerida."); }, null);
-        cabecalho("Responder em áudio");
-        if (!AudioOpus.disponivel()) {
-            texto("Precisa do Android 10 ou mais novo para mandar áudio.");
-        } else if (!AtendenteApp.ligado(this)) {
-            texto("Para " + n + " responder em áudio (a voz dela), ligue o Atendente em Configurações, Mais apps — e ligue-o na MESMA conta de WhatsApp, para o áudio sair do seu número. Sem o Atendente, a resposta vai em texto.");
-            linha("Ir para Mais apps", null, () -> abrir("complementos"), null);
-        } else {
-            boolean aud = Ausente.responderEmAudio(this);
-            interruptor("Responder em áudio", aud ? "em áudio, na voz de " + n + " (reserva: texto)" : "em texto", aud, v -> {
-                Ausente.responderEmAudio(this, v);
-                desenhar();
-            });
-            texto("O áudio sai pelo Atendente. Ligue-o na MESMA conta de WhatsApp para a mensagem de voz sair do seu número. Se o áudio não der, " + n + " responde em texto.");
-        }
-        cabecalho("Avatar");
-        entrada("Avatar do Modo ausente", "um visual à parte, diferente do da tela inicial", () -> abrir("avatar_ausente"));
-        cabecalho("Quem chamou");
-        List<String> q = Ausente.quemChamou(this);
-        if (q.isEmpty()) texto("Ninguém chamou ainda (a lista zera quando você liga o modo).");
-        else {
-            for (String it : q) texto("• " + it);
-            linha("Limpar a lista", null, () -> { Ausente.limparLog(this); desenhar(); falar("Lista limpa."); }, null);
-        }
-        ajudaSobre("IA e assistente");
-    }
-
-    private void editarMsgAusente() {
-        pedirTexto("Mensagem do Modo ausente (o {nome} vira " + Persona.nome(this) + ")", Ausente.mensagem(this), t -> {
-            Ausente.definirMensagem(this, t); desenhar(); falar("Mensagem salva.");
-        });
-    }
-
-    private void ajudaMsgAusente() {
-        if (!IA.temTexto(this)) { falar("Para isso preciso de uma IA. Insira uma chave em Serviços e chaves."); return; }
-        String n = Persona.nome(this);
-        pedirTexto("Como você quer a mensagem? (ex.: estou dormindo, volto de manhã — ou deixe vazio)", "", pedido -> {
-            falar("Pensando...");
-            new Thread(() -> {
-                try {
-                    List<Object> partes = new ArrayList<>();
-                    partes.add("Escreva uma mensagem curta e gentil de resposta automática do WhatsApp, em primeira pessoa, como a assistente "
-                            + n + " respondendo por quem não pode atender agora. "
-                            + (pedido.trim().isEmpty() ? "" : "Contexto de quem pediu: " + pedido.trim() + ". ")
-                            + "Uma ou duas frases, sem supor o gênero de quem escreve nem de quem recebe, com no máximo um emoji. "
-                            + "Pode usar {nome} no lugar do nome da assistente. Responda só com a mensagem, sem aspas nem explicações.");
-                    String r = IA.perguntar(this, partes, Persona.instrucao(this)).trim().replaceAll("^\"|\"$", "");
-                    final String msg = r;
-                    h.post(() -> pedirTexto("Que tal assim? (edite se quiser)", msg, t -> { Ausente.definirMensagem(this, t); desenhar(); falar("Mensagem salva."); }));
-                } catch (Exception e) { h.post(() -> falar("Não consegui agora. Tente de novo.")); }
-            }).start();
-        });
     }
 
     private String resumoBanco() {
@@ -392,7 +346,7 @@ public class ConfigActivity extends TelaBase {
                 + "banco. Ao sair, o Ajudante volta sozinho pelo Shizuku.");
         interruptor("Pausar o Ajudante nos apps de banco", null, Banco.pausarLigado(this), v -> { Banco.pausarLigado(this, v); Ajudante.reconfigurar(); desenhar(); });
         if (Banco.pausarLigado(this) && !Privilegio.pronto())
-            linha("Falta o Shizuku", "Sem o Shizuku pronto, o Ajudante não volta sozinho ao sair do banco. Abrir a Central para ligar o Shizuku.",
+            linha("Falta o Shizuku", "Falta o Shizuku. Abre a Central.",
                     () -> startActivity(new Intent(this, CentralActivity.class)), null);
         android.content.pm.PackageManager pm = getPackageManager();
         java.util.List<String> bancos = Banco.lista(this);
@@ -490,7 +444,7 @@ public class ConfigActivity extends TelaBase {
         switch (s) {
             case "gemini": {
                 int m = java.util.Arrays.asList(IA.MODELOS).indexOf(IA.modelo(this));
-                entrada("Modelo", m >= 0 ? IA.NOMES_MODELOS[m] : IA.modelo(this), () -> escolher("Modelo do Gemini", IA.NOMES_MODELOS, m, j -> IA.prefs(this).edit().putString("modelo", IA.MODELOS[j]).apply()));
+                seletor("Modelo", m >= 0 ? IA.NOMES_MODELOS[m] : IA.modelo(this), "Modelo do Gemini", IA.NOMES_MODELOS, m, j -> IA.prefs(this).edit().putString("modelo", IA.MODELOS[j]).apply());
                 break;
             }
             case "groq":
@@ -499,7 +453,7 @@ public class ConfigActivity extends TelaBase {
                 break;
             case "claude": {
                 int m = Math.max(0, java.util.Arrays.asList(IA.CLAUDE_MODELOS).indexOf(IA.modeloClaude(this)));
-                entrada("Modelo", IA.CLAUDE_NOMES[m], () -> escolher("Modelo do Claude", IA.CLAUDE_NOMES, m, j -> IA.prefs(this).edit().putString("modelo_claude", IA.CLAUDE_MODELOS[j]).apply()));
+                seletor("Modelo", IA.CLAUDE_NOMES[m], "Modelo do Claude", IA.CLAUDE_NOMES, m, j -> IA.prefs(this).edit().putString("modelo_claude", IA.CLAUDE_MODELOS[j]).apply());
                 break;
             }
             case "openai":
@@ -576,12 +530,12 @@ public class ConfigActivity extends TelaBase {
         fixarTitulo("Notificações");
         boolean ok = Avisos.permitido(this);
         texto(ok ? "O Lançador tem o Acesso a notificações: O que chegou e os números nos ícones funcionam." : "Falta o Acesso a notificações. Nada sai do celular.");
-        if (!ok && Privilegio.pronto()) linha("Liberar pelo Shizuku", "Liberar pelo Shizuku: libera a configuração restrita e dá o acesso de uma vez",
+        if (!ok && Privilegio.pronto()) linha("Liberar pelo Shizuku", null,
                 () -> ChegouActivity.liberarPeloShizuku(this, r -> h.post(() -> { falar(r ? "Acesso dado." : "O Shizuku não conseguiu."); desenhar(); })), null);
         linha(ok ? "Tela do Acesso a notificações" : "Dar o acesso a notificações", null, () -> {
             try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { falar("Não achei a tela de ajuste."); }
         }, null);
-        if (!ok && Build.VERSION.SDK_INT >= 33) linha("Abrir as informações do app", "Abrir as informações do app, para Permitir configurações restritas", () -> {
+        if (!ok && Build.VERSION.SDK_INT >= 33) linha("Abrir as informações do app", "Abrir as informações do app", () -> {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception e) { falar("Não achei a tela do app."); }
         }, null);
         cabecalho("Falar as mensagens");
@@ -599,7 +553,7 @@ public class ConfigActivity extends TelaBase {
             if (v && !Ajudante.ligado(this)) falar("Ligue também " + Persona.nosOutrosApps(this) + ", em Configurações, IA e assistente.");
         });
         entrada("Resumo, respostas e golpe com a IA", null, () -> abrir("ia_sozinha"));
-        linha("Apagar o histórico das conversas", "Apagar o histórico das conversas (guardado só no celular, para resumir uma conversa depois)",
+        linha("Apagar o histórico das conversas", null,
                 () -> { Anuncios.apagarHistorico(this); falar("Apagado."); }, null);
     }
 
@@ -655,6 +609,7 @@ public class ConfigActivity extends TelaBase {
             entrada("Parado: desligar e ligar de novo", null, () -> Ajudante.ligar(this, null));
         } else texto("Ligado.");
         entrada("O que faz nos outros apps", resumoAjudas(), () -> abrir("ajudante_faz"));
+        entrada("Apps de banco", resumoBanco(), () -> abrir("banco"));
         // 2.12: "Como chamar" (gesto/botão de acessibilidade, o que abre, sacudir) foi para IA e assistente > Ágata > Como chamar.
         boolean asst = Assistente.escolhido(this);
         if (asst) Assistente.marcarQuis(this); // 2.15: lembra a escolha para reaplicar depois de reboot/atualização
@@ -676,15 +631,15 @@ public class ConfigActivity extends TelaBase {
     /** 1.9.1: cada ajuda do Ajudante se liga e desliga aqui. */
     private void ajudanteFaz() {
         fixarTitulo("O que faz nos outros apps");
-        interruptor("Ler pelo TalkBack quando ele estiver ligado", "as descrições de botões e figurinhas saem pela voz do leitor de tela, não pela de " + Persona.nome(this) + " — uma voz só, sem confusão",
+        interruptor("Ler pelo TalkBack, se ligado", "as descrições de botões e figurinhas saem pela voz do leitor de tela, não pela de " + Persona.nome(this) + " — uma voz só, sem confusão",
                 Leitura.peloLeitor(this), v -> Leitura.peloLeitor(this, v));
         interruptor("Dar nome a botões sem nome", null,
                 Ajudante.prefs(this).getBoolean("botoes", false), v -> { Ajudante.prefs(this).edit().putBoolean("botoes", v).apply(); if (v && IA.chave(this).isEmpty()) falar("Precisa de uma chave de IA, em " + IA.CAMINHO_CHAVES + "."); });
         int kf = java.util.Arrays.asList(Ajudante.MODOS_FIGURINHAS).indexOf(Ajudante.modoFigurinhas(this));
-        entrada("Descrever figurinhas", Ajudante.NOMES_FIGURINHAS[Math.max(0, kf)], () -> escolher("Descrever figurinhas", Ajudante.NOMES_FIGURINHAS, kf, k -> {
+        seletor("Descrever figurinhas", Ajudante.NOMES_FIGURINHAS[Math.max(0, kf)], "Descrever figurinhas", Ajudante.NOMES_FIGURINHAS, kf, k -> {
             Ajudante.prefs(this).edit().putString("figurinhas", Ajudante.MODOS_FIGURINHAS[k]).apply();
             if (k < 2 && IA.chave(this).isEmpty()) falar("Precisa de uma chave de IA, em " + IA.CAMINHO_CHAVES + ".");
-        }));
+        });
         int nf = Ajudante.quantasFigurinhas(this);
         if (nf > 0) linha("Esquecer descrições de figurinhas", "Esquecer descrições de figurinhas, " + nf, () -> { Ajudante.esquecerFigurinhas(this); falar("Esquecidas."); desenhar(); }, null);
         Map<String, Integer> comNomes = Ajudante.appsComBotoes(this);
@@ -756,25 +711,24 @@ public class ConfigActivity extends TelaBase {
     private void assistente() {
         fixarTitulo(Persona.nome(this) + ": nome, jeito e voz");
         entrada("Nome", Persona.nome(this), this::escolherNome);
-        entrada("Como me refiro a " + Persona.nome(this), Persona.NOMES_GENERO[Persona.genero(this)], () -> escolher("Feminino ou masculino", Persona.NOMES_GENERO, Persona.genero(this),
-                k -> { pp().edit().putInt("genero", k).apply(); desenhar(); }));
+        seletor("Como me refiro a " + Persona.nome(this), Persona.NOMES_GENERO[Persona.genero(this)], "Feminino ou masculino", Persona.NOMES_GENERO, Persona.genero(this),
+                k -> { pp().edit().putInt("genero", k).apply(); desenhar(); });
         int kj = Persona.indice(Persona.JEITOS, Persona.jeito(this));
-        entrada("Jeito de falar", Persona.NOMES_JEITOS[kj], () -> escolher("Jeito de falar", Persona.NOMES_JEITOS, kj, k -> {
+        seletor("Jeito de falar", Persona.NOMES_JEITOS[kj], "Jeito de falar", Persona.NOMES_JEITOS, kj, k -> {
             pp().edit().putString("jeito", Persona.JEITOS[k]).apply();
             if (Persona.JEITOS[k].equals("livre")) h.post(() -> pedirTexto("Descreva o jeito dela (ex.: fala como uma amiga baiana, faz piada, me anima)", pp().getString("jeito_livre", ""),
                     t -> { pp().edit().putString("jeito_livre", t).apply(); desenhar(); }));
-        }));
+        });
         entrada("Como ela chama você", Persona.chamarDe(this).isEmpty() ? "pelo jeito que ela quiser" : Persona.chamarDe(this),
                 () -> pedirTexto("Como ela deve chamar você (nome ou apelido)", Persona.chamarDe(this), t -> { pp().edit().putString("chamar_de", t).apply(); desenhar(); }));
-        entrada("Avatar (aparência de " + Persona.nome(this) + ")", Avatar.temFoto(this) ? "uma foto sua" : Avatar.TIPOS[Avatar.tipo(this)], () -> abrir("avatar"));
 
         cabecalho("Voz");
         String v = Persona.voz(this);
         int kv = Persona.indice(Persona.VOZES, v);
-        entrada("Voz", Persona.NOMES_VOZES[kv], () -> escolher("Voz da assistente", Persona.NOMES_VOZES, kv, k -> {
+        seletor("Voz", Persona.NOMES_VOZES[kv], "Voz da assistente", Persona.NOMES_VOZES, kv, k -> {
             pp().edit().putString("voz", Persona.VOZES[k]).apply();
             Fala.reiniciar();
-        }));
+        });
         if (v.equals("sistema")) {
             String motor = pp().getString("motor", "");
             entrada("Voz instalada", motor.isEmpty() ? "a padrão do Android" : motor, () -> {
@@ -804,15 +758,14 @@ public class ConfigActivity extends TelaBase {
             String[] mods = {"eleven_multilingual_v2", "eleven_flash_v2_5", "eleven_turbo_v2_5"};
             String[] nomesMods = {"Multilíngue v2 (mais natural)", "Flash v2.5 (mais rápida, gasta menos)", "Turbo v2.5"};
             int km = Persona.indice(mods, pp().getString("eleven_modelo", mods[0]));
-            entrada("Modelo de voz", nomesMods[km], () -> escolher("Modelo de voz", nomesMods, km, k -> pp().edit().putString("eleven_modelo", mods[k]).apply()));
+            seletor("Modelo de voz", nomesMods[km], "Modelo de voz", nomesMods, km, k -> pp().edit().putString("eleven_modelo", mods[k]).apply());
         }
         if (v.equals("leitor") || v.equals("sistema"))
-            entrada("Velocidade da voz", NOMES_VELOCIDADE[kvDe()], () -> escolher("Velocidade da voz", NOMES_VELOCIDADE, kvDe(),
-                    k -> { Fala.velocidade(this, VELOCIDADES[k]); Fala.falar(this, "Assim.", true); }));
+            seletor("Velocidade da voz", NOMES_VELOCIDADE[kvDe()], "Velocidade da voz", NOMES_VELOCIDADE, kvDe(),
+                    k -> { Fala.velocidade(this, VELOCIDADES[k]); Fala.falar(this, "Assim.", true); });
         linha("Ouvir a voz", null, () -> Voz.dizer(this, "Oi" + (Persona.chamarDe(this).isEmpty() ? "" : ", " + Persona.chamarDe(this)) + "! Eu sou "
                 + Persona.nome(this) + ". Tô aqui pro que você precisar.", true), null);
         interruptor("Sininho antes de falar", null, Persona.somAntes(this), x -> pp().edit().putBoolean("som_antes", x).apply());
-        entrada("Sons de " + Persona.nome(this), resumoSons(), () -> abrir("sons"));
 
         cabecalho("Como chamar " + Persona.nome(this));
         entrada("Gesto ou botão de acessibilidade", "abre os ajustes do Android; use para voltar o botão do assistente, se você o tirou", this::atalhoAcessibilidade);
@@ -820,12 +773,12 @@ public class ConfigActivity extends TelaBase {
         String[] ats = {"comando", "conversa", "resumo"};
         String[] nomesAt = {Persona.falarCom(this) + " (uma pergunta)", "Conversa ao vivo", "Falar o resumo do que chegou, sem sair do app (o botão de ligar e o bloco abrem " + Persona.falarCom(this) + ")"};
         int ka = Math.max(0, java.util.Arrays.asList(ats).indexOf(at));
-        entrada("O gesto, o botão de ligar e o bloco abrem", nomesAt[ka], () -> escolher("O que abre", nomesAt, ka, k -> pp().edit().putString("atalho", ats[k]).apply()));
+        seletor("O gesto, o botão de ligar e o bloco abrem", nomesAt[ka], "O que abre", nomesAt, ka, k -> pp().edit().putString("atalho", ats[k]).apply());
         interruptor("Sacudir para falar", null, ModoIA.marcado(this, ModoIA.SACUDIR), lig -> { ModoIA.marcar(this, ModoIA.SACUDIR, lig); mudou(); });
 
         cabecalho("Conversa ao vivo");
         texto("A conversa ao vivo abre pelo gesto (se você escolheu acima) e no painel de " + Persona.nome(this) + ", depois da última tela. A voz rápida do Gemini é a mais ágil.");
-        interruptor("Usar a voz de " + Persona.nome(this) + " na conversa", "desligado, usa a voz rápida do Gemini", Persona.conversaComVoz(this), lig -> pp().edit().putBoolean("conversa_voz", lig).apply());
+        interruptor("Voz de " + Persona.nome(this) + " na conversa", "desligado, usa a voz rápida do Gemini", Persona.conversaComVoz(this), lig -> pp().edit().putBoolean("conversa_voz", lig).apply());
         String mv = pp().getString("modelo_vivo", "");
         entrada("Modelo da conversa ao vivo", mv.isEmpty() ? "automático (o mais novo do Gemini)" : mv, () -> escolherModelo("modelo_vivo", "bidiGenerateContent", "Modelo da conversa ao vivo"));
         String mt = pp().getString("modelo_tts", "");
@@ -866,15 +819,15 @@ public class ConfigActivity extends TelaBase {
                 x -> { Sons.prefs(this).edit().putBoolean("ligado", x).apply(); desenhar(); });
         if (Sons.ligado(this)) {
             int kp = Sons.pacote(this);
-            entrada("De onde vêm os sons", Sons.NOMES_PACOTE[kp], () -> escolher("De onde vêm os sons", Sons.NOMES_PACOTE, kp,
-                    k -> { Sons.prefs(this).edit().putInt("pacote", k).apply(); Sons.preview(this, "resumo"); }));
+            seletor("De onde vêm os sons", Sons.NOMES_PACOTE[kp], "De onde vêm os sons", Sons.NOMES_PACOTE, kp,
+                    k -> { Sons.prefs(this).edit().putInt("pacote", k).apply(); Sons.preview(this, "resumo"); });
             int kv = Sons.idxVolume(this);
-            entrada("Volume", Sons.NOMES_VOLUME[kv], () -> escolher("Volume dos sons", Sons.NOMES_VOLUME, kv,
-                    k -> { Sons.prefs(this).edit().putInt("volume", Sons.VALS_VOLUME[k]).apply(); Sons.preview(this, "resumo"); }));
+            seletor("Volume", Sons.NOMES_VOLUME[kv], "Volume dos sons", Sons.NOMES_VOLUME, kv,
+                    k -> { Sons.prefs(this).edit().putInt("volume", Sons.VALS_VOLUME[k]).apply(); Sons.preview(this, "resumo"); });
             int kc = Sons.idxCaracter(this);
             String rc = Sons.CARACTER_NOMES[kc] + (kc == 0 ? " — " + Sons.caracterNomeAtual(this) : "");
-            entrada("Tipo de som (voz de " + nome + ")", rc, () -> escolher("Tipo de som", Sons.CARACTER_NOMES, kc,
-                    k -> { Sons.prefs(this).edit().putString("caracter", Sons.CARACTERES[k]).apply(); Sons.preview(this, "sucesso"); }));
+            seletor("Tipo de som (voz de " + nome + ")", rc, "Tipo de som", Sons.CARACTER_NOMES, kc,
+                    k -> { Sons.prefs(this).edit().putString("caracter", Sons.CARACTERES[k]).apply(); Sons.preview(this, "sucesso"); });
             if (kp == 1) {
                 texto("As gravações reais seguem o tipo acima (que segue o avatar): gatinho mia, cachorrinho late, coruja pia, passarinho chilra, sininho toca. Para Vozinha e Toninhos suaves não há gravação, então cai nos sons gerados.");
                 entrada("Créditos dos sons", "autores e licenças (Freesound)", () -> ler("Créditos dos sons reais", Sons.creditos(this)));
@@ -1001,7 +954,7 @@ public class ConfigActivity extends TelaBase {
         int atual = Avatar.get(this, chave, padrao);
         if (atual < 0 || atual >= nomes.length) atual = 0;
         final int a = atual;
-        entrada(titulo, nomes[a], () -> escolher(titulo, nomes, a, k -> { Avatar.set(this, chave, k); Avatar.esquecer(); }));
+        seletor(titulo, nomes[a], titulo, nomes, a, k -> { Avatar.set(this, chave, k); Avatar.esquecer(); });
     }
 
     private void importarFotoAvatar() {
@@ -1156,43 +1109,43 @@ public class ConfigActivity extends TelaBase {
             Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
             try { startActivityForResult(Intent.createChooser(i, "Escolha a imagem"), P_BLOQUEIO); } catch (Exception e) { falar("Não achei a galeria."); }
         });
-        entrada("Escurecer o papel de parede", Visual.NOMES_ESCURO[vp.getInt("escuro", 0)], () -> escolher("Escurecer o papel", Visual.NOMES_ESCURO, vp.getInt("escuro", 0), k -> visualInt("escuro", k)));
+        seletor("Escurecer o papel de parede", Visual.NOMES_ESCURO[vp.getInt("escuro", 0)], "Escurecer o papel", Visual.NOMES_ESCURO, vp.getInt("escuro", 0), k -> visualInt("escuro", k));
         cabecalho("Cores e letras");
         interruptor("Cores que seguem o papel de parede", "o cartão, a doca e as janelas ganham o tom do papel", Visual.corDoPapel(this), v -> {
             vp.edit().putBoolean("corPapel", v).apply(); Visual.esquecerCorPapel(); mudou(); });
         boolean escuro = vp.getInt("escuro", 0) == 2 && vp.getInt("cartao", 2) >= 3;
         interruptor("Modo escuro", "papel escurecido, cartão e doca escuros", escuro, v -> {
             vp.edit().putInt("escuro", v ? 2 : 0).putInt("cartao", v ? 3 : 2).putInt("doca", 0).apply(); mudou(); });
-        entrada("Fundo do cartão dos ícones", Visual.NOMES_CARTAO[vp.getInt("cartao", 2)], () -> escolher("Fundo do cartão", Visual.NOMES_CARTAO, vp.getInt("cartao", 2), k -> visualInt("cartao", k)));
-        entrada("Cor do contorno de foco", Visual.NOMES_COR[vp.getInt("corFoco", 0)], () -> escolher("Cor do contorno de foco", Visual.NOMES_COR, vp.getInt("corFoco", 0), k -> { visualInt("corFoco", k); recreate(); }));
-        entrada("Tamanho das letras", Visual.NOMES_LETRA[vp.getInt("letra", 1)], () -> escolher("Tamanho das letras", Visual.NOMES_LETRA, vp.getInt("letra", 1), k -> visualInt("letra", k)));
-        entrada("Relógio", Visual.NOMES_RELOGIO[Visual.relogio(this)], () -> escolher("Relógio", Visual.NOMES_RELOGIO, Visual.relogio(this), k -> visualInt("relogio", k)));
+        seletor("Fundo do cartão dos ícones", Visual.NOMES_CARTAO[vp.getInt("cartao", 2)], "Fundo do cartão", Visual.NOMES_CARTAO, vp.getInt("cartao", 2), k -> visualInt("cartao", k));
+        seletor("Cor do contorno de foco", Visual.NOMES_COR[vp.getInt("corFoco", 0)], "Cor do contorno de foco", Visual.NOMES_COR, vp.getInt("corFoco", 0), k -> { visualInt("corFoco", k); recreate(); });
+        seletor("Tamanho das letras", Visual.NOMES_LETRA[vp.getInt("letra", 1)], "Tamanho das letras", Visual.NOMES_LETRA, vp.getInt("letra", 1), k -> visualInt("letra", k));
+        seletor("Relógio", Visual.NOMES_RELOGIO[Visual.relogio(this)], "Relógio", Visual.NOMES_RELOGIO, Visual.relogio(this), k -> visualInt("relogio", k));
         cabecalho("Cores das telas de ajustes");
         texto("O fundo e as abas arredondadas destas telas de Configurações. Vêm índigo com abas num azul mais claro.");
-        entrada("Cor de fundo das telas", Visual.NOMES_COR_TELAS[Visual.corTelas(this)], () -> escolher("Cor de fundo das telas", Visual.NOMES_COR_TELAS, Visual.corTelas(this), k -> { visualInt("corTelas", k); recreate(); }));
-        entrada("Cor das abas das linhas", Visual.NOMES_COR_ABAS[Visual.corAbasIdx(this)], () -> escolher("Cor das abas das linhas", Visual.NOMES_COR_ABAS, Visual.corAbasIdx(this), k -> { visualInt("corAbas", k); recreate(); }));
+        seletor("Cor de fundo das telas", Visual.NOMES_COR_TELAS[Visual.corTelas(this)], "Cor de fundo das telas", Visual.NOMES_COR_TELAS, Visual.corTelas(this), k -> { visualInt("corTelas", k); recreate(); });
+        seletor("Cor das abas das linhas", Visual.NOMES_COR_ABAS[Visual.corAbasIdx(this)], "Cor das abas das linhas", Visual.NOMES_COR_ABAS, Visual.corAbasIdx(this), k -> { visualInt("corAbas", k); recreate(); });
         cabecalho("Ícones");
         String[] tam = {"Pequeno", "Normal", "Grande"};
-        entrada("Tamanho dos ícones", tam[d.tamanho].toLowerCase(Locale.ROOT), () -> escolher("Tamanho dos ícones", tam, d.tamanho, k -> { d.tamanho = k; d.salvar(); mudou(); }));
+        seletor("Tamanho dos ícones", tam[d.tamanho].toLowerCase(Locale.ROOT), "Tamanho dos ícones", tam, d.tamanho, k -> { d.tamanho = k; d.salvar(); mudou(); });
         String[] forma = {"Como cada app desenhou", "Redondo", "Quadrado arredondado"};
-        entrada("Formato dos ícones", forma[d.formaIcone].toLowerCase(Locale.ROOT), () -> escolher("Formato dos ícones", forma, d.formaIcone, k -> { d.formaIcone = k; d.salvar(); mudou(); }));
+        seletor("Formato dos ícones", forma[d.formaIcone].toLowerCase(Locale.ROOT), "Formato dos ícones", forma, d.formaIcone, k -> { d.formaIcone = k; d.salvar(); mudou(); });
         // 2.11: estilo dos ícones, como no iPhone (claro, escuro, tingido, transparência); padrão transparência (branco suave)
-        entrada("Estilo dos ícones", Visual.NOMES_ICONE_MODO[Visual.iconeModo(this)], () -> escolher("Estilo dos ícones", Visual.NOMES_ICONE_MODO, Visual.iconeModo(this), k -> visualInt("iconeModo", k)));
+        seletor("Estilo dos ícones", Visual.NOMES_ICONE_MODO[Visual.iconeModo(this)], "Estilo dos ícones", Visual.NOMES_ICONE_MODO, Visual.iconeModo(this), k -> visualInt("iconeModo", k));
         if (Visual.iconeModo(this) == 3) entrada("Cor do tingido", Visual.NOMES_ICONE_COR[Visual.iconeCorIdx(this)], () -> escolher("Cor do tingido", Visual.NOMES_ICONE_COR, Visual.iconeCorIdx(this), k -> visualInt("iconeCor", k)));
         texto("O estilo fica melhor nos apps que trazem o ícone temático (Android 13 ou mais novo). Transparência deixa todos com um branco suave.");
         interruptor("Legenda embaixo dos ícones", "o nome do app escrito sob cada ícone; o leitor de tela fala de qualquer jeito", d.mostrarNomes, v -> { d.mostrarNomes = v; d.salvar(); mudou(); });
         entrada("Pacote de ícones", nomePacote(), this::escolherPacote);
         cabecalho("Doca e animações");
-        entrada("Estilo da doca", Visual.NOMES_DOCA[Visual.docaEstilo(this)], () -> escolher("Estilo da doca", Visual.NOMES_DOCA, Visual.docaEstilo(this), k -> visualInt("doca", k)));
+        seletor("Estilo da doca", Visual.NOMES_DOCA[Visual.docaEstilo(this)], "Estilo da doca", Visual.NOMES_DOCA, Visual.docaEstilo(this), k -> visualInt("doca", k));
         if (Visual.docaEstilo(this) == 3) entrada("Cor da doca", Visual.NOMES_COR_DOCA[vp.getInt("docaCor", 0)], () -> escolher("Cor da doca", Visual.NOMES_COR_DOCA, vp.getInt("docaCor", 0), k -> visualInt("docaCor", k)));
-        entrada("Animações", Visual.NOMES_ANIMACAO[Visual.animacao(this)], () -> escolher("Animações", Visual.NOMES_ANIMACAO, Visual.animacao(this), k -> visualInt("animacao", k)));
-        entrada("Velocidade das animações", Visual.NOMES_VELOCIDADE[vp.getInt("velocidade", 1)], () -> escolher("Velocidade das animações", Visual.NOMES_VELOCIDADE, vp.getInt("velocidade", 1), k -> visualInt("velocidade", k)));
+        seletor("Animações", Visual.NOMES_ANIMACAO[Visual.animacao(this)], "Animações", Visual.NOMES_ANIMACAO, Visual.animacao(this), k -> visualInt("animacao", k));
+        seletor("Velocidade das animações", Visual.NOMES_VELOCIDADE[vp.getInt("velocidade", 1)], "Velocidade das animações", Visual.NOMES_VELOCIDADE, vp.getInt("velocidade", 1), k -> visualInt("velocidade", k));
         cabecalho("Barras do sistema");
         texto("A barra de cima (relógio, sinal) e a de baixo (voltar, início, recentes). Transparentes, o papel de parede aparece atrás, sem as faixas opacas.");
-        entrada("Barras", Visual.NOMES_BARRAS[Visual.barras(this)], () -> escolher("Barras do sistema", Visual.NOMES_BARRAS, Visual.barras(this), k -> {
-            vp.edit().putInt("barras", k).apply(); Visual.aplicarBarras(this); mudou(); }));
-        entrada("Ícones das barras", Visual.NOMES_BARRAS_ICONES[Visual.barrasIcones(this)], () -> escolher("Ícones das barras", Visual.NOMES_BARRAS_ICONES, Visual.barrasIcones(this), k -> {
-            vp.edit().putInt("barrasIcones", k).apply(); Visual.aplicarBarras(this); mudou(); }));
+        seletor("Barras", Visual.NOMES_BARRAS[Visual.barras(this)], "Barras do sistema", Visual.NOMES_BARRAS, Visual.barras(this), k -> {
+            vp.edit().putInt("barras", k).apply(); Visual.aplicarBarras(this); mudou(); });
+        seletor("Ícones das barras", Visual.NOMES_BARRAS_ICONES[Visual.barrasIcones(this)], "Ícones das barras", Visual.NOMES_BARRAS_ICONES, Visual.barrasIcones(this), k -> {
+            vp.edit().putInt("barrasIcones", k).apply(); Visual.aplicarBarras(this); mudou(); });
     }
 
     // ---------------------------------------------------------------- Widgets
@@ -1210,7 +1163,7 @@ public class ConfigActivity extends TelaBase {
                 else falar("O Android só deixa a tela inicial padrão fazer isso. Use Tornar este o lançador do celular, ou pause pelo painel de ajustes rápidos.");
             });
         }
-        entrada("Colunas", String.valueOf(d.colunas), () -> escolher("Colunas", new String[]{"3", "4", "5", "6"}, d.colunas - 3, k -> { d.colunas = k + 3; d.salvar(); mudou(); }));
+        seletor("Colunas", String.valueOf(d.colunas), "Colunas", new String[]{"3", "4", "5", "6"}, d.colunas - 3, k -> { d.colunas = k + 3; d.salvar(); mudou(); });
         interruptor("Nomes embaixo dos ícones", "o leitor de tela fala os nomes de qualquer jeito", d.mostrarNomes, v -> { d.mostrarNomes = v; d.salvar(); mudou(); });
         interruptor("Apps instalados vão para a última tela", "desligado, ficam só em Todos os apps", d.novosNaTela, v -> { d.novosNaTela = v; d.salvar(); mudou(); });
         interruptor("Número de notificações nos ícones", "o leitor de tela fala quantas de qualquer jeito", Visual.contador(this), v -> { Visual.prefs(this).edit().putBoolean("contador", v).apply(); mudou(); });
@@ -1221,12 +1174,12 @@ public class ConfigActivity extends TelaBase {
             Widgets.prefs(this).edit().putString("cidade", nome).putLong("tempoEm", 0).apply(); mudou(); desenhar(); }));
         if (cid.isEmpty() && !Widgets.temLocalizacao(this)) linha("Permitir a localização, para o tempo", null,
                 () -> requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, P_PERM), null);
-        if (!Widgets.temAgenda(this)) linha("Permitir ler a agenda, para o próximo compromisso", null,
+        if (!Widgets.temAgenda(this)) linha("Permitir ler a agenda", null,
                 () -> requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, P_PERM), null);
         cabecalho("Doca");
         String[] tams = new String[8];
         for (int k = 0; k < 8; k++) tams[k] = (k + 4) + " lugares" + (k + 4 > 6 ? " (rola de lado)" : "");
-        entrada("Tamanho da doca", d.tamDoca + " lugares", () -> escolher("Tamanho da doca", tams, d.tamDoca - 4, k -> { d.tamDoca = k + 4; d.salvar(); mudou(); }));
+        seletor("Tamanho da doca", d.tamDoca + " lugares", "Tamanho da doca", tams, d.tamDoca - 4, k -> { d.tamDoca = k + 4; d.salvar(); mudou(); });
         // 2.6: várias docas; na tela inicial, troca-se pelas ações de qualquer app da doca (Próxima doca, Doca anterior)
         for (int k = 0; k < d.docas.size(); k++) {
             final int j = k;
@@ -1260,8 +1213,8 @@ public class ConfigActivity extends TelaBase {
             else if (v && !Avisos.permitido(this)) falar("Precisa do Acesso a notificações, em Configurações, Notificações.");
         });
         int kr = Resumo.indiceIntervalo(this);
-        entrada("Refazer o resumo sozinho", Resumo.NOMES_INTERVALO[kr], () -> escolher("Refazer o resumo sozinho", Resumo.NOMES_INTERVALO, kr,
-                k -> { Resumo.prefs(this).edit().putInt("intervalo", Resumo.INTERVALOS[k]).apply(); mudou(); }));
+        seletor("Refazer o resumo sozinho", Resumo.NOMES_INTERVALO[kr], "Refazer o resumo sozinho", Resumo.NOMES_INTERVALO, kr,
+                k -> { Resumo.prefs(this).edit().putInt("intervalo", Resumo.INTERVALOS[k]).apply(); mudou(); });
         cabecalho("O que aparece na tela Agora");
         for (int k = 0; k < AgoraActivity.CARTOES.length; k++) {
             String id = AgoraActivity.CARTOES[k][0];
@@ -1269,7 +1222,7 @@ public class ConfigActivity extends TelaBase {
         }
         linha("Abrir a tela Agora", null, () -> startActivity(new Intent(this, AgoraActivity.class)), null);
         cabecalho("Começar do zero");
-        linha("Esvaziar todas as telas", "Esvaziar todas as telas: fica uma tela vazia; a doca não muda; dá para desfazer", () -> {
+        linha("Esvaziar todas as telas", null, () -> {
             d.lembrar();
             d.telas.clear();
             d.telas.add(new Dados.Tela());
@@ -1355,7 +1308,7 @@ public class ConfigActivity extends TelaBase {
         String[] ids = {"sozinho", "avisar", "nao"};
         String[] nomes = {"Atualizar sozinho (baixa no Wi-Fi e instala com o Lançador parado)", "Só avisar das versões novas", "Não procurar sozinho"};
         int atual = java.util.Arrays.asList(ids).indexOf(modo);
-        entrada("Como atualizar", nomes[Math.max(0, atual)], () -> escolher("Como atualizar", nomes, atual, k -> aj.edit().putString("atualizar", ids[k]).apply()));
+        seletor("Como atualizar", nomes[Math.max(0, atual)], "Como atualizar", nomes, atual, k -> aj.edit().putString("atualizar", ids[k]).apply());
     }
 
     // ---------------------------------------------------------------- Mais apps (1.9; nome novo na 2.0)
@@ -1437,7 +1390,7 @@ public class ConfigActivity extends TelaBase {
                 android.content.Intent i = getPackageManager().getLaunchIntentForPackage(a.pacote);
                 if (i != null) startActivity(i); else falar("Não consegui abrir.");
             }, null);
-            if (a.json == null) linha("Baixar de novo a versão do site", "Baixar de novo a versão do site: este app não diz a versão; instala por cima, sem perder nada", () -> Complementos.instalar(this, a), null);
+            if (a.json == null) linha("Baixar de novo a versão do site", null, () -> Complementos.instalar(this, a), null);
         }
         if (a.id.equals("atendente") && p != null) atendente();
         if (a.json != null && !verificouApps) { verificouApps = true; Complementos.verificar(this, a); }
@@ -1460,7 +1413,7 @@ public class ConfigActivity extends TelaBase {
                 String tt = t;
                 h.post(() -> { focar(texto(tt)); falar(tt); });
             }), null);
-            linha("Usar no Atendente a mesma IA do Lançador", "Usar no Atendente a mesma IA do Lançador: manda as chaves do Gemini e do Groq para o painel do Atendente, que usa a IA para revisar e sugerir textos e montar perfis", () -> rodarFora(() -> {
+            linha("Usar no Atendente a mesma IA do Lançador", null, () -> rodarFora(() -> {
                 String t;
                 try { t = AtendenteApp.mandarIA(this); } catch (Exception e) { t = e.getMessage(); }
                 String tt = t;
@@ -1468,67 +1421,14 @@ public class ConfigActivity extends TelaBase {
             }), null);
             linha("Ligar o atendimento", null, () -> AtendenteApp.comando(this, "ligar"), null);
             linha("Desligar o atendimento", null, () -> AtendenteApp.comando(this, "desligar"), null);
-            linha("Desligar do Atendente", "Desligar do Atendente: o Lançador esquece o código e não vê mais os pedidos", () -> { AtendenteApp.esquecer(this); desenhar(); falar("Desligado do Atendente."); }, null);
+            linha("Desligar do Atendente", null, () -> { AtendenteApp.esquecer(this); desenhar(); falar("Desligado do Atendente."); }, null);
 
-            // 2.23: quem responde os clientes — o robô do Atendente, ou a assistente (responde cada mensagem, ou deixa um recado).
-            cabecalho("Quem responde os clientes");
-            final String nome = Persona.nome(this);
-            final String[] modosNomes = {"Robô: o menu do Atendente (como sempre)", nome + " responde cada mensagem (com IA)", nome + " deixa um recado"};
-            final java.util.List<String> modos = java.util.Arrays.asList(AtendenteApp.MODOS);
-            int mi = Math.max(0, modos.indexOf(AtendenteApp.modoAtende(this)));
-            entrada("Como o Atendente atende", modosNomes[mi], () -> escolher("Como o Atendente atende", modosNomes, Math.max(0, modos.indexOf(AtendenteApp.modoAtende(this))),
-                    k -> { AtendenteApp.definirModo(this, AtendenteApp.MODOS[k]); desenhar();
-                        falar(k == 0 ? "O Atendente atende sozinho pelo menu." : k == 1 ? nome + " vai responder cada mensagem." : nome + " vai deixar um recado."); }));
-            String modo = AtendenteApp.modoAtende(this);
-            if (!modo.equals("robo")) {
-                texto("Para " + nome + " atender, o Atendente fica quieto (sem o menu) e precisa estar ligado na MESMA conta de WhatsApp. " + nome + " vê a mensagem na notificação e responde pela própria conversa — texto pela notificação, ou áudio na voz dela pelo Atendente.");
-                interruptor("Responder em áudio (a voz de " + nome + ")", "quando der; se não der, vai em texto",
-                        AtendenteApp.responderAudio(this), v -> AtendenteApp.responderAudio(this, v));
-                if (modo.equals("agata"))
-                    interruptor("Confirmar antes de enviar", "mostra a resposta e espera você tocar em Mandar; desligado, " + nome + " manda sozinha",
-                            AtendenteApp.confirmar(this), v -> { AtendenteApp.confirmar(this, v); desenhar(); });
-                if (modo.equals("recado")) {
-                    String rec = AtendenteApp.recado(this);
-                    entrada("O recado de " + nome, rec.length() > 42 ? rec.substring(0, 42) + "…" : rec,
-                            () -> pedirTexto("O recado de " + nome, AtendenteApp.recado(this), t -> { AtendenteApp.recado(this, t); desenhar(); }));
-                }
-
-                // 2.24: lapidar — só salvos, áudios, horário, teto por hora, registro.
-                cabecalho("Quando " + nome + " atende");
-                interruptor("Só contatos salvos", "ignora números desconhecidos (grupos são sempre ignorados)",
-                        AtendenteApp.soSalvos(this), v -> AtendenteApp.soSalvos(this, v));
-                if (modo.equals("agata"))
-                    interruptor("Entender áudios", "transcreve o áudio do cliente antes de responder",
-                            AtendenteApp.responderAudios(this), v -> AtendenteApp.responderAudios(this, v));
-                boolean hor = AtendenteApp.horario(this);
-                interruptor("Só num horário", "fora dele, " + nome + " deixa o recado em vez de responder",
-                        hor, v -> { AtendenteApp.horario(this, v); desenhar(); });
-                if (hor) {
-                    final String[] horas = new String[24];
-                    for (int h = 0; h < 24; h++) horas[h] = h + "h";
-                    entrada("Das " + AtendenteApp.horaDe(this) + "h às " + AtendenteApp.horaAte(this) + "h", null,
-                            () -> escolher("A partir de que hora", horas, AtendenteApp.horaDe(this),
-                                    de -> escolher("Até que hora", horas, AtendenteApp.horaAte(this),
-                                            ate -> { AtendenteApp.horas(this, de, ate); desenhar(); })));
-                }
-                final int[] tetos = {10, 20, 40, 60, 100};
-                final String[] tetosNomes = {"10 por hora", "20 por hora", "40 por hora", "60 por hora", "100 por hora"};
-                int ti = 2; for (int k = 0; k < tetos.length; k++) if (tetos[k] == AtendenteApp.teto(this)) ti = k;
-                final int tiF = ti;
-                entrada("Limite por hora", tetosNomes[ti] + " (evita respostas demais)",
-                        () -> escolher("Limite por hora", tetosNomes, tiF, k -> { AtendenteApp.teto(this, tetos[k]); desenhar(); }));
-                java.util.List<String> reg = AtendenteApp.registro(this);
-                entrada("Ver o que " + nome + " respondeu", reg.isEmpty() ? "nada ainda" : reg.size() + (reg.size() == 1 ? " resposta" : " respostas"),
-                        () -> { if (reg.isEmpty()) { ler("O que " + nome + " respondeu", "Nada ainda."); return; }
-                            new android.app.AlertDialog.Builder(this).setTitle("O que " + nome + " respondeu")
-                                    .setMessage(android.text.TextUtils.join("\n\n", reg))
-                                    .setPositiveButton("Fechar", null)
-                                    .setNegativeButton("Limpar", (d, w) -> { AtendenteApp.limparRegistro(this); desenhar(); falar("Limpei o registro."); }).show(); });
-            }
+            entrada("Respostas automáticas", RespostasActivity.atendenteLigado(this) ? Persona.nome(this) + " responde pelo Atendente" : "ninguém responde pelo Atendente",
+                    () -> startActivity(new Intent(this, RespostasActivity.class)));
         }
         interruptor("Falar os avisos do Atendente", "pedido novo, comprovante e WhatsApp desconectado, mesmo sem fone",
                 AtendenteApp.falarAvisos(this), v -> AtendenteApp.prefs(this).edit().putBoolean("falar", v).apply());
-        interruptor("Atendimento do Lançador quieto com o Atendente ligado", "para os dois não responderem o mesmo cliente",
+        interruptor("Atendimento quieto com o Atendente", "para os dois não responderem o mesmo cliente",
                 AtendenteApp.quieto(this), v -> AtendenteApp.prefs(this).edit().putBoolean("quieto", v).apply());
     }
 
@@ -1581,9 +1481,14 @@ public class ConfigActivity extends TelaBase {
 
     // ---------------------------------------------------------------- Como usar
 
-    private void ajuda() {
-        // 2.0: o manual fica em assets/ajuda.md; cada seção é um botão, e a IA responde dúvidas com o manual
+    /** Seções da Ajuda abertas nesta tela (2.28: cada assunto recolhe e expande). */
+    private final java.util.Set<String> ajudaAbertas = new java.util.HashSet<>();
+    private boolean ajudaIniciada = false;
+
+    /** Ajuda: títulos de verdade (o leitor pula de título em título); tocar abre ou fecha o assunto. aberta0 = assunto que já abre aberto. */
+    private void ajuda(String aberta0) {
         fixarTitulo("Ajuda");
+        if (!ajudaIniciada) { ajudaIniciada = true; if (aberta0 != null && !aberta0.isEmpty()) ajudaAbertas.add(aberta0); }
         linha("Perguntar sobre o Lançador", null, () -> {
             if (!IA.temTexto(this)) { falar("Falta a chave da IA."); abrir("chave"); return; }
             pedirTexto("Sua dúvida", "", q -> {
@@ -1594,8 +1499,32 @@ public class ConfigActivity extends TelaBase {
                 });
             });
         }, null);
-        cabecalho("Assuntos");
-        for (String[] sec : Ajuda.secoes(this)) linha(sec[0], null, () -> ler(sec[0], sec[1]), null);
-        focarTitulo();
+        android.widget.Button foco = null;
+        for (String[] sec : Ajuda.secoes(this)) {
+            final boolean aberta = ajudaAbertas.contains(sec[0]);
+            final android.widget.Button b = linha(sec[0], null, () -> {
+                if (ajudaAbertas.contains(sec[0])) ajudaAbertas.remove(sec[0]); else ajudaAbertas.add(sec[0]);
+                focoAjuda = sec[0];
+                desenhar();
+            }, null);
+            if (Build.VERSION.SDK_INT >= 30) b.setStateDescription(aberta ? "aberto" : "fechado");
+            if (Build.VERSION.SDK_INT >= 28) b.setAccessibilityHeading(true);
+            b.setAccessibilityDelegate(new android.view.View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(android.view.View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.addAction(aberta ? android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
+                            : android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
+                }
+                @Override public boolean performAccessibilityAction(android.view.View host, int a, Bundle args) {
+                    if (a == android.view.accessibility.AccessibilityNodeInfo.ACTION_EXPAND || a == android.view.accessibility.AccessibilityNodeInfo.ACTION_COLLAPSE) { host.performClick(); return true; }
+                    return super.performAccessibilityAction(host, a, args);
+                }
+            });
+            if (aberta) texto(sec[1]);
+            if (sec[0].equals(focoAjuda) || (focoAjuda == null && sec[0].equals(aberta0))) foco = b;
+        }
+        focoAjuda = null;
+        if (foco != null) focar(foco); else focarTitulo();
     }
+    private String focoAjuda = null;
 }

@@ -22,6 +22,7 @@ public class RespostasActivity extends TelaBase {
         super.onCreate(b);
         fixarTitulo("Respostas automáticas");
         botaoBarra("Voltar", this::finish);
+        botaoBarra("Ajuda", () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ajuda:Respostas automáticas")));
     }
 
     @Override protected void onResume() { super.onResume(); desenhar(); }
@@ -46,8 +47,8 @@ public class RespostasActivity extends TelaBase {
     private void desenhar() {
         limpar();
         String n = Persona.nome(this);
-        texto("Aqui você vê tudo que responde as suas mensagens do WhatsApp sozinho, e escolhe uma forma só. "
-                + "Escolher uma desliga as outras. Para responder, precisa do acesso às notificações e das notificações do WhatsApp ligadas.");
+        texto("Aqui você vê o que responde as suas mensagens do WhatsApp sozinho e escolhe uma forma só. "
+                + "Escolher uma desliga as outras. Precisa do acesso às notificações e das notificações do WhatsApp ligadas.");
         if (!Avisos.permitido(this)) entrada("Permitir o acesso às notificações", "sem ele nada responde sozinho",
                 () -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
 
@@ -62,43 +63,105 @@ public class RespostasActivity extends TelaBase {
         }
 
         boolean so = on.size() <= 1;
-        cabecalho("Escolha como responder");
+        cabecalho("Como responder");
         opcao("Ninguém responde por mim", so && on.isEmpty(), () -> aplicar("nenhuma"));
         opcao("Meu recado", so && recadoLigado(this), () -> aplicar("recado"));
-        opcao(n + " atende clientes (mensagens prontas e IA, direto no Lançador)", so && atendimentoLigado(this), () -> aplicar("atendimento"));
-        opcao(n + " atende pelo Atendente (IA ou recado)", so && atendenteLigado(this), () -> aplicar("atendente"));
+        opcao(n + " atende clientes no Lançador", so && atendimentoLigado(this), () -> aplicar("atendimento"));
+        opcao(n + " atende pelo Atendente", so && atendenteLigado(this), () -> aplicar("atendente"));
 
-        if (recadoLigado(this)) {
-            cabecalho("Meu recado");
-            texto("Cada pessoa que escrever recebe esta mensagem uma vez, e só de novo depois de 6 horas. Grupos não.");
-            texto("Mensagem agora: " + Ausente.mensagemFinal(this));
-            linha("Escrever a minha mensagem", "O {nome} vira " + n, () ->
-                    pedirTexto("Sua mensagem (o {nome} vira " + n + ")", Ausente.mensagem(this), t -> {
-                        Ausente.definirMensagem(this, t); desenhar(); falar("Mensagem salva.");
-                    }), null);
-            linha("Pedir a " + n + " para escrever", "a IA monta o recado do seu jeito", this::pedirIA, null);
-            linha("Ouvir como vai ficar", null, () -> falar(Ausente.mensagemFinal(this)), null);
-            linha("Voltar à mensagem sugerida", null, () -> { Ausente.definirMensagem(this, ""); desenhar(); falar("Voltou à mensagem sugerida."); }, null);
-            entrada("Mais ajustes do recado", "áudio, avatar, quem chamou", () ->
-                    startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "ausente")));
-        }
+        if (recadoLigado(this)) recado(n);
         if (atendimentoLigado(this)) {
             cabecalho("Atendimento dos clientes");
-            entrada("Ajustar o atendimento", "negócio, mensagens prontas, agenda, quem atender",
+            entrada("Ajustar o atendimento", "negócio, mensagens prontas, agenda",
                     () -> startActivity(new Intent(this, AtendimentoActivity.class)));
         }
-        if (atendenteLigado(this) || AtendenteApp.ligado(this)) {
-            cabecalho(n + " pelo Atendente");
-            entrada("Ajustar", "modo, recado, confirmar antes de enviar",
-                    () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "assistente")));
-        }
+        if (atendenteLigado(this)) atendente(n);
 
         cabecalho("O que já respondeu");
         List<String> r = new ArrayList<>();
         for (String s : Ausente.quemChamou(this)) r.add("Recado para " + s);
         r.addAll(AtendenteApp.registro(this));
-        if (r.isEmpty()) texto("Nada ainda. Os atendimentos completos ficam em Atendimento dos clientes, Últimos atendimentos.");
-        else for (int k = 0; k < Math.min(15, r.size()); k++) texto("• " + r.get(k));
+        if (r.isEmpty()) texto("Nada ainda.");
+        else {
+            for (int k = 0; k < Math.min(15, r.size()); k++) texto("• " + r.get(k));
+            linha("Limpar a lista", null, () -> { Ausente.limparLog(this); AtendenteApp.limparRegistro(this); desenhar(); falar("Lista limpa."); }, null);
+        }
+    }
+
+    // ---------------------------------------------------------------- meu recado
+
+    private void recado(String n) {
+        cabecalho("Meu recado");
+        texto("Cada pessoa que escrever recebe esta mensagem uma vez, e só de novo depois de 6 horas. Grupos não.");
+        texto("Mensagem agora: " + Ausente.mensagemFinal(this));
+        linha("Escrever a minha mensagem", "o {nome} vira " + n, () ->
+                pedirTexto("Sua mensagem (o {nome} vira " + n + ")", Ausente.mensagem(this), t -> {
+                    Ausente.definirMensagem(this, t); desenhar(); falar("Mensagem salva.");
+                }), null);
+        linha("Pedir a " + n + " para escrever", "a IA monta o recado do seu jeito", this::pedirIA, null);
+        linha("Ouvir como vai ficar", null, () -> falar(Ausente.mensagemFinal(this)), null);
+        linha("Voltar à mensagem sugerida", null, () -> { Ausente.definirMensagem(this, ""); desenhar(); falar("Voltou à mensagem sugerida."); }, null);
+
+        cabecalho("Horário do recado");
+        boolean hor = Ausente.horario(this);
+        interruptor("Só num horário", hor ? "fora dele, o recado não vai" : "responde a qualquer hora", hor, v -> { Ausente.horario(this, v); desenhar(); });
+        if (hor) {
+            entrada("Das " + Ausente.horaDe(this) + "h às " + Ausente.horaAte(this) + "h", "tocar para mudar", () ->
+                    escolherHora("A partir de que hora", de -> escolherHora("Até que hora", ate -> { Ausente.horas(this, de, ate); desenhar(); })));
+        }
+
+        cabecalho("Áudio do recado");
+        if (!AudioOpus.disponivel()) texto("Precisa do Android 10 ou mais novo para mandar áudio.");
+        else if (!AtendenteApp.ligado(this)) {
+            texto("Para o recado sair em áudio, na voz de " + n + ", ligue o Atendente na mesma conta de WhatsApp. Sem ele, o recado vai em texto.");
+            entrada("Ir para Mais apps", null, () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "complementos")));
+        } else {
+            boolean aud = Ausente.responderEmAudio(this);
+            interruptor("Responder em áudio", aud ? "na voz de " + n + ", reserva em texto" : "em texto", aud, v -> { Ausente.responderEmAudio(this, v); desenhar(); });
+        }
+        entrada("Avatar do recado", "um visual à parte da tela inicial", () ->
+                startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "avatar_ausente")));
+    }
+
+    // ---------------------------------------------------------------- a assistente pelo Atendente
+
+    private void atendente(String n) {
+        final String modo = AtendenteApp.modoAtende(this);
+        cabecalho("Como " + n + " responde");
+        opcao("Responde cada mensagem com IA", modo.equals("agata"), () -> { AtendenteApp.definirModo(this, "agata"); desenhar(); falar(n + " vai responder cada mensagem."); });
+        opcao("Deixa um recado", modo.equals("recado"), () -> { AtendenteApp.definirModo(this, "recado"); desenhar(); falar(n + " vai deixar um recado."); });
+        texto("O Atendente fica quieto (sem o menu) e precisa estar ligado na mesma conta de WhatsApp.");
+        interruptor("Responder em áudio", "na voz de " + n + "; se não der, vai em texto", AtendenteApp.responderAudio(this), v -> AtendenteApp.responderAudio(this, v));
+        if (modo.equals("agata"))
+            interruptor("Confirmar antes de enviar", "mostra a resposta e espera você tocar em Mandar",
+                    AtendenteApp.confirmar(this), v -> AtendenteApp.confirmar(this, v));
+        if (modo.equals("recado")) {
+            String rec = AtendenteApp.recado(this);
+            entrada("O recado de " + n, rec.length() > 42 ? rec.substring(0, 42) + "…" : rec,
+                    () -> pedirTexto("O recado de " + n, AtendenteApp.recado(this), t -> { AtendenteApp.recado(this, t); desenhar(); }));
+        }
+        cabecalho("Quando " + n + " atende");
+        interruptor("Só contatos salvos", "ignora números desconhecidos; grupos são sempre ignorados", AtendenteApp.soSalvos(this), v -> AtendenteApp.soSalvos(this, v));
+        if (modo.equals("agata"))
+            interruptor("Entender áudios", "transcreve o áudio do cliente antes de responder", AtendenteApp.responderAudios(this), v -> AtendenteApp.responderAudios(this, v));
+        boolean hor = AtendenteApp.horario(this);
+        interruptor("Só num horário", "fora dele, " + n + " deixa o recado", hor, v -> { AtendenteApp.horario(this, v); desenhar(); });
+        if (hor) entrada("Das " + AtendenteApp.horaDe(this) + "h às " + AtendenteApp.horaAte(this) + "h", "tocar para mudar", () ->
+                escolherHora("A partir de que hora", de -> escolherHora("Até que hora", ate -> { AtendenteApp.horas(this, de, ate); desenhar(); })));
+        final int[] tetos = {10, 20, 40, 60, 100};
+        entrada("Limite por hora", AtendenteApp.teto(this) + " respostas, evita excesso", () -> {
+            List<Object[]> as = new ArrayList<>();
+            for (int t : tetos) as.add(acao(t + " por hora", () -> { AtendenteApp.teto(this, t); desenhar(); }));
+            menu("Limite por hora", as);
+        });
+    }
+
+    private interface AoHora { void hora(int h); }
+
+    private void escolherHora(String titulo, AoHora ao) {
+        List<Object[]> as = new ArrayList<>();
+        for (int hh = 0; hh < 24; hh++) { final int x = hh; as.add(acao(x + "h", () -> ao.hora(x))); }
+        menu(titulo, as);
     }
 
     // ---------------------------------------------------------------- escolher

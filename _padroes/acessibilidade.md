@@ -116,3 +116,27 @@ Métodos da ponte levam `@JavascriptInterface` e só devolvem texto, números ou
 - Todo controle tem rótulo; toda ação é anunciada; nada depende de cor, gesto ou imagem.
 - Texto do rótulo falado ≠ texto visível, quando o visível for curto (`setContentDescription`).
 - Aparência e barras do sistema: `CONVENCOES.md` (`Visual.aplicarBarras`).
+
+## Telas de ajustes (regras do Lançador 2.28)
+`lancador/.../ConfigActivity.java` e `RespostasActivity.java`.
+
+### Escolher uma opção
+Até 4 opções: botões de opção na própria tela, sob um título (`seletor` chama `opcao`; o leitor diz "opção, marcada"). Mais que 4: uma `entrada` com o valor atual que abre a lista (`escolher`). Nada de Spinner nem caixa combinada: o popup do Spinner perde o foco do TalkBack.
+```java
+private void seletor(String rotulo, String resumo, String tituloLista, String[] nomes, int atual, AoEscolher ao) {
+    if (nomes.length > 4) { entrada(rotulo, resumo, () -> escolher(tituloLista, nomes, atual, ao)); return; }
+    cabecalho(rotulo);
+    for (int k = 0; k < nomes.length; k++) { final int j = k;
+        opcao(nomes[k], k == atual, () -> { focoRotulo = rotulo; ao.escolheu(j); desenhar(); }); }
+}
+```
+
+### Nomes curtos
+O nome do botão tem até uns 5 palavras: só o que a coisa é. O estado vem logo depois ("Voz, Gemini"). Explicação longa não vai no nome nem no texto falado: vai para a Ajuda. O menu principal mostra só o nome e, no máximo, uma palavra de estado.
+
+### Ajuda na barra
+O botão Ajuda fica na barra de baixo, ao lado de Voltar, sempre no mesmo lugar (`botaoAjuda`, preenchido por `ajudaSobre(secao)`). Abre a seção daquela tela na tela Ajuda (`secao` = `"ajuda:" + título`).
+
+### Ajuda com assuntos que abrem e fecham
+Cada assunto é um título de verdade (`setAccessibilityHeading(true)`), com `setStateDescription("aberto"/"fechado")` e as ações `ACTION_EXPAND`/`ACTION_COLLAPSE` do leitor. O texto aparece logo abaixo quando aberto. O HTML para ler fora do app sai do mesmo `ajuda.md`: `python3 lancador/ferramentas/ajuda-html.py` gera `lancador/ajuda.html` (um `<details>` por assunto).
+

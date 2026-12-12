@@ -76,6 +76,42 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
   - Cada app ganha o seu logo: o ícone na tela do celular, a abertura do app e o programa de Windows, onde houver.
   - Hoje o visual é bem minimalista.
 
+### Ideias novas de 12/12/2026 (conversa sobre melhorar os apps)
+
+#### Lançador
+- **Modos de lugar** (anotada em 12/12/2026): o Lançador muda sozinho conforme hora e lugar (casa, rua, trabalho): velocidade da fala, apps na doca, o que a Ágata avisa.
+- **Onde deixei?** (anotada em 12/12/2026): foto de onde pôs a carteira ou a chave; depois "onde deixei a chave?" e a Ágata responde com a descrição e a hora.
+- **Meus olhos (pessoa de confiança)** (anotada em 12/12/2026): um gesto manda foto com pergunta para uma pessoa escolhida no WhatsApp; a resposta volta falada, sem abrir a conversa.
+- **Guarda-roupa** (anotada em 12/12/2026): a Ágata cataloga roupas por foto (cor, estampa, ocasião) e sugere combinações.
+- **SOS de um gesto** (anotada em 12/12/2026): manda a localização dita em palavras aos contatos de emergência e liga para o primeiro; pede confirmação antes.
+
+#### Atendente
+- **Comprovante de Pix lido** (anotada em 12/12/2026): o cliente manda a foto do comprovante; a Ágata lê valor, nome e hora, confere com o pedido e marca como pago.
+- **Lembrete de consulta com confirmar ou cancelar** (anotada em 12/12/2026): mensagem 24 h antes; a resposta já libera o horário se cancelar.
+- **Lista de espera** (anotada em 12/12/2026): quando um horário vaga, a Ágata oferece a quem pediu antes, com a sua aprovação.
+- **Resumo do dia falado** (anotada em 12/12/2026): quantos pediram, quem espera resposta, o que foi pago e o que está pendente.
+- **Fichas de clientes** (anotada em 12/12/2026): histórico e anotação sua por cliente; para quem sumiu, só mostra a lista para você decidir quem chamar, sem mandar nada sozinho.
+
+#### Dobi
+- **Uma voz para cada contato** (anotada em 12/12/2026): com as vozes do Orfeu, cada pessoa fala com voz própria; ouvir a conversa vira audiolivro.
+- **O que eu perdi?** (anotada em 12/12/2026): resumo por assunto nos grupos barulhentos, com quem disse o quê e o que pede resposta.
+- **Notas de voz viram texto** (anotada em 12/12/2026): ler em vez de ouvir; áudio longo vem resumido.
+- **Responder depois** (anotada em 12/12/2026): um gesto adia a conversa; na hora marcada ela volta ao topo com aviso falado.
+- **Três jeitos de responder** (anotada em 12/12/2026): ao ditar, a Ágata oferece a mensagem em tons (carinhoso, direto, formal).
+
+#### Figurinhas
+- **Achar figurinha por sentimento** (anotada em 12/12/2026): busca por sentido nas descrições ("de saudade").
+- **Sugerir figurinha para responder** (anotada em 12/12/2026): a Ágata lê a mensagem recebida e sugere duas ou três da coleção.
+- **Figurinha por descrição** (anotada em 12/12/2026): IA de imagem cria a partir do texto; a Ágata confere e descreve antes de salvar.
+- **Álbum falado** (anotada em 12/12/2026): pacotes organizados por tema ou pessoa; folhear ouvindo as descrições.
+- **Recorte de pessoa querida** (anotada em 12/12/2026): tira o fundo da foto e guarda com nome e descrição.
+
+#### Vários apps (beleza e conforto)
+- **Temas com nome falado** (anotada em 12/12/2026): paletas ("Pôr do sol", "Floresta") que descrevem em palavras como ficaram; muda o clima de todos os apps.
+- **Modo baixa visão** (anotada em 12/12/2026): fonte maior, contraste forte, botões grandes.
+- **Animações que respeitam o leitor** (anotada em 12/12/2026): movimento suave que para quando o TalkBack fala ou o sistema pede menos movimento.
+- **Logo vivo que muda com a hora do dia** (anotada em 12/12/2026).
+
 ## Desenvolvimento
 
 Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).

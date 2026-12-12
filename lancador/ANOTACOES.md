@@ -3,7 +3,7 @@
 ## Resumo (memória rápida)
 - **O que é:** tela inicial (launcher) do Android para quem usa TalkBack: telas, pastas, docas, mover/pegar/soltar pelas ações do leitor; assistente Ágata (várias IAs, conversa, resumo), Ajudante (serviço de acessibilidade), e integração funda com o Shizuku (central de controle, poder de dev, pausa nos apps de banco, autoliberar permissões).
 - **Tecnologia:** **Java puro, sem WebView** (as ações do TalkBack precisam de views nativas); a única biblioteca é a do Shizuku. Código em `lancador/app/src/main/java/br/lancador/app/`.
-- **Versão atual:** 2.23. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
+- **Versão atual:** 2.24. APK no fluxo `lancador-apk.yml` (`lancador-apk`), assinado por `VOZ_FRASE`; link direto em `downloads/lancador.apk`. Usa-se no Poco X7 Pro (HyperOS, Android 15).
 - **Convenções entre apps:** `../CONVENCOES.md` (aparência e barras do sistema nasceram aqui, em `Visual.aplicarBarras`).
 
 Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com apps e pastas, tudo organizável só com as ações do leitor de tela. Pedido: mover, soltar, reorganizar, criar pastas e pôr itens nelas, várias telas, pegar um item de um lugar e pôr em outro com ações do TalkBack. A pessoa usa no Poco X7 Pro (HyperOS, Android 15) como tela inicial do dia a dia, desde as primeiras versões.
@@ -65,6 +65,16 @@ Lançador (tela inicial) para Android feito para quem usa TalkBack: telas com ap
 - O HyperAI da Xiaomi e o Circular para pesquisar do Google não têm API para outros apps: não há como usar a IA deles. O papel de parede atual só pode ser lido em Android antigo (nas versões novas o sistema não deixa); por isso a descrição vem do papel escolhido pelo próprio lançador.
 
 - Erro 503 (Gemini sobrecarregado; apareceu na 1.0 com a mesma chave que funciona no Ânima e no Linear): desde a 1.1 `IA.gemini` tenta de novo (3 vezes no modelo escolhido, esperando 1,5 e 4 s) e depois os outros modelos da lista (2 vezes cada). 429 e 404 pulam direto para o próximo modelo. A mensagem final diz que é do lado da Google, não da chave.
+
+## Novidades da 2.24 (lapidar o atendimento da Ágata)
+- **Pedido do William:** "lapidar o atendimento da Ágata".
+- **Pausa ao assumir:** `Secretaria.vocerespondeu(s)` — se a última mensagem do `MessagingStyle` tem remetente vazio (= você), a Ágata não responde e **pausa a conversa por 2h** (`pausado` em memória, `PAUSA_VOCE`). Impede falar por cima de uma resposta sua na mão.
+- **Grupos e só-salvos:** `aoNotificar` agora pula `Atendimento.eGrupo(s)` e, quando `AtendenteApp.soSalvos` (padrão `true`), pula contato não salvo — `pareceNumero(ChegouActivity.textos(s)[0])` (o título da conversa é um número cru).
+- **Horário:** `AtendenteApp.horario`/`horas(de,ate)`/`horaDe`(8)/`horaAte`(20)/`dentroDoHorario` (trata virar a meia-noite). Fora do horário, `cuidar` força `modo="recado"`.
+- **Teto por hora:** `AtendenteApp.teto`(40)/`podeResponderAgora` (contador `synchronized` por hora em prefs `teto_hora`/`teto_n`). Gate no envio sozinho (agata sem confirmar) e no recado; o modo "confirmar" não gasta teto (quem manda é você).
+- **Áudios do cliente:** `Secretaria.textoRecebido` — se a mensagem não tem texto e `AtendenteApp.responderAudios` (padrão `true`), transcreve com `Transcricoes.transcreverRecente(c, when-5000)` (best-effort síncrono: checa acesso total + chave de IA, acha o áudio mais novo depois de `quando-120000`, reaproveita `textoDe`/`guardar`/`IA.transcrever`, tenta até 4× com 3s).
+- **Registro:** `AtendenteApp.registrar`/`registro`/`limparRegistro` — guarda as últimas 40 respostas (JSON em prefs `registro`); `Secretaria.enviar` registra `"dd/MM HH:mm nome: texto"` quando dá certo.
+- **UI:** `ConfigActivity.atendente()`, nova seção "Quando [Nome] atende": "Só contatos salvos", "Entender áudios" (só agata), "Só num horário" (+ escolher hora de/até), "Limite por hora" (10/20/40/60/100) e "Ver o que [Nome] respondeu" (diálogo com Fechar/Limpar).
 
 ## Novidades da 2.23 (a Ágata atende os clientes pelo Atendente)
 - **Pedido do William:** o Atendente trabalha por perfis; o conectado é o do Mago (robô de menu). Ele quer um modo em que **só a Ágata fala** — ela decide o que dizer (podendo usar o que o bot sabe) — e o Mago seguir como robô. Escolheu o "modo B" (a Ágata responde cada mensagem) **com chave para desligar o confirmar**, e o recado simples como terceira opção.

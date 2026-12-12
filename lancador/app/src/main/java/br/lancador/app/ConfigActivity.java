@@ -1406,6 +1406,38 @@ public class ConfigActivity extends TelaBase {
                     entrada("O recado de " + nome, rec.length() > 42 ? rec.substring(0, 42) + "…" : rec,
                             () -> pedirTexto("O recado de " + nome, AtendenteApp.recado(this), t -> { AtendenteApp.recado(this, t); desenhar(); }));
                 }
+
+                // 2.24: lapidar — só salvos, áudios, horário, teto por hora, registro.
+                cabecalho("Quando " + nome + " atende");
+                interruptor("Só contatos salvos", "ignora números desconhecidos (grupos são sempre ignorados)",
+                        AtendenteApp.soSalvos(this), v -> AtendenteApp.soSalvos(this, v));
+                if (modo.equals("agata"))
+                    interruptor("Entender áudios", "transcreve o áudio do cliente antes de responder",
+                            AtendenteApp.responderAudios(this), v -> AtendenteApp.responderAudios(this, v));
+                boolean hor = AtendenteApp.horario(this);
+                interruptor("Só num horário", "fora dele, " + nome + " deixa o recado em vez de responder",
+                        hor, v -> { AtendenteApp.horario(this, v); desenhar(); });
+                if (hor) {
+                    final String[] horas = new String[24];
+                    for (int h = 0; h < 24; h++) horas[h] = h + "h";
+                    entrada("Das " + AtendenteApp.horaDe(this) + "h às " + AtendenteApp.horaAte(this) + "h", null,
+                            () -> escolher("A partir de que hora", horas, AtendenteApp.horaDe(this),
+                                    de -> escolher("Até que hora", horas, AtendenteApp.horaAte(this),
+                                            ate -> { AtendenteApp.horas(this, de, ate); desenhar(); })));
+                }
+                final int[] tetos = {10, 20, 40, 60, 100};
+                final String[] tetosNomes = {"10 por hora", "20 por hora", "40 por hora", "60 por hora", "100 por hora"};
+                int ti = 2; for (int k = 0; k < tetos.length; k++) if (tetos[k] == AtendenteApp.teto(this)) ti = k;
+                final int tiF = ti;
+                entrada("Limite por hora", tetosNomes[ti] + " (evita respostas demais)",
+                        () -> escolher("Limite por hora", tetosNomes, tiF, k -> { AtendenteApp.teto(this, tetos[k]); desenhar(); }));
+                java.util.List<String> reg = AtendenteApp.registro(this);
+                entrada("Ver o que " + nome + " respondeu", reg.isEmpty() ? "nada ainda" : reg.size() + (reg.size() == 1 ? " resposta" : " respostas"),
+                        () -> { if (reg.isEmpty()) { ler("O que " + nome + " respondeu", "Nada ainda."); return; }
+                            new android.app.AlertDialog.Builder(this).setTitle("O que " + nome + " respondeu")
+                                    .setMessage(android.text.TextUtils.join("\n\n", reg))
+                                    .setPositiveButton("Fechar", null)
+                                    .setNegativeButton("Limpar", (d, w) -> { AtendenteApp.limparRegistro(this); desenhar(); falar("Limpei o registro."); }).show(); });
             }
         }
         interruptor("Falar os avisos do Atendente", "pedido novo, comprovante e WhatsApp desconectado, mesmo sem fone",

@@ -61,6 +61,56 @@ final class AtendenteApp {
     }
     static void recado(Context c, String r) { prefs(c).edit().putString("recado", r == null ? "" : r.trim()).apply(); }
 
+    // 2.24: lapidação do atendimento da assistente.
+    // Só responder quem está salvo na agenda (pula números crus): mais seguro, evita responder desconhecido/spam.
+    static boolean soSalvos(Context c) { return prefs(c).getBoolean("so_salvos", true); }
+    static void soSalvos(Context c, boolean v) { prefs(c).edit().putBoolean("so_salvos", v).apply(); }
+    // Responder a notas de voz do cliente (transcreve e responde): precisa do acesso aos arquivos e de chave de IA.
+    static boolean responderAudios(Context c) { return prefs(c).getBoolean("responder_audios", true); }
+    static void responderAudios(Context c, boolean v) { prefs(c).edit().putBoolean("responder_audios", v).apply(); }
+    // Horário de atendimento: fora dele, a assistente deixa o recado em vez de responder. Desligado = atende sempre.
+    static boolean horario(Context c) { return prefs(c).getBoolean("horario", false); }
+    static void horario(Context c, boolean v) { prefs(c).edit().putBoolean("horario", v).apply(); }
+    static int horaDe(Context c) { return prefs(c).getInt("hora_de", 8); }
+    static int horaAte(Context c) { return prefs(c).getInt("hora_ate", 20); }
+    static void horas(Context c, int de, int ate) { prefs(c).edit().putInt("hora_de", de).putInt("hora_ate", ate).apply(); }
+    /** Está dentro do horário de atendimento agora? (sempre true se o horário está desligado). */
+    static boolean dentroDoHorario(Context c) {
+        if (!horario(c)) return true;
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        int de = horaDe(c), ate = horaAte(c);
+        return de == ate ? true : de < ate ? (h >= de && h < ate) : (h >= de || h < ate); // vira a meia-noite
+    }
+    // Teto de respostas por hora (trava de segurança contra disparo em excesso).
+    static int teto(Context c) { return prefs(c).getInt("teto", 40); }
+    static void teto(Context c, int v) { prefs(c).edit().putInt("teto", Math.max(1, v)).apply(); }
+    /** Registra uma resposta e devolve se ainda está dentro do teto desta hora. */
+    static synchronized boolean podeResponderAgora(Context c) {
+        long hora = System.currentTimeMillis() / 3600000L;
+        SharedPreferences p = prefs(c);
+        long atual = p.getLong("teto_hora", 0);
+        int n = (atual == hora) ? p.getInt("teto_n", 0) : 0;
+        if (n >= teto(c)) return false;
+        p.edit().putLong("teto_hora", hora).putInt("teto_n", n + 1).apply();
+        return true;
+    }
+    // Registro do que a assistente respondeu (as últimas 40 linhas), para a pessoa revisar.
+    static synchronized void registrar(Context c, String linha) {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(prefs(c).getString("registro", "[]"));
+            org.json.JSONArray n = new org.json.JSONArray();
+            n.put(linha);
+            for (int k = 0; k < a.length() && k < 39; k++) n.put(a.get(k));
+            prefs(c).edit().putString("registro", n.toString()).apply();
+        } catch (Exception e) { /* nada */ }
+    }
+    static java.util.List<String> registro(Context c) {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        try { org.json.JSONArray a = new org.json.JSONArray(prefs(c).getString("registro", "[]")); for (int k = 0; k < a.length(); k++) l.add(a.getString(k)); } catch (Exception e) { /* nada */ }
+        return l;
+    }
+    static void limparRegistro(Context c) { prefs(c).edit().remove("registro").apply(); }
+
     /** Troca o modo: guarda aqui e avisa o bot (POST /modo), para o Atendente ficar quieto no modo da assistente. */
     static void definirModo(Context c, String modo) {
         prefs(c).edit().putString("modo", modo).apply();

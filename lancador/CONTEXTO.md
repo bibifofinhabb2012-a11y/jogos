@@ -1,0 +1,14 @@
+# Lançador Acessível — contexto
+- **O que faz:** tela inicial do Android para TalkBack (telas, pastas, docas, mover/soltar por ações do leitor), assistente Ágata (várias IAs), Ajudante (serviço de acessibilidade), Shizuku, Atendimento de clientes.
+- **Tecnologia:** Java puro, views nativas, sem WebView. Pacote `br.lancador.app`. Única biblioteca: Shizuku.
+- **Integra com:** Atendente (Intents + API local, ver `_padroes/integracao.md`); Mais apps baixa os outros apps.
+- **Arquivos principais** (`app/src/main/java/br/lancador/app/`): `MainActivity` (grade, docas), `TelaBase` (telas, foco, falar), `ConfigActivity`, `Assistente`/`IA`, `Ajudante`, `AtendenteApp`, `Secretaria`, `Comandos`, `Visual`.
+- **Fluxo:** `lancador-apk.yml`, item `lancador-apk`, `downloads/lancador.apk`. Versão em `app/build.gradle`.
+- **Detalhe:** `ANOTACOES.md` é enorme; leia o Resumo e vá só ao assunto da tarefa.
+- **Padrões:** acessibilidade em `_padroes/acessibilidade.md` (este app é a referência).
+
+## Estado Atual
+Versão 2.26 (IAs OpenRouter e Personalizada, busca nos ajustes, emoji nas notas, calar ao gravar voz).
+
+## Próximo Passo
+(a preencher)

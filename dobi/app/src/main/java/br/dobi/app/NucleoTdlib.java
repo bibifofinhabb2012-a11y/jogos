@@ -32,6 +32,8 @@ final class NucleoTdlib implements Nucleo {
     private Estado estado = Estado.SEM_BIBLIOTECA;
 
     private final Map<Long, Conversa> chats = new LinkedHashMap<>();
+    /** Mensagens por conversa (ordem de chegada), para o histórico e para o anti-apagar. */
+    private final Map<Long, List<Mensagem>> mensagensPorChat = new java.util.HashMap<>();
 
     NucleoTdlib() {
         try {
@@ -97,6 +99,7 @@ final class NucleoTdlib implements Nucleo {
                     Conversa c = chats.get(id);
                     if (c == null) { c = new Conversa(id, "Conversa"); chats.put(id, c); }
                     Mensagem msg = paraMensagem(m);
+                    guardarMensagem(id, msg);
                     c.ultima = msg.texto;
                     if (!msg.minha) c.naoLidas++;
                     final Conversa cc = c; final Mensagem mm = msg;
@@ -104,10 +107,22 @@ final class NucleoTdlib implements Nucleo {
                     avisarConversas();
                     break;
                 }
-                case "UpdateDeleteMessages":
-                    // anti-apagar: o TDLib avisa que apagaram; não tiramos da lista, marcamos como guardada.
-                    // (marcar a mensagem exige guardá-las por conversa; fica para a etapa de histórico.)
+                case "UpdateDeleteMessages": {
+                    // anti-apagar: não tiramos da lista; marcamos como apagada-guardada para ela ainda ouvir.
+                    boolean permanente = (boolean) campo(o, "isPermanent");
+                    boolean doCache = (boolean) campo(o, "fromCache");
+                    if (!permanente || doCache) break;
+                    long chatId = (long) campo(o, "chatId");
+                    long[] ids = (long[]) campo(o, "messageIds");
+                    List<Mensagem> lista = mensagensPorChat.get(chatId);
+                    if (lista == null || ids == null) break;
+                    boolean mudou = false;
+                    synchronized (lista) {
+                        for (long mid : ids) for (Mensagem x : lista) if (x.id == mid && !x.apagada) { x.apagada = true; mudou = true; }
+                    }
+                    if (mudou) avisarMensagens(chatId);
                     break;
+                }
                 default:
                     break;
             }
@@ -143,8 +158,19 @@ final class NucleoTdlib implements Nucleo {
             case "AuthorizationStateClosed":
                 mudar(Estado.INICIANDO, "Desligado.");
                 break;
+            case "AuthorizationStateWaitOtherDeviceConfirmation":
+                mudar(Estado.INICIANDO, "O Telegram pediu confirmar por outro aparelho. Entre uma vez pelo app oficial do Telegram e tente de novo.");
+                break;
+            case "AuthorizationStateWaitRegistration":
+                mudar(Estado.INICIANDO, "Este número ainda não tem conta no Telegram. Crie a conta uma vez pelo app oficial e volte.");
+                break;
+            case "AuthorizationStateWaitEmailAddress":
+            case "AuthorizationStateWaitEmailCode":
+                mudar(Estado.INICIANDO, "A sua conta pede confirmação por e-mail. Entre uma vez pelo app oficial do Telegram e tente de novo.");
+                break;
             default:
-                mudar(Estado.ERRO, "Passo de login não tratado: " + t);
+                // um passo que o Dobi ainda não trata: não derruba, só avisa
+                mudar(Estado.INICIANDO, "Passo de login não tratado ainda: " + t + ".");
                 break;
         }
     }
@@ -153,6 +179,8 @@ final class NucleoTdlib implements Nucleo {
         try {
             Object p = tdapi("SetTdlibParameters");
             set(p, "databaseDirectory", ctx.getFilesDir().getAbsolutePath() + "/tdlib");
+            set(p, "useFileDatabase", true);
+            set(p, "useChatInfoDatabase", true);
             set(p, "useMessageDatabase", true);
             set(p, "useSecretChats", false);
             set(p, "apiId", Config.apiId(ctx));
@@ -160,7 +188,7 @@ final class NucleoTdlib implements Nucleo {
             set(p, "systemLanguageCode", "pt");
             set(p, "deviceModel", android.os.Build.MODEL == null ? "Android" : android.os.Build.MODEL);
             set(p, "systemVersion", "Android " + android.os.Build.VERSION.RELEASE);
-            set(p, "applicationVersion", "Dobi 0.2");
+            set(p, "applicationVersion", "Dobi 0.4");
             enviar(p);
         } catch (Throwable e) { mudar(Estado.ERRO, "Parâmetros: " + e.getMessage()); }
     }
@@ -189,8 +217,27 @@ final class NucleoTdlib implements Nucleo {
     }
 
     @Override public void pedirMensagens(long conversaId) {
-        // TODO: GetChatHistory (precisa juntar os updates de histórico). Por ora, manda o que já se sabe.
-        ui.post(() -> { if (r != null) r.mensagens(conversaId, new ArrayList<>()); });
+        avisarMensagens(conversaId);   // o que já se sabe, na hora
+        try {
+            Object f = tdapi("GetChatHistory");
+            set(f, "chatId", conversaId); set(f, "fromMessageId", 0L); set(f, "offset", 0);
+            set(f, "limit", 40); set(f, "onlyLocal", false);
+            enviar(f, resultado -> {
+                try {
+                    if (resultado == null || !"Messages".equals(resultado.getClass().getSimpleName())) return;
+                    Object[] arr = (Object[]) campo(resultado, "messages");
+                    if (arr == null) return;
+                    // o TDLib entrega da mais nova para a mais antiga; guardamos em ordem de leitura
+                    for (int i = arr.length - 1; i >= 0; i--) {
+                        if (arr[i] != null) guardarMensagem(conversaId, paraMensagem(arr[i]));
+                    }
+                    avisarMensagens(conversaId);
+                } catch (Throwable e) { /* histórico parcial não derruba */ }
+            });
+        } catch (Throwable e) { /* fica com o que já tem */ }
+        try {   // marca como lida ao abrir
+            Object f = tdapi("OpenChat"); set(f, "chatId", conversaId); enviar(f);
+        } catch (Throwable e) { /* nada */ }
     }
 
     @Override public void enviarTexto(long conversaId, String texto) {
@@ -221,6 +268,19 @@ final class NucleoTdlib implements Nucleo {
 
     private Object campo(Object o, String campo) throws Exception {
         return o.getClass().getField(campo).get(o);
+    }
+
+    private interface Resposta { void quando(Object resultado); }
+
+    private void enviar(Object function, Resposta resposta) throws Exception {
+        Object h = Proxy.newProxyInstance(classeResultHandler.getClassLoader(), new Class[]{classeResultHandler},
+                (proxy, metodo, args) -> {
+                    if ("onResult".equals(metodo.getName()) && args != null && args.length > 0) resposta.quando(args[0]);
+                    return null;
+                });
+        java.lang.reflect.Method send = classeClient.getMethod("send",
+                Class.forName("org.drinkless.tdlib.TdApi$Function"), classeResultHandler);
+        send.invoke(client, function, h);
     }
 
     private void enviar(Object function) throws Exception {
@@ -274,6 +334,28 @@ final class NucleoTdlib implements Nucleo {
     private void mudar(Estado e, String detalhe) {
         estado = e;
         ui.post(() -> { if (r != null) r.estado(estado, detalhe); });
+    }
+
+    /** Guarda sem repetir (pelo id); uma mensagem já guardada mantém a marca de apagada. */
+    private void guardarMensagem(long chatId, Mensagem msg) {
+        List<Mensagem> lista;
+        synchronized (mensagensPorChat) {
+            lista = mensagensPorChat.get(chatId);
+            if (lista == null) { lista = new ArrayList<>(); mensagensPorChat.put(chatId, lista); }
+        }
+        synchronized (lista) {
+            for (Mensagem x : lista) if (x.id == msg.id) return;
+            lista.add(msg);
+            java.util.Collections.sort(lista, (a, b) -> Long.compare(a.quando, b.quando));
+        }
+    }
+
+    private void avisarMensagens(long chatId) {
+        final List<Mensagem> copia;
+        List<Mensagem> lista = mensagensPorChat.get(chatId);
+        if (lista == null) copia = new ArrayList<>();
+        else synchronized (lista) { copia = new ArrayList<>(lista); }
+        ui.post(() -> { if (r != null) r.mensagens(chatId, copia); });
     }
 
     private void avisarConversas() {

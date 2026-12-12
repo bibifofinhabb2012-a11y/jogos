@@ -18,7 +18,7 @@ import { MODELOS_GEMINI, MODELOS_GROQ } from '../ia.js'
 
 const HORA = 3600 * 1000
 
-export function montarLancador ({ app, banco, assistente, whatsapp, envios, pastaDados, ia, agora = () => Date.now() }) {
+export function montarLancador ({ app, banco, assistente, whatsapp, envios, fichas, pastaDados, ia, agora = () => Date.now() }) {
   const arquivo = path.join(pastaDados || 'dados', 'lancador.json')
   let cache = { mtime: -1, token: '' }
   function tokenGuardado () {
@@ -82,6 +82,35 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
   })
 
   r.get('/hoje', (req, res) => res.json(assistente.acoes.pedidosDeHoje()))
+
+  // Resumo do dia para ouvir. POST { horario: "20:00" } liga o aviso diário nesse horário; { horario: "" } desliga.
+  r.get('/resumo', (req, res) => res.json({ ...fichas.resumoDoDia(), horario: banco.ajuste('resumo_horario') }))
+  r.post('/resumo', (req, res) => {
+    const h = String(req.body?.horario ?? '').trim()
+    if (h && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(h)) return res.status(400).json({ ok: false, texto: 'Horário inválido. Diga, por exemplo, 20:00.' })
+    banco.salvarAjuste('resumo_horario', h)
+    banco.salvarAjuste('resumo_ultimo_dia', '')
+    res.json({ ok: true, horario: h, texto: h ? `Pronto. Todo dia, depois das ${h}, você recebe o resumo do dia como aviso.` : 'Resumo diário desligado.' })
+  })
+
+  // Fichas de clientes. Só para você: nada daqui é mandado a cliente.
+  r.get('/ficha', (req, res) => {
+    const nome = String(req.query.nome || '').trim()
+    if (!nome) return res.status(400).json({ ok: false, texto: 'Diga o nome do cliente.' })
+    res.json(fichas.buscar(nome))
+  })
+  r.post('/anotacao', (req, res) => {
+    const { jid, nome, texto } = req.body || {}
+    let alvo = jid
+    if (!alvo) {
+      const b = fichas.buscar(String(nome || ''))
+      if (!b.ok) return res.json(b)
+      alvo = b.jid
+    }
+    const o = fichas.anotar(alvo, texto)
+    res.status(o.ok ? 200 : 400).json(o)
+  })
+  r.get('/sumidos', (req, res) => res.json(fichas.sumidos(req.query.dias)))
 
   // Quem responde os clientes. GET devolve o modo atual; POST { modo: robo|agata|recado } troca.
   // 'robo' = o menu do Atendente; 'agata'/'recado' = o bot fica quieto e a Ágata (no Lançador) responde.

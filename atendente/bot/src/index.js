@@ -4,6 +4,7 @@ import path from 'node:path'
 import pino from 'pino'
 import { abrirBanco, arquivoBanco } from './db.js'
 import { criarEnvios } from './envios.js'
+import { criarFichas } from './fichas.js'
 import { criarAssistente } from './assistente.js'
 import { criarWhatsapp } from './whatsapp.js'
 import { criarPainel } from './painel/app.js'
@@ -30,9 +31,10 @@ const linkPainel = async (telefone) => {
 }
 const assistente = criarAssistente({ banco, envio: whatsapp.envio, pastaArquivos, linkPainel, log })
 whatsapp.usarAssistente(assistente)
-const envios = criarEnvios({ banco, envio: whatsapp.envio, log })
+const fichas = criarFichas({ banco })
+const envios = criarEnvios({ banco, envio: whatsapp.envio, aoVerificar: () => fichas.verificarResumo(), log })
 
-const painel = criarPainel({ banco, assistente, whatsapp, envios, pastaArquivos, pastaDados: PASTA_DADOS, enderecoPublico: ENDERECO_PUBLICO, log })
+const painel = criarPainel({ banco, assistente, whatsapp, envios, fichas, pastaArquivos, pastaDados: PASTA_DADOS, enderecoPublico: ENDERECO_PUBLICO, log })
 painel.listen(PORTA, HOST, () => log.info(`Painel em ${ENDERECO_PUBLICO} (porta ${PORTA})`))
 
 await whatsapp.conectar()

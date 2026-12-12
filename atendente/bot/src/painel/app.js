@@ -7,12 +7,13 @@ import { TEXTOS, TEXTOS_POR_CHAVE } from '../textos.js'
 import { brl, lerValor, dataHoraCurta, nascimentoCurto, normalizarTelefone, telefoneDoJid } from '../util.js'
 import { pagina, html, cru, campo, caixaMarcar } from './html.js'
 import { montarAcesso, hashSenha } from './acesso.js'
+import { criarFichas } from '../fichas.js'
 import { montarLancador } from './lancador.js'
 import { montarIA, revisarComIA } from './ia.js'
 import { criarIA } from '../ia.js'
 import { montarPerfil, montarEnvios, camposRoteiro, lerRoteiro, lerRoteiroDoForm, resumoRoteiro } from './extras.js'
 
-export function criarPainel ({ banco, assistente, whatsapp, envios, pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
+export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = criarFichas({ banco }), pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
   const app = express()
   app.set('trust proxy', 1)
   app.disable('x-powered-by')
@@ -29,7 +30,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, pastaArquivo
   })
 
   // o Lançador entra com o código dele, antes do login do painel
-  montarLancador({ app, banco, assistente, whatsapp, envios, pastaDados, ia })
+  montarLancador({ app, banco, assistente, whatsapp, envios, fichas, pastaDados, ia })
   montarAcesso({ app, banco, whatsapp, enderecoPublico })
 
   // ---------- avisos depois de salvar (lidos em voz alta na página seguinte) ----------

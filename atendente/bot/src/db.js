@@ -107,6 +107,14 @@ CREATE TABLE IF NOT EXISTS contatos (
   ultimo_texto TEXT,     -- texto da última mensagem recebida (para casar pela mensagem que chegou)
   visto_em INTEGER
 );
+-- Anotações da ficha de cada cliente (só você vê; nada disso vai para o cliente).
+CREATE TABLE IF NOT EXISTS anotacoes (
+  id INTEGER PRIMARY KEY,
+  cliente_jid TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  criado_em INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS anotacoes_cliente ON anotacoes (cliente_jid);
 `
 
 export const SITUACOES = {
@@ -146,7 +154,12 @@ export const AJUSTES_PADRAO = {
   cmd_valor: 'valor',
   cmd_hoje: 'pedidos de hoje',
   cmd_ajuda: 'ajuda',
-  cmd_painel: 'painel'
+  cmd_painel: 'painel',
+  // Resumo do dia falado: horário (HH:MM) em que o resumo vira aviso no celular; vazio = desligado.
+  resumo_horario: '',
+  resumo_ultimo_dia: '',
+  // Fichas: depois de quantos dias sem mensagem o cliente entra na lista de quem sumiu.
+  sumiu_dias: '30'
 }
 
 function semear (db) {
@@ -262,6 +275,28 @@ function criarConsultas (db) {
     marcarIgnorado: (jid, sim) => q('UPDATE clientes SET ignorado = ? WHERE jid = ?').run(sim ? 1 : 0, jid),
     contatos: () => q(`SELECT c.*, (SELECT COUNT(*) FROM pedidos p WHERE p.cliente_jid = c.jid) AS pedidos
                        FROM clientes c ORDER BY c.ignorado DESC, c.visto_em DESC LIMIT 300`).all(),
+    clientePorNome (nome) {
+      const sem = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+      const alvo = sem(nome)
+      if (!alvo) return []
+      const todos = q(`SELECT c.jid, c.nome_whatsapp, c.visto_em,
+          (SELECT p.nome FROM pedidos p WHERE p.cliente_jid = c.jid ORDER BY p.id DESC LIMIT 1) AS nome_pedido
+        FROM clientes c WHERE c.ignorado = 0`).all()
+      const bate = (c) => [c.nome_whatsapp, c.nome_pedido].some(n => sem(n).includes(alvo))
+      return todos.filter(bate).sort((a, b) => (b.visto_em || 0) - (a.visto_em || 0))
+    },
+    pedidosDoCliente: (jid) => q('SELECT * FROM pedidos WHERE cliente_jid = ? ORDER BY id DESC LIMIT 50').all(jid),
+    anotacoes: (jid) => q('SELECT * FROM anotacoes WHERE cliente_jid = ? ORDER BY id DESC').all(jid),
+    criarAnotacao: (jid, texto, agora) => Number(q('INSERT INTO anotacoes (cliente_jid, texto, criado_em) VALUES (?, ?, ?)').run(jid, texto, agora).lastInsertRowid),
+    excluirAnotacao: (id) => q('DELETE FROM anotacoes WHERE id = ?').run(id).changes,
+    // Clientes que já pediram e não escrevem desde antes de `ate`.
+    clientesSumidos: (ate) => q(`SELECT c.jid, c.nome_whatsapp, c.visto_em,
+        (SELECT COUNT(*) FROM pedidos p WHERE p.cliente_jid = c.jid AND p.situacao IN ('com_mago', 'concluido')) AS pedidos,
+        (SELECT p.servico FROM pedidos p WHERE p.cliente_jid = c.jid AND p.situacao IN ('com_mago', 'concluido') ORDER BY p.id DESC LIMIT 1) AS ultimo_servico
+      FROM clientes c WHERE c.ignorado = 0 AND c.visto_em < ?
+        AND EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_jid = c.jid AND p.situacao IN ('com_mago', 'concluido'))
+      ORDER BY c.visto_em DESC LIMIT 50`).all(ate),
+    pedidosAtualizadosDesde: (ts) => q('SELECT * FROM pedidos WHERE atualizado_em >= ? ORDER BY id').all(ts),
     jaPagou: (jid) => q(`SELECT COUNT(*) AS n FROM pedidos WHERE cliente_jid = ? AND situacao IN ('com_mago', 'concluido')`).get(jid).n > 0,
 
     // Pedidos

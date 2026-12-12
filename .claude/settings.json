@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/downloads/**)",
+      "Bash(*downloads/*)"
+    ]
+  }
+}

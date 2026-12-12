@@ -143,9 +143,12 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
         cabecalho(real ? ("Entrar no " + redeNome()) : (redeNome() + " — demonstração"));
 
         if (ehWhatsapp() && !real) {
-            texto("O WhatsApp ainda não está pronto no Dobi. Quando ficar, será por uma forma NÃO OFICIAL, "
-                    + "que pode fazer o WhatsApp bloquear o seu número, e vai precisar do WhatsApp oficial instalado. "
-                    + "Por enquanto, isto é só uma demonstração. Prefira o Telegram, que tem conexão oficial e sem risco.");
+            texto("Isto é só uma demonstração do WhatsApp, sem conexão de verdade. Use qualquer número e, no código, digite 12345.");
+        } else if (ehWhatsapp()) {
+            texto("AVISO: o WhatsApp não oferece conexão oficial para conta pessoal. O Dobi entra como um aparelho conectado, "
+                    + "por uma forma NÃO OFICIAL, que fere os termos do WhatsApp e pode fazer o seu número ser bloqueado. "
+                    + "Se você assumiu esse risco, siga. Você vai precisar do WhatsApp oficial instalado neste aparelho.");
+            texto("Digite o número do WhatsApp só com números, com o código do país e o DDD. Exemplo: 5511999999999.");
         } else if (!real) {
             texto("A conexão de verdade com o " + redeNome() + " ainda não está no app. "
                     + "Por enquanto, isto é uma demonstração para experimentar as telas com o leitor de tela. "
@@ -156,11 +159,43 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
 
         final EditText tel = campo("Número de telefone", InputType.TYPE_CLASS_PHONE);
         coluna.addView(tel);
-        botao("Enviar código", () -> {
+        botao(ehWhatsapp() && real ? "Pedir o código de conexão" : "Enviar código", () -> {
             String n = tel.getText().toString().trim();
             if (n.isEmpty()) { fala("Digite o número primeiro."); return; }
             nucleo.telefone(n);
         });
+        botao("Trocar de mensageiro", this::telaEscolher);
+    }
+
+    /** WhatsApp: mostra o código de 8 caracteres para digitar no WhatsApp oficial. */
+    private void telaPareamento(String codigo) {
+        coluna.removeAllViews();
+        cabecalho("Código de conexão");
+        String c = codigo == null ? "" : codigo.trim();
+        String bonito = c.length() == 8 ? c.substring(0, 4) + "-" + c.substring(4) : c;
+        StringBuilder falado = new StringBuilder();
+        for (char ch : c.toCharArray()) falado.append(ch).append(", ");
+        TextView t = new TextView(this);
+        t.setText(bonito);
+        t.setContentDescription("O código é: " + falado);
+        t.setTextColor(Visual.TEXTO);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+        t.setFocusable(true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(px(10), px(20), px(10), px(20));
+        coluna.addView(t);
+        texto("Agora abra o WhatsApp oficial. Toque nos três pontinhos, Aparelhos conectados, Conectar um aparelho, "
+                + "e escolha Conectar com número de telefone. Digite o código acima. Este aviso muda sozinho quando conectar.");
+        botao("Pedir outro código", this::telaConectar);
+        botao("Trocar de mensageiro", this::telaEscolher);
+        t.post(() -> t.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED));
+        t.requestFocus();
+    }
+
+    private void telaIniciando(String detalhe) {
+        coluna.removeAllViews();
+        cabecalho("Conectando");
+        texto(detalhe == null || detalhe.isEmpty() ? "Iniciando. Aguarde." : detalhe);
         botao("Trocar de mensageiro", this::telaEscolher);
     }
 
@@ -263,8 +298,10 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
     // ---------------------------------------------------------------- Retorno do núcleo
 
     @Override public void estado(Nucleo.Estado e, String detalhe) {
-        if (detalhe != null && !detalhe.isEmpty()) fala(detalhe);
+        if (detalhe != null && !detalhe.isEmpty() && e != Nucleo.Estado.MOSTRA_CODIGO) fala(detalhe);
         switch (e) {
+            case INICIANDO: telaIniciando(detalhe); break;
+            case MOSTRA_CODIGO: telaPareamento(detalhe); break;
             case ESPERA_TELEFONE: telaConectar(); break;
             case ESPERA_CODIGO: telaCodigo(false); break;
             case ESPERA_SENHA: telaCodigo(true); break;
@@ -289,7 +326,10 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
         if (conversaAberta != null && conversaAberta.id == conversaId) mostrarMensagens(lista);
     }
 
+    @Override public void aviso(String texto) { fala(texto); }
+
     @Override public void mensagemNova(Conversa c, Mensagem m) {
+        if (conversaAberta != null && conversaAberta.id == c.id) nucleo.pedirMensagens(c.id);
         // avisa pela notificação (a Ágata lê) quando a conversa não está aberta na tela
         if (conversaAberta == null || conversaAberta.id != c.id) {
             Agata.avisarMensagem(this, c, m);

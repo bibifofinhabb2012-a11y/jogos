@@ -34,7 +34,8 @@ Tudo em `app/src/main/java/br/dobi/app/`:
 
 Compila aqui com o stub do Android (javac), sem depender de nenhuma biblioteca externa (o núcleo real do Telegram é descoberto por reflexão). Nenhuma referência a `R` no Java, de propósito, para o compile-check ser simples.
 
-## Fase 1 — Telegram de verdade (próxima etapa)
+## Fase 1 — Telegram de verdade (TDLib embutido na 0.3; falta testar)
+- **Build do TDLib:** `.github/workflows/tdlib-android.yml` (scripts oficiais, só arm64, publica `tdlib-dobi.zip` na release `tdlib-android`); `dobi-apk.yml` baixa e copia `libtdjni.so` e `org/drinkless/tdlib/*.java` (ignorados pelo git).
 
 1. **Chaves do Telegram:** criar `api_id` e `api_hash` em my.telegram.org (uma conta de desenvolvedor). **Não entram no repositório** (o original é público). Decidir onde guardar: embutir ofuscado é fraco; o melhor é a pessoa colar as chaves uma vez, ou virem de um segredo no fluxo. Anotar a decisão aqui.
 2. **Biblioteca TDLib:** entra como `libtdjni.so` (e os `.so` de dependência) em `app/src/main/jniLibs/<abi>/`, ou por um artefato Maven. Compilar o TDLib para Android é pesado (precisa de OpenSSL e zlib por arquitetura); provavelmente num passo próprio do fluxo ou trazendo um build pronto confiável. **Decidir e registrar aqui.**
@@ -43,10 +44,13 @@ Compila aqui com o stub do Android (javac), sem depender de nenhuma biblioteca e
 5. **Mídia:** receber e tocar nota de voz (e, com a Ágata, transcrever, como o Lançador faz com o WhatsApp); mandar nota de voz (o botão já existe, falta gravar — dá para reusar o padrão do `Audio`/`AudioOpus` do Lançador).
 6. **Anti-apagar:** ao receber `UpdateDeleteMessages`, não apagar da lista: marcar `apagada` e guardar o texto, para ela ainda ouvir.
 
-## Fase 2 — WhatsApp (bem depois, com aviso de risco)
-
-- Só por biblioteca não oficial (whatsmeow via binding, ou um serviço em segundo plano). **Risco real de banir o número.** Mostrar o aviso com todas as letras antes de conectar. Precisa do WhatsApp oficial instalado para registrar o aparelho (link de aparelho).
-- Mesmo `Nucleo`, um `NucleoWhatsapp` novo. Decidir se roda dentro do app (como o bot do Atendente roda no celular) ou por um serviço à parte.
+## Fase 2 — WhatsApp (feita na 0.3, ainda sem teste em aparelho)
+- **Risco assumido pela pessoa:** Baileys é não oficial, fere os termos e pode bloquear o número. A tela de conectar avisa antes.
+- **Arquitetura:** `bot/` (Node.js, ESM): `ponte.js` (Baileys: pareamento por código, reconexão com espera crescente, mensagens → loja), `loja.js` (ids numéricos, persistência JSON, long-poll de eventos, anti-apagar), `texto.js` (descrição falável de cada tipo de mensagem), `servidor.js` (API HTTP em 127.0.0.1:38160, cabeçalho `X-Token`), `opus.js` (WAV → OGG/Opus, para nota de voz; endpoint `/audio/:id` pronto, falta o app gravar).
+- **App:** `Node.java` (prepara programa.zip + libnode.so, igual ao Atendente), `NucleoWhatsapp` (cliente HTTP; laço consulta `/estado` e `/eventos`), estado novo `MOSTRA_CODIGO` e tela `telaPareamento` (código lido letra por letra).
+- **Build:** `ferramentas/empacotar_programa.sh` e `node_android.py` (cópias das do Atendente). `ServicoConexao` é `specialUse`.
+- **Sessão:** `files/dados/whatsapp-sessao` (Baileys) e `files/dados/loja.json`. Se o WhatsApp desligar o aparelho, a sessão é apagada e a pessoa conecta de novo.
+- **Falta:** gravar/enviar e ouvir nota de voz; mídia; testar em aparelho (atenção a jids `@lid` do Baileys 7).
 
 ## Ligação com a Ágata
 

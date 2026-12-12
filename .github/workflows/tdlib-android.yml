@@ -1,0 +1,56 @@
+name: Compilar o TDLib para Android (Dobi)
+
+# Compila a biblioteca oficial do Telegram (TDLib) só para arm64 e publica na release "tdlib-android".
+# O fluxo do APK do Dobi baixa dela a libtdjni.so e os arquivos Java gerados. Nada disso vai para o repositório.
+on:
+  push:
+    paths:
+      - '.github/workflows/tdlib-android.yml'
+  workflow_dispatch:
+
+jobs:
+  tdlib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: tdlib/td
+          path: td
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ferramentas
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gperf php-cli perl make cmake
+      - name: Android SDK e NDK
+        working-directory: td/example/android
+        run: ./fetch-sdk.sh
+      - name: OpenSSL
+        working-directory: td/example/android
+        run: ./build-openssl.sh SDK 23.2.8568313 third-party/openssl
+      - name: TDLib (arm64-v8a, interface Java)
+        working-directory: td/example/android
+        run: ./build-tdlib.sh SDK 23.2.8568313 third-party/openssl c++_static Java 26 "arm64-v8a"
+      - name: Juntar o que o Dobi usa
+        run: |
+          mkdir -p saida/jni saida/java
+          cp td/example/android/tdlib/libs/arm64-v8a/libtdjni.so saida/jni/
+          cp -r td/example/android/tdlib/java/org saida/java/
+          ls -la saida/jni
+          (cd saida && zip -q -r ../tdlib-dobi.zip .)
+          git -C td rev-parse HEAD > tdlib-commit.txt
+      - name: Publicar na release tdlib-android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view tdlib-android >/dev/null 2>&1 || gh release create tdlib-android --title "TDLib para o Dobi" --notes "Gerado por tdlib-android.yml (commit $(cat tdlib-commit.txt))" --prerelease
+          gh release upload tdlib-android tdlib-dobi.zip --clobber
+      - name: Gerar o APK do Dobi com ele
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run dobi-apk.yml --ref "$GITHUB_REF_NAME"

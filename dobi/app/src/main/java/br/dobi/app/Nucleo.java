@@ -12,7 +12,7 @@ import java.util.List;
  * Núcleos:
  * - NucleoDemo: funciona sem internet, só para experimentar as telas e o TalkBack. (existe agora)
  * - NucleoTdlib: conta pessoal de verdade pela biblioteca oficial TDLib. (fase 1, a escrever)
- * - NucleoWhatsapp: fase 2, por biblioteca não oficial, com aviso de risco. (bem depois)
+ * - NucleoWhatsapp: fase 2, ponte Node.js com a biblioteca não oficial Baileys, com aviso de risco.
  */
 interface Nucleo {
 
@@ -23,6 +23,7 @@ interface Nucleo {
         ESPERA_TELEFONE,
         ESPERA_CODIGO,
         ESPERA_SENHA,    // verificação em duas etapas
+        MOSTRA_CODIGO,   // WhatsApp: o app mostra um código para digitar no WhatsApp oficial (detalhe = o código)
         PRONTO,
         ERRO
     }
@@ -33,6 +34,8 @@ interface Nucleo {
         void conversas(List<Conversa> lista);
         void mensagens(long conversaId, List<Mensagem> lista);
         void mensagemNova(Conversa c, Mensagem m);
+        /** Um aviso rápido (erro ao enviar etc.), sem mudar de tela. */
+        default void aviso(String texto) {}
     }
 
     String nome();                         // "Telegram (demonstração)" etc., para mostrar na tela

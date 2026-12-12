@@ -5,6 +5,7 @@ on:
     paths:
       - 'dobi/**'
       - '!dobi/ANOTACOES.md'
+      - '!dobi/CONTEXTO.md'
       - '.github/workflows/dobi-apk.yml'
   workflow_dispatch:
 
@@ -18,6 +19,8 @@ jobs:
         working-directory: dobi
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # a versão do programa sai da data do último commit do bot
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,6 +28,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # a ponte do WhatsApp (dobi/bot) com as peças do npm, dentro do APK
+      - name: Programa do WhatsApp
+        run: ferramentas/empacotar_programa.sh app/src/main/assets
+      # o Node.js do Termux (arm64) e as bibliotecas dele, como bibliotecas do app
+      - name: Node.js para Android
+        run: |
+          sudo apt-get install -y -qq zstd binutils >/dev/null
+          python3 ferramentas/node_android.py app/src/main
+          ls -la app/src/main/jniLibs/arm64-v8a
+      # o TDLib (Telegram): vem da release feita por tdlib-android.yml. Sem ela, o APK sai sem o Telegram de verdade.
+      - name: TDLib (Telegram)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download tdlib-android -p tdlib-dobi.zip -D "$RUNNER_TEMP" 2>/dev/null; then
+            mkdir "$RUNNER_TEMP/td" && unzip -q "$RUNNER_TEMP/tdlib-dobi.zip" -d "$RUNNER_TEMP/td"
+            cp "$RUNNER_TEMP/td/jni/libtdjni.so" app/src/main/jniLibs/arm64-v8a/
+            cp -r "$RUNNER_TEMP/td/java/org" app/src/main/java/
+            echo "TDLib incluído."
+          else
+            echo "::warning::A release tdlib-android ainda não existe (rode o fluxo 'Compilar o TDLib'). APK sem o Telegram de verdade."
+          fi
       - name: Chave de assinatura fixa
         env:
           VOZ_FRASE: ${{ secrets.VOZ_FRASE }}

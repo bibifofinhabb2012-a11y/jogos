@@ -22,8 +22,11 @@ final class NucleoDemo implements Nucleo {
     private final List<Conversa> conversas = new ArrayList<>();
     private final Map<Long, List<Mensagem>> mensagens = new HashMap<>();
     private long proximoId = 1000;
+    private final Mensageiros.Rede rede;
 
-    @Override public String nome() { return "Telegram (demonstração)"; }
+    NucleoDemo(Mensageiros.Rede rede) { this.rede = rede == null ? Mensageiros.Rede.TELEGRAM : rede; }
+
+    @Override public String nome() { return rede.nome + " (demonstração, sem internet)"; }
 
     @Override public void iniciar(Context c, Retorno retorno) {
         this.r = retorno;

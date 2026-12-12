@@ -67,10 +67,18 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
         externo.addView(aviso);
         setContentView(externo);
 
-        nucleo = Telegram.nucleo();
-        nucleo.iniciar(this, this);
-        telaConectar();
+        telaEscolher();
     }
+
+    /** Cria o núcleo conforme a escolha (rede + chave de demonstração) e começa a conectar. */
+    private void iniciarNucleo() {
+        Mensageiros.reiniciar();
+        nucleo = Mensageiros.atual(this);
+        nucleo.iniciar(this, this);
+    }
+
+    private String redeNome() { return Mensageiros.Rede.de(Config.rede(this)).nome; }
+    private boolean ehWhatsapp() { return "whatsapp".equals(Config.rede(this)); }
 
     private void pedirAvisos() {
         if (Build.VERSION.SDK_INT >= 33
@@ -81,14 +89,66 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
 
     // ---------------------------------------------------------------- telas
 
+    /** Primeira tela: escolher o mensageiro e a chave de testar sem internet. */
+    private void telaEscolher() {
+        conversaAberta = null;
+        coluna.removeAllViews();
+        cabecalho("Dobi");
+        texto("O seu mensageiro acessível. Escolha com qual conversar.");
+
+        botao("Telegram", () -> { Config.rede(this, "telegram"); iniciarNucleo(); });
+        botao("WhatsApp", () -> { Config.rede(this, "whatsapp"); iniciarNucleo(); });
+
+        final boolean demo = Config.demo(this);
+        botao((demo ? "Desligar" : "Ligar") + " testar sem internet (demonstração)", () -> {
+            Config.demo(this, !demo);
+            fala(!demo ? "Testar sem internet ligado. As telas funcionam sem conexão." : "Testar sem internet desligado.");
+            telaEscolher();
+        });
+        texto(demo
+                ? "Testar sem internet está LIGADO: você experimenta as telas sem conta nem conexão (no código digite 12345)."
+                : "Testar sem internet está desligado.");
+
+        botao("Pôr as chaves do Telegram (api_id e api_hash)", this::telaChaves);
+    }
+
+    /** Chaves do Telegram (my.telegram.org). Ficam só no aparelho. */
+    private void telaChaves() {
+        coluna.removeAllViews();
+        cabecalho("Chaves do Telegram");
+        texto("Crie em my.telegram.org (uma vez). Ficam guardadas só neste aparelho, nunca saem dele.");
+        final EditText id = campo("api_id (só números)", InputType.TYPE_CLASS_NUMBER);
+        id.setText(Config.apiId(this) == 0 ? "" : String.valueOf(Config.apiId(this)));
+        coluna.addView(id);
+        final EditText hash = campo("api_hash", InputType.TYPE_CLASS_TEXT);
+        hash.setText(Config.apiHash(this));
+        coluna.addView(hash);
+        botao("Guardar", () -> {
+            int i;
+            try { i = Integer.parseInt(id.getText().toString().trim()); }
+            catch (Exception e) { fala("O api_id é só números."); return; }
+            String h = hash.getText().toString().trim();
+            if (h.isEmpty()) { fala("Digite o api_hash."); return; }
+            Config.chavesTelegram(this, i, h);
+            fala("Chaves guardadas.");
+            telaEscolher();
+        });
+        botao("Voltar", this::telaEscolher);
+    }
+
     private void telaConectar() {
         conversaAberta = null;
         coluna.removeAllViews();
-        cabecalho(Telegram.real() ? "Entrar no Telegram" : "Dobi — demonstração");
+        boolean real = Mensageiros.real();
+        cabecalho(real ? ("Entrar no " + redeNome()) : (redeNome() + " — demonstração"));
 
-        if (!Telegram.real()) {
-            texto("A conexão de verdade com o Telegram ainda está sendo feita. "
-                    + "Por enquanto, isto é uma demonstração para você experimentar as telas com o leitor de tela. "
+        if (ehWhatsapp() && !real) {
+            texto("O WhatsApp ainda não está pronto no Dobi. Quando ficar, será por uma forma NÃO OFICIAL, "
+                    + "que pode fazer o WhatsApp bloquear o seu número, e vai precisar do WhatsApp oficial instalado. "
+                    + "Por enquanto, isto é só uma demonstração. Prefira o Telegram, que tem conexão oficial e sem risco.");
+        } else if (!real) {
+            texto("A conexão de verdade com o " + redeNome() + " ainda não está no app. "
+                    + "Por enquanto, isto é uma demonstração para experimentar as telas com o leitor de tela. "
                     + "Use qualquer número e, no código, digite 12345.");
         } else {
             texto("Digite o seu número com o código do país, por exemplo +55 11 99999 9999.");
@@ -101,6 +161,7 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
             if (n.isEmpty()) { fala("Digite o número primeiro."); return; }
             nucleo.telefone(n);
         });
+        botao("Trocar de mensageiro", this::telaEscolher);
     }
 
     private void telaCodigo(boolean senha) {
@@ -213,7 +274,8 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
                 nucleo.pedirConversas();
                 telaConversas();
                 break;
-            case ERRO: fala("Deu um erro: " + detalhe); break;
+            case ERRO: fala("Deu um erro: " + detalhe); telaEscolher(); break;
+            case SEM_BIBLIOTECA: fala(detalhe); telaEscolher(); break;
             default: break;
         }
     }

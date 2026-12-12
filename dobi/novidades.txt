@@ -1,10 +1,13 @@
+Dobi 0.2
+
+- Agora você escolhe o mensageiro ao abrir: Telegram ou WhatsApp.
+- Telegram: conexão de verdade pela biblioteca oficial (sem risco de banir). Precisa das suas chaves (api_id e api_hash, de my.telegram.org), que ficam só no aparelho. (A biblioteca entra na próxima versão; com ela, já conecta.)
+- WhatsApp: ainda em preparo. Quando chegar, será por uma forma não oficial, que pode bloquear o número — com aviso antes. Por enquanto, prefira o Telegram.
+- Chave "Testar sem internet": liga o modo de demonstração, para você conhecer as telas com o leitor de tela, sem conta nem conexão (no código, digite 12345).
+- Avisos de mensagem por notificação, para a Ágata ler.
+
 Dobi 0.1
 
 Começo do Dobi, o mensageiro acessível da nossa leva de apps.
-
-- Telas nativas, pensadas para o TalkBack: conectar, lista de conversas e a conversa, tudo falado.
-- Por enquanto em demonstração (sem conexão de verdade ainda): dá para experimentar as telas. Use qualquer número e, no código, digite 12345.
+- Telas nativas, pensadas para o TalkBack: conectar, lista de conversas e a conversa.
 - Aparência no padrão dos apps (barras do sistema transparentes).
-- Preparado para avisar cada mensagem nova por notificação, para a Ágata ler.
-
-A conexão de verdade com o Telegram e a ligação com a Ágata vêm nas próximas versões.

@@ -40,7 +40,7 @@ public final class ServicoConexao extends Service {
         } else {
             startForeground(1, n);
         }
-        Telegram.manterVivo(this);
+        Mensageiros.manterVivo(this);
         return START_STICKY;
     }
 

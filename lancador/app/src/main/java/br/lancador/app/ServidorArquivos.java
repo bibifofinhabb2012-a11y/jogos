@@ -76,7 +76,7 @@ public class ServidorArquivos extends Service {
         }
     };
 
-    /** Começa a passar um arquivo: segura o processador e o Wi-Fi acordados (até 1 hora, por segurança). */
+    /** Começa a passar um arquivo: segura o processador e o Wi-Fi acordados (teto de 30 min, por segurança; na prática solta ao acabar cada transferência). */
     @SuppressWarnings("deprecation")
     private synchronized void comecouPassar() {
         ultimoUso = System.currentTimeMillis();
@@ -86,7 +86,7 @@ public class ServidorArquivos extends Service {
                 acordado = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "lancador:computador");
                 acordado.setReferenceCounted(false);
             }
-            acordado.acquire(60 * 60 * 1000L);
+            acordado.acquire(30 * 60 * 1000L);
             if (wifiLigado == null) {
                 android.net.wifi.WifiManager w = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
                 wifiLigado = w.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "lancador:computador");

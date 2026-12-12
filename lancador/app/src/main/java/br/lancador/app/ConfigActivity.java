@@ -592,6 +592,8 @@ public class ConfigActivity extends TelaBase {
     /** 1.9.1: cada ajuda do Ajudante se liga e desliga aqui. */
     private void ajudanteFaz() {
         fixarTitulo("O que faz nos outros apps");
+        interruptor("Ler pelo TalkBack quando ele estiver ligado", "as descrições de botões e figurinhas saem pela voz do leitor de tela, não pela de " + Persona.nome(this) + " — uma voz só, sem confusão",
+                Leitura.peloLeitor(this), v -> Leitura.peloLeitor(this, v));
         interruptor("Dar nome a botões sem nome", null,
                 Ajudante.prefs(this).getBoolean("botoes", false), v -> { Ajudante.prefs(this).edit().putBoolean("botoes", v).apply(); if (v && IA.chave(this).isEmpty()) falar("Precisa de uma chave de IA, em " + IA.CAMINHO_CHAVES + "."); });
         int kf = java.util.Arrays.asList(Ajudante.MODOS_FIGURINHAS).indexOf(Ajudante.modoFigurinhas(this));

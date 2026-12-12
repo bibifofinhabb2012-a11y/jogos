@@ -151,13 +151,18 @@ public class CentralActivity extends TelaBase {
         cabecalho("Poder de desenvolvedor (Shizuku)");
         boolean atendente = instalado("br.atendente.app");
         if (atendente) {
-            linha("Manter o Atendente vivo em segundo plano", null,
+            linha("Manter o Atendente vivo em segundo plano", bateriaIsenta("br.atendente.app") ? "a bateria já não o mata" : "a bateria ainda pode matá-lo",
                     () -> rodarFora(() -> {
                         Privilegio.Saida s = Comandos.manterVivo("br.atendente.app");
-                        h.post(() -> falar(s.ok() ? "Pronto: o Atendente não vai ser morto pela bateria." : "Não deu: " + s.texto));
+                        h.post(() -> { falar(s.ok() ? "Pronto: o Atendente não vai ser morto pela bateria." : "Não deu: " + s.texto); atualizar(); });
                     }), null);
         }
         if (instalado("br.orfeu.app")) {
+            linha("Manter o Orfeu vivo em segundo plano", bateriaIsenta("br.orfeu.app") ? "a bateria já não o mata" : "evita o motor de voz ser morto e ter de reabrir",
+                    () -> rodarFora(() -> {
+                        Privilegio.Saida s = Comandos.manterVivo("br.orfeu.app");
+                        h.post(() -> { falar(s.ok() ? "Pronto: o Orfeu não vai ser morto pela bateria." : "Não deu: " + s.texto); atualizar(); });
+                    }), null);
             linha("Pôr o Orfeu como voz do sistema", null,
                     () -> rodarFora(() -> {
                         Privilegio.Saida s = Comandos.vozDoSistema("br.orfeu.app");
@@ -173,6 +178,14 @@ public class CentralActivity extends TelaBase {
 
     private boolean instalado(String pkg) {
         try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
+    }
+
+    /** Esse app já está fora da otimização de bateria (não vai ser morto quando o celular dorme)? */
+    private boolean bateriaIsenta(String pkg) {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(pkg);
+        } catch (Exception e) { return false; }
     }
 
     /** Lê o log do sistema pelo Shizuku e abre para compartilhar com o desenvolvedor. */

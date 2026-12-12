@@ -112,7 +112,7 @@ test('link pelo WhatsApp entra uma vez só; número não cadastrado não recebe 
 
 test('todas as páginas abrem e mudanças no painel valem no assistente', async () => {
   const { cookie } = await pedir('/entrar/senha', { form: { usuario: 'ricardo', senha: 'senha-boa-123' } })
-  for (const p of ['/', '/pedidos', '/servicos', '/mensagens', '/mensagens/resumo', '/pix', '/contatos', '/ajustes', '/whatsapp', '/usuarios', '/conta', '/perfil', '/envios']) {
+  for (const p of ['/', '/pedidos', '/servicos', '/mensagens', '/mensagens/resumo', '/pix', '/contatos', '/ajustes', '/whatsapp', '/usuarios', '/conta', '/perfil', '/envios', '/agenda', '/espera', '/fichas', '/resumo']) {
     const r = await pedir(p, { cookie })
     assert.equal(r.status, 200, p)
     assert.match(r.corpo, /<h1>/, p)
@@ -385,4 +385,58 @@ test('Lançador: fichas, resumo, agenda, lista de espera e leitura de comprovant
   assert.equal((await api('/comprovante-ia', { ligado: true })).j.ligado, true)
   assert.equal((await api('/comprovante-ia')).j.ligado, true)
   assert.equal((await api('/comprovante-ia', { ligado: false })).j.ligado, false)
+})
+
+test('painel: agenda, lista de espera, fichas e resumo funcionam pelas telas', async () => {
+  const { cookie } = await pedir('/entrar/senha', { form: { usuario: 'ricardo', senha: 'senha-boa-123' } })
+  const jidA = '5551955550001@s.whatsapp.net'
+  const jidB = '5551955550002@s.whatsapp.net'
+  banco.tocarCliente(jidA, 'Paula Teles', Date.now())
+  banco.tocarCliente(jidB, 'Quitéria Alves', Date.now())
+  const amanha = new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+
+  let r = await seguir(await pedir('/agenda/marcar', { cookie, form: { jid: jidA, dia: amanha, hora: '15:00', servico: 'Consulta', duracao: '60' } }), cookie)
+  assert.match(r.corpo, /role="status"[^>]*>Marcado: Paula Teles/)
+  assert.match(r.corpo, /Cancelar o horário de Paula Teles/)
+  r = await seguir(await pedir('/agenda/marcar', { cookie, form: { jid: jidB, dia: amanha, hora: '15:30' } }), cookie)
+  assert.match(r.corpo, /role="alert"[^>]*>Já tem Paula Teles/)
+  r = await seguir(await pedir('/agenda/marcar', { cookie, form: { jid: jidB } }), cookie)
+  assert.match(r.corpo, /Escolha o dia e a hora/)
+
+  r = await seguir(await pedir('/espera/novo', { cookie, form: { jid: jidB, dia: amanha } }), cookie)
+  assert.match(r.corpo, /Quitéria Alves entrou na lista de espera/)
+
+  const ag = banco.agendamentosAFrente(0).find(a => a.cliente_jid === jidA)
+  const antes = enviadas.length
+  r = await seguir(await pedir(`/agenda/${ag.id}/cancelar`, { cookie, form: {} }), cookie)
+  assert.match(r.corpo, /Na lista de espera: Quitéria Alves/)
+  assert.match(r.corpo, /Oferecer a Quitéria Alves \(envia a mensagem agora\)/)
+  assert.equal(enviadas.length, antes) // cancelar não manda nada ao cliente
+  const espera = banco.esperas().find(e => e.cliente_jid === jidB)
+  r = await seguir(await pedir('/espera/oferecer', { cookie, form: { vaga: String(ag.id), espera: String(espera.id) } }), cookie)
+  assert.match(r.corpo, /Oferta enviada para Quitéria Alves/)
+  assert.equal(enviadas.at(-1).jid, jidB)
+
+  r = await seguir(await pedir('/fichas/anotar', { cookie, form: { jid: jidA, texto: 'prefere tarde' } }), cookie)
+  assert.match(r.corpo, /Anotado na ficha de Paula Teles/)
+  assert.match(r.corpo, /prefere tarde/)
+  r = await pedir('/fichas?nome=quit', { cookie })
+  assert.match(r.corpo, /Quitéria Alves/)
+  const nota = banco.anotacoes(jidA)[0]
+  r = await seguir(await pedir(`/fichas/anotacao/${nota.id}/excluir`, { cookie, form: { jid: jidA } }), cookie)
+  assert.match(r.corpo, /Anotação apagada/)
+
+  r = await seguir(await pedir('/resumo', { cookie, form: { resumo_horario: '25:00', lembrete_horas: '24', sumiu_dias: '30' } }), cookie)
+  assert.match(r.corpo, /Horário do resumo inválido/)
+  r = await seguir(await pedir('/resumo', { cookie, form: { resumo_horario: '20:30', lembrete_horas: '12', sumiu_dias: '45' } }), cookie)
+  assert.match(r.corpo, /Salvo/)
+  assert.equal(banco.ajuste('resumo_horario'), '20:30')
+  assert.equal(banco.ajuste('lembrete_horas'), '12')
+  assert.equal(banco.ajuste('ia_ler_comprovante'), '0')
+  banco.salvarAjuste('ia_chave_gemini', '')
+  r = await seguir(await pedir('/resumo', { cookie, form: { resumo_horario: '', lembrete_horas: '12', sumiu_dias: '45', ia_ler_comprovante: 'on' } }), cookie)
+  assert.match(r.corpo, /falta a chave do Gemini/)
+  banco.salvarAjuste('ia_chave_gemini', 'x'.repeat(20))
+  r = await seguir(await pedir('/resumo', { cookie, form: { resumo_horario: '', lembrete_horas: '12', sumiu_dias: '45', ia_ler_comprovante: 'on' } }), cookie)
+  assert.equal(banco.ajuste('ia_ler_comprovante'), '1')
 })

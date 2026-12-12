@@ -9,6 +9,7 @@ import { pagina, html, cru, campo, caixaMarcar } from './html.js'
 import { montarAcesso, hashSenha } from './acesso.js'
 import { criarFichas } from '../fichas.js'
 import { criarAgenda } from '../agenda.js'
+import { montarAgenda } from './agenda.js'
 import { montarLancador } from './lancador.js'
 import { montarIA, revisarComIA } from './ia.js'
 import { criarIA } from '../ia.js'
@@ -65,6 +66,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = cri
       <ul class="painel" aria-labelledby="resumo">
         <li class="${zapClasse}"><a href="/whatsapp"><span class="rotulo">WhatsApp do assistente</span><span class="valor">${zap}</span></a></li>
         ${SITUACOES.novo ? html`<li class="${novos ? 'meio' : 'bom'}"><a href="/pedidos?situacao=novo"><span class="rotulo">${SITUACOES.novo}</span><span class="valor">${novos}</span></a></li>` : ''}
+        <li><a href="/agenda"><span class="rotulo">Horários hoje</span><span class="valor">${agenda.agendaDoDia('hoje').agendamentos.length}</span></a></li>
         <li><a href="/perfil"><span class="rotulo">Perfil</span><span class="valor">${banco.ajuste('perfil_nome') || 'nenhum ainda'}</span></a></li>
         <li class="${listas.length ? 'bom' : ''}"><a href="/envios"><span class="rotulo">Envios ligados</span><span class="valor">${listas.length}</span></a></li>
       </ul>
@@ -627,6 +629,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = cri
   montarPerfil({ app, banco, mostrar, voltar, ia })
   montarEnvios({ app, banco, envios, mostrar, voltar, log, ia })
   montarIA({ app, banco, ia, mostrar, voltar, log })
+  montarAgenda({ app, banco, agenda, fichas, whatsapp, mostrar, voltar })
 
   app.use((req, res) => res.status(404).send(pagina({ titulo: 'Página não encontrada', usuario: req.usuario, corpo: '<p><a href="/">Voltar ao início</a></p>' })))
   app.use((err, req, res, next) => {

@@ -90,7 +90,7 @@ pre.previa { white-space:pre-wrap; font:inherit; color:var(--suave); margin:4px 
 `
 
 const MENU = [
-  ['/', 'Início', '🏠'], ['/pedidos', 'Pedidos', '🧾'], ['/servicos', 'Serviços e menu', '📋'], ['/mensagens', 'Mensagens', '💬'],
+  ['/', 'Início', '🏠'], ['/pedidos', 'Pedidos', '🧾'], ['/agenda', 'Agenda', '📅'], ['/espera', 'Lista de espera', '⏳'], ['/fichas', 'Fichas', '🗂️'], ['/resumo', 'Resumo e lembretes', '🔔'], ['/servicos', 'Serviços e menu', '📋'], ['/mensagens', 'Mensagens', '💬'],
   ['/envios', 'Envios', '📨'], ['/perfil', 'Perfil', '🪪'], ['/pix', 'Pix', '💠'], ['/contatos', 'Contatos', '👥'], ['/ajustes', 'Ajustes', '⚙️'], ['/ia', 'IA', '✨'], ['/whatsapp', 'WhatsApp', '📱'],
   ['/usuarios', 'Usuários', '🔑'], ['/conta', 'Minha conta', '🙂']
 ]

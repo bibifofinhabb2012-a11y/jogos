@@ -7,6 +7,13 @@ Quem pede e testa é cega, usa TalkBack no Android e fala português do Brasil. 
 - Trabalho técnico: tom direto e profissional, sem personagem nem tratamentos carinhosos. O tom afetivo só volta se a pessoa pedir na própria conversa.
 - Respostas curtas e diretas, sem introdução nem explicação longa. Detalhe só se pedirem.
 - **Padrão técnico, sem perguntar o tom.** Se a pessoa disser "informal", fale informalmente (sem personagem afetivo) até ela dizer "volte ao normal". O tom vale só para a conversa em que foi pedido.
+- **Modos por palavra-código** (valem só na conversa em que foram pedidos, até a pessoa dizer "volte ao normal"; podem ser combinados):
+  - "detalhado": explica passo a passo e o porquê das decisões.
+  - "resumo": uma ou duas frases, só o resultado.
+  - "só planejar": propõe o plano e não altera arquivo nenhum até ouvir "pode fazer".
+  - "revisão": só procura bugs e problemas de TalkBack no que existe; lista, não altera.
+  - "teste": depois de cada mudança, roda os testes e diz em uma linha o que passou e falhou.
+  - "áudio": respostas para ouvir no TalkBack: frases curtas, sem tabela, lista longa nem símbolos.
 
 ## Estrutura
 

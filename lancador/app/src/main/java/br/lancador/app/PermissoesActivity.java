@@ -274,7 +274,10 @@ public class PermissoesActivity extends TelaBase {
     static void autoLiberar(Context c) {
         if (jaAutoLiberou || !autoLigado(c) || !Privilegio.pronto() || faltando(c) == 0) return;
         jaAutoLiberou = true;
-        Fala.falar(c, "Shizuku pronto. Liberando sozinho as permissões do Lançador.");
+        // 2.27: antes falava com a voz da Ágata ("Shizuku pronto. Liberando..."), e como isso dispara ao voltar para a
+        // tela inicial (por exemplo depois de mexer no Atendente), soava como a assistente falando sozinha. Agora é um
+        // anúncio neutro do leitor de tela (com o TalkBack ligado), sem a voz dela, e sem o "Shizuku pronto" solto.
+        Leitura.dizer(c, "Liberando pelo Shizuku as permissões que faltavam ao Lançador.");
         liberarComShizuku(c, true, null);
     }
 }

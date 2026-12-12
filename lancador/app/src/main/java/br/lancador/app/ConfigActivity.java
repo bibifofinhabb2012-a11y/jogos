@@ -45,7 +45,8 @@ public class ConfigActivity extends TelaBase {
 
     private void abrir(String s) { startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", s)); }
     private void mudou() { MainActivity.recarregar = true; }
-    private void lancador(String fazer) { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", fazer)); }
+    // 2.27: pedido persistido + trazer a tela inicial à frente (o extra "fazer" se perdia na HOME singleTask).
+    private void lancador(String fazer) { MainActivity.pedir(this, fazer); startActivity(new Intent(this, MainActivity.class)); }
 
     private void desenhar() {
         limpar();

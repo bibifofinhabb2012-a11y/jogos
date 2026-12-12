@@ -225,6 +225,17 @@ public class MainActivity extends Activity {
         h.postDelayed(descreverIconesSozinho, 4000);
         IntentFilter fb = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(ouvirBateria, fb, Context.RECEIVER_EXPORTED); else registerReceiver(ouvirBateria, fb);
+        // 2.27: pedido de outra tela (atualizar, descrever o papel/ícones) para rodar aqui na tela inicial.
+        // Vem PERSISTIDO, não por extra de intent: a tela inicial é a HOME (singleTask), e trazê-la para a frente
+        // descartava o extra "fazer" — o pedido se perdia e a pessoa voltava à tela inicial sem nada acontecer
+        // (era o bug da atualização manual, que a 2.9 tentou resolver pelo extra e não bastava). Consumido no
+        // onResume, roda sempre, não importa como a tela inicial voltou à frente.
+        String pend = aj.getString("pedidoAoVoltar", "");
+        if (!pend.isEmpty()) {
+            aj.edit().remove("pedidoAoVoltar").apply();
+            final String p = pend;
+            h.postDelayed(() -> fazerPedido(new Intent().putExtra("fazer", p)), 400);
+        }
     }
 
     @Override
@@ -2151,6 +2162,14 @@ public class MainActivity extends Activity {
     private void abrirCentral() {
         startActivity(new Intent(this, CentralActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
+    /**
+     * 2.27: pede uma ação para rodar assim que a tela inicial vier para a frente. Guarda em "ajustes" (sobrevive à
+     * recriação e à morte do processo) em vez de mandar por extra de intent, que a HOME singleTask descartava.
+     */
+    static void pedir(Context c, String fazer) {
+        c.getSharedPreferences("ajustes", Context.MODE_PRIVATE).edit().putString("pedidoAoVoltar", fazer).apply();
     }
 
     /** Pedidos de Configurações, IA e assistente e Falar com a assistente (extra "fazer"). */

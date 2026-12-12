@@ -58,7 +58,7 @@ public class FuncoesIAActivity extends TelaBase {
         linha("Tirar uma foto e descrever", null, this::tirarFoto, null);
         linha("Ler o texto de uma foto", null, () -> escolherImagem(P_FOTO_LER), null);
         linha("Descrever a tela de qualquer app", null, this::ajudaTela, null);
-        linha("Descrever o papel de parede", null, () -> { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", "ouvirPapel")); }, null);
+        linha("Descrever o papel de parede", null, () -> { MainActivity.pedir(this, "ouvirPapel"); startActivity(new Intent(this, MainActivity.class)); }, null);
         cabecalho("Ouvir");
         linha("Áudios transcritos", null, () -> startActivity(new Intent(this, AudiosActivity.class)), null);
         linha("Transcrever um áudio", null, this::escolherAudio, null);
@@ -75,7 +75,7 @@ public class FuncoesIAActivity extends TelaBase {
         linha("Organizar as telas em pastas", null, () -> startActivity(new Intent(this, OrganizarActivity.class)), null);
         int feitos = ModoIA.quantosIcones(this);
         linha("Descrever os ícones agora", "Descrever os ícones agora" + (feitos > 0 ? ", " + feitos + " já descritos" : ""),
-                () -> { if (temChave()) { startActivity(new Intent(this, MainActivity.class).putExtra("fazer", "descreverIcones")); } }, null);
+                () -> { if (temChave()) { MainActivity.pedir(this, "descreverIcones"); startActivity(new Intent(this, MainActivity.class)); } }, null);
         cabecalho("Lugares");
         linha("Lugares", "Lugares: onde estou e os lugares salvos", () -> startActivity(new Intent(this, LugaresActivity.class)), null);
         cabecalho("Outros assistentes");

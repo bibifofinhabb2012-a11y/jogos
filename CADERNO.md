@@ -30,6 +30,7 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
 
 ### Lançador
 
+- **Relatar os bugs do Lançador** (anotada em 12/12/2026): a pessoa vai listar os bugs que encontrou; os comandos de voz das telas novas do Atendente (agenda, espera, fichas, resumo) esperam por isso.
 Ideias da pesquisa sobre o que os cegos mais precisam (anotadas em 10/12/2026). A ordem sugerida é começar pelas três primeiras.
 
 - **Etiquetas falantes (NFC e QR)** (anotada em 10/12/2026)

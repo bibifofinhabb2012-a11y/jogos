@@ -9,7 +9,7 @@ Quem pede e testa é cega, usa TalkBack no Android e fala português do Brasil. 
 
 ## Estrutura
 
-Monorepo com 7 apps Android principais (Java + JavaScript + WebView): `lancador/`, `atendente/`, `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`. Cada pasta tem `CONTEXTO.md` (resumo de 15 linhas, com Estado Atual / Próximo Passo) e `ANOTACOES.md` (detalhe). Existem também `meu-bebe/`, `simulador-de-vida/`, `estudio-subliminal/` e `voz-inteira/`, fora dos 7.
+Monorepo com 7 apps Android principais (Java + JavaScript + WebView): `lancador/`, `atendente/`, `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`. Cada pasta tem `CONTEXTO.md` (resumo de 15 linhas, com Estado Atual / Próximo Passo) e `ANOTACOES.md` (detalhe; o Lançador e o Ânima têm também `HISTORICO.md`, que só se lê por seção). Existem também `meu-bebe/`, `simulador-de-vida/`, `estudio-subliminal/` e `voz-inteira/`, fora dos 7.
 
 ## Regras
 
@@ -20,13 +20,10 @@ Monorepo com 7 apps Android principais (Java + JavaScript + WebView): `lancador/
 - Nada de chaves, senhas ou keystores no repositório (o original é público).
 - Convenções comuns (aparência, barras do sistema, IA, assinatura, versões): `CONVENCOES.md`. Leia só ao começar um app ou portar algo entre apps.
 - Versão nova: suba `versionCode` e `versionName` em `<app>/app/build.gradle`; o fluxo é `<app>-apk` e o APK assina pela frase `VOZ_FRASE`.
-- Repositório: `bibifofinhabb2012-a11y/jogos` (original, público). O `elliphas/apps` é cópia diária (fluxo "Copiar do repositório original"); mudanças em `.github/workflows/` precisam do segredo `COPIA_TOKEN` lá.
-- Freesound dá 403 na sessão: busca pelo fluxo `freesound.yml` (segredo `FREESOUND_API_KEY`), candidatos na branch `sons-candidatos`.
+- Repositório de trabalho: `bibifofinhabb2012-a11y/jogos` (original, público). Cópia no `elliphas/apps`, Freesound e disparo de fluxos: `CONVENCOES.md` §7.
 
 ## Apps fora dos 7
 
-- **Meu Bebê** (`meu-bebe/`): fonte `web/meu-bebe.html`, copiar para `app/src/main/assets/index.html` a cada mudança; sons por `ferramentas/embutir_sons.py`, com autor e licença nos créditos.
-- **Simulador de Vida** (`simulador-de-vida/`): C++, Windows, fluxo `simulador-windows.yml`; testa-se com `--roteiro`.
-- **Estúdio Subliminal** (`estudio-subliminal/`) e **Voz Inteira** (`voz-inteira/`, com `pc/` e `nomes/`): páginas em `web/` lidas como assets.
+`meu-bebe/` (jogo; fonte `web/meu-bebe.html`), `simulador-de-vida/` (C++, Windows), `estudio-subliminal/` e `voz-inteira/`. Leia o `ANOTACOES.md` do app antes de mexer.
 
 Nomes antigos que continuam em pastas, pacotes e fluxos: Linear Video = `cena-falada`; Ânima = `tarot-acessivel`. "Atendente" é nome provisório.

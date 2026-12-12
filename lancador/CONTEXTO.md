@@ -4,7 +4,7 @@
 - **Integra com:** Atendente (Intents + API local, ver `_padroes/integracao.md`); Mais apps baixa os outros apps.
 - **Arquivos principais** (`app/src/main/java/br/lancador/app/`): `MainActivity` (grade, docas), `TelaBase` (telas, foco, falar), `ConfigActivity`, `Assistente`/`IA`, `Ajudante`, `AtendenteApp`, `Secretaria`, `Comandos`, `Visual`.
 - **Fluxo:** `lancador-apk.yml`, item `lancador-apk`, `downloads/lancador.apk`. Versão em `app/build.gradle`.
-- **Detalhe:** `ANOTACOES.md` é enorme; leia o Resumo e vá só ao assunto da tarefa.
+- **Detalhe:** `ANOTACOES.md` (estado de hoje, 15 mil caracteres). Versões antigas em `HISTORICO.md`: leia só a seção (`grep -n '^## ' lancador/HISTORICO.md`).
 - **Padrões:** acessibilidade em `_padroes/acessibilidade.md` (este app é a referência).
 
 ## Estado Atual

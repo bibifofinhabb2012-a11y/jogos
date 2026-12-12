@@ -35,6 +35,7 @@ public class MainActivity extends ComponentActivity {
     /** A mesma ponte da página: o Cena Falada do computador chama os métodos da câmera por ela (Webcam, modo estúdio). */
     Ponte ponte;
     Audio audio;
+    EstudioAudio estudio;
     AoVivo aoVivo;
     Comentarios comentarios;
     Voz voz;
@@ -51,6 +52,7 @@ public class MainActivity extends ComponentActivity {
         gravador = new Gravador(this);
         webcam = new Webcam(this);
         audio = new Audio(this);
+        estudio = new EstudioAudio(this);
         aoVivo = new AoVivo(this);
         comentarios = new Comentarios(this);
         voz = new Voz(this);

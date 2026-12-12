@@ -3,7 +3,7 @@
 ## Resumo (memória rápida)
 - **O que é:** gravador e editor de vídeo acessível (Android); atualiza-se sozinho por `downloads/cena-falada.json`, com as novidades de `cena-falada/novidades.txt`.
 - **Tecnologia:** interface em `cena-falada/web/`; Java com CameraX, Media3 Transformer e ML Kit. O nome mudou na 2.7, mas pasta, pacote (`br.cenafalada.app`) e fluxo seguem com o nome antigo.
-- **Versão atual:** 3.1. APK no fluxo `cena-falada-apk.yml` (`downloads/cena-falada.apk`), assinado por `VOZ_FRASE`. PC em `cena-falada/pc/` (Electron + C++ + softcam); desde a 3.0 é o editor completo; fluxo `cena-falada-pc.yml`.
+- **Versão atual:** 3.2. APK no fluxo `cena-falada-apk.yml` (`downloads/cena-falada.apk`), assinado por `VOZ_FRASE`. PC em `cena-falada/pc/` (Electron + C++ + softcam); desde a 3.0 é o editor completo; fluxo `cena-falada-pc.yml`.
 - **Convenções entre apps:** `../CONVENCOES.md`.
 
 O nome do app mudou na 2.7: pasta, pacote (`br.cenafalada.app`), fluxo e arquivos em `downloads/` continuam com o nome antigo, e a câmera virtual do Windows ainda se chama "Cena Falada" (o atalho do programa virou "Linear Video" na 3.0).
@@ -110,7 +110,16 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
   - Atualização: o programa lê `downloads/cena-falada-pc.json` da `main` (o fluxo escreve: `versionCode` = número da execução, `versionName` 3.0.N, url do instalador da release, sha256, tamanho, novidades) e instala com `/S --force-run`. FFmpeg da BtbN (win64 gpl, o mais novo da lista; na 3.0.10 foi o 9.1) vai junto no instalador (`resources/ffmpeg.exe`, `ffprobe.exe`).
   - Teste aqui: Electron + Playwright com um celular falso em Node (TCP 47820/UDP 47821): conecta, abre a câmera, grava, tira foto, copia, miniaturas, batidas, exporta com textos e transição. Não testado em Windows de verdade nem com o NVDA.
 
+- Versão 3.2, estúdio de áudio (pedido dela, de 12/12/2026: "o linear video pode virar linear studio e embutir um editor de áudio robusto em uma aba separada, assim tratar vídeos extraindo ou limpando o áudio").
+  - Tela nova `tela-audio` (botão `b-audio-novo` no início, ícone 🎚). A fonte do áudio é o som de um vídeo (reusa `escolherVideoParaSom` + `extrairAudio`, roteado por `somPara === 'estudio'`) ou um áudio da galeria (`escolherAudio`, roteado por `audioPara === 'estudio'`). `estudioUsarFonte(a)` mostra os controles e preenche o fim com a duração.
+  - Operações, na página só configuradas; o trabalho é no Java (`EstudioAudio.java`): cortar por tempo (ini/fim em ms) → reduzir ruído → tirar silêncios → normalizar (pico 0,97) → volume → aparecer/sumir (fades). As opções vão num JSON por `A.processarAudio(id, uri, nome, opcoes)`; progresso em `window.estudioAudio(id,pct)`; resultado em `window.audioProcessado(id, json, erro)` com `{caminho, nome, duracao, galeria}`.
+  - `EstudioAudio.java` (só `android.media`, sem Media3, para dar para conferir a compilação com o stub aqui): decodifica com MediaExtractor + MediaCodec para PCM 16 bits, faz as contas em float (ruído = expansor suave abaixo do piso estimado por percentil; silêncios = energia por janelas de ~20 ms, com folga e mínimo; normalizar = pico; fades = rampa linear) e codifica de novo em AAC com MediaCodec + MediaMuxer (.m4a). Guarda em `audios/` (pasta do app) e em Música/Linear Video (`naPastaMusica`). Teto de 30 min para não estourar a memória.
+  - Ponte: `Ponte.processarAudio` chama `tela.estudio.processar(...)` (campo `estudio` em `MainActivity`). Ouvir o original e o resultado por `tocarAudio`; mandar por `mandarAudio` (a cópia em Música).
+  - Testado aqui: Playwright com a ponte falsa — abre o estúdio, escolhe a fonte (vídeo e áudio), mostra os controles, monta o JSON de opções certo (ini/fim/ruído/silêncio/normalizar/volume/fades), trata, mostra "Ouvir o resultado" e "Mandar", e volta. Sem erros de console.
+
 ## Não testado em aparelho (conferir no uso)
+
+- 3.2: o pipeline de áudio do `EstudioAudio.java` nunca rodou em aparelho. Conferir: decodificação de m4a/aac e de outros formatos (Opus, AMR, vários canais), o laço do codificador AAC + MediaMuxer (PTS, EOS, formato antes do primeiro quadro), memória em áudios longos (o teto de 30 min), e a qualidade de ouvido da redução de ruído e do corte de silêncios (ajustar os fatores por nível). Conferir também se o volume > 100 sem normalizar não estoura (há limitador, mas confirmar).
 
 - 2.8: margens das barras no Poco (topo e barra de gestos), quadro de imagem alinhado com a página depois das margens, teclado não cobrindo campos, se o HyperOS respeita os 60 Hz.
 

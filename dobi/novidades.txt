@@ -1,0 +1,10 @@
+Dobi 0.1
+
+Começo do Dobi, o mensageiro acessível da nossa leva de apps.
+
+- Telas nativas, pensadas para o TalkBack: conectar, lista de conversas e a conversa, tudo falado.
+- Por enquanto em demonstração (sem conexão de verdade ainda): dá para experimentar as telas. Use qualquer número e, no código, digite 12345.
+- Aparência no padrão dos apps (barras do sistema transparentes).
+- Preparado para avisar cada mensagem nova por notificação, para a Ágata ler.
+
+A conexão de verdade com o Telegram e a ligação com a Ágata vêm nas próximas versões.

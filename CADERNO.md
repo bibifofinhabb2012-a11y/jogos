@@ -76,6 +76,53 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
   - Cada app ganha o seu logo: o ícone na tela do celular, a abertura do app e o programa de Windows, onde houver.
   - Hoje o visual é bem minimalista.
 
+## Desenvolvimento
+
+Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).
+
+### Dobi — cliente acessível de Telegram e WhatsApp (app novo) — **começado em 12/12/2026**
+
+- **Um mensageiro só nosso, feito para quem usa leitor de tela** (anotada em 12/12/2026)
+  - Nome: **Dobi**, como o Dobi (Dobby), o elfo doméstico do Harry Potter.
+  - Da nossa leva de apps: views nativas para o TalkBack (nada de WebView onde a ação do leitor importa), aparência e barras do sistema do padrão, e ligado à **Ágata** (ela lê, resume e ajuda a responder; avisos falados na voz dela).
+  - A aposta: muito cego acha o WhatsApp e o Telegram oficiais cansativos de navegar com o TalkBack. Um cliente pensado desde o começo para som e texto seria mais gostoso de usar do que o oficial.
+  - **Telegram primeiro** (fase 1), por ser possível de verdade: conta pessoal pela biblioteca oficial **TDLib** (recebe e manda mensagem, áudio, foto; avisos). É o caminho honesto e sem risco de banir a conta.
+  - **WhatsApp depois** (fase 2), com aviso claro: não existe API oficial para conta pessoal. Só por bibliotecas não oficiais (whatsmeow/Baileys), que **ferem os termos do WhatsApp e podem derrubar o número**. Fica para quando ela decidir se vale o risco; mesmo aí, precisa do WhatsApp oficial instalado para registrar o aparelho.
+  - Avisos ("os avisos"): mensagem nova falada, quem mandou, e "quer ouvir/responder?", como no Lançador.
+  - É um caminho de várias etapas, não de uma versão. O que tiver sido montado fica em `dobi/ANOTACOES.md`.
+
+### Atendente / bot — Telegram e anti-apagar
+
+- **A Ágata (pelo Atendente) atendendo também no Telegram, com bot e IA** (anotada em 12/12/2026)
+  - O Telegram tem bots fáceis de criar (Bot API por HTTP) que conversam com IA. Dava para o Atendente atender no Telegram do mesmo jeito que já atende no WhatsApp (modos Robô / Ágata responde / recado), com os mesmos perfis.
+  - Diferente do WhatsApp, o bot do Telegram é oficial e sem risco de banir.
+- **Guardar mensagens apagadas (anti-apagar)** (anotada em 12/12/2026)
+  - Ideia do TeleZapp: quando alguém apaga uma mensagem, o app mantém o que foi apagado na própria base, para a pessoa ainda ouvir. Útil no Dobi (fase 1, Telegram) e talvez no Atendente.
+
+### Linear Video → estúdio de áudio — **começado em 12/12/2026**
+
+- **Aba de estúdio de áudio, editor robusto, para tratar o som dos vídeos** (anotada em 12/12/2026)
+  - Uma aba à parte no Linear Video para pegar um vídeo e **tirar ou limpar o áudio**: extrair o som, reduzir o ruído, cortar por tempo, normalizar o volume, tirar os silêncios, aumentar/abaixar e exportar.
+  - O app já tem a base de áudio (narração, nível de voz, tirar o som de vídeo pelo `Audio.java`); o estúdio junta tudo num editor de verdade.
+  - (A pessoa chegou a falar em "Linear Studio" como nome; o nome do app fica para ela decidir.)
+
+### Orfeu — estúdio de voz e mesa de som no celular
+
+- **Estúdio de voz: efeitos e limpeza de ruído (RNNoise)** (anotada em 12/12/2026)
+  - O estúdio de voz do Orfeu é promissor: além de refinar a voz, acrescentar efeitos e **limpar o ruído** (RNNoise, como o Mini Mesa faz no PC).
+- **Mesa de som possível no celular** (anotada em 12/12/2026)
+  - Uma "mesa de som" acessível no Poco X7 Pro, inspirada no Mini Mesa de Som: misturar vozes e sons, botões com som (soundboard), efeitos.
+  - Limite honesto do Android: sem raiz **não dá** para injetar o áudio tratado numa ligação ao vivo (WhatsApp, Discord), porque não existe "cabo virtual" no celular. No PC dá (VB-CABLE).
+- **Mesa de som de verdade no Orfeu para Windows, com cabo virtual** (anotada em 12/12/2026)
+  - No Orfeu-PC dava para portar a mesa do Mini Mesa (MIT, com crédito): soundboard, mixagem de vozes, RNNoise e saída por cabo virtual para entrar em ligações e lives.
+
+### Vários apps — captar o áudio da mídia
+
+- **Captar o que o celular está tocando (AudioPlaybackCapture) para transcrever, identificar ou mandar** (anotada em 12/12/2026)
+  - Ideia do TeleZapp ("mandar um áudio com o que o PC está ouvindo"). No Android dá pela `AudioPlaybackCapture` (API 29+), com a pessoa autorizando a captura na hora.
+  - Serve para: a Ágata transcrever/descrever o que está tocando (vídeo, música, podcast), identificar a música, ou gravar um trecho para mandar.
+  - Limites honestos: só pega áudio de **mídia e jogo**; **nunca** pega ligação/VoIP nem conteúdo protegido (DRM), e cada app pode se recusar a ser capturado. Então não serve para "gravar a ligação do WhatsApp".
+
 ## Feitas
 
 - **Resposta em áudio no Modo ausente (voz da Ágata), pelo Atendente** (anotada em 11/12/2026): entrou na versão 2.20 do Lançador (a Ágata manda nota de voz pelo Atendente, no "Quer responder?" e no Modo ausente). Na 2.22 o áudio passou a tocar em qualquer aparelho (OGG/Opus feito no Atendente) e a sair na voz certa dela. Na 2.23 virou atendimento completo: a Ágata responde cada mensagem ou deixa um recado (modo escolhido no Atendente).

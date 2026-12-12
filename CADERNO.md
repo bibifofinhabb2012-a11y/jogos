@@ -66,12 +66,6 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Pasta dizer "recolhida" ou "expandida"** quando o Poco receber o Android 16.
 - **Trocar o jeito de falar avisos** quando o Poco receber o Android 16 (o atual foi marcado como obsoleto).
 
-- **Resposta em áudio no Modo ausente (voz da Ágata)** (anotada em 11/12/2026)
-  - No Modo ausente (2.19), hoje a Ágata responde em TEXTO, porque o WhatsApp só deixa um app de fora responder pela ação da notificação, que aceita só texto. Não dá para mandar nota de voz por aí.
-  - Desejo: quando a pessoa ligar o modo, a Ágata responder com um ÁUDIO na voz escolhida dela.
-  - Caminho possível: pelo **Atendente**, que conecta ao WhatsApp pelo protocolo (Baileys) e consegue, sim, enviar nota de voz (ptt). A ideia é o Modo ausente do Lançador pedir ao Atendente (por `/api/lancador`) para gerar o áudio (TTS na voz da Ágata, via Orfeu/mecanismo de voz) e enviar como nota de voz à conversa. Precisa do Atendente pareado ao mesmo WhatsApp.
-  - Enquanto isso não existe, fica o texto no Lançador e, com a pessoa presente, o "Enviar o áudio" da resposta da IA (2.7).
-
 ### Vários apps
 
 - **Pensar em um nome para a marca de desenvolver apps** (anotada em 10/12/2026)
@@ -84,6 +78,7 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 
 ## Feitas
 
+- **Resposta em áudio no Modo ausente (voz da Ágata), pelo Atendente** (anotada em 11/12/2026): entrou na versão 2.20 do Lançador (a Ágata manda nota de voz pelo Atendente, no "Quer responder?" e no Modo ausente). Na 2.22 o áudio passou a tocar em qualquer aparelho (OGG/Opus feito no Atendente) e a sair na voz certa dela. Na 2.23 virou atendimento completo: a Ágata responde cada mensagem ou deixa um recado (modo escolhido no Atendente).
 - **Criador de figurinhas acessíveis, sem som** (pedida em 10/12/2026): virou o app Figurinhas Acessíveis 0.1 (nome provisório), e o Lançador 2.1 descreve figurinhas no WhatsApp.
 - **Lançador: IA mais clara, Ágata única, IAs pagas, sem volume, resumo em widget, tela Agora e cores do papel** (pedida em 10/12/2026): entrou na versão 2.2 do Lançador.
 - **Lançador: várias docas** (pedida em 10/12/2026): entrou na versão 2.6, com Adicionar doca, nomes e as ações Próxima doca e Doca anterior.

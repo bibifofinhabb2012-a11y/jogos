@@ -122,6 +122,34 @@ final class Transcricoes {
         return "";
     }
 
+    /**
+     * Transcreve, na hora, o áudio recebido mais novo (a partir de 'quando'), para a Secretaria responder a notas de
+     * voz dos clientes. Bloqueia (chame fora da linha principal). Devolve o texto, ou "" se não achar/não der.
+     * Reaproveita o que já tiver sido transcrito; o WhatsApp pode demorar a baixar o arquivo, então tenta algumas vezes.
+     */
+    static String transcreverRecente(Context c, long quando) {
+        if (!ArquivosActivity.temAcessoTotal()) return "";
+        if (IA.chaveGroq(c).isEmpty() && IA.chaveGemini(c).isEmpty()) return "";
+        File raiz = android.os.Environment.getExternalStorageDirectory();
+        for (int tentativa = 0; tentativa < 4; tentativa++) {
+            List<File> novos = new ArrayList<>();
+            for (String p : PASTAS) juntar(new File(raiz, p), novos, quando - 120000, 0);
+            novos.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            if (!novos.isEmpty()) {
+                File f = novos.get(0);
+                String ja = textoDe(c, f);
+                if (!ja.isEmpty()) return ja;
+                try {
+                    String texto = IA.transcrever(c, android.net.Uri.fromFile(f), "audio/ogg").trim();
+                    guardar(c, f.getAbsolutePath(), "", f.lastModified(), texto);
+                    return texto;
+                } catch (Exception e) { return ""; }
+            }
+            try { Thread.sleep(3000); } catch (InterruptedException e) { return ""; }
+        }
+        return "";
+    }
+
     static void transcreverAgora(Context c, File f, String quem) throws Exception {
         String texto = IA.transcrever(c, android.net.Uri.fromFile(f), "audio/ogg").trim();
         guardar(c, f.getAbsolutePath(), quem, f.lastModified(), texto);

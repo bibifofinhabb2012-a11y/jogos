@@ -85,13 +85,6 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Guarda-roupa** (anotada em 12/12/2026): a Ágata cataloga roupas por foto (cor, estampa, ocasião) e sugere combinações.
 - **SOS de um gesto** (anotada em 12/12/2026): manda a localização dita em palavras aos contatos de emergência e liga para o primeiro; pede confirmação antes.
 
-#### Atendente
-- **Comprovante de Pix lido** (anotada em 12/12/2026): o cliente manda a foto do comprovante; a Ágata lê valor, nome e hora, confere com o pedido e marca como pago.
-- **Lembrete de consulta com confirmar ou cancelar** (anotada em 12/12/2026): mensagem 24 h antes; a resposta já libera o horário se cancelar.
-- **Lista de espera** (anotada em 12/12/2026): quando um horário vaga, a Ágata oferece a quem pediu antes, com a sua aprovação.
-- **Resumo do dia falado** (anotada em 12/12/2026): quantos pediram, quem espera resposta, o que foi pago e o que está pendente.
-- **Fichas de clientes** (anotada em 12/12/2026): histórico e anotação sua por cliente; para quem sumiu, só mostra a lista para você decidir quem chamar, sem mandar nada sozinho.
-
 #### Dobi
 - **Uma voz para cada contato** (anotada em 12/12/2026): com as vozes do Orfeu, cada pessoa fala com voz própria; ouvir a conversa vira audiolivro.
 - **O que eu perdi?** (anotada em 12/12/2026): resumo por assunto nos grupos barulhentos, com quem disse o quê e o que pede resposta.
@@ -175,3 +168,4 @@ Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno
 - **Lançador: várias docas** (pedida em 10/12/2026): entrou na versão 2.6, com Adicionar doca, nomes e as ações Próxima doca e Doca anterior.
 - **Lançador: perfil de trabalho, arrastar do Android 14, ponto de acesso, resposta da IA em áudio e busca nas pastas pelo computador** (pedidas em 10/12/2026, das ideias das anotações): entraram na versão 2.7.
 - **Lançador: integração profunda com o Shizuku para não ser bloqueado pelos bancos** (pedida em 10/12/2026): entrou na versão 2.8. O Nubank passou a recusar o Lançador por causa do serviço de acessibilidade de terceiros (mesma assinatura dos golpes). Agora, ao abrir um app de banco, o Ajudante se desliga de verdade pelo Shizuku e volta sozinho ao sair; o TalkBack continua lendo no banco. Não há disfarce nem burla da detecção.
+- **Atendente: agenda, lembrete de consulta, lista de espera, resumo do dia, fichas de clientes e comprovante de Pix lido** (anotadas em 12/12/2026): entraram no bot 0.4.0, com telas no painel (Agenda, Lista de espera, Fichas, Resumo e lembretes). O lembrete sai 24 h antes (configurável) e a resposta 1 ou 2 confirma ou cancela. A lista de espera só oferece o horário depois da sua aprovação. "Quem sumiu" é só lista. O comprovante lido começa desligado, só informa o que leu e nunca marca como pago. Falta testar em aparelho e falar os comandos pelo Lançador.

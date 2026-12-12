@@ -46,6 +46,10 @@ interface Nucleo {
     void pedirConversas();
     void pedirMensagens(long conversaId);
     void enviarTexto(long conversaId, String texto);
+    /** Nota de voz já gravada (WAV 16 kHz mono 16 bits). Só o WhatsApp envia por enquanto. */
+    default void enviarAudio(long conversaId, byte[] wav, int segundos) { }
+    /** O núcleo envia nota de voz? */
+    default boolean enviaAudio() { return false; }
     Estado estado();
     void encerrar();
 }

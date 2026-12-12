@@ -60,6 +60,15 @@ final class NucleoDemo implements Nucleo {
         ui.post(() -> { if (r != null) r.mensagens(conversaId, copia); });
     }
 
+    @Override public boolean enviaAudio() { return true; }
+
+    @Override public void enviarAudio(long conversaId, byte[] wav, int segundos) {
+        List<Mensagem> m = mensagens.get(conversaId);
+        if (m == null) { m = new ArrayList<>(); mensagens.put(conversaId, m); }
+        m.add(new Mensagem(proximoId++, true, "nota de voz, " + segundos + (segundos == 1 ? " segundo" : " segundos")));
+        pedirMensagens(conversaId);
+    }
+
     @Override public void enviarTexto(long conversaId, String texto) {
         List<Mensagem> m = mensagens.get(conversaId);
         if (m == null) { m = new ArrayList<>(); mensagens.put(conversaId, m); }

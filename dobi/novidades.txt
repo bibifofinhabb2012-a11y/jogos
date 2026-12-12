@@ -1,3 +1,8 @@
+Dobi 0.4
+
+- Nota de voz no WhatsApp: dentro da conversa, toque em Gravar nota de voz (o app pede o microfone na primeira vez), toque em Parar de gravar, ouça se quiser e envie, grave de novo ou descarte. Enquanto grava, o app fala a cada 10 segundos.
+- Nota de voz no Telegram ainda não.
+
 Dobi 0.3
 
 - WhatsApp de verdade: o Dobi agora entra no WhatsApp como um aparelho conectado, por uma forma NÃO OFICIAL (biblioteca Baileys, rodando dentro do app). Isso fere os termos do WhatsApp e pode fazer o número ser bloqueado: o aviso aparece antes de entrar, e quem usa assume o risco.

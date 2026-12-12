@@ -39,3 +39,22 @@ test('servidor exige token e envia', async () => {
   assert.ok(ev.eventos.length >= 1)
   srv.close()
 })
+
+test('audio WAV vira nota de voz OGG', async () => {
+  const l = criarLoja()
+  l.conversa('1@s.whatsapp.net', { nome: 'Ana' })
+  const pcm = Buffer.alloc(16000 * 2) // 1 s de silêncio, 16 kHz
+  const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.from(Uint32Array.of(36 + pcm.length).buffer), Buffer.from('WAVEfmt '),
+    Buffer.from(Uint32Array.of(16).buffer), Buffer.from(Uint16Array.of(1, 1).buffer), Buffer.from(Uint32Array.of(16000, 32000).buffer),
+    Buffer.from(Uint16Array.of(2, 16).buffer), Buffer.from('data'), Buffer.from(Uint32Array.of(pcm.length).buffer), pcm])
+  let recebido
+  const ponte = { estado: {}, enviarAudio: async (j, ogg, seg) => { recebido = { j, ogg, seg } } }
+  const srv = criarServidor({ ponte, loja: l, token: 'x' }).listen(0, '127.0.0.1')
+  await new Promise(r => srv.once('listening', r))
+  const id = l.conversas()[0]?.id ?? 1
+  const r = await fetch(`http://127.0.0.1:${srv.address().port}/audio/${id}`, { method: 'POST', headers: { 'x-token': 'x', 'content-type': 'audio/wav' }, body: wav })
+  assert.equal(r.status, 200)
+  assert.equal(recebido.ogg.subarray(0, 4).toString(), 'OggS')
+  assert.equal(recebido.seg, 1)
+  srv.close()
+})

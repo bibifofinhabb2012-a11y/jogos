@@ -18,6 +18,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import android.app.Activity;
+import android.media.MediaPlayer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,13 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
 
     private List<Conversa> conversas = new ArrayList<>();
     private Conversa conversaAberta;
+
+    // nota de voz
+    private final Gravador gravador = new Gravador();
+    private byte[] notaWav;
+    private int notaSegundos;
+    private MediaPlayer tocador;
+    private final android.os.Handler relogio = new android.os.Handler(android.os.Looper.getMainLooper());
 
     private static final int DP = 1; // multiplicado por densidade em px()
 
@@ -288,11 +296,97 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
             escrever.setText("");
             fala("Enviada.");
         });
-        botao("Gravar nota de voz", () ->
-                fala("Gravar nota de voz entra na próxima etapa."));
+        botao("Gravar nota de voz", () -> {
+            if (!nucleo.enviaAudio()) { fala("Enviar nota de voz ainda não funciona no Telegram. No WhatsApp, sim."); return; }
+            comecarNota();
+        });
 
         // rola para o fim (última mensagem)
         raiz.post(() -> raiz.fullScroll(View.FOCUS_DOWN));
+    }
+
+    // ---------------------------------------------------------------- nota de voz
+
+    private void comecarNota() {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            fala("Preciso da permissão do microfone. Toque em permitir e depois em Gravar nota de voz de novo.");
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
+            return;
+        }
+        final long conversaId = conversaAberta == null ? 0 : conversaAberta.id;
+        coluna.removeAllViews();
+        cabecalho("Gravando");
+        final TextView tempo = new TextView(this);
+        tempo.setText("Gravando, 0 segundos");
+        tempo.setTextColor(Visual.TEXTO);
+        tempo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        tempo.setPadding(px(8), px(12), px(8), px(12));
+        coluna.addView(tempo);
+        botao("Parar de gravar", () -> gravador.parar());
+        fala("Gravando. Toque em Parar de gravar quando terminar.");
+        gravador.iniciar((wav, seg, erro) -> runOnUiThread(() -> {
+            relogio.removeCallbacksAndMessages(null);
+            if (erro != null) { fala(erro); if (conversaAberta != null) abrirConversa(conversaAberta); return; }
+            notaWav = wav;
+            notaSegundos = seg;
+            telaRevisarNota(conversaId);
+        }));
+        // o tempo vai no texto da tela, sem falar a cada segundo (só a cada 10, para não atropelar o leitor)
+        relogio.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!gravador.ativo()) return;
+                int s = gravador.segundos();
+                tempo.setText("Gravando, " + s + (s == 1 ? " segundo" : " segundos"));
+                if (s > 0 && s % 10 == 0) fala(s + " segundos");
+                relogio.postDelayed(this, 1000);
+            }
+        }, 1000);
+    }
+
+    private void telaRevisarNota(final long conversaId) {
+        coluna.removeAllViews();
+        cabecalho("Nota de voz gravada");
+        texto("Duração: " + notaSegundos + (notaSegundos == 1 ? " segundo." : " segundos.") + " Ouça antes de enviar, se quiser.");
+        botao("Ouvir", this::tocarNota);
+        botao("Enviar nota de voz", () -> {
+            pararTocador();
+            nucleo.enviarAudio(conversaId, notaWav, notaSegundos);
+            notaWav = null;
+            fala("Enviando a nota de voz.");
+            if (conversaAberta != null) abrirConversa(conversaAberta);
+        });
+        botao("Gravar de novo", () -> { pararTocador(); notaWav = null; comecarNota(); });
+        botao("Descartar", () -> { pararTocador(); notaWav = null; fala("Descartada."); if (conversaAberta != null) abrirConversa(conversaAberta); });
+    }
+
+    private void tocarNota() {
+        pararTocador();
+        if (notaWav == null) return;
+        try {
+            java.io.File f = new java.io.File(getCacheDir(), "nota.wav");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(notaWav); }
+            tocador = new MediaPlayer();
+            tocador.setDataSource(f.getAbsolutePath());
+            tocador.setOnCompletionListener(m -> fala("Fim do áudio."));
+            tocador.prepare();
+            tocador.start();
+        } catch (Exception e) { fala("Não consegui tocar: " + e.getMessage()); }
+    }
+
+    private void pararTocador() {
+        if (tocador != null) { try { tocador.release(); } catch (Throwable ignorado) { } tocador = null; }
+    }
+
+    @Override public void onRequestPermissionsResult(int codigo, String[] p, int[] r) {
+        super.onRequestPermissionsResult(codigo, p, r);
+        if (codigo == 2) fala(r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED
+                ? "Microfone liberado. Toque em Gravar nota de voz." : "Sem o microfone não dá para gravar.");
+    }
+
+    @Override protected void onDestroy() {
+        gravador.parar();
+        pararTocador();
+        super.onDestroy();
     }
 
     // ---------------------------------------------------------------- Retorno do núcleo

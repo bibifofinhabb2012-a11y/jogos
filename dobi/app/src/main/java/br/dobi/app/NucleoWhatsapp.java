@@ -192,6 +192,35 @@ final class NucleoWhatsapp implements Nucleo {
         }, "dobi-enviar").start();
     }
 
+    @Override public boolean enviaAudio() { return true; }
+
+    @Override public void enviarAudio(long conversaId, byte[] wav, int segundos) {
+        new Thread(() -> {
+            try {
+                HttpURLConnection h = (HttpURLConnection) new URL(Node.ENDERECO + "/audio/" + conversaId).openConnection();
+                try {
+                    h.setRequestMethod("POST");
+                    h.setConnectTimeout(3000);
+                    h.setReadTimeout(60000);
+                    h.setRequestProperty("X-Token", token == null ? "" : token);
+                    h.setRequestProperty("Content-Type", "audio/wav");
+                    h.setDoOutput(true);
+                    h.setFixedLengthStreamingMode(wav.length);
+                    try (OutputStream o = h.getOutputStream()) { o.write(wav); }
+                    int codigo = h.getResponseCode();
+                    if (codigo >= 400) {
+                        InputStream e = h.getErrorStream();
+                        String t = e == null ? "" : new String(e.readAllBytes(), StandardCharsets.UTF_8);
+                        String msg = t.isEmpty() ? "erro " + codigo : new JSONObject(t).optString("erro", "erro " + codigo);
+                        throw new Exception(msg);
+                    }
+                } finally { h.disconnect(); }
+                avisar("Nota de voz enviada.");
+                pedirMensagens(conversaId);
+            } catch (Exception e) { avisar("Não consegui enviar a nota de voz: " + e.getMessage()); }
+        }, "dobi-audio").start();
+    }
+
     @Override public void encerrar() {
         rodando = false; // só para de ouvir; a ponte continua ligada (a sessão do WhatsApp não cai ao trocar de tela)
     }

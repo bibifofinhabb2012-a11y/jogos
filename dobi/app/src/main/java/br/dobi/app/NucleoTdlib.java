@@ -1,0 +1,283 @@
+package br.dobi.app;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Núcleo de verdade do Telegram, pela biblioteca oficial TDLib (org.drinkless.tdlib).
+ *
+ * É escrito por REFLEXÃO, de propósito: assim compila e roda mesmo sem a biblioteca no app
+ * (sem a classe org.drinkless.tdlib.Client, o construtor marca SEM_BIBLIOTECA e o app cai na demonstração).
+ * Quando a libtdjni.so e as classes Java do TDLib entrarem no app (ver dobi/ANOTACOES.md, fase 1),
+ * este núcleo passa a conversar com o Telegram de verdade, sem mexer no resto.
+ *
+ * ATENÇÃO: nunca rodou com a biblioteca de verdade — a forma das chamadas segue a API atual do TDLib
+ * (1.8+), mas precisa ser conferida em aparelho. Conferir também as chaves (api_id, api_hash) em Config.
+ */
+final class NucleoTdlib implements Nucleo {
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    private Class<?> classeClient;          // org.drinkless.tdlib.Client
+    private Class<?> classeResultHandler;   // org.drinkless.tdlib.Client$ResultHandler
+    private Object client;                   // instância do Client
+    private Context ctx;
+    private Retorno r;
+    private Estado estado = Estado.SEM_BIBLIOTECA;
+
+    private final Map<Long, Conversa> chats = new LinkedHashMap<>();
+
+    NucleoTdlib() {
+        try {
+            classeClient = Class.forName("org.drinkless.tdlib.Client");
+            classeResultHandler = Class.forName("org.drinkless.tdlib.Client$ResultHandler");
+            estado = Estado.INICIANDO;   // a biblioteca existe
+        } catch (Throwable e) {
+            estado = Estado.SEM_BIBLIOTECA;
+        }
+    }
+
+    @Override public String nome() { return "Telegram"; }
+    @Override public Estado estado() { return estado; }
+
+    @Override public void iniciar(Context c, Retorno retorno) {
+        this.ctx = c.getApplicationContext();
+        this.r = retorno;
+        if (estado == Estado.SEM_BIBLIOTECA) { mudar(Estado.SEM_BIBLIOTECA, "A biblioteca do Telegram ainda não está no app."); return; }
+        if (!Config.temChavesTelegram(ctx)) { mudar(Estado.ERRO, "Faltam as chaves do Telegram (api_id e api_hash)."); return; }
+        try {
+            Object handler = Proxy.newProxyInstance(classeResultHandler.getClassLoader(),
+                    new Class[]{classeResultHandler}, (proxy, metodo, args) -> {
+                        if ("onResult".equals(metodo.getName()) && args != null && args.length > 0) atualizacao(args[0]);
+                        return null;
+                    });
+            // Client.create(ResultHandler, ExceptionHandler, ExceptionHandler)
+            java.lang.reflect.Method create = classeClient.getMethod("create",
+                    classeResultHandler, Class.forName("org.drinkless.tdlib.Client$ExceptionHandler"),
+                    Class.forName("org.drinkless.tdlib.Client$ExceptionHandler"));
+            client = create.invoke(null, handler, null, null);
+            mudar(Estado.INICIANDO, "Ligando ao Telegram…");
+        } catch (Throwable e) {
+            mudar(Estado.ERRO, "Não consegui iniciar o Telegram: " + e.getMessage());
+        }
+    }
+
+    // ---------------------------------------------------------------- updates
+
+    private void atualizacao(Object o) {
+        if (o == null) return;
+        String tipo = o.getClass().getSimpleName();
+        try {
+            switch (tipo) {
+                case "UpdateAuthorizationState":
+                    autorizacao(campo(o, "authorizationState"));
+                    break;
+                case "UpdateNewChat": {
+                    Object chat = campo(o, "chat");
+                    guardarChat(chat);
+                    avisarConversas();
+                    break;
+                }
+                case "UpdateChatLastMessage": {
+                    long id = (long) campo(o, "chatId");
+                    Conversa c = chats.get(id);
+                    Object m = campo(o, "lastMessage");
+                    if (c != null && m != null) { c.ultima = resumo(m); avisarConversas(); }
+                    break;
+                }
+                case "UpdateNewMessage": {
+                    Object m = campo(o, "message");
+                    long id = (long) campo(m, "chatId");
+                    Conversa c = chats.get(id);
+                    if (c == null) { c = new Conversa(id, "Conversa"); chats.put(id, c); }
+                    Mensagem msg = paraMensagem(m);
+                    c.ultima = msg.texto;
+                    if (!msg.minha) c.naoLidas++;
+                    final Conversa cc = c; final Mensagem mm = msg;
+                    ui.post(() -> { if (r != null) r.mensagemNova(cc, mm); });
+                    avisarConversas();
+                    break;
+                }
+                case "UpdateDeleteMessages":
+                    // anti-apagar: o TDLib avisa que apagaram; não tiramos da lista, marcamos como guardada.
+                    // (marcar a mensagem exige guardá-las por conversa; fica para a etapa de histórico.)
+                    break;
+                default:
+                    break;
+            }
+        } catch (Throwable e) {
+            // um update estranho não pode derrubar tudo
+        }
+    }
+
+    private void autorizacao(Object estadoAut) {
+        if (estadoAut == null) return;
+        String t = estadoAut.getClass().getSimpleName();
+        switch (t) {
+            case "AuthorizationStateWaitTdlibParameters":
+                enviarParametros();
+                break;
+            case "AuthorizationStateWaitPhoneNumber":
+                mudar(Estado.ESPERA_TELEFONE, "Digite o seu número com o código do país.");
+                break;
+            case "AuthorizationStateWaitCode":
+                mudar(Estado.ESPERA_CODIGO, "Digite o código que o Telegram enviou.");
+                break;
+            case "AuthorizationStateWaitPassword":
+                mudar(Estado.ESPERA_SENHA, "Digite a senha da verificação em duas etapas.");
+                break;
+            case "AuthorizationStateReady":
+                mudar(Estado.PRONTO, "Conectado ao Telegram.");
+                pedirConversas();
+                break;
+            case "AuthorizationStateLoggingOut":
+            case "AuthorizationStateClosing":
+                mudar(Estado.INICIANDO, "Saindo…");
+                break;
+            case "AuthorizationStateClosed":
+                mudar(Estado.INICIANDO, "Desligado.");
+                break;
+            default:
+                mudar(Estado.ERRO, "Passo de login não tratado: " + t);
+                break;
+        }
+    }
+
+    private void enviarParametros() {
+        try {
+            Object p = tdapi("SetTdlibParameters");
+            set(p, "databaseDirectory", ctx.getFilesDir().getAbsolutePath() + "/tdlib");
+            set(p, "useMessageDatabase", true);
+            set(p, "useSecretChats", false);
+            set(p, "apiId", Config.apiId(ctx));
+            set(p, "apiHash", Config.apiHash(ctx));
+            set(p, "systemLanguageCode", "pt");
+            set(p, "deviceModel", android.os.Build.MODEL == null ? "Android" : android.os.Build.MODEL);
+            set(p, "systemVersion", "Android " + android.os.Build.VERSION.RELEASE);
+            set(p, "applicationVersion", "Dobi 0.2");
+            enviar(p);
+        } catch (Throwable e) { mudar(Estado.ERRO, "Parâmetros: " + e.getMessage()); }
+    }
+
+    // ---------------------------------------------------------------- comandos da interface
+
+    @Override public void telefone(String numero) {
+        try { Object f = tdapi("SetAuthenticationPhoneNumber"); set(f, "phoneNumber", numero); set(f, "settings", null); enviar(f); }
+        catch (Throwable e) { mudar(Estado.ERRO, String.valueOf(e.getMessage())); }
+    }
+
+    @Override public void codigo(String codigo) {
+        try { Object f = tdapi("CheckAuthenticationCode"); set(f, "code", codigo); enviar(f); }
+        catch (Throwable e) { mudar(Estado.ERRO, String.valueOf(e.getMessage())); }
+    }
+
+    @Override public void senha(String senha) {
+        try { Object f = tdapi("CheckAuthenticationPassword"); set(f, "password", senha); enviar(f); }
+        catch (Throwable e) { mudar(Estado.ERRO, String.valueOf(e.getMessage())); }
+    }
+
+    @Override public void pedirConversas() {
+        try { Object f = tdapi("LoadChats"); set(f, "chatList", null); set(f, "limit", 50); enviar(f); }
+        catch (Throwable e) { /* a lista vai chegando pelos updates */ }
+        avisarConversas();
+    }
+
+    @Override public void pedirMensagens(long conversaId) {
+        // TODO: GetChatHistory (precisa juntar os updates de histórico). Por ora, manda o que já se sabe.
+        ui.post(() -> { if (r != null) r.mensagens(conversaId, new ArrayList<>()); });
+    }
+
+    @Override public void enviarTexto(long conversaId, String texto) {
+        try {
+            Object ft = tdapi("FormattedText"); set(ft, "text", texto); set(ft, "entities", null);
+            Object imt = tdapi("InputMessageText"); set(imt, "text", ft);
+            Object f = tdapi("SendMessage"); set(f, "chatId", conversaId); set(f, "inputMessageContent", imt);
+            enviar(f);
+        } catch (Throwable e) { mudar(Estado.ERRO, String.valueOf(e.getMessage())); }
+    }
+
+    @Override public void encerrar() {
+        r = null;
+        try { if (client != null) { Object f = tdapi("Close"); enviar(f); } } catch (Throwable e) { /* nada */ }
+        client = null;
+    }
+
+    // ---------------------------------------------------------------- ajudas de reflexão
+
+    private Object tdapi(String simpleName) throws Exception {
+        Class<?> c = Class.forName("org.drinkless.tdlib.TdApi$" + simpleName);
+        return c.getDeclaredConstructor().newInstance();
+    }
+
+    private void set(Object o, String campo, Object valor) throws Exception {
+        o.getClass().getField(campo).set(o, valor);
+    }
+
+    private Object campo(Object o, String campo) throws Exception {
+        return o.getClass().getField(campo).get(o);
+    }
+
+    private void enviar(Object function) throws Exception {
+        java.lang.reflect.Method send = classeClient.getMethod("send",
+                Class.forName("org.drinkless.tdlib.TdApi$Function"), classeResultHandler);
+        send.invoke(client, function, null);
+    }
+
+    private void guardarChat(Object chat) throws Exception {
+        long id = (long) campo(chat, "id");
+        String titulo = String.valueOf(campo(chat, "title"));
+        Conversa c = chats.get(id);
+        if (c == null) { c = new Conversa(id, titulo); chats.put(id, c); }
+        else c.nome = titulo;
+        Object ultima = campo(chat, "lastMessage");
+        if (ultima != null) c.ultima = resumo(ultima);
+    }
+
+    private Mensagem paraMensagem(Object m) throws Exception {
+        long id = (long) campo(m, "id");
+        boolean minha = (boolean) campo(m, "isOutgoing");
+        Mensagem msg = new Mensagem(id, minha, resumo(m));
+        try { Object data = campo(m, "date"); if (data instanceof Integer) msg.quando = ((Integer) data).longValue() * 1000L; } catch (Throwable ignorado) {}
+        return msg;
+    }
+
+    /** Texto para ler: o texto da mensagem, ou uma descrição do tipo (nota de voz, foto…). */
+    private String resumo(Object mensagem) {
+        try {
+            Object conteudo = campo(mensagem, "content");
+            String t = conteudo.getClass().getSimpleName();
+            if ("MessageText".equals(t)) {
+                Object ft = campo(conteudo, "text");
+                return String.valueOf(campo(ft, "text"));
+            }
+            switch (t) {
+                case "MessageVoiceNote": return "nota de voz";
+                case "MessagePhoto": return "foto";
+                case "MessageVideo": return "vídeo";
+                case "MessageAudio": return "áudio";
+                case "MessageDocument": return "arquivo";
+                case "MessageSticker": return "figurinha";
+                case "MessageAnimation": return "GIF";
+                default: return "mensagem";
+            }
+        } catch (Throwable e) { return "mensagem"; }
+    }
+
+    // ---------------------------------------------------------------- avisos ao app
+
+    private void mudar(Estado e, String detalhe) {
+        estado = e;
+        ui.post(() -> { if (r != null) r.estado(estado, detalhe); });
+    }
+
+    private void avisarConversas() {
+        final List<Conversa> lista = new ArrayList<>(chats.values());
+        ui.post(() -> { if (r != null) r.conversas(lista); });
+    }
+}

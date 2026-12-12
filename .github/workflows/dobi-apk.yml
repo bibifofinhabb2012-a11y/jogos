@@ -99,7 +99,7 @@ jobs:
       # AVISO: Baileys é NÃO OFICIAL e pode fazer o WhatsApp bloquear o número (o app avisa antes de conectar).
       # ----------------------------------------------------------------
       - name: Programa do WhatsApp (dobi/bot)
-        run: ferramentas/empacotar_programa.sh app/src/main/assets
+        run: bash ferramentas/empacotar_programa.sh app/src/main/assets
       - name: Node.js para Android (arm64)
         run: |
           sudo apt-get install -y -qq zstd binutils >/dev/null

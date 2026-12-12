@@ -15,7 +15,7 @@ Monorepo com 7 apps Android principais (Java + JavaScript + WebView): `lancador/
 
 - **Trabalhe só na pasta do app pedido.** Não leia nem edite os outros apps. Comece pelo `CONTEXTO.md` dele; abra o `ANOTACOES.md` só no assunto da tarefa.
 - **Consulte `_padroes/`:** `acessibilidade.md` (foco, TalkBack, WebView) e `integracao.md` (contratos entre Lançador e Atendente). Copie o padrão, não reinvente.
-- **Nunca compile nem faça merge/push na `main` sem ordem direta.** Compilar = qualquer push que dispare fluxo de APK ou Windows (push na `main` ou na pasta do app). No Atendente, mexer em `atendente/bot/**` também compila (fluxo `atendente-programa.yml`), mesmo sem APK novo. Sem a ordem, commits com `[skip ci]` só na branch de trabalho.
+- **Nunca compile nem faça merge/push na `main` sem ordem direta.** Compilar = qualquer push que dispare fluxo de APK ou Windows (push na `main` ou na pasta do app). No Atendente, mexer em `atendente/bot/**` também compila (fluxo `atendente-programa.yml`), mesmo sem APK novo. Sem a ordem, commits com `[skip ci]` só na branch de trabalho. **"Compila doc" (ou "compile a documentação") = mandar só documentação para a `main` com `[skip ci]` no último commit, sem gerar APK.**
 - **`CADERNO.md`: só leia ou edite quando pedirem.** "Anote …" = acrescente a ideia com data e app, sem fazer mais nada. "Mostre as ideias" = mostre por app. Ideia feita vai para "Feitas" com a versão.
 - Nada de chaves, senhas ou keystores no repositório (o original é público).
 - Convenções comuns (aparência, barras do sistema, IA, assinatura, versões): `CONVENCOES.md`. Leia só ao começar um app ou portar algo entre apps.

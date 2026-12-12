@@ -461,7 +461,7 @@ public class Ajudante extends AccessibilityService {
             Bitmap pedaco = Bitmap.createBitmap(b, c.left, c.top, c.width(), c.height());
             String chave = "f:" + impressao(pedaco);
             String ja = prefs(this).getString(chave, "");
-            if (!ja.isEmpty()) { Fala.falar(this, ja); return; }
+            if (!ja.isEmpty()) { Leitura.dizer(this, ja); return; }
             new Thread(() -> {
                 try {
                     List<Object> partes = new ArrayList<>();
@@ -471,7 +471,7 @@ public class Ajudante extends AccessibilityService {
                     if (d.isEmpty()) return;
                     if (d.length() > 300) d = d.substring(0, 300);
                     prefs(this).edit().putString(chave, d).apply();
-                    Fala.falar(this, d);
+                    Leitura.dizer(this, d);
                 } catch (Exception x) { if (pedido) Fala.falar(this, "Não consegui descrever: " + x.getMessage()); }
             }).start();
         }), pedido ? 150 : 350);
@@ -534,7 +534,7 @@ public class Ajudante extends AccessibilityService {
         if (e.getPackageName() != null && foraDosBotoes(this, e.getPackageName().toString())) return;
         String chave = chaveDoBotao(n);
         String ja = prefs(this).getString("b:" + chave, "");
-        if (!ja.isEmpty()) { Fala.falar(this, ja); return; }
+        if (!ja.isEmpty()) { Leitura.dizer(this, ja); return; }
         long agora = System.currentTimeMillis();
         if (agora - ultimoBotao < 1200 && chave.equals(ultimaChave)) return;
         ultimoBotao = agora;
@@ -555,7 +555,7 @@ public class Ajudante extends AccessibilityService {
                     String nome = IA.perguntar(this, partes, INSTR_BOTAO).trim().replace("\n", " ").replace(".", "");
                     if (nome.isEmpty() || nome.length() > 60) return;
                     prefs(this).edit().putString("b:" + chave, nome).apply();
-                    Fala.falar(this, "Parece: " + nome);
+                    Leitura.dizer(this, "Parece: " + nome);
                 } catch (Exception x) { /* calado: não atrapalha o leitor */ }
             }).start();
         }), 250);

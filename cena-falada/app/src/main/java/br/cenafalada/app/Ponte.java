@@ -322,6 +322,21 @@ public class Ponte {
     /** O som de um vídeo vira arquivo de áudio. Resposta: window.audioExtraido(id, json, erro). */
     @JavascriptInterface public void extrairAudio(String id, String uri, String nome) { tela.audio.extrair(id, uri, nome); }
 
+    /** Estúdio de áudio: trata um áudio (cortar, limpar, normalizar, ganho, fades) e guarda.
+     *  Progresso: window.estudioAudio(id, pct). Resposta: window.audioProcessado(id, json, erro). */
+    @JavascriptInterface public void processarAudio(final String id, String uri, String nome, String opcoes) {
+        tela.estudio.processar(uri, nome, opcoes, new EstudioAudio.Retorno() {
+            @Override public void progresso(int pct) {
+                tela.js("window.estudioAudio && window.estudioAudio(" + org.json.JSONObject.quote(id) + "," + pct + ")");
+            }
+            @Override public void pronto(String json, String erro) {
+                tela.js("window.audioProcessado && window.audioProcessado(" + org.json.JSONObject.quote(id) + ","
+                        + org.json.JSONObject.quote(json == null ? "" : json) + ","
+                        + org.json.JSONObject.quote(erro == null ? "" : erro) + ")");
+            }
+        });
+    }
+
     /** Áudio do celular (um só). Resposta: window.arquivosEscolhidos('audio', json). */
     @JavascriptInterface public void escolherAudio() { tela.escolher("audio"); }
 

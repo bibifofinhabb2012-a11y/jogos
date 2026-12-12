@@ -1,1 +1,3 @@
+Versão 3.2: estúdio de áudio novo, no início. Você pega o som de um vídeo, ou um áudio da galeria, e trata: corta por tempo, reduz o ruído de fundo, tira os silêncios longos, normaliza o volume, muda o volume e faz o som aparecer e sumir aos poucos. Dá para ouvir o original e o resultado, e o áudio tratado fica na pasta Música, pronto para mandar.
+
 Versão 3.1: no programa do computador, a troca de fundo agora recorta a pessoa, e as máscaras e os acessórios no rosto entram no vídeo, como no celular. O computador faz isso sozinho. Num computador mais fraco, escolha na tela de exportar que o celular conectado faça essa parte.

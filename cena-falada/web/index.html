@@ -130,6 +130,7 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <button class="grande" id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
   <button class="grande" id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
   <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
+  <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
   <button id="b-importar-novo">Editar um vídeo da galeria</button>
   <button id="b-live-abrir">Fazer uma live</button>
   <button id="b-webcam-novo">Usar o celular como webcam do computador</button>
@@ -819,6 +820,59 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <button id="b-som-slides" hidden>Fazer slides com este áudio</button>
   <button id="b-som-outro">Tirar o som de outro vídeo</button>
   <button id="b-voltar-som">Voltar</button>
+</section>
+
+<!-- ============ ESTÚDIO DE ÁUDIO ============ -->
+<section id="tela-audio" class="tela" aria-labelledby="t-audio" hidden>
+  <h1 id="t-audio" tabindex="-1">Estúdio de áudio</h1>
+  <p id="au-situacao" class="caixa">Escolha de onde vem o áudio.</p>
+  <div id="au-origem">
+    <button id="b-au-video">Tirar o som de um vídeo</button>
+    <button id="b-au-audio">Escolher um áudio da galeria</button>
+  </div>
+  <div id="au-controles" hidden>
+    <h2>Cortar por tempo</h2>
+    <p class="ajuda">Em segundos. Deixe o fim em zero para ir até o final.</p>
+    <label for="au-ini">Começar em (segundos)</label>
+    <input id="au-ini" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+    <label for="au-fim">Terminar em (segundos)</label>
+    <input id="au-fim" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+
+    <h2>Limpar o som</h2>
+    <label><input type="checkbox" id="au-ruido"> Reduzir o ruído de fundo</label>
+    <label for="au-ruido-nivel">Quanto reduzir</label>
+    <select id="au-ruido-nivel">
+      <option value="leve">leve</option>
+      <option value="medio" selected>médio</option>
+      <option value="forte">forte</option>
+    </select>
+    <label><input type="checkbox" id="au-silencio"> Tirar os silêncios longos</label>
+    <label for="au-silencio-nivel">Sensibilidade</label>
+    <select id="au-silencio-nivel">
+      <option value="leve">leve (só os bem longos)</option>
+      <option value="medio" selected>média</option>
+      <option value="forte">forte (corta mais)</option>
+    </select>
+
+    <h2>Volume</h2>
+    <label><input type="checkbox" id="au-normalizar"> Normalizar (deixar o volume parelho)</label>
+    <label for="au-volume">Volume em por cento</label>
+    <input id="au-volume" type="number" min="0" max="300" step="5" value="100" inputmode="numeric">
+
+    <h2>Começo e fim macios</h2>
+    <label for="au-aparecer">Aparecer aos poucos no começo (segundos)</label>
+    <input id="au-aparecer" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+    <label for="au-sumir">Sumir aos poucos no fim (segundos)</label>
+    <input id="au-sumir" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+
+    <h2>Pronto</h2>
+    <button id="b-au-ouvir-orig">Ouvir o original</button>
+    <button id="b-au-tratar">Tratar e guardar em Música</button>
+    <button id="b-au-ouvir" hidden>Ouvir o resultado</button>
+    <button id="b-au-mandar" hidden>Mandar o áudio tratado</button>
+  </div>
+  <button id="b-au-outro" hidden>Começar de novo, com outro áudio</button>
+  <button id="b-voltar-audio">Voltar</button>
 </section>
 
 <section id="tela-texto" class="tela" aria-labelledby="t-texto" hidden>
@@ -1708,7 +1762,13 @@ window.arquivosEscolhidos = (tipo, json) => {
   if (tipo === 'slides') { if (S) slFotosEscolhidas(lista); return; }
   if (tipo === 'audio') {
     const a = lista[0];
-    if (!a || !S) { anunciar('Nenhum áudio escolhido.'); return; }
+    const paraAudio = audioPara; audioPara = 'slides';
+    if (!a) { anunciar('Nenhum áudio escolhido.'); return; }
+    if (paraAudio === 'estudio') {
+      estudioUsarFonte({ uri: a.uri, nome: a.nome, duracao: a.duracao || 0, ini: 0, fim: a.duracao || 0, volume: 100, galeria: a.uri });
+      return;
+    }
+    if (!S) { anunciar('Nenhum áudio escolhido.'); return; }
     slUsarAudio({ uri: a.uri, nome: a.nome, duracao: a.duracao || 0, ini: 0, fim: a.duracao || 0, volume: 100, galeria: a.uri });
     anunciar('Narração: ' + a.nome + ', ' + falarTempo(a.duracao || 0) + '.');
     return;
@@ -3620,7 +3680,7 @@ if (CFG.economia === undefined) CFG.economia = true;
 // sem leitor de tela, o guia padrão passa a ser o desenhado na tela (quem já escolheu outro fica com o seu)
 if (!CFG.migrouVisual) { CFG.migrouVisual = true; if (!leitorLigado && !CFG.guiaEscolhido) { CFG.guiaGravando = 'tela'; CFG.liveGuia = 'tela'; CFG.guiaAntes = 'pedido'; } }
 const ICONES = {
-  'b-slides-novo': '🎙', 'b-som-novo': '🎵', 'b-obter-chave': '🔑', 'b-obter-pixabay': '🔑', 'b-obter-pexels': '🔑', 'b-atualizar': '⬇', 'at-procurar': '🔄',
+  'b-slides-novo': '🎙', 'b-som-novo': '🎵', 'b-audio-novo': '🎚', 'b-obter-chave': '🔑', 'b-obter-pixabay': '🔑', 'b-obter-pexels': '🔑', 'b-atualizar': '⬇', 'at-procurar': '🔄',
   'b-gravar-novo': '⏺', 'b-importar-novo': '🖼', 'b-live-abrir': '📡', 'b-webcam-novo': '💻', 'b-wc-endereco': '📶', 'b-config': '⚙', 'b-ajuda': '❓',
   'b-gravar': '⏺', 'b-pausar': '⏸', 'b-enquadramento': '🎯', 'b-descrever-camera': '👁', 'b-tempo-gravado': '⏱', 'b-trocar-camera': '🔄', 'b-ajustes-gravar': '⚙',
   'b-img-gravar': '⛶', 'b-img-live': '⛶', 'b-img-clipe': '⛶', 'b-live': '🔴', 'b-live-camera': '🔄', 'b-ajustes-live': '⚙', 'b-live-descrever': '👁', 'b-live-enquadramento': '🎯',
@@ -4401,6 +4461,7 @@ window.audioExtraido = (id, json, erro) => {
   if (erro || !json) { anunciar('Não consegui tirar o som: ' + erro); if (para === 'inicio') desenharSom('Não deu: ' + erro); return; }
   const o = JSON.parse(json);
   const a = { uri: o.caminho, nome: o.nome, duracao: o.duracao, ini: 0, fim: o.duracao, volume: 100, galeria: o.galeria || '' };
+  if (para === 'estudio') { estudioUsarFonte(a); return; }
   if (para === 'slides' && S) { slUsarAudio(a); anunciar('Pronto: o som do vídeo, ' + falarTempo(o.duracao) + ', é a narração. Também ficou em Música, Linear Video.'); return; }
   somFeito = a;
   desenharSom('Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Está em Música, Linear Video.' : '.'));
@@ -4423,6 +4484,100 @@ $('b-som-slides').onclick = () => {
   anunciar('Este áudio é a narração. Agora escolha as fotos.');
 };
 $('b-voltar-som').onclick = () => { if (A && somOuvindo) { A.pararAudio(); somOuvindo = false; $('b-som-ouvir').textContent = 'Ouvir'; } desenharInicio(); mostrar('inicio', 'b-som-novo'); };
+
+// ---------- estúdio de áudio ----------
+let audioPara = 'slides';       // para onde vai o áudio escolhido (slides, por padrão; 'estudio' quando o estúdio pede)
+let audioFonte = null;          // {uri, nome, duracao, galeria}
+let audioResultado = null;      // o áudio tratado
+let audioOuvindo = '';          // '', 'original' ou 'resultado'
+let estudioPedido = 0;
+const esperandoEstudio = {};
+
+function pararAudioEstudio() { if (A && audioOuvindo) { A.pararAudio(); audioOuvindo = ''; $('b-au-ouvir-orig').textContent = 'Ouvir o original'; $('b-au-ouvir').textContent = 'Ouvir o resultado'; } }
+
+$('b-audio-novo').onclick = () => {
+  audioFonte = null; audioResultado = null; audioOuvindo = '';
+  $('au-origem').hidden = false; $('au-controles').hidden = true; $('b-au-outro').hidden = true;
+  $('b-au-ouvir').hidden = true; $('b-au-mandar').hidden = true;
+  $('au-situacao').textContent = 'Escolha de onde vem o áudio.';
+  mostrar('audio');
+};
+$('b-au-video').onclick = () => { somPara = 'estudio'; $('au-situacao').textContent = 'Escolha o vídeo.'; if (A) A.escolherVideoParaSom(); };
+$('b-au-audio').onclick = () => { audioPara = 'estudio'; $('au-situacao').textContent = 'Escolha o áudio.'; if (A) A.escolherAudio(); };
+
+function estudioUsarFonte(a) {
+  audioFonte = a; audioResultado = null; audioOuvindo = '';
+  $('au-origem').hidden = true; $('au-controles').hidden = false; $('b-au-outro').hidden = false;
+  $('b-au-ouvir').hidden = true; $('b-au-mandar').hidden = true;
+  const dur = (a.duracao || 0) / 1000;
+  $('au-ini').value = '0';
+  $('au-fim').value = dur ? String(Math.round(dur * 10) / 10) : '0';
+  $('au-fim').max = dur ? String(Math.ceil(dur)) : '';
+  $('au-volume').value = '100';
+  $('au-situacao').textContent = 'Pronto: ' + (a.nome || 'áudio') + ', ' + falarTempo(a.duracao || 0) + '. Ajuste e toque em Tratar.';
+  anunciar($('au-situacao').textContent);
+  mostrar('audio', 't-audio');
+}
+
+function opcoesEstudio() {
+  const seg = id => Math.max(0, Math.round((parseFloat($(id).value) || 0) * 1000));
+  return {
+    ini: seg('au-ini'),
+    fim: seg('au-fim'),
+    ruido: $('au-ruido').checked, ruidoNivel: $('au-ruido-nivel').value,
+    silencio: $('au-silencio').checked, silencioNivel: $('au-silencio-nivel').value,
+    normalizar: $('au-normalizar').checked,
+    volume: Math.max(0, Math.min(300, parseInt($('au-volume').value, 10) || 100)),
+    aparecer: seg('au-aparecer'), sumir: seg('au-sumir')
+  };
+}
+
+$('b-au-ouvir-orig').onclick = () => {
+  if (!A || !audioFonte) return;
+  if (audioOuvindo === 'original') { pararAudioEstudio(); return; }
+  pararAudioEstudio();
+  const e = A.tocarAudio(audioFonte.uri, 0, 1);
+  if (e) { anunciar(e); return; }
+  audioOuvindo = 'original'; $('b-au-ouvir-orig').textContent = 'Parar de ouvir';
+};
+
+$('b-au-tratar').onclick = () => {
+  if (!audioFonte) { anunciar('Escolha um áudio primeiro.'); return; }
+  if (!A || !A.processarAudio) { anunciar('O estúdio de áudio só funciona no aplicativo.'); return; }
+  pararAudioEstudio();
+  const id = 'es' + (++estudioPedido);
+  esperandoEstudio[id] = true;
+  $('au-situacao').textContent = 'Tratando o áudio…';
+  anunciar('Tratando o áudio. Isso pode levar um instante.');
+  A.processarAudio(id, audioFonte.uri, audioFonte.nome || '', JSON.stringify(opcoesEstudio()));
+};
+
+window.estudioAudio = (id, pct) => { if (esperandoEstudio[id] && pct % 25 === 0 && pct > 0 && pct < 100) anunciar(pct + ' por cento.'); };
+window.audioProcessado = (id, json, erro) => {
+  if (!esperandoEstudio[id]) return;
+  delete esperandoEstudio[id];
+  if (erro || !json) { $('au-situacao').textContent = 'Não deu: ' + erro; anunciar('Não consegui tratar o áudio: ' + erro); return; }
+  const o = JSON.parse(json);
+  audioResultado = { uri: o.caminho, nome: o.nome, duracao: o.duracao, galeria: o.galeria || '' };
+  $('b-au-ouvir').hidden = false;
+  $('b-au-mandar').hidden = !audioResultado.galeria;
+  $('au-situacao').textContent = 'Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Ficou em Música, Linear Video.' : '.');
+  anunciar($('au-situacao').textContent);
+  $('b-au-ouvir').focus();
+};
+
+$('b-au-ouvir').onclick = () => {
+  if (!A || !audioResultado) return;
+  if (audioOuvindo === 'resultado') { pararAudioEstudio(); return; }
+  pararAudioEstudio();
+  const e = A.tocarAudio(audioResultado.uri, 0, 1);
+  if (e) { anunciar(e); return; }
+  audioOuvindo = 'resultado'; $('b-au-ouvir').textContent = 'Parar de ouvir';
+};
+$('b-au-mandar').onclick = () => { if (A && audioResultado && audioResultado.galeria) A.mandarAudio(audioResultado.galeria); };
+$('b-au-outro').onclick = () => { pararAudioEstudio(); $('b-audio-novo').onclick(); };
+$('b-voltar-audio').onclick = () => { pararAudioEstudio(); desenharInicio(); mostrar('inicio', 'b-audio-novo'); };
+
 window.anunciarDoAndroid = t => anunciar(t);
 
 // ---------- começo ----------

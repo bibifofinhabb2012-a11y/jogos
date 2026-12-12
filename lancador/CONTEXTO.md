@@ -8,7 +8,7 @@
 - **Padrões:** acessibilidade em `_padroes/acessibilidade.md` (este app é a referência).
 
 ## Estado Atual
-Em trabalho (2.28, não compilada, não testada em aparelho): reorganização das configurações da Ágata. Tela IA e assistente em 4 blocos (quem é, a IA por trás, o que faz por você, quando você não pode atender). Respostas automáticas ficou com todos os ajustes (recado com horário e áudio, atendimento, Ágata pelo Atendente); a tela Modo ausente e o bloco "Quem responde os clientes" de Mais apps saíram. Escolhas com até 4 opções viram botões de opção na tela (`seletor`); botão Ajuda na barra; Ajuda com assuntos que abrem e fecham; `ferramentas/ajuda-html.py` gera `ajuda.html`. Regras em `_padroes/acessibilidade.md`. Antes: 2.27 (tela Respostas automáticas).
+Versão 2.28 (compilada, não testada em aparelho): reorganização das configurações da Ágata. Tela IA e assistente em 4 blocos (quem é, a IA por trás, o que faz por você, quando você não pode atender). Respostas automáticas ficou com todos os ajustes (recado com horário e áudio, atendimento, Ágata pelo Atendente); a tela Modo ausente e o bloco "Quem responde os clientes" de Mais apps saíram. Escolhas com até 4 opções viram botões de opção na tela (`seletor`); botão Ajuda na barra; Ajuda com assuntos que abrem e fecham; `ferramentas/ajuda-html.py` gera `ajuda.html`. Regras em `_padroes/acessibilidade.md`. Antes: 2.27 (tela Respostas automáticas).
 
 ## Próximo Passo
 Compilar e testar com TalkBack: as telas IA e assistente, Respostas automáticas e Ajuda; ver se os botões de opção em linha leem "opção, marcada" e se o foco volta ao lugar certo. Depois aplicar nomes curtos nas telas que sobraram. Decidir se o modo ausente ganha aviso de "respondeu a fulano".

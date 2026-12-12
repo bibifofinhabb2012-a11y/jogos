@@ -51,10 +51,6 @@ O padrão nasceu no Lançador 2.8 (`Visual.aplicarBarras`). Vale para qualquer t
 - Para gastar menos: uma conversa nova por app ou por tarefa; confiar nos arquivos acima para saber o estado de tudo.
 - Quando uma ideia do `CADERNO.md` for feita, passá-la para "Feitas" com a versão.
 
-## 7. Operações raras (só quando a tarefa pedir)
+## 7. Operações raras
 
-- **Cópia no `elliphas/apps`:** é uma cópia privada, de outra pessoa. O fluxo "Copiar do repositório original" (`.github/workflows/copiar-do-original.yml`, só roda lá) traz a `main` do original uma vez por dia, às 6h17 de Brasília, e vale a versão do original quando a mesma linha mudou nos dois. Para copiar mudanças em `.github/workflows/`, o fluxo precisa do segredo `COPIA_TOKEN` no `elliphas/apps` (token da conta elliphas com Contents e Workflows em leitura e escrita); sem ele, a cópia falha quando um fluxo muda, e dá para copiar pela sessão do Claude, que envia direto. Para copiar na hora: Actions do `elliphas/apps`, esse fluxo, "Run workflow". Os APKs chegam lá prontos em `downloads/`.
-- **Disparo dos fluxos de APK:** à mão (`workflow_dispatch`) só quando o fluxo está na `main`; nas outras branches, rodam com push na pasta do app.
-- **Freesound:** a rede da sessão recebe 403 do Freesound (mesmo com acesso completo). A busca roda no GitHub Actions: fluxo "Buscar sons no Freesound" (`.github/workflows/freesound.yml`), que usa o segredo `FREESOUND_API_KEY` do repositório e salva os candidatos na branch `sons-candidatos`, com `creditos.json`. Depois, puxe a branch, passe no classificador e mande para ela só os melhores.
-- **Sons novos do Meu Bebê:** em `meu-bebe/sons/`, embutidos com `python3 meu-bebe/ferramentas/embutir_sons.py`; autor e licença nos créditos de "Como jogar".
-
+Vivem em skills, carregadas só quando a tarefa pede: `nova-versao` (lançar versão), `freesound` (sons novos) e `copia-elliphas` (cópia no `elliphas/apps`), em `.claude/skills/`.

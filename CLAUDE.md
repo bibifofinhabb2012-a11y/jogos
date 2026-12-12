@@ -19,8 +19,10 @@ Monorepo com 7 apps Android principais (Java + JavaScript + WebView): `lancador/
 - **`CADERNO.md`: só leia ou edite quando pedirem.** "Anote …" = acrescente a ideia com data e app, sem fazer mais nada. "Mostre as ideias" = mostre por app. Ideia feita vai para "Feitas" com a versão.
 - Nada de chaves, senhas ou keystores no repositório (o original é público).
 - Convenções comuns (aparência, barras do sistema, IA, assinatura, versões): `CONVENCOES.md`. Leia só ao começar um app ou portar algo entre apps.
-- Versão nova: suba `versionCode` e `versionName` em `<app>/app/build.gradle`; o fluxo é `<app>-apk` e o APK assina pela frase `VOZ_FRASE`.
-- Repositório de trabalho: `bibifofinhabb2012-a11y/jogos` (original, público). Cópia no `elliphas/apps`, Freesound e disparo de fluxos: `CONVENCOES.md` §7.
+- Lançar versão, sons do Freesound e cópia no `elliphas/apps` têm skills (`nova-versao`, `freesound`, `copia-elliphas`): use só quando a tarefa pedir.
+- **Ao terminar uma tarefa num app:** atualize "Estado Atual / Próximo Passo" no `CONTEXTO.md` dele (a próxima conversa começa daí, sem depender do chat).
+- **Agrupe:** leia e edite vários arquivos de uma vez, e junte pedidos relacionados numa só resposta.
+- Repositório de trabalho: `bibifofinhabb2012-a11y/jogos` (original, público). Operações raras: `CONVENCOES.md` §7.
 
 ## Apps fora dos 7
 

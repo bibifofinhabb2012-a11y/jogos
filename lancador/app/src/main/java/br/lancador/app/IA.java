@@ -46,16 +46,18 @@ class IA {
     static final String PAPEL = "Descreva este papel de parede para uma pessoa cega, em português do Brasil, em até 4 frases: o que mostra, as cores "
             + "e o clima da imagem (calma, alegre, escura...). Sem markdown.";
 
-    // ---------- serviços (2.2) ----------
-    static final String[] SERVICOS = {"gemini", "groq", "claude", "openai", "grok"};
-    static final String[] NOMES = {"Gemini", "Groq", "Claude", "GPT", "Grok"};
+    // ---------- serviços (2.2; openrouter e personalizado na 2.26) ----------
+    static final String[] SERVICOS = {"gemini", "groq", "claude", "openai", "grok", "openrouter", "custom"};
+    static final String[] NOMES = {"Gemini", "Groq", "Claude", "GPT", "Grok", "OpenRouter", "Personalizado"};
     static final String[] SOBRE = {"da Google, grátis; também faz a conversa ao vivo e a voz natural",
             "grátis e muito rápido (Groq com Q); também transcreve áudio",
             "da Anthropic, pago; muito bom para conversar e para as tarefas nos apps",
             "da OpenAI, pago; também transcreve áudio",
-            "da xAI, pago (Grok com K, outra empresa que não é o Groq)"};
+            "da xAI, pago (Grok com K, outra empresa que não é o Groq)",
+            "uma porta para muitos modelos (pagos e grátis) com uma chave só",
+            "qualquer serviço compatível com a OpenAI; dá para usar um modelo no seu computador (Ollama) pela rede, de graça e sem internet"};
     static final String[] SITES = {"https://aistudio.google.com/app/apikey", "https://console.groq.com/keys", "https://platform.claude.com/settings/keys",
-            "https://platform.openai.com/api-keys", "https://console.x.ai"};
+            "https://platform.openai.com/api-keys", "https://console.x.ai", "https://openrouter.ai/keys", "https://ollama.com/download"};
     /** O que se pede à IA: conversa e texto, imagens, áudio. */
     static final String[] TAREFAS = {"texto", "imagem", "audio"};
     static final String[] NOMES_TAREFAS = {"Conversa e texto", "Imagens e tela", "Áudios"};
@@ -75,13 +77,15 @@ class IA {
     static final String OPENAI_OUVIR = "whisper-1";
     static final String GROK = "https://api.x.ai/v1/";
     static final String GROK_PADRAO = "grok-4.6";
+    static final String OPENROUTER = "https://openrouter.ai/api/v1/";
+    static final String OPENROUTER_PADRAO = "openrouter/auto";
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("ia", Context.MODE_PRIVATE); }
     static int indice(String s) { for (int k = 0; k < SERVICOS.length; k++) if (SERVICOS[k].equals(s)) return k; return 0; }
     static String nome(String s) { return NOMES[indice(s)]; }
     static String prefChave(String s) { return s.equals("gemini") ? "chave" : "chave_" + s; }
     static String chaveDe(Context c, String s) { return prefs(c).getString(prefChave(s), "").trim(); }
-    static boolean tem(Context c, String s) { return !chaveDe(c, s).isEmpty(); }
+    static boolean tem(Context c, String s) { return s.equals("custom") ? !baseCustom(c).isEmpty() : !chaveDe(c, s).isEmpty(); }
     /** Esse serviço faz essa tarefa? Todos conversam e veem imagens; áudio só Gemini, Groq e GPT. */
     static boolean faz(String s, String tarefa) { return !tarefa.equals("audio") || s.equals("gemini") || s.equals("groq") || s.equals("openai"); }
     /** Quantos serviços têm chave. */
@@ -109,6 +113,14 @@ class IA {
     static String modeloClaude(Context c) { return prefs(c).getString("modelo_claude", CLAUDE_MODELOS[0]); }
     static String modeloOpenai(Context c) { return prefs(c).getString("modelo_openai", OPENAI_PADRAO); }
     static String modeloGrok(Context c) { return prefs(c).getString("modelo_grok", GROK_PADRAO); }
+    static String modeloOpenrouter(Context c) { return prefs(c).getString("modelo_openrouter", OPENROUTER_PADRAO); }
+    static String modeloCustom(Context c) { return prefs(c).getString("modelo_custom", "").trim(); }
+    /** Endereço do serviço personalizado (compatível com a OpenAI), sempre com barra no fim. Ex.: http://192.168.0.10:11434/v1/ */
+    static String baseCustom(Context c) {
+        String b = prefs(c).getString("base_custom", "").trim();
+        if (!b.isEmpty() && !b.endsWith("/")) b += "/";
+        return b;
+    }
     /** Tem alguma IA para texto (chave ou modelo local)? */
     static boolean temTexto(Context c) { return !chave(c).isEmpty() || IaLocal.temModelo(c); }
     /** A chave do primeiro serviço de texto (vazia = nenhuma IA na internet). */
@@ -179,6 +191,8 @@ class IA {
             case "claude": return claude(c, partes, instrucoes);
             case "openai": return compat(c, "openai", partes, instrucoes);
             case "grok": return compat(c, "grok", partes, instrucoes);
+            case "openrouter": return compat(c, "openrouter", partes, instrucoes);
+            case "custom": return compat(c, "custom", partes, instrucoes);
             default: return gemini(c, partes, instrucoes);
         }
     }
@@ -396,16 +410,25 @@ class IA {
                 .put(new JSONObject().put("role", "user").put("content", temImagem ? conteudo : textoDe(conteudo)));
     }
 
-    /** GPT (OpenAI) e Grok (xAI): o mesmo modelo para texto e imagem. Erro passageiro: espera e tenta mais uma vez. */
+    /** Serviços no formato da OpenAI (GPT, Grok, OpenRouter, Personalizado): o mesmo modelo para texto e imagem. Erro passageiro: espera e tenta mais uma vez. */
     static String compat(Context c, String s, List<Object> partes, String instrucoes) throws Exception {
-        boolean openai = s.equals("openai");
         String nome = nome(s), chave = chaveDe(c, s);
-        if (chave.isEmpty()) throw new Exception("Falta a chave do " + nome + ". " + CAMINHO_CHAVES + ".");
+        String base, modelo, comeco;
+        switch (s) {
+            case "openai": base = OPENAI; modelo = modeloOpenai(c); comeco = "sk-"; break;
+            case "grok": base = GROK; modelo = modeloGrok(c); comeco = "xai-"; break;
+            case "openrouter": base = OPENROUTER; modelo = modeloOpenrouter(c); comeco = "sk-or-"; break;
+            case "custom": base = baseCustom(c); modelo = modeloCustom(c); comeco = ""; break;
+            default: base = OPENAI; modelo = modeloOpenai(c); comeco = "sk-"; break;
+        }
+        // o personalizado (ex.: Ollama) pode não pedir chave; os outros precisam
+        if (chave.isEmpty() && !s.equals("custom")) throw new Exception("Falta a chave do " + nome + ". " + CAMINHO_CHAVES + ".");
+        if (s.equals("custom") && base.isEmpty()) throw new Exception("Falta o endereço do serviço personalizado. " + CAMINHO_CHAVES + ", " + nome + ".");
+        if (modelo.isEmpty()) throw new Exception("Falta escolher o modelo do " + nome + ". " + CAMINHO_CHAVES + ", " + nome + ".");
         JSONArray msgs = mensagensCompat(partes, instrucoes, nome);
-        String modelo = openai ? modeloOpenai(c) : modeloGrok(c);
         Passageiro ultimo = null;
         for (int t = 0; t < 2; t++) {
-            try { return pedirCompat(openai ? OPENAI : GROK, nome, openai ? "sk-" : "xai-", chave, modelo, msgs, false); }
+            try { return pedirCompat(base, nome, comeco, chave, modelo, msgs, false); }
             catch (Passageiro e) {
                 ultimo = e;
                 if (e.cod == 404 || e.cod == 400) break;

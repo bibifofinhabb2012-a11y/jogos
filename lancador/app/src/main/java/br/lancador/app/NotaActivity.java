@@ -79,8 +79,10 @@ public class NotaActivity extends TelaBase implements BrailleTeclas.Ouvinte {
         linha("Escrever em braille, com seis dedos", null, this::comecarBraille, null);
         linha(Persona.nome(this) + ": corrigir, melhorar, resumir, traduzir", null, this::menuAgata, null);
         linha("Ouvir a nota", null, () -> falar(texto().isEmpty() ? "A nota está vazia." : texto()), null);
+        linha("Inserir um emoji pelo nome", null, this::menuEmoji, null);
         linha("Enviar, copiar ou salvar como arquivo", null, this::menuEnviar, null);
         botaoBarra("Braille", this::comecarBraille);
+        botaoBarra("Emoji", this::menuEmoji);
         botaoBarra(Persona.nome(this), this::menuAgata);
         botaoBarra("Voltar", this::finish);
         montarCamada();
@@ -198,6 +200,20 @@ public class NotaActivity extends TelaBase implements BrailleTeclas.Ouvinte {
     }
 
     private int cursor() { int c = campo.getSelectionEnd(); return c < 0 ? campo.length() : c; }
+
+    /** 2.26: inserir um emoji procurando pelo nome em português (ex.: coração, risada, joia). */
+    private void menuEmoji() {
+        pedirTexto("Qual emoji? (ex.: coração, risada, joia)", "", nome -> {
+            java.util.List<String[]> achados = Emojis.buscar(nome);
+            if (achados.isEmpty()) { falar("Não achei emoji para " + nome + "."); return; }
+            if (achados.size() == 1) { inserir(achados.get(0)[0]); falar("Pus " + achados.get(0)[1] + "."); return; }
+            String[] rotulos = new String[achados.size()];
+            for (int i = 0; i < achados.size(); i++) rotulos[i] = achados.get(i)[1] + " " + achados.get(i)[0];
+            new AlertDialog.Builder(this).setTitle("Emoji para " + nome)
+                    .setItems(rotulos, (d, w) -> { inserir(achados.get(w)[0]); falar("Pus " + achados.get(w)[1] + "."); })
+                    .setNegativeButton("Cancelar", null).show();
+        });
+    }
 
     @Override
     public void combinacao(int p) {

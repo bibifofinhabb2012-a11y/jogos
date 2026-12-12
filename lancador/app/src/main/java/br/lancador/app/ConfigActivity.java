@@ -76,7 +76,11 @@ public class ConfigActivity extends TelaBase {
             case "ialocal": iaLocal(); break;
             case "importantes": importantes(); break;
             case "complementos": complementos(); break;
-            default: if (secao.startsWith("servico:")) servico(secao.substring(8)); else if (secao.startsWith("app:")) complemento(secao.substring(4)); else inicio();
+            default:
+                if (secao.startsWith("servico:")) servico(secao.substring(8));
+                else if (secao.startsWith("app:")) complemento(secao.substring(4));
+                else if (secao.startsWith("busca:")) buscaResultado(secao.substring(6));
+                else inicio();
         }
     }
 
@@ -85,6 +89,7 @@ public class ConfigActivity extends TelaBase {
     private void inicio() {
         // 2.0: nomes curtos e só o estado; as explicações ficam na Ajuda
         fixarTitulo("Configurações");
+        entrada("Procurar nos ajustes", null, () -> pedirTexto("Procurar nos ajustes", "", t -> abrir("busca:" + t)));
         int faltaPerm = PermissoesActivity.faltando(this);
         entrada("Permissões", faltaPerm == 0 ? "tudo liberado" : faltaPerm == 1 ? "falta 1" : "faltam " + faltaPerm, () -> startActivity(new Intent(this, PermissoesActivity.class)));
         int lig = Leve.ligados(this).size();
@@ -106,6 +111,63 @@ public class ConfigActivity extends TelaBase {
         entrada("Atualizações", versao() + (MainActivity.versaoNova != null ? ", há a " + MainActivity.versaoNova : ""), () -> abrir("atualizacoes"));
         entrada("Tornar este o lançador do celular", null, this::virarPadrao);
         entrada("Ajuda", null, () -> abrir("ajuda"));
+    }
+
+    // ---------------------------------------------------------------- 2.26: procurar nos ajustes
+    private static String semAcento(String s) {
+        return java.text.Normalizer.normalize(s.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+    }
+
+    /** Cada item: rótulo visível, palavras-chave (para casar) e o que abrir. */
+    private java.util.List<Object[]> indiceBusca() {
+        java.util.List<Object[]> l = new java.util.ArrayList<>();
+        l.add(new Object[]{"Permissões", "permissao acesso liberar conceder", (Runnable) () -> startActivity(new Intent(this, PermissoesActivity.class))});
+        l.add(new Object[]{"Modo leve e o que está ligado", "leve ligado funcoes economizar", (Runnable) () -> abrir("ligado")});
+        l.add(new Object[]{"Gestos e botões", "gesto botao deslizar toque", (Runnable) () -> abrir("gestos")});
+        l.add(new Object[]{"IA e assistente", "ia assistente agata inteligencia chave voz", (Runnable) () -> abrir("ia")});
+        l.add(new Object[]{"Serviços e chaves da IA", "chave api gemini groq claude gpt grok openrouter ollama personalizado modelo local", (Runnable) () -> abrir("chave")});
+        l.add(new Object[]{"IA local no celular", "ia local offline sem internet mediapipe modelo", (Runnable) () -> abrir("ialocal")});
+        l.add(new Object[]{"O que " + Persona.nome(this) + " faz sozinha", "resumo responder golpe sozinha automatico", (Runnable) () -> abrir("ia_sozinha")});
+        l.add(new Object[]{"Falar as mensagens e calar ao gravar", "falar mensagens fone aviso calar gravar voz emoji", (Runnable) () -> abrir("ia_ver")});
+        l.add(new Object[]{"IA para cada tarefa", "tarefa texto imagem audio reserva escolher", (Runnable) () -> abrir("ia_para")});
+        l.add(new Object[]{"Assistente nos outros apps", "ajudante acessibilidade botoes sem nome ler tela talkback figurinha", (Runnable) () -> abrir("ajudante")});
+        l.add(new Object[]{"O que faz nos outros apps", "ajudante talkback figurinha botao descrever", (Runnable) () -> abrir("ajudante_faz")});
+        l.add(new Object[]{"Apps de banco", "banco nubank acessibilidade pausar shizuku", (Runnable) () -> abrir("banco")});
+        l.add(new Object[]{"Atendimento dos clientes (Atendente)", "atendente cliente whatsapp bot robo recado agata", (Runnable) () -> abrir("assistente")});
+        l.add(new Object[]{"Modo ausente", "ausente responder sozinha longe dormindo", (Runnable) () -> abrir("ausente")});
+        l.add(new Object[]{"Sons de " + Persona.nome(this), "som sons efeito volume miado", (Runnable) () -> abrir("sons")});
+        l.add(new Object[]{"Avatar de " + Persona.nome(this), "avatar rosto bichinho aparencia cara", (Runnable) () -> abrir("avatar")});
+        l.add(new Object[]{"Notificações", "notificacao aviso acesso", (Runnable) () -> abrir("notificacoes")});
+        l.add(new Object[]{"Aparência", "aparencia papel de parede cor cores icone icones doca barra barras letra", (Runnable) () -> abrir("aparencia")});
+        l.add(new Object[]{"Tela inicial e tela Agora", "tela inicial agora colunas doca leitura trabalho esvaziar", (Runnable) () -> abrir("widgets")});
+        l.add(new Object[]{"Blocos nos ajustes rápidos", "bloco ajustes rapidos", (Runnable) () -> abrir("blocos")});
+        l.add(new Object[]{"Shizuku (central de controle)", "shizuku central controle wifi arquivos bateria desenvolvedor", (Runnable) () -> startActivity(new Intent(this, CentralActivity.class))});
+        l.add(new Object[]{"Notas em braille", "nota notas braille seis dedos atalho texto emoji", (Runnable) () -> startActivity(new Intent(this, NotasActivity.class))});
+        l.add(new Object[]{"Arquivos e computador", "arquivo arquivos computador pc wifi rede", (Runnable) () -> startActivity(new Intent(this, ArquivosActivity.class))});
+        l.add(new Object[]{"Bateria sem restrições", "bateria otimizacao energia economia", (Runnable) this::semRestricoes});
+        l.add(new Object[]{"Cópia de segurança", "copia backup seguranca salvar restaurar", (Runnable) () -> abrir("copia")});
+        l.add(new Object[]{"Mais apps", "apps complementos baixar instalar atualizar ânima orfeu atendente", (Runnable) () -> abrir("complementos")});
+        l.add(new Object[]{"Atualizações", "atualizacao versao novidades", (Runnable) () -> abrir("atualizacoes")});
+        l.add(new Object[]{"Tornar este o lançador do celular", "padrao tela inicial lancador home", (Runnable) this::virarPadrao});
+        l.add(new Object[]{"Ajuda", "ajuda duvida como usar", (Runnable) () -> abrir("ajuda")});
+        return l;
+    }
+
+    private void buscaResultado(String termo) {
+        fixarTitulo("Procurar: " + termo);
+        String t = semAcento(termo.trim());
+        int achei = 0;
+        if (!t.isEmpty()) for (Object[] item : indiceBusca()) {
+            String rotulo = (String) item[0], chaves = (String) item[1];
+            if (semAcento(rotulo).contains(t) || semAcento(chaves).contains(t)) {
+                entrada(rotulo, null, (Runnable) item[2]);
+                achei++;
+            }
+        }
+        if (achei == 0) {
+            texto("Nada encontrado para \"" + termo + "\". Tente outra palavra (por exemplo: voz, cor, ícone, bateria, chave, atendente).");
+            linha("Procurar outra coisa", null, () -> pedirTexto("Procurar nos ajustes", "", x -> abrir("busca:" + x)), null);
+        }
     }
 
     private int quantosModoIA() {
@@ -404,7 +466,8 @@ public class ConfigActivity extends TelaBase {
         texto("Pode ter mais de um serviço. A chave fica só neste celular e não vai na cópia de segurança.");
         for (int k = 0; k < IA.SERVICOS.length; k++) {
             String s = IA.SERVICOS[k];
-            entrada(IA.NOMES[k], IA.tem(this, s) ? "chave guardada" : "sem chave", () -> abrir("servico:" + s));
+            String estado = s.equals("custom") ? (IA.tem(this, s) ? "endereço guardado" : "sem endereço") : (IA.tem(this, s) ? "chave guardada" : "sem chave");
+            entrada(IA.NOMES[k], estado, () -> abrir("servico:" + s));
         }
         linha("Colar uma chave copiada", "Colar uma chave copiada: descubro de qual serviço ela é", () -> colarChave(null), null);
         texto("Groq, com Q, é um serviço rápido e gratuito. Grok, com K, é a IA da xAI, paga.");
@@ -416,7 +479,7 @@ public class ConfigActivity extends TelaBase {
         fixarTitulo(nome);
         texto(nome + ": " + IA.SOBRE[k] + ".");
         boolean tem = IA.tem(this, s);
-        texto(tem ? "Chave guardada." : "Sem chave.");
+        texto(s.equals("custom") ? (tem ? "Endereço guardado." : "Sem endereço.") : (tem ? "Chave guardada." : "Sem chave."));
         linha("Obter a chave do " + nome, "Obter a chave do " + nome + ": abre o site; copie a chave e volte", () -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(IA.SITES[k]))); } catch (Exception e) { falar("Não achei um navegador."); }
         }, null);
@@ -442,6 +505,22 @@ public class ConfigActivity extends TelaBase {
             case "grok":
                 entrada("Modelo", IA.modeloGrok(this), () -> modelos("grok", "modelo_grok", "Modelo do Grok", new String[]{IA.GROK_PADRAO}, IA.modeloGrok(this)));
                 break;
+            case "openrouter":
+                entrada("Modelo", IA.modeloOpenrouter(this), () -> pedirTexto("Modelo do OpenRouter (ex.: openrouter/auto, openai/gpt-4o-mini)", IA.modeloOpenrouter(this),
+                        t -> { IA.prefs(this).edit().putString("modelo_openrouter", t.trim()).apply(); desenhar(); }));
+                break;
+            case "custom": {
+                String base = IA.baseCustom(this);
+                entrada("Endereço do serviço", base.isEmpty() ? "falta — ex.: http://192.168.0.10:11434/v1" : base,
+                        () -> pedirTexto("Endereço (compatível com a OpenAI; para o Ollama, termina em /v1)", IA.baseCustom(this),
+                                t -> { IA.prefs(this).edit().putString("base_custom", t.trim()).apply(); desenhar(); }));
+                String mc = IA.modeloCustom(this);
+                entrada("Modelo", mc.isEmpty() ? "falta — ex.: llama3.2" : mc,
+                        () -> pedirTexto("Modelo (o nome no serviço; no Ollama, ex.: llama3.2, qwen2.5)", IA.modeloCustom(this),
+                                t -> { IA.prefs(this).edit().putString("modelo_custom", t.trim()).apply(); desenhar(); }));
+                texto("O serviço personalizado não ouve áudio nem precisa de chave (o Ollama, por exemplo, dispensa). Use a chave abaixo só se o seu serviço pedir.");
+                break;
+            }
         }
         if (tem) linha("Testar", "Testar: faço uma pergunta curta ao " + nome, () -> {
             falar("Testando…");
@@ -503,6 +582,8 @@ public class ConfigActivity extends TelaBase {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception e) { falar("Não achei a tela do app."); }
         }, null);
         cabecalho("Falar as mensagens");
+        interruptor("Calar " + Persona.nome(this) + " ao gravar voz", "enquanto você grava uma nota de voz, ela fica quieta, para não falar por cima nem entrar na gravação",
+                Fala.calarAoGravar(this), v -> Fala.calarAoGravar(this, v));
         interruptor("Falar as mensagens com fone", "com fone de ouvido (com fio ou Bluetooth), o Lançador lê as mensagens que chegam",
                 Anuncios.comFone(this), v -> Anuncios.prefs(this).edit().putBoolean("fone", v).apply());
         interruptor("Com fone, só das pessoas importantes", null, Anuncios.soImportantes(this), v -> Anuncios.prefs(this).edit().putBoolean("so_importantes", v).apply());

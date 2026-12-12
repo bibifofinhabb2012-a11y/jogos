@@ -35,9 +35,31 @@ final class Fala {
 
     static synchronized void falar(Context c, String t) { falar(c, t, false); }
 
+    /** 2.26: calar a Ágata enquanto a pessoa grava uma nota de voz (padrão: sim). */
+    static boolean calarAoGravar(Context c) { return Persona.prefs(c).getBoolean("calar_ao_gravar", true); }
+    static void calarAoGravar(Context c, boolean v) { Persona.prefs(c).edit().putBoolean("calar_ao_gravar", v).apply(); }
+
+    /** Algum app está gravando do microfone agora (por exemplo, uma nota de voz no WhatsApp)? */
+    static boolean gravandoVoz(Context c) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return false;
+            for (android.media.AudioRecordingConfiguration r : am.getActiveRecordingConfigurations()) {
+                int src = r.getClientAudioSource();
+                if (src == android.media.MediaRecorder.AudioSource.MIC || src == android.media.MediaRecorder.AudioSource.CAMCORDER
+                        || src == android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION || src == android.media.MediaRecorder.AudioSource.DEFAULT
+                        || src == android.media.MediaRecorder.AudioSource.UNPROCESSED || src == android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION)
+                    return true;
+            }
+        } catch (Exception e) { /* nada */ }
+        return false;
+    }
+
     /** interromper: corta o que estava falando (como uma resposta nova do agente). */
     static synchronized void falar(Context c, String t, boolean interromper) {
         if (t == null || t.trim().isEmpty()) return;
+        // enquanto a pessoa grava uma nota de voz, a Ágata fica quieta para não falar por cima (nem entrar na gravação)
+        if (calarAoGravar(c) && gravandoVoz(c)) return;
         // depois de um tempo sem erro, tenta de novo o motor escolhido (o Orfeu já pode ter se recuperado)
         if (reserva && System.currentTimeMillis() - ultimaFalha > 60000) { reserva = false; falhas = 0; reiniciarInterno(); }
         ultimo = t;

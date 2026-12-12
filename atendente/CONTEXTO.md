@@ -7,9 +7,13 @@
 - **Detalhe:** `ANOTACOES.md`.
 
 ## Estado Atual
-App 1.2; bot 0.3.8 ou mais novo, com modo de atendimento escolhido pelo Lançador. Na branch `claude/eloquent-brahmagupta-fyl7ou` (não compilado, `[skip ci]`): `bot/src/fichas.js` (fichas de clientes com anotações, lista de quem sumiu, resumo do dia falado e aviso diário), rotas novas em `/api/lancador`: `GET /resumo`, `POST /resumo {horario}`, `GET /ficha?nome=`, `POST /anotacao`, `GET /sumidos?dias=`. Testes em `bot/test/fichas.test.js` (49 passando). Nada testado em aparelho.
+App 1.2; bot 0.3.8 ou mais novo, com modo de atendimento escolhido pelo Lançador. Na branch `claude/eloquent-brahmagupta-fyl7ou` (não compilado, `[skip ci]`), tudo em `bot/`, 60 testes passando, nada testado em aparelho:
+- `fichas.js`: fichas de clientes, anotações, quem sumiu, resumo do dia (com aviso diário).
+- `agenda.js`: horários marcados, lembrete antes (padrão 24 h, sem mandar de madrugada) com resposta 1 confirma / 2 cancela, lista de espera; ao cancelar, o Atendente só avisa quem esperava e oferece depois da aprovação (vale 12 h). Textos novos editáveis no painel (`lembrete_consulta`, `vaga_*`, `consulta_*`).
+- Comprovante de Pix lido: `ia.lerComprovante` (só Gemini), começa DESLIGADO (a imagem vai ao Google); só informa valor/data, nunca confirma o pagamento.
+- Rotas `/api/lancador`: `/resumo`, `/ficha`, `/anotacao`, `/sumidos`, `/agenda`, `/agenda/proximos`, `/agenda/cancelar`, `/lembrete`, `/espera`, `/espera/sair`, `/vagas`, `/vagas/oferecer`, `/comprovante-ia`.
 
 ## Próximo Passo
-1. Quando ela mandar compilar: sair o programa novo (`atendente-programa.yml`).
-2. Falta o Lançador falar "resumo do dia", "ficha da Ana", "anota na Ana…", "quem sumiu" (usa as rotas acima).
-3. Ideias ainda não feitas (CADERNO.md): Comprovante de Pix lido (precisa IA com imagem), Lembrete de consulta com confirmar/cancelar e Lista de espera (precisam de agenda com data e hora, que ainda não existe).
+1. Quando mandarem compilar: sai pelo `atendente-programa.yml` (programa novo, sem APK).
+2. O Lançador ainda não fala nada disso (comandos de voz para as rotas acima); o painel em HTML também não tem telas de agenda e espera.
+3. Cliente só entra na agenda/espera se já escreveu para o Atendente (precisa estar em `clientes`).

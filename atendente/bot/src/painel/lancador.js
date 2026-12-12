@@ -18,7 +18,7 @@ import { MODELOS_GEMINI, MODELOS_GROQ } from '../ia.js'
 
 const HORA = 3600 * 1000
 
-export function montarLancador ({ app, banco, assistente, whatsapp, envios, fichas, pastaDados, ia, agora = () => Date.now() }) {
+export function montarLancador ({ app, banco, assistente, whatsapp, envios, fichas, agenda, pastaDados, ia, agora = () => Date.now() }) {
   const arquivo = path.join(pastaDados || 'dados', 'lancador.json')
   let cache = { mtime: -1, token: '' }
   function tokenGuardado () {
@@ -111,6 +111,56 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, fich
     res.status(o.ok ? 200 : 400).json(o)
   })
   r.get('/sumidos', (req, res) => res.json(fichas.sumidos(req.query.dias)))
+
+  // Agenda. Marcar: { nome ou jid, quando: "14/12 15:00" ou "amanhã 9h", servico, duracao (minutos) }.
+  // O lembrete sai sozinho antes do horário (padrão 24 h) e o cliente confirma ou cancela respondendo 1 ou 2.
+  r.get('/agenda', (req, res) => res.json(agenda.agendaDoDia(String(req.query.dia || 'hoje'))))
+  r.get('/agenda/proximos', (req, res) => res.json(agenda.proximos(Number(req.query.dias) || 7)))
+  r.post('/agenda', (req, res) => {
+    const o = agenda.marcar(req.body || {})
+    res.status(o.ok || o.conflito ? 200 : 400).json(o)
+  })
+  r.post('/agenda/cancelar', async (req, res) => {
+    const id = Number(req.body?.id)
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ ok: false, texto: 'Faltou o número do horário.' })
+    res.json(await agenda.cancelar(id, 'voce'))
+  })
+  // Quantas horas antes sai o lembrete; 0 desliga.
+  r.post('/lembrete', (req, res) => {
+    const h = Number(req.body?.horas)
+    if (!Number.isInteger(h) || h < 0 || h > 168) return res.status(400).json({ ok: false, texto: 'Diga as horas, de 0 a 168.' })
+    banco.salvarAjuste('lembrete_horas', h)
+    res.json({ ok: true, texto: h ? `Pronto. O lembrete sai ${h} horas antes do horário.` : 'Lembretes desligados.' })
+  })
+
+  // Lista de espera. Entrar: { nome ou jid, dia (opcional), servico }.
+  // Quando um horário é cancelado, você é avisado de quem esperava; o Atendente só oferece depois que você aprova
+  // (POST /vagas/oferecer { vaga, espera }, sem "espera" vai para o primeiro da fila).
+  r.get('/espera', (req, res) => res.json(agenda.listaDeEspera()))
+  r.post('/espera', (req, res) => {
+    const o = agenda.entrarNaEspera(req.body || {})
+    res.status(o.ok ? 200 : 400).json(o)
+  })
+  r.post('/espera/sair', (req, res) => res.json(agenda.sairDaEspera(Number(req.body?.id))))
+  r.get('/vagas', (req, res) => res.json(agenda.vagas()))
+  r.post('/vagas/oferecer', async (req, res) => {
+    if (whatsapp.estado.situacao !== 'conectado') return res.json({ ok: false, texto: 'O WhatsApp do Atendente não está conectado.' })
+    try {
+      res.json(await agenda.oferecer(Number(req.body?.vaga), req.body?.espera))
+    } catch (e) {
+      res.status(500).json({ ok: false, texto: 'Não consegui mandar a oferta: ' + (e.message || e) })
+    }
+  })
+
+  // Ler comprovante de Pix com IA. A imagem do comprovante vai para o Google (Gemini), por isso começa desligado.
+  // A IA só dá uma conferida no valor e na data; confirmar o pagamento continua sendo você.
+  r.get('/comprovante-ia', (req, res) => res.json({ ok: true, ligado: banco.ajuste('ia_ler_comprovante') === '1' }))
+  r.post('/comprovante-ia', (req, res) => {
+    const ligar = req.body?.ligado === true
+    if (ligar && !banco.ajuste('ia_chave_gemini')) return res.status(400).json({ ok: false, texto: 'Falta a chave do Gemini. Ligue a IA no Lançador primeiro.' })
+    banco.salvarAjuste('ia_ler_comprovante', ligar ? '1' : '0')
+    res.json({ ok: true, ligado: ligar, texto: ligar ? 'Pronto. Os comprovantes de Pix passam a ser lidos pela IA do Google (Gemini); a imagem do comprovante é enviada a ela.' : 'Leitura de comprovante desligada. Nenhuma imagem sai daqui.' })
+  })
 
   // Quem responde os clientes. GET devolve o modo atual; POST { modo: robo|agata|recado } troca.
   // 'robo' = o menu do Atendente; 'agata'/'recado' = o bot fica quieto e a Ágata (no Lançador) responde.

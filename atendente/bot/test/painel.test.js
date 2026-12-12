@@ -329,3 +329,60 @@ test('Lançador: áudio da Ágata vira nota de voz para a conversa achada pelo n
   })
   assert.equal(r.status, 400)
 })
+
+test('Lançador: fichas, resumo, agenda, lista de espera e leitura de comprovante', async () => {
+  const token = 'c'.repeat(40)
+  fs.writeFileSync(path.join(pastaDados, 'lancador.json'), JSON.stringify({ token }))
+  const api = async (caminho, corpo) => {
+    const r = await fetch(base + '/api/lancador' + caminho, {
+      method: corpo ? 'POST' : 'GET',
+      headers: { authorization: 'Bearer ' + token, ...(corpo ? { 'content-type': 'application/json' } : {}) },
+      body: corpo ? JSON.stringify(corpo) : undefined
+    })
+    return { status: r.status, j: await r.json() }
+  }
+  banco.tocarCliente('5551911112222@s.whatsapp.net', 'Helena Rocha', Date.now())
+  banco.tocarCliente('5551933334444@s.whatsapp.net', 'Heloísa Dias', Date.now())
+
+  let r = await api('/ficha?nome=helena')
+  assert.equal(r.j.ok, true)
+  assert.match(r.j.texto, /Helena Rocha/)
+  r = await api('/ficha?nome=hel')
+  assert.equal(r.j.ok, false)
+  assert.equal(r.j.varios.length, 2)
+  r = await api('/anotacao', { nome: 'helena', texto: 'prefere à tarde' })
+  assert.equal(r.status, 200)
+  r = await api('/ficha?nome=helena')
+  assert.match(r.j.texto, /prefere à tarde/)
+  assert.equal((await api('/sumidos')).j.ok, true)
+
+  assert.equal((await api('/resumo', { horario: '25:00' })).status, 400)
+  assert.equal((await api('/resumo', { horario: '20:00' })).j.horario, '20:00')
+  assert.match((await api('/resumo')).j.texto, /^Resumo de hoje\./)
+
+  r = await api('/agenda', { nome: 'helena', quando: 'amanhã 15:00', servico: 'Consulta' })
+  assert.equal(r.j.ok, true, r.j.texto)
+  const id = r.j.id
+  assert.equal((await api('/agenda', { nome: 'heloisa', quando: 'amanhã 15:00' })).j.ok, false) // conflito
+  assert.match((await api('/agenda?dia=amanhã')).j.texto, /1 horário amanhã: 15:00, Helena Rocha/)
+  assert.match((await api('/agenda/proximos')).j.texto, /Helena Rocha/)
+  assert.equal((await api('/lembrete', { horas: 500 })).status, 400)
+  assert.equal((await api('/lembrete', { horas: 12 })).j.ok, true)
+
+  assert.equal((await api('/espera', { nome: 'heloisa' })).j.ok, true)
+  assert.match((await api('/espera')).j.texto, /Heloísa Dias, qualquer dia/)
+  r = await api('/agenda/cancelar', { id })
+  assert.match(r.j.texto, /Na lista de espera: Heloísa Dias/)
+  const antes = enviadas.length
+  assert.match((await api('/vagas')).j.texto, /Esperando: Heloísa Dias/)
+  assert.equal(enviadas.length, antes) // consultar vagas não manda nada
+  r = await api('/vagas/oferecer', { vaga: id })
+  assert.equal(r.j.ok, true)
+  assert.equal(enviadas.at(-1).jid, '5551933334444@s.whatsapp.net')
+
+  assert.equal((await api('/comprovante-ia', { ligado: true })).status, 400) // sem chave do Gemini
+  banco.salvarAjuste('ia_chave_gemini', 'x'.repeat(20))
+  assert.equal((await api('/comprovante-ia', { ligado: true })).j.ligado, true)
+  assert.equal((await api('/comprovante-ia')).j.ligado, true)
+  assert.equal((await api('/comprovante-ia', { ligado: false })).j.ligado, false)
+})

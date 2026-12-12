@@ -9,7 +9,7 @@ function valorDoPedido (p) {
   return p.sob_consulta ? (p.valor_trabalho || 0) : (p.preco || 0)
 }
 
-export function criarFichas ({ banco, agora = () => Date.now() }) {
+export function criarFichas ({ banco, agenda = null, agora = () => Date.now() }) {
   function nomeDe (c) {
     return banco.pedidosDoCliente(c.jid)[0]?.nome || c.nome_whatsapp || 'sem nome'
   }
@@ -81,6 +81,15 @@ export function criarFichas ({ banco, agora = () => Date.now() }) {
     const conferir = (n.conferir || 0) + (n.novo || 0)
     const esperando = n.aguardando_pagamento || 0
     const partes = [`Resumo de hoje.`]
+    if (agenda) {
+      const h = agenda.agendaDoDia('hoje')
+      if (h.agendamentos?.length) partes.push(h.texto)
+      const am = agenda.agendaDoDia('amanhã')
+      if (am.agendamentos?.length) {
+        const semConfirmar = am.agendamentos.filter(a => a.situacao === 'marcado').length
+        partes.push(`${plural(am.agendamentos.length, 'horário amanhã', 'horários amanhã')}${semConfirmar ? `, ${semConfirmar} sem confirmar` : ', todos confirmados'}.`)
+      }
+    }
     partes.push(novos.length ? `${plural(novos.length, 'pedido novo', 'pedidos novos')}.` : 'Nenhum pedido novo.')
     if (pagos.length) partes.push(`${plural(pagos.length, 'pagamento confirmado', 'pagamentos confirmados')}, ${reaisFalado(recebido)}.`)
     if (conferir) partes.push(`${conferir} para você conferir.`)

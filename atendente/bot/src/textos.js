@@ -205,6 +205,49 @@ export const TEXTOS = [
     rotulo: 'Envios: pediu para parar, mas não recebia nada',
     ajuda: '',
     padrao: 'Você não está recebendo nenhuma mensagem automática.'
+  },
+  // ---------- agenda ----------
+  {
+    chave: 'lembrete_consulta',
+    rotulo: 'Lembrete de horário marcado',
+    ajuda: '{quando} é o dia e a hora por extenso. {servico} é o serviço (pode ficar vazio). Sai sozinho antes do horário; o cliente responde 1 ou 2.',
+    padrao: 'Olá! Passando para lembrar do seu horário: {quando}.\n\nResponda 1 para confirmar ou 2 para cancelar.'
+  },
+  {
+    chave: 'consulta_confirmada',
+    rotulo: 'Cliente confirmou o horário',
+    ajuda: '{quando} é o dia e a hora por extenso.',
+    padrao: 'Confirmado! Esperamos você: {quando}.'
+  },
+  {
+    chave: 'consulta_cancelada',
+    rotulo: 'Cliente cancelou o horário',
+    ajuda: '',
+    padrao: 'Tudo bem, o horário foi cancelado. Quando quiser marcar outro, é só chamar.'
+  },
+  {
+    chave: 'vaga_oferta',
+    rotulo: 'Oferta de horário da lista de espera',
+    ajuda: '{quando} é o dia e a hora do horário que vagou. Só sai depois de você aprovar.',
+    padrao: 'Olá! Vagou um horário: {quando}. Você tinha pedido para ficar na lista de espera.\n\nResponda 1 para ficar com ele ou 2 para deixar passar.'
+  },
+  {
+    chave: 'vaga_aceita',
+    rotulo: 'Cliente aceitou o horário que vagou',
+    ajuda: '{quando} é o dia e a hora por extenso.',
+    padrao: 'Combinado! Seu horário ficou marcado: {quando}.'
+  },
+  {
+    chave: 'vaga_recusada',
+    rotulo: 'Cliente deixou o horário passar',
+    ajuda: '',
+    padrao: 'Sem problema. Você continua na lista de espera e avisamos se vagar outro horário.'
+  },
+  {
+    chave: 'vaga_perdida',
+    rotulo: 'O horário oferecido já foi ocupado',
+    ajuda: '',
+    padrao: 'Poxa, esse horário acabou de ser ocupado. Você continua na lista de espera.'
   }
 ]
 

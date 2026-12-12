@@ -120,7 +120,7 @@ export function criarEnvios ({ banco, envio, aoVerificar = () => {}, agora = () 
     if (rodando) return
     rodando = true
     try {
-      try { aoVerificar() } catch (e) { log.error({ err: e }, 'falha no resumo do dia') }
+      try { await aoVerificar() } catch (e) { log.error({ err: e }, 'falha no resumo do dia ou nos lembretes') }
       const t = agora()
       const hoje = diaLocal(t)
       const dia = diaSemanaLocal(t)

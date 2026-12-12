@@ -8,12 +8,14 @@ import { brl, lerValor, dataHoraCurta, nascimentoCurto, normalizarTelefone, tele
 import { pagina, html, cru, campo, caixaMarcar } from './html.js'
 import { montarAcesso, hashSenha } from './acesso.js'
 import { criarFichas } from '../fichas.js'
+import { criarAgenda } from '../agenda.js'
 import { montarLancador } from './lancador.js'
 import { montarIA, revisarComIA } from './ia.js'
 import { criarIA } from '../ia.js'
 import { montarPerfil, montarEnvios, camposRoteiro, lerRoteiro, lerRoteiroDoForm, resumoRoteiro } from './extras.js'
 
-export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = criarFichas({ banco }), pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
+export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = criarFichas({ banco }), agenda = null, pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
+  agenda ??= criarAgenda({ banco, envio: whatsapp.envio, log })
   const app = express()
   app.set('trust proxy', 1)
   app.disable('x-powered-by')
@@ -30,7 +32,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = cri
   })
 
   // o Lançador entra com o código dele, antes do login do painel
-  montarLancador({ app, banco, assistente, whatsapp, envios, fichas, pastaDados, ia })
+  montarLancador({ app, banco, assistente, whatsapp, envios, fichas, agenda, pastaDados, ia })
   montarAcesso({ app, banco, whatsapp, enderecoPublico })
 
   // ---------- avisos depois de salvar (lidos em voz alta na página seguinte) ----------

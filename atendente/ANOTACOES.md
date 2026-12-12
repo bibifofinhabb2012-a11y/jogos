@@ -120,3 +120,10 @@ O Atendente não entra no Lançador: os dois apps se ligam. Detalhes do lado do 
 - Todo no `CSS` de `bot/src/painel/html.js`: variáveis de cor para claro e escuro (`prefers-color-scheme`), topo fixo escuro com a marca e o menu em pílulas que rola para o lado, cartões (`.cartao`, fieldset, dl, `ul.lista > li`), botões arredondados, animação de entrada que some com `prefers-reduced-motion`.
 - Ícones do menu são emojis dentro de `<span aria-hidden="true">`: o TalkBack lê só o nome.
 - Início: `ul.painel` com cartões de resumo (WhatsApp, pedidos novos, perfil, envios ligados), cada um um link inteiro; a cor da borda de cima diz o estado (`bom`, `meio`, `ruim`), e o texto diz o mesmo. As frases que repetiam isso saíram.
+
+## Agenda, lista de espera e comprovante lido (bot, 12/12/2026)
+- Tabelas novas: `anotacoes`, `agendamentos` (situação marcado/confirmado/cancelado; `lembrete_enviado` 0 = não manda), `espera` (aguardando/oferecido/atendido/desistiu).
+- Ajustes novos: `resumo_horario`, `sumiu_dias`, `lembrete_horas` (0 desliga), `ia_ler_comprovante`.
+- A resposta 1/2 do cliente é tratada em `assistente.mensagemDoCliente` antes do menu e do modo Ágata, mas só se o cliente não abriu o menu depois do aviso.
+- Horários são lidos por `util.lerQuando` ("14/12 15:00", "amanhã 9h", "segunda 14h"); texto que não entende volta como erro, nunca marca no chute.
+- Nada é mandado a cliente sem ação dela, exceto o lembrete de horário que ela mesma marcou e a resposta 1/2.

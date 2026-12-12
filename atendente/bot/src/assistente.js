@@ -22,7 +22,7 @@ const EXTENSOES = {
  * @param {{enviarTexto, enviarArquivo, enviarTextoMago, enviarArquivoMago}} o.envio
  * @param {string} o.pastaArquivos  onde guardar fotos e comprovantes
  */
-export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agora = () => Date.now(), log = console }) {
+export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agenda = null, ia = null, agora = () => Date.now(), log = console }) {
   // Uma mensagem de cada vez, na ordem em que chegam. O volume é baixo e isso evita corridas.
   let fila = Promise.resolve()
   const emFila = (fn) => {
@@ -288,18 +288,49 @@ export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agor
   const caminhoArquivo = (nome) => path.join(pastaArquivos, nome)
   const mimeDe = (nome) => Object.entries(EXTENSOES).find(([, e]) => nome.endsWith(e))?.[0] || 'application/octet-stream'
 
+  // Se você ligou "ler comprovante com IA", confere o valor e a data do comprovante com o pedido. Só informa:
+  // quem confirma o pagamento é sempre você. Qualquer falha vira silêncio (o aviso sai sem a leitura).
+  async function leituraDoComprovante (p, trabalho) {
+    if (!ia || banco.ajuste('ia_ler_comprovante') !== '1') return ''
+    const arquivo = trabalho ? p.comprovante_trabalho : p.comprovante
+    if (!arquivo) return ''
+    try {
+      const conteudo = await fs.readFile(caminhoArquivo(arquivo))
+      if (conteudo.length > 6 * 1024 * 1024) return ''
+      const r = await ia.lerComprovante(conteudo, mimeDe(arquivo))
+      if (!r.comprovante) return ' Atenção: a IA acha que a imagem não é um comprovante de pagamento.'
+      const esperado = trabalho ? p.valor_trabalho : (p.sob_consulta ? p.preco : p.preco)
+      const partes = []
+      if (r.valor == null) partes.push('não consegui ler o valor')
+      else if (esperado && r.valor === esperado) partes.push(`valor ${reaisFalado(r.valor)}, igual ao do pedido`)
+      else if (esperado) partes.push(`ATENÇÃO: o valor lido é ${reaisFalado(r.valor)} e o pedido é de ${reaisFalado(esperado)}`)
+      else partes.push(`valor ${reaisFalado(r.valor)}`)
+      if (r.data) {
+        const dias = Math.round((Date.parse(diaLocal(agora())) - Date.parse(r.data)) / (24 * HORA))
+        if (dias > 1 || dias < 0) partes.push(`ATENÇÃO: a data do comprovante é ${r.data.split('-').reverse().join('/')}`)
+      }
+      if (r.recebedor) partes.push(`para ${r.recebedor}`)
+      if (r.pagador) partes.push(`de ${r.pagador}`)
+      return ` Leitura do comprovante pela IA, confira sempre: ${partes.join(', ')}.`
+    } catch (e) {
+      log.warn?.({ err: e.message }, 'não consegui ler o comprovante com a IA')
+      return ''
+    }
+  }
+
   async function entregarAoMago (p, trabalho) {
+    const leitura = await leituraDoComprovante(p, trabalho)
     if (trabalho) {
-      avisoApp(`Comprovante do pedido ${p.id}`, `${p.nome} mandou o comprovante do valor final, ${reaisFalado(p.valor_trabalho)}. Pedido ${p.id}.`, { tipo: 'comprovante', pedido: p.id })
-      await avisarMago(montar('mago_comprovante_trabalho', { pedido: p.id, nome: p.nome, valor: reaisFalado(p.valor_trabalho) }))
+      avisoApp(`Comprovante do pedido ${p.id}`, `${p.nome} mandou o comprovante do valor final, ${reaisFalado(p.valor_trabalho)}. Pedido ${p.id}.${leitura}`, { tipo: 'comprovante', pedido: p.id })
+      await avisarMago(montar('mago_comprovante_trabalho', { pedido: p.id, nome: p.nome, valor: reaisFalado(p.valor_trabalho) }) + leitura)
       await envio.enviarArquivoMago({ caminho: caminhoArquivo(p.comprovante_trabalho), mimetype: mimeDe(p.comprovante_trabalho), legenda: `Comprovante do valor final, pedido ${p.id}.` })
       return
     }
-    avisoApp(`Pedido novo, ${p.id}`, `Pedido ${p.id}, ${p.nome}, ${servicoParaMago(p)}.` + (p.comprovante ? ' Com comprovante.' : ''), { tipo: 'pedido', pedido: p.id })
+    avisoApp(`Pedido novo, ${p.id}`, `Pedido ${p.id}, ${p.nome}, ${servicoParaMago(p)}.` + (p.comprovante ? ' Com comprovante.' : '') + leitura, { tipo: 'pedido', pedido: p.id })
     await avisarMago(montar('mago_novo_pedido', {
       pedido: p.id, nome: p.nome, nascimento: p.nascimento ? nascimentoExtenso(p.nascimento) : '', servico: servicoParaMago(p),
       dados: dados({ ...p, nome: p.nome }, true)
-    }).trim())
+    }).trim() + leitura)
     if (p.comprovante) await envio.enviarArquivoMago({ caminho: caminhoArquivo(p.comprovante), mimetype: mimeDe(p.comprovante), legenda: `Comprovante, pedido ${p.id}.` })
     if (p.foto) await envio.enviarArquivoMago({ caminho: caminhoArquivo(p.foto), mimetype: mimeDe(p.foto), legenda: `Foto de ${p.nome}, pedido ${p.id}.` })
   }
@@ -375,6 +406,11 @@ export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agor
       }
       if (c.com_mago) return
       if (c.pausado_ate && c.pausado_ate > agora()) return
+      // Resposta (1 ou 2) a um lembrete de horário ou a uma oferta da lista de espera.
+      if (agenda) {
+        const estadoAtual = c.estado ? JSON.parse(c.estado) : null
+        if (await agenda.respostaDoCliente(jid, msg, estadoAtual?.em || 0)) return
+      }
       // Modo da Ágata: o bot não roda o menu; quem responde é a Ágata (no Lançador), que viu a mesma mensagem
       // pela notificação do WhatsApp. O contato já ficou anotado (whatsapp.tratar), então ela acha a conversa.
       if ((banco.ajuste('modo_atendimento') || 'robo') !== 'robo') return

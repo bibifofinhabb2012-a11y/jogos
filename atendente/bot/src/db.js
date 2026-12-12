@@ -115,6 +115,33 @@ CREATE TABLE IF NOT EXISTS anotacoes (
   criado_em INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS anotacoes_cliente ON anotacoes (cliente_jid);
+-- Agenda: horários marcados com clientes.
+CREATE TABLE IF NOT EXISTS agendamentos (
+  id INTEGER PRIMARY KEY,
+  cliente_jid TEXT NOT NULL,
+  nome TEXT NOT NULL,
+  servico TEXT,
+  inicio INTEGER NOT NULL,          -- instante do horário
+  duracao INTEGER NOT NULL DEFAULT 60,  -- minutos
+  situacao TEXT NOT NULL DEFAULT 'marcado',  -- marcado, confirmado, cancelado
+  lembrete_enviado INTEGER,         -- quando o lembrete saiu (vazio = ainda não)
+  cancelado_por TEXT,               -- cliente ou voce
+  criado_em INTEGER NOT NULL,
+  atualizado_em INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS agendamentos_inicio ON agendamentos (inicio);
+-- Lista de espera: quem quer um horário caso vague um.
+CREATE TABLE IF NOT EXISTS espera (
+  id INTEGER PRIMARY KEY,
+  cliente_jid TEXT NOT NULL,
+  nome TEXT NOT NULL,
+  dia TEXT,                          -- "2026-12-14" (só esse dia) ou vazio (qualquer dia)
+  servico TEXT,
+  situacao TEXT NOT NULL DEFAULT 'aguardando',  -- aguardando, oferecido, atendido, desistiu
+  vaga_id INTEGER,                   -- o agendamento cancelado cujo horário foi oferecido
+  oferecido_em INTEGER,
+  criado_em INTEGER NOT NULL
+);
 `
 
 export const SITUACOES = {
@@ -159,7 +186,10 @@ export const AJUSTES_PADRAO = {
   resumo_horario: '',
   resumo_ultimo_dia: '',
   // Fichas: depois de quantos dias sem mensagem o cliente entra na lista de quem sumiu.
-  sumiu_dias: '30'
+  sumiu_dias: '30',
+  // Agenda: quantas horas antes o lembrete sai (0 = sem lembrete); ler comprovante com IA (manda a imagem ao Gemini).
+  lembrete_horas: '24',
+  ia_ler_comprovante: '0'
 }
 
 function semear (db) {
@@ -297,6 +327,31 @@ function criarConsultas (db) {
         AND EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_jid = c.jid AND p.situacao IN ('com_mago', 'concluido'))
       ORDER BY c.visto_em DESC LIMIT 50`).all(ate),
     pedidosAtualizadosDesde: (ts) => q('SELECT * FROM pedidos WHERE atualizado_em >= ? ORDER BY id').all(ts),
+    // Agenda
+    agendamento: (id) => q('SELECT * FROM agendamentos WHERE id = ?').get(id),
+    criarAgendamento: (a, agora) => Number(q(`INSERT INTO agendamentos (cliente_jid, nome, servico, inicio, duracao, situacao, lembrete_enviado, criado_em, atualizado_em)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(a.cliente_jid, a.nome, a.servico || null, a.inicio, a.duracao || 60, a.situacao || 'marcado', a.lembrete_enviado ?? null, agora, agora).lastInsertRowid),
+    atualizarAgendamento (id, campos, agora) {
+      const ks = Object.keys(campos)
+      q(`UPDATE agendamentos SET ${ks.map(k => `${k} = ?`).join(', ')}, atualizado_em = ? WHERE id = ?`).run(...ks.map(k => campos[k]), agora, id)
+    },
+    agendamentosEntre: (de, ate, comCancelados = false) => q(`SELECT * FROM agendamentos WHERE inicio >= ? AND inicio < ?
+      ${comCancelados ? '' : "AND situacao != 'cancelado'"} ORDER BY inicio`).all(de, ate),
+    agendamentosAFrente: (de) => q("SELECT * FROM agendamentos WHERE inicio >= ? AND situacao != 'cancelado' ORDER BY inicio LIMIT 100").all(de),
+    agendamentosDoCliente: (jid, de) => q("SELECT * FROM agendamentos WHERE cliente_jid = ? AND inicio >= ? AND situacao != 'cancelado' ORDER BY inicio").all(jid, de),
+    canceladosAFrente: (de) => q("SELECT * FROM agendamentos WHERE inicio >= ? AND situacao = 'cancelado' ORDER BY inicio LIMIT 50").all(de),
+    // Marcados que ainda não receberam lembrete e começam entre agora e `ate`.
+    agendamentosParaLembrar: (agora, ate) => q("SELECT * FROM agendamentos WHERE situacao = 'marcado' AND lembrete_enviado IS NULL AND inicio > ? AND inicio <= ? ORDER BY inicio").all(agora, ate),
+    lembreteAberto: (jid, agora) => q("SELECT * FROM agendamentos WHERE cliente_jid = ? AND situacao = 'marcado' AND lembrete_enviado IS NOT NULL AND inicio > ? ORDER BY lembrete_enviado DESC LIMIT 1").get(jid, agora),
+    // Lista de espera
+    espera: (id) => q('SELECT * FROM espera WHERE id = ?').get(id),
+    esperas: (situacoes = ['aguardando', 'oferecido']) => q(`SELECT * FROM espera WHERE situacao IN (${situacoes.map(() => '?').join(',')}) ORDER BY id`).all(...situacoes),
+    criarEspera: (e, agora) => Number(q('INSERT INTO espera (cliente_jid, nome, dia, servico, criado_em) VALUES (?, ?, ?, ?, ?)').run(e.cliente_jid, e.nome, e.dia || null, e.servico || null, agora).lastInsertRowid),
+    atualizarEspera (id, campos) {
+      const ks = Object.keys(campos)
+      q(`UPDATE espera SET ${ks.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...ks.map(k => campos[k]), id)
+    },
+    ofertaAberta: (jid) => q("SELECT * FROM espera WHERE cliente_jid = ? AND situacao = 'oferecido' ORDER BY oferecido_em DESC LIMIT 1").get(jid),
     jaPagou: (jid) => q(`SELECT COUNT(*) AS n FROM pedidos WHERE cliente_jid = ? AND situacao IN ('com_mago', 'concluido')`).get(jid).n > 0,
 
     // Pedidos

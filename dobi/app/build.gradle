@@ -10,8 +10,8 @@ android {
         applicationId 'br.dobi.app'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '0.3'
+        versionCode 4
+        versionName '0.4'
 
         // Só arm64-v8a: é o que o TDLib é compilado no fluxo e o Node do Termux (WhatsApp) só existe para arm64.
         // Cobre praticamente todo celular moderno. (Dá para acrescentar armeabi-v7a depois, só para o Telegram.)

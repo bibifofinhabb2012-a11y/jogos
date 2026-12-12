@@ -1,3 +1,10 @@
+Dobi 0.4
+
+- Telegram: ao abrir uma conversa, o histórico recente aparece (as últimas 40 mensagens), em vez de começar vazia.
+- Telegram: se alguém apagar uma mensagem, o Dobi guarda e avisa "mensagem apagada, guardada", como já fazia no WhatsApp.
+- Na primeira conexão, o Dobi pede ao Android para não suspendê-lo com a tela apagada (isenção de bateria), para as mensagens chegarem na hora.
+- Ainda não testado em aparelho: Telegram e WhatsApp de verdade. Se algo falhar, me diga o que o TalkBack falou.
+
 Dobi 0.3
 
 - Telegram de verdade: a biblioteca oficial (TDLib) agora é compilada dentro do app, então ele conecta mesmo. Ponha as suas chaves (api_id e api_hash, de my.telegram.org) e entre com o seu número. Sem risco de banir.

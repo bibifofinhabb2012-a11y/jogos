@@ -85,6 +85,22 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
+        pedirBateria();
+    }
+
+    /** Pede, uma vez, para o Android não suspender o Dobi com a tela apagada (senão as mensagens atrasam). */
+    private void pedirBateria() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            android.content.SharedPreferences sp = getSharedPreferences("dobi", MODE_PRIVATE);
+            if (sp.getBoolean("bateriaPedida", false)) return;
+            sp.edit().putBoolean("bateriaPedida", true).apply();
+            fala("Vou abrir uma tela do Android. Permita o Dobi sem restrição de bateria, para as mensagens chegarem com a tela apagada.");
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    android.net.Uri.parse("package:" + getPackageName())));
+        } catch (Throwable e) { /* sem a tela de bateria, segue */ }
     }
 
     // ---------------------------------------------------------------- telas

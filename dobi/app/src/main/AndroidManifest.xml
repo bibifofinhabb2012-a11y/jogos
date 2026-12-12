@@ -15,6 +15,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- religar o WhatsApp (bot) quando o celular liga ou depois de atualizar -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- atualização automática do próprio app -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -35,6 +37,7 @@
         android:label="@string/app_name"
         android:largeHeap="true"
         android:supportsRtl="true"
+        android:extractNativeLibs="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
@@ -54,6 +57,22 @@
             android:name=".ServicoConexao"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- roda o bot do WhatsApp (Node) em primeiro plano -->
+        <service
+            android:name=".ServicoBot"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- religa o WhatsApp quando o celular liga ou depois de atualizar o app -->
+        <receiver
+            android:name=".ServicoBot$Ligou"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
     </application>
 </manifest>

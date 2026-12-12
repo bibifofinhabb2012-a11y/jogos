@@ -1,3 +1,10 @@
+Dobi 0.3
+
+- Telegram de verdade: a biblioteca oficial (TDLib) agora é compilada dentro do app, então ele conecta mesmo. Ponha as suas chaves (api_id e api_hash, de my.telegram.org) e entre com o seu número. Sem risco de banir.
+- WhatsApp de verdade: dá para conectar, mas por uma conexão NÃO OFICIAL que PODE FAZER O WHATSAPP BLOQUEAR O SEU NÚMERO — o app avisa com todas as letras antes. Você conecta digitando o seu número e depois um código no WhatsApp oficial (Aparelhos conectados). Precisa do WhatsApp oficial instalado. Se não quer o risco, use o Telegram.
+- Esta versão é só para arm64 (praticamente todo celular moderno).
+- A chave "Testar sem internet" (demonstração, código 12345) continua, para conhecer as telas sem conta.
+
 Dobi 0.2
 
 - Agora você escolhe o mensageiro ao abrir: Telegram ou WhatsApp.

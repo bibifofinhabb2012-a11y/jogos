@@ -140,12 +140,18 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
         conversaAberta = null;
         coluna.removeAllViews();
         boolean real = Mensageiros.real();
+        boolean wa = ehWhatsapp();
         cabecalho(real ? ("Entrar no " + redeNome()) : (redeNome() + " — demonstração"));
 
-        if (ehWhatsapp() && !real) {
-            texto("O WhatsApp ainda não está pronto no Dobi. Quando ficar, será por uma forma NÃO OFICIAL, "
-                    + "que pode fazer o WhatsApp bloquear o seu número, e vai precisar do WhatsApp oficial instalado. "
-                    + "Por enquanto, isto é só uma demonstração. Prefira o Telegram, que tem conexão oficial e sem risco.");
+        if (wa && real) {
+            texto("ATENÇÃO: o WhatsApp aqui é por uma conexão NÃO OFICIAL (o Dobi entra como um aparelho conectado, "
+                    + "igual ao WhatsApp Web). Isso FERE OS TERMOS do WhatsApp e PODE FAZER O WHATSAPP BLOQUEAR O SEU NÚMERO. "
+                    + "Você precisa do WhatsApp oficial instalado para parear. Se não quer correr esse risco, use o Telegram, "
+                    + "que tem conexão oficial e segura.");
+            texto("Para conectar: digite o seu número com o código do país. O Dobi vai mostrar um código de 8 letras e números "
+                    + "para você digitar no WhatsApp oficial (Aparelhos conectados, Conectar um aparelho, Conectar com o número de telefone).");
+        } else if (wa && !real) {
+            texto("O WhatsApp não veio neste APK (o Node.js não foi embutido). Use o Telegram, ou ligue a demonstração.");
         } else if (!real) {
             texto("A conexão de verdade com o " + redeNome() + " ainda não está no app. "
                     + "Por enquanto, isto é uma demonstração para experimentar as telas com o leitor de tela. "
@@ -156,11 +162,22 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
 
         final EditText tel = campo("Número de telefone", InputType.TYPE_CLASS_PHONE);
         coluna.addView(tel);
-        botao("Enviar código", () -> {
+        botao(wa && real ? "Pedir código de pareamento" : "Enviar código", () -> {
             String n = tel.getText().toString().trim();
             if (n.isEmpty()) { fala("Digite o número primeiro."); return; }
             nucleo.telefone(n);
         });
+        botao("Trocar de mensageiro", this::telaEscolher);
+    }
+
+    /** WhatsApp: mostra o código de pareamento para a pessoa digitar no WhatsApp oficial. */
+    private void telaParear(String detalhe) {
+        conversaAberta = null;
+        coluna.removeAllViews();
+        cabecalho("Conectar o WhatsApp");
+        texto(detalhe == null || detalhe.isEmpty() ? "Pedindo o código…" : detalhe);
+        texto("Assim que você digitar o código no WhatsApp oficial, o Dobi abre as suas conversas sozinho. "
+                + "Pode deixar esta tela aberta.");
         botao("Trocar de mensageiro", this::telaEscolher);
     }
 
@@ -268,9 +285,10 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
             case ESPERA_TELEFONE: telaConectar(); break;
             case ESPERA_CODIGO: telaCodigo(false); break;
             case ESPERA_SENHA: telaCodigo(true); break;
+            case PAREAR: telaParear(detalhe); break;
             case PRONTO:
                 pedirAvisos();
-                ServicoConexao.ligar(this);
+                if (!ehWhatsapp()) ServicoConexao.ligar(this); // o WhatsApp já roda pelo ServicoBot
                 nucleo.pedirConversas();
                 telaConversas();
                 break;

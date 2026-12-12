@@ -4,9 +4,12 @@
 - **O que é:** mensageiro acessível da nossa leva de apps, feito desde o começo para quem usa leitor de tela (TalkBack). Nome vindo do Dobi (Dobby), o elfo doméstico do Harry Potter.
 - **Para quê:** um cliente de **Telegram** (e, bem depois, **WhatsApp**) mais gostoso de usar com o TalkBack do que os oficiais, ligado à **Ágata** (a assistente do Lançador) para ler, resumir e ajudar a responder.
 - **Tecnologia:** Java puro, **views nativas** (as ações do TalkBack precisam delas — nada de WewView onde a ação do leitor importa), como o Lançador e o Orfeu. Pacote `br.dobi.app`.
-- **Versão atual:** 0.2. APK no fluxo `dobi-apk.yml` (`downloads/dobi.apk`), assinado por `VOZ_FRASE`.
+- **Versão atual:** 0.3. APK no fluxo `dobi-apk.yml` (`downloads/dobi.apk`), assinado por `VOZ_FRASE`. **Só arm64-v8a** (o TDLib é compilado só para arm64 e o Node do Termux só existe para arm64; cobre praticamente todo celular moderno).
 - **Convenções entre apps:** `../CONVENCOES.md`.
-- **Estado honesto (0.2):** a arquitetura já tem **Telegram e WhatsApp** (escolha ao abrir) e o **núcleo real do Telegram** (`NucleoTdlib`), escrito por reflexão contra a API do TDLib. Mas **ainda não conecta de verdade**, porque a biblioteca nativa do Telegram (`libtdjni.so` + classes `org.drinkless.tdlib`) **não está no app** — sem ela, o `NucleoTdlib` se declara SEM_BIBLIOTECA e o app cai na demonstração. O WhatsApp é fase 2 e **não funciona** (só o aviso de risco). A **chave "Testar sem internet"** (Config.demo) liga a demonstração de propósito, a pedido dela. Falta: pôr o TDLib no build (fase 1) e conferir o `NucleoTdlib` em aparelho (nunca rodou com a biblioteca).
+- **Estado honesto (0.3):** os dois mensageiros agora são montados **de verdade** no APK do fluxo.
+  - **Telegram:** o fluxo compila a biblioteca oficial **TDLib** (`libtdjni.so` + classes `org.drinkless.tdlib`, geradas) e põe no app. Com ela e as chaves (`api_id`/`api_hash`), o `NucleoTdlib` conecta de verdade (conta pessoal, sem risco de banir). **Nunca rodou com a biblioteca em aparelho** — conferir.
+  - **WhatsApp:** há um bot **Baileys** (`dobi/bot`) que roda no **Node do Termux dentro do celular** (`ServicoBot` + `Node`), como o Atendente. O `NucleoWhatsapp` conversa com ele por HTTP em `127.0.0.1`. A conexão é **NÃO OFICIAL** e **pode derrubar o número** (o app avisa antes de parear; pareamento por código). **Nunca rodou com o WhatsApp em aparelho** — conferir.
+  - A **chave "Testar sem internet"** (Config.demo) continua ligando a demonstração de propósito (código 12345).
 
 Pedido dela (12/12/2026): "desenvolver um cliente de telegram e whatsapp com os avisos seria ótimo, seria completamente acessível com talkback, integrado a ágata por ser da nossa suíte de apps e facilmente os cegos usariam mais que o whatsapp oficial, mesmo tendo que ter ele pra registrar o nosso cliente. o nome do cliente pode se chamar dobi."
 
@@ -23,30 +26,32 @@ Tudo em `app/src/main/java/br/dobi/app/`:
 - **`Nucleo`** (interface): o "motor" de um mensageiro. Estados (sem_biblioteca, espera_telefone, espera_código, espera_senha, pronto, erro), e os avisos de volta (`Retorno`: estado, conversas, mensagens, mensagem nova). As telas só conhecem esta interface, nunca a biblioteca por baixo.
 - **`NucleoDemo`**: funciona **sem internet**, só para experimentar as telas e o TalkBack. "Login" aceita qualquer número e o código `12345`; monta duas conversas de mentira e responde curto quando você manda algo. Leva a rede (Telegram/WhatsApp) para dizer de qual é a demonstração. Deixa claro na tela que é demonstração.
 - **`NucleoTdlib`** (0.2): o núcleo **real do Telegram**, pela biblioteca oficial TDLib (`org.drinkless.tdlib`). Escrito por **reflexão** de propósito: compila e roda sem a biblioteca no app (sem a classe `Client`, ele se declara SEM_BIBLIOTECA e o app cai na demonstração). Faz o fluxo de login (parâmetros → telefone → código → senha → pronto), recebe conversas (`UpdateNewChat`/`UpdateChatLastMessage`) e mensagens novas (`UpdateNewMessage`), e envia texto (`SendMessage`). As chaves (`api_id`, `api_hash`) vêm do `Config` (só no aparelho). **Nunca rodou com a biblioteca de verdade** — conferir em aparelho. Falta: histórico (`GetChatHistory`) e o anti-apagar guardando as mensagens por conversa.
-- **`NucleoWhatsapp`** (0.2): fase 2, **não funciona**. O WhatsApp não tem API oficial para conta pessoal; só por biblioteca não oficial (whatsmeow/Baileys), que fere os termos e pode derrubar o número, e que nem roda nativa no Android (precisaria de um bot num runtime, como o Atendente). Por ora declara SEM_BIBLIOTECA (o app cai na demonstração) e a tela mostra o aviso de risco. A classe existe para o WhatsApp já estar na arquitetura e o plano ficar registrado (reusar o bot do Atendente).
+- **`NucleoWhatsapp`** (0.3): **funciona de verdade** (não oficial). Conversa por HTTP (`127.0.0.1`, `Node.ENDERECO`) com o bot **Baileys** `dobi/bot`, que roda no **Node do Termux** dentro do app (`ServicoBot` roda `node src/index.js`; `Node.java` prepara o programa e as libs, como o Atendente). Pareamento por **código** (`telefone(numero)` → o bot pede o código, estado `PAREAR`, a pessoa digita no WhatsApp oficial). Recebe conversas/mensagens por SSE (`/eventos`), envia por `/enviar`, anti-apagar pelo revoke. Os ids das conversas do WhatsApp são JIDs (texto); como a interface `Nucleo` usa `long`, o núcleo mantém um mapa `jid<->long`. **Risco real de banir o número** — o app avisa antes de parear, e pede o WhatsApp oficial instalado.
 - **`Mensageiros`**: fábrica do núcleo. Olha o `Config` (rede escolhida + chave de demonstração). Chave ligada → `NucleoDemo`. Telegram → tenta `NucleoTdlib`; WhatsApp → tenta `NucleoWhatsapp`; se o núcleo real se declara SEM_BIBLIOTECA, cai no `NucleoDemo`. Troca de rede/modo sem mexer nas telas.
 - **`Config`**: preferências — a chave `demo` (testar sem internet), a `rede` escolhida e as chaves do Telegram (`api_id`/`api_hash`, nunca no repositório).
 - **`Conversa`, `Mensagem`**: modelos, cada um com `paraLeitor()` (o texto que o TalkBack fala). `Mensagem.apagada` já prevê o **anti-apagar** (guardar a mensagem apagada para ela ainda ouvir).
 - **`MainActivity`**: a tela única, em views nativas. Três momentos: conectar, lista de conversas, conversa. Fala tudo (announceForAccessibility + região viva `#aviso`). Cabeçalhos com `setAccessibilityHeading`.
 - **`Visual`**: barras do sistema no padrão (`aplicarBarras`, `recuarBarras`), cores do app.
 - **`Agata`**: avisa cada mensagem nova por **notificação**, para a Ágata (Lançador) ler e oferecer "quer responder?". Gancho pronto para a integração mais funda.
-- **`ServicoConexao`**: serviço em primeiro plano para receber mensagens com a tela apagada (por ora só segura o núcleo e a notificação fixa).
+- **`ServicoConexao`**: serviço em primeiro plano para o Telegram (segura o núcleo e a notificação fixa). O WhatsApp usa o **`ServicoBot`**.
+- **`Node`**: o Node.js dentro do app (reaproveitado do Atendente). `libnode.so` (do Termux, só arm64) roda como processo; o programa (`dobi/bot`) vem em `assets/programa.zip`, aberto em `files/programa`; porta `38170` (diferente do Atendente, 38150). `cacert.pem` para o HTTPS.
+- **`ServicoBot`**: serviço em primeiro plano que roda `node src/index.js`, religa se cair, e volta quando o celular liga. Só para o WhatsApp.
 
-Compila aqui com o stub do Android (javac), sem depender de nenhuma biblioteca externa (o núcleo real do Telegram é descoberto por reflexão). Nenhuma referência a `R` no Java, de propósito, para o compile-check ser simples.
+Compila aqui com o stub do Android (javac): EXIT=0 na 0.3. As classes do TDLib (`org.drinkless.tdlib`) e o `libnode.so` **não** estão no repositório — entram só no APK do fluxo (por isso o `NucleoTdlib` é por reflexão e o `NucleoWhatsapp` conversa por HTTP; aqui na máquina o app roda só na demonstração). `R` não é usado no Java, de propósito, para o compile-check ser simples. O bot tem `npm test` (testa o servidor HTTP com um WhatsApp de mentira).
 
-## Fase 1 — Telegram de verdade (próxima etapa)
+## Telegram (TDLib) — como está montado
 
-1. **Chaves do Telegram:** criar `api_id` e `api_hash` em my.telegram.org (uma conta de desenvolvedor). **Não entram no repositório** (o original é público). Decidir onde guardar: embutir ofuscado é fraco; o melhor é a pessoa colar as chaves uma vez, ou virem de um segredo no fluxo. Anotar a decisão aqui.
-2. **Biblioteca TDLib:** entra como `libtdjni.so` (e os `.so` de dependência) em `app/src/main/jniLibs/<abi>/`, ou por um artefato Maven. Compilar o TDLib para Android é pesado (precisa de OpenSSL e zlib por arquitetura); provavelmente num passo próprio do fluxo ou trazendo um build pronto confiável. **Decidir e registrar aqui.**
-3. **`NucleoTdlib`** já existe (0.2), por reflexão (falta só a biblioteca no build e conferir em aparelho). Para referência, o fluxo que ele faz com `org.drinkless.tdlib.Client` (create/send/execute). Fluxo de login: `UpdateAuthorizationState` → `SetTdlibParameters` (apiId, apiHash, pasta do banco, idioma pt, modelo do aparelho) → `SetAuthenticationPhoneNumber` → `CheckAuthenticationCode` → (se houver) `CheckAuthenticationPassword` → pronto. Conversas por `LoadChats`/`GetChats` e `UpdateNewChat`/`UpdateChatLastMessage`; mensagens por `GetChatHistory` e `UpdateNewMessage` (texto em `message.content` → `MessageText.text.text`). Enviar por `SendMessage` com `InputMessageText`.
-4. **Avisos em segundo plano:** o `ServicoConexao` segura a conexão; cada `UpdateNewMessage` que não está na tela vira notificação pela `Agata` (a Ágata lê). Confirmar bateria (isenção) como nos outros apps.
-5. **Mídia:** receber e tocar nota de voz (e, com a Ágata, transcrever, como o Lançador faz com o WhatsApp); mandar nota de voz (o botão já existe, falta gravar — dá para reusar o padrão do `Audio`/`AudioOpus` do Lançador).
-6. **Anti-apagar:** ao receber `UpdateDeleteMessages`, não apagar da lista: marcar `apagada` e guardar o texto, para ela ainda ouvir.
+- **Biblioteca TDLib no fluxo (0.3):** o `dobi-apk.yml` compila o TDLib para **arm64-v8a** com os scripts oficiais (`example/android` do `tdlib/td`): `build-openssl.sh` (OpenSSL 1.1.1w, só arm64 por `sed`) + `build-tdlib.sh` (`c++_static`, interface Java, API 21). Sem LTO (`sed` tira `-flto` do `CMakeLists`, por causa da RAM do runner) e `CMAKE_BUILD_PARALLEL_LEVEL=3`. Saída: `libtdjni.so` (um só, por ser estático) + as classes Java geradas `org.drinkless.tdlib`. Cache pelo commit do TDLib (`actions/cache`), porque a 1ª vez leva ~30-40 min. Se o build do TDLib falhar, o APK ainda sai (o Telegram fica na demonstração); o WhatsApp não depende disso.
+- **Chaves (`api_id`/`api_hash`):** a pessoa cola uma vez (my.telegram.org); ficam só no aparelho (`Config`), nunca no repositório.
+- **`NucleoTdlib`** (reflexão sobre `org.drinkless.tdlib.Client`): login `UpdateAuthorizationState` → `SetTdlibParameters` (sem `WaitEncryptionKey` no TDLib novo; ligamos `useFileDatabase`/`useChatInfoDatabase`/`useMessageDatabase`) → `SetAuthenticationPhoneNumber` → `CheckAuthenticationCode` → (se houver) `CheckAuthenticationPassword` → pronto. Conversas por `LoadChats` + `UpdateNewChat`/`UpdateChatLastMessage`; mensagens por `UpdateNewMessage`; enviar por `SendMessage`+`InputMessageText`. **Nunca rodou em aparelho** — conferir.
+- **Falta:** histórico (`GetChatHistory`), mídia (receber/tocar e gravar nota de voz), anti-apagar do Telegram (`UpdateDeleteMessages`), e bateria (isenção) como nos outros apps.
 
-## Fase 2 — WhatsApp (bem depois, com aviso de risco)
+## WhatsApp (Baileys) — como está montado
 
-- Só por biblioteca não oficial (whatsmeow via binding, ou um serviço em segundo plano). **Risco real de banir o número.** Mostrar o aviso com todas as letras antes de conectar. Precisa do WhatsApp oficial instalado para registrar o aparelho (link de aparelho).
-- Mesmo `Nucleo`, um `NucleoWhatsapp` novo. Decidir se roda dentro do app (como o bot do Atendente roda no celular) ou por um serviço à parte.
+- **Bot `dobi/bot`** (Baileys 7.0.0-rc14), cliente **pessoal**: pareamento por código, conversas recentes (inclui grupos), histórico recente, enviar texto, receber ao vivo, anti-apagar (revoke). Servidor HTTP só em `127.0.0.1` (`/estado`, `/telefone`, `/conversas`, `/mensagens`, `/enviar`, `/sair`, `/eventos` por SSE). Roda no Node do Termux (`ServicoBot`+`Node`). `npm test` cobre o servidor com um WhatsApp de mentira.
+- **`NucleoWhatsapp`** conversa com o bot por HTTP e mapeia os eventos para a interface `Nucleo` (mapa `jid<->long`).
+- **Risco:** é NÃO OFICIAL e **pode derrubar o número**. O app avisa antes de parear; precisa do WhatsApp oficial instalado.
+- **Falta:** conferir em aparelho (nunca rodou com o WhatsApp de verdade), mídia (receber/tocar e mandar nota de voz, reusar o `AudioOpus`/`opus.js`), e decidir o convívio com o Atendente (os dois usam Baileys; na MESMA conta, dois aparelhos conectados — conferir se não conflita).
 
 ## Ligação com a Ágata
 
@@ -61,9 +66,12 @@ Compila aqui com o stub do Android (javac), sem depender de nenhuma biblioteca e
 
 ## Testes aqui
 
-- Java: `javac` com `android-all.jar` da sessão (sem `R`, compila direto; 0.2 compila com EXIT=0). O APK de verdade sai no fluxo (ou com o Android SDK, `./gradlew assembleRelease`).
-- Núcleo demo: dá para conferir o fluxo de telas num emulador; a conexão real só com as chaves e o TDLib.
-- **Não testado (0.2):** o `NucleoTdlib` por reflexão nunca rodou com a biblioteca — conferir em aparelho a forma das chamadas do TDLib (nomes dos campos de `SetTdlibParameters`, `SetAuthenticationPhoneNumber`, `CheckAuthenticationCode/Password`, `LoadChats`, `SendMessage`) e os updates (`UpdateAuthorizationState`, `UpdateNewChat`, `UpdateNewMessage`).
+- Java: `javac` com `android-all.jar` da sessão (sem `R`, compila direto; 0.3 compila com EXIT=0). O APK de verdade sai no fluxo (ou com o Android SDK, `./gradlew assembleRelease`).
+- Bot: `cd dobi/bot && npm test` (testa o servidor HTTP com um WhatsApp de mentira; 7 testes passando). A conexão real do WhatsApp só dá para conferir no celular.
+- Núcleo demo: dá para conferir o fluxo de telas num emulador; a conexão real só com as chaves/TDLib (Telegram) ou com o WhatsApp oficial para parear (WhatsApp).
+- **Não testado em aparelho (0.3):**
+  - **Telegram:** o `NucleoTdlib` nunca rodou com a `libtdjni.so` de verdade — conferir a forma das chamadas e, antes, se o build do TDLib no fluxo fecha (é a 1ª vez; pode precisar de ajuste no `dobi-apk.yml`).
+  - **WhatsApp:** o bot nunca pareou de verdade — conferir o pareamento por código, o recebimento, o envio, o anti-apagar e o convívio com o Atendente na mesma conta. Risco de banir o número.
 
 ## Ideias para depois
 

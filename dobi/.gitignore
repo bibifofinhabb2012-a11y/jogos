@@ -1,0 +1,20 @@
+# gerados no fluxo (dobi-apk.yml), nunca commitados
+tdlib-built/
+app/src/main/jniLibs/
+app/src/main/java/org/drinkless/
+app/src/main/assets/programa.zip
+app/src/main/assets/programa.txt
+app/src/main/assets/node.txt
+app/src/main/assets/cacert.pem
+chave.txt
+dobi.apk
+
+# build
+.gradle/
+app/build/
+build/
+local.properties
+
+# bot (WhatsApp)
+bot/node_modules/
+bot/dados/

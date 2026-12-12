@@ -10,8 +10,14 @@ android {
         applicationId 'br.dobi.app'
         minSdk 26
         targetSdk 35
-        versionCode 2
-        versionName '0.2'
+        versionCode 3
+        versionName '0.3'
+
+        // Só arm64-v8a: é o que o TDLib é compilado no fluxo e o Node do Termux (WhatsApp) só existe para arm64.
+        // Cobre praticamente todo celular moderno. (Dá para acrescentar armeabi-v7a depois, só para o Telegram.)
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
     }
 
     // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py, a mesma dos apps novos).
@@ -41,11 +47,22 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    // A biblioteca nativa do Telegram (TDLib, libtdjni.so) entra na fase 1, quando compilada no fluxo
-    // ou trazida pronta. Enquanto não entra, o app roda sem conectar (Telegram.disponivel() = false).
-    // Quando entrar, pôr os .so em app/src/main/jniLibs/<abi>/ ou declarar a dependência Maven aqui.
+    // O Node.js do WhatsApp (libnode.so) precisa ser EXTRAÍDO para o disco para rodar como processo:
+    // extractNativeLibs=true (no manifesto) + empacotamento antigo das libs.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    // As bibliotecas nativas entram no fluxo (dobi-apk.yml):
+    //  - Telegram: libtdjni.so (TDLib, compilado) + as classes org.drinkless.tdlib (fonte gerada) em app/src/main/java;
+    //  - WhatsApp: libnode.so e as libs do Node do Termux (node_android.py), com o programa em assets/programa.zip.
+    // Sem elas (ex.: compilando aqui na máquina), o app roda só na demonstração.
 }
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+    // usado pelas classes geradas do TDLib (TdApi.java: @Nullable, @IntDef)
+    implementation 'androidx.annotation:annotation:1.9.1'
 }

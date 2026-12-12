@@ -143,8 +143,19 @@ final class NucleoTdlib implements Nucleo {
             case "AuthorizationStateClosed":
                 mudar(Estado.INICIANDO, "Desligado.");
                 break;
+            case "AuthorizationStateWaitOtherDeviceConfirmation":
+                mudar(Estado.INICIANDO, "O Telegram pediu confirmar por outro aparelho. Entre uma vez pelo app oficial do Telegram e tente de novo.");
+                break;
+            case "AuthorizationStateWaitRegistration":
+                mudar(Estado.INICIANDO, "Este número ainda não tem conta no Telegram. Crie a conta uma vez pelo app oficial e volte.");
+                break;
+            case "AuthorizationStateWaitEmailAddress":
+            case "AuthorizationStateWaitEmailCode":
+                mudar(Estado.INICIANDO, "A sua conta pede confirmação por e-mail. Entre uma vez pelo app oficial do Telegram e tente de novo.");
+                break;
             default:
-                mudar(Estado.ERRO, "Passo de login não tratado: " + t);
+                // um passo que o Dobi ainda não trata: não derruba, só avisa
+                mudar(Estado.INICIANDO, "Passo de login não tratado ainda: " + t + ".");
                 break;
         }
     }
@@ -153,6 +164,8 @@ final class NucleoTdlib implements Nucleo {
         try {
             Object p = tdapi("SetTdlibParameters");
             set(p, "databaseDirectory", ctx.getFilesDir().getAbsolutePath() + "/tdlib");
+            set(p, "useFileDatabase", true);
+            set(p, "useChatInfoDatabase", true);
             set(p, "useMessageDatabase", true);
             set(p, "useSecretChats", false);
             set(p, "apiId", Config.apiId(ctx));

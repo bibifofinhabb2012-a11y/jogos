@@ -23,6 +23,7 @@ interface Nucleo {
         ESPERA_TELEFONE,
         ESPERA_CODIGO,
         ESPERA_SENHA,    // verificação em duas etapas
+        PAREAR,          // WhatsApp: o detalhe traz um código para digitar no WhatsApp oficial
         PRONTO,
         ERRO
     }

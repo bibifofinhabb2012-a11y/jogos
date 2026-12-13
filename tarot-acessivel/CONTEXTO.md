@@ -10,4 +10,4 @@
 Versão 1.29 (Ajustes em categorias).
 
 ## Próximo Passo
-(a preencher)
+Plano de outros oráculos (runas, ogham, I Ching, búzios e mais) em `PLANO.md`: só planejado, nada feito. Começa pela Fase 1 (runas) quando mandarem; falta o rascunho dos significados das runas.

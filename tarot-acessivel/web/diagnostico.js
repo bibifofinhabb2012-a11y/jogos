@@ -1,0 +1,184 @@
+// Diagnóstico: lista de conferência por versão, com botões que alternam, nota por item,
+// relatório em texto, guardado no aparelho e que dá para mandar.
+// Usa: $, A, falar, ir, perguntar (app.js). A lista de cada versão fica em DIAG_LISTAS.
+// Para uma versão nova: acrescente a chave da versão; a tela usa a lista da versão instalada
+// ou, se não houver, a mais nova que existir.
+// Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
+const DIAG_LISTAS = {
+  '1.30': [
+    ['Instalação', [
+      ['Atualizou sozinho para a 1.30 e abriu sem travar.', 'não testado em nenhum lugar']
+    ]],
+    ['Runas', [
+      ['Os baralhos de runas aparecem na lista: Elder Futhark e Futhark Mais Novo.', 'testado no navegador'],
+      ['Texto curto, poético e só o nome: o app fala o certo em cada um.', 'testado no navegador, só o poético'],
+      ['Três Nornes: a fala diz Urd, Verdandi e Skuld e o significado de cada runa.', 'testado no navegador'],
+      ['Com invertidas ligadas, as nove runas que não invertem saem sempre em pé.', 'a regra foi conferida no código, não no sorteio da tela'],
+      ['Mais Novo: tirar uma tiragem inteira e ouvir os textos.', 'não testado'],
+      ['Imagem da tiragem com runas: mandar e guardar.', 'não testado com runas'],
+      ['Link da mesa com runas, aberto no navegador do consulente.', 'não testado'],
+      ['O TalkBack lê só o nome e o significado, nunca o caractere da runa.', 'não testado']
+    ]],
+    ['I Ching', [
+      ['O botão I Ching na tela inicial abre a tela.', 'testado no navegador'],
+      ['Jogar as moedas pelo botão seis vezes e ouvir cada linha.', 'testado no navegador'],
+      ['Sacudir o celular joga uma moeda.', 'não testado em nenhum lugar'],
+      ['Som das moedas e vibração.', 'não testado'],
+      ['Depois da sexta linha, o foco do TalkBack vai para o resultado.', 'não testado'],
+      ['Resultado falado: hexagrama, texto, linhas que mudam e hexagrama novo.', 'testado no navegador'],
+      ['Mandar a imagem e o texto, e guardar a imagem na galeria.', 'mandar testado no navegador, guardar não'],
+      ['Consultas anteriores: abrir uma e ouvir de novo.', 'não testado']
+    ]],
+    ['Regressão: o que já existia', [
+      ['Embaralhar sacudindo e tirar carta no Rider-Waite.', ''],
+      ['Tiragem com o Lenormand.', ''],
+      ['Mandar a imagem de uma tiragem normal.', ''],
+      ['Link da mesa para o consulente.', ''],
+      ['Foco do TalkBack ao abrir telas e ao voltar.', '']
+    ]]
+  ]
+};
+
+(function () {
+  const NOMES = ['não testado', 'funcionou', 'com problema'];
+  let versao = '', areas = [], itens = [], dados = { itens: {}, obs: '' }, usadaDe = '';
+
+  function chaveVersao(v) { return String(v).split('.').map((n) => String(parseInt(n, 10) || 0).padStart(4, '0')).join('.'); }
+  function escolherLista() {
+    versao = ''; try { versao = String(A.versao() || ''); } catch (e) {}
+    const ks = Object.keys(DIAG_LISTAS).sort((a, b) => chaveVersao(a).localeCompare(chaveVersao(b)));
+    let k = ks.filter((x) => x === versao)[0];
+    if (!k) k = ks.filter((x) => chaveVersao(x) <= chaveVersao(versao || '0')).pop() || ks[ks.length - 1];
+    usadaDe = k; areas = DIAG_LISTAS[k];
+    itens = []; let n = 0;
+    areas.forEach(([area, lista]) => lista.forEach(([texto, aviso]) => itens.push({ n: ++n, area, texto, aviso })));
+  }
+  const chaveGuardada = () => 'anima.diag.' + usadaDe;
+  const guardar = () => { try { localStorage.setItem(chaveGuardada(), JSON.stringify(dados)); } catch (e) {} };
+  function carregar() {
+    dados = { itens: {}, obs: '' };
+    try { const g = JSON.parse(localStorage.getItem(chaveGuardada())); if (g && g.itens) dados = g; } catch (e) {}
+  }
+  const ficha = (n) => (dados.itens[n] = dados.itens[n] || { s: 0, nota: '' });
+  const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+  // ---- montar a tela
+  const refs = {};
+  function atualizar(n) {
+    const r = refs[n], f = ficha(n);
+    r.bs.dataset.s = f.s;
+    r.bs.textContent = maiuscula(NOMES[f.s]);
+    r.bs.setAttribute('aria-label', 'Item ' + n + ': ' + r.i.texto + (r.i.aviso ? ' (' + r.i.aviso + ')' : '') + '. Estado: ' + NOMES[f.s] + '. Toque duas vezes para mudar.');
+    const rot = f.nota ? 'Editar nota' : 'Escrever nota';
+    r.bn.textContent = rot; r.bn.setAttribute('aria-label', rot + ' do item ' + n);
+    r.nt.hidden = !f.nota; r.nt.textContent = f.nota ? 'Nota: ' + f.nota : '';
+  }
+  function montar() {
+    const raiz = $('dg-lista'); raiz.textContent = '';
+    areas.forEach(([area]) => {
+      const h = document.createElement('h3'); h.textContent = area; raiz.appendChild(h);
+      const marcar = document.createElement('button'); marcar.textContent = 'Marcar tudo desta área como funcionou';
+      marcar.onclick = () => { itens.filter((i) => i.area === area).forEach((i) => { ficha(i.n).s = 1; atualizar(i.n); }); guardar(); falar('Tudo de ' + area + ' marcado como funcionou.'); };
+      raiz.appendChild(marcar);
+      const ul = document.createElement('ul'); ul.className = 'lista'; raiz.appendChild(ul);
+      itens.filter((i) => i.area === area).forEach((i) => {
+        const li = document.createElement('li');
+        const p = document.createElement('p'); p.setAttribute('aria-hidden', 'true');
+        p.textContent = i.n + '. ' + i.texto + (i.aviso ? ' (' + i.aviso + ')' : '');
+        const bs = document.createElement('button');
+        bs.onclick = () => { const f = ficha(i.n); f.s = (f.s + 1) % 3; atualizar(i.n); guardar(); falar(NOMES[f.s]); };
+        const bn = document.createElement('button');
+        bn.onclick = async () => {
+          const v = await perguntar('Nota do item ' + i.n + ': ' + i.texto, { campo: true, longo: true, rotulo: 'Nota', valor: ficha(i.n).nota, sim: 'OK', nao: 'Cancelar' });
+          if (v === null) { bn.focus(); return; }
+          ficha(i.n).nota = v; atualizar(i.n); guardar(); falar(v ? 'Nota guardada.' : 'Nota apagada.'); bn.focus();
+        };
+        const nt = document.createElement('p'); nt.className = 'ajuda'; nt.hidden = true;
+        li.append(p, bs, bn, nt); ul.appendChild(li);
+        refs[i.n] = { bs, bn, nt, i }; atualizar(i.n);
+      });
+    });
+    mostrarObs();
+  }
+  function mostrarObs() {
+    $('dg-obs-texto').hidden = !dados.obs; $('dg-obs-texto').textContent = dados.obs ? 'Observações: ' + dados.obs : '';
+    $('dg-obs').textContent = dados.obs ? 'Editar observações gerais' : 'Escrever observações gerais';
+  }
+  $('dg-obs').onclick = async () => {
+    const v = await perguntar('Observações gerais', { campo: true, longo: true, rotulo: 'Observações', valor: dados.obs, sim: 'OK', nao: 'Cancelar' });
+    if (v !== null) { dados.obs = v; mostrarObs(); guardar(); falar(v ? 'Observações guardadas.' : 'Observações apagadas.'); }
+    $('dg-obs').focus();
+  };
+
+  // ---- relatório
+  function textoRelatorio() {
+    const d = new Date(), pad = (x) => String(x).padStart(2, '0');
+    const L = ['# Diagnóstico Ânima ' + usadaDe,
+      'Data: ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()),
+      'Versão instalada: ' + (versao || 'desconhecida')];
+    if (versao && versao !== usadaDe) L.push('Aviso: não há lista para a ' + versao + '; usei a da ' + usadaDe + '.');
+    L.push('');
+    const grupo = (titulo, s) => {
+      const l = itens.filter((i) => ficha(i.n).s === s);
+      L.push('## ' + titulo + ' (' + l.length + ')');
+      if (!l.length) L.push('- nenhum');
+      l.forEach((i) => { const nt = ficha(i.n).nota; L.push('- ' + i.n + '. [' + i.area + '] ' + i.texto + (nt ? ' | Nota: ' + nt.replace(/\n+/g, ' ') : '')); });
+      L.push('');
+    };
+    grupo('Funcionou', 1); grupo('Com problema', 2); grupo('Não testado', 0);
+    L.push('## Observações gerais', dados.obs ? '- ' + dados.obs.replace(/\n+/g, ' ') : '- nenhuma');
+    return L.join('\n');
+  }
+  const salvos = () => { try { return JSON.parse(localStorage.getItem('anima.diag.relatorios')) || []; } catch (e) { return []; } };
+  function guardarRelatorio(texto) {
+    const l = salvos(); l.unshift({ quando: Date.now(), versao: usadaDe, texto });
+    try { localStorage.setItem('anima.diag.relatorios', JSON.stringify(l.slice(0, 30))); } catch (e) {}
+  }
+  async function copiar(texto) {
+    try { await navigator.clipboard.writeText(texto); falar('Relatório copiado.'); return; } catch (e) {}
+    try { const t = $('dg-relatorio'); t.focus(); t.select(); if (document.execCommand('copy')) { falar('Relatório copiado.'); return; } } catch (e) {}
+    falar('Não consegui copiar. Use Mandar o relatório.');
+  }
+  $('dg-gerar').onclick = () => {
+    const t = textoRelatorio(); $('dg-relatorio').value = t; $('dg-saida').hidden = false;
+    guardarRelatorio(t); listarSalvos(false);
+    falar('Relatório pronto e guardado neste aparelho.');
+    setTimeout(() => $('dg-saida-titulo').focus(), 100);
+  };
+  $('dg-mandar').onclick = () => A.mandarTexto($('dg-relatorio').value);
+  $('dg-copiar').onclick = () => copiar($('dg-relatorio').value);
+
+  // ---- relatórios guardados
+  function listarSalvos(mostrar) {
+    const l = salvos(), ul = $('dg-salvos');
+    $('dg-salvos-botao').textContent = 'Relatórios salvos (' + l.length + ')';
+    ul.textContent = '';
+    l.forEach((r) => {
+      const li = document.createElement('li'), d = new Date(r.quando), pad = (x) => String(x).padStart(2, '0');
+      const quando = pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      const p = document.createElement('p'); p.textContent = 'Versão ' + r.versao + ', ' + quando;
+      const ver = document.createElement('button'); ver.textContent = 'Abrir este relatório';
+      ver.onclick = () => { $('dg-relatorio').value = r.texto; $('dg-saida').hidden = false; falar('Relatório aberto.'); $('dg-saida-titulo').focus(); };
+      const man = document.createElement('button'); man.textContent = 'Mandar este relatório';
+      man.onclick = () => A.mandarTexto(r.texto);
+      li.append(p, ver, man); ul.appendChild(li);
+    });
+    if (mostrar !== undefined) ul.hidden = !(mostrar && l.length);
+    if (mostrar && !l.length) falar('Nenhum relatório guardado ainda.');
+  }
+  $('dg-salvos-botao').onclick = () => { const abrir = $('dg-salvos').hidden; listarSalvos(abrir); if (abrir && salvos().length) falar('Lista aberta, ' + salvos().length + ' relatórios.'); };
+
+  $('dg-limpar').onclick = async () => {
+    const ok = await perguntar('Limpar todas as marcações e notas da versão ' + usadaDe + '? Os relatórios já guardados continuam.', { sim: 'Limpar', nao: 'Cancelar' });
+    if (!ok) { $('dg-limpar').focus(); return; }
+    dados = { itens: {}, obs: '' }; guardar(); itens.forEach((i) => atualizar(i.n)); mostrarObs(); $('dg-saida').hidden = true; falar('Marcações limpas.');
+    $('dg-limpar').focus();
+  };
+
+  PREPARAR.diagnostico = () => {
+    escolherLista(); carregar(); montar();
+    $('dg-saida').hidden = true; listarSalvos(false);
+    $('dg-intro').textContent = 'Lista da versão ' + usadaDe + (versao && versao !== usadaDe ? ' (não há lista para a ' + versao + ')' : '') + '. Cada item é um botão: toque duas vezes para mudar entre não testado, funcionou e com problema. Escrever nota abre uma janela só para aquele item. Tudo fica guardado neste aparelho. No fim, Gerar relatório monta o texto para você mandar.';
+  };
+  $('b-diagnostico').onclick = () => ir('diagnostico');
+})();

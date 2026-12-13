@@ -179,6 +179,7 @@
   <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
   <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
+  <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
   <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
   <button id="b-baralhos" data-icone="baralho">Baralhos</button>
@@ -1271,6 +1272,7 @@
     <div id="dlg-campo-caixa" hidden>
       <label for="dlg-campo" id="dlg-rotulo">Texto</label>
       <input type="text" id="dlg-campo" autocomplete="off">
+      <textarea id="dlg-area" rows="7" hidden></textarea>
     </div>
     <button value="sim" class="principal" id="dlg-sim">Confirmar</button>
     <button value="nao" id="dlg-nao">Cancelar</button>
@@ -1307,6 +1309,27 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<section class="tela" id="tela-diagnostico" hidden>
+  <h2 tabindex="-1">Diagnóstico</h2>
+  <p class="ajuda" id="dg-intro"></p>
+  <div id="dg-lista"></div>
+  <h3>Fim</h3>
+  <button id="dg-obs">Escrever observações gerais</button>
+  <p id="dg-obs-texto" class="ajuda" hidden></p>
+  <button class="principal" id="dg-gerar">Gerar relatório</button>
+  <div id="dg-saida" hidden>
+    <h3 id="dg-saida-titulo" tabindex="-1">Relatório</h3>
+    <label for="dg-relatorio">Texto do relatório</label>
+    <textarea id="dg-relatorio" rows="10" readonly></textarea>
+    <button class="principal" id="dg-mandar">Mandar o relatório</button>
+    <button id="dg-copiar">Copiar o relatório</button>
+  </div>
+  <button id="dg-salvos-botao">Relatórios salvos</button>
+  <ul id="dg-salvos" class="lista" hidden></ul>
+  <button id="dg-limpar">Limpar as marcações desta versão</button>
+  <button class="voltar">Voltar</button>
+</section>
+
 <canvas id="tela-desenho" hidden></canvas>
 
 <script src="dados.js"></script>
@@ -1319,6 +1342,7 @@
 <script src="praticar.js"></script>
 <script src="iching-dados.js"></script>
 <script src="iching.js"></script>
+<script src="diagnostico.js"></script>
 <script src="montagem.js"></script>
 <script src="gestos.js"></script>
 <script src="chamada.js"></script>

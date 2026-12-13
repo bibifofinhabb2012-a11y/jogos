@@ -131,17 +131,21 @@ function perguntar(texto, opcoes) {
     $('dlg-campo-caixa').hidden = !opcoes.campo;
     $('dlg-rotulo').textContent = opcoes.rotulo || 'Texto';
     $('dlg-campo').value = opcoes.valor || '';
+    const campoId = opcoes.longo ? 'dlg-area' : 'dlg-campo';
+    $('dlg-campo').hidden = !!opcoes.longo; $('dlg-area').hidden = !opcoes.longo;
+    $('dlg-area').value = opcoes.valor || '';
+    $('dlg-rotulo').htmlFor = campoId;
     $('dlg-sim').textContent = opcoes.sim || 'Confirmar';
     $('dlg-nao').textContent = opcoes.nao || 'Cancelar';
     d.returnValue = '';
     d.onclose = () => {
       dialogoAberto = null;
       if (d.returnValue !== 'sim') resolver(null);
-      else resolver(opcoes.campo ? $('dlg-campo').value.trim() : true);
+      else resolver(opcoes.campo ? $(campoId).value.trim() : true);
     };
     dialogoAberto = d;
     d.showModal();
-    setTimeout(() => (opcoes.campo ? $('dlg-campo') : $('dlg-texto')).focus(), 50);
+    setTimeout(() => (opcoes.campo ? $(campoId) : $('dlg-texto')).focus(), 50);
     if (!opcoes.campo) { $('dlg-texto').tabIndex = -1; }
   });
 }

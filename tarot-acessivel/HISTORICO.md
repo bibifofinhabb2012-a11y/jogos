@@ -238,3 +238,7 @@ Pedido: a captura ainda dava problema; com ajuda visual, uma tela "Montagem do b
 - Materiais em PDF: botão `hist-materiais` no começo de Tiragens guardadas (o do início saiu na 1.27 e continua fora).
 - Tela do baralho com os títulos "Fotos das cartas" e "Este baralho". O "Sincronizar os baralhos agora" da tela do celular como baralho saiu (fica o de Baralhos; o Ctrl+S do computador clica nele).
 - Vistos e mantidos: os dois "Cortar o monte" do Embaralhar ficam em caixas que nunca aparecem juntas; os "Experimentar o gesto" já ganhavam o nome do gesto pelo `rotularBotoesTeste` (agora também no HTML).
+
+## Versão 1.30 — runas e I Ching
+- Runas: baralhos embutidos Elder Futhark (24) e Futhark Mais Novo (16), textos curto e poético (ajuste na Nova tiragem), nove runas que não invertem, tiragem Três Nornes. Código em `web/runas.js`, `web/runas-dados.js`; imagens por `ferramentas/gerar_runas.py`.
+- I Ching: tela `iching` (`web/iching.js`, `web/iching-dados.js`), três moedas por toque ou sacudida, 64 hexagramas, linhas que mudam, imagem para mandar, consultas guardadas em `tarot.iching`.

@@ -12,3 +12,5 @@ Versão 2.28 (compilada, não testada em aparelho): reorganização das configur
 
 ## Próximo Passo
 Compilar e testar com TalkBack: as telas IA e assistente, Respostas automáticas e Ajuda; ver se os botões de opção em linha leem "opção, marcada" e se o foco volta ao lugar certo. Depois aplicar nomes curtos nas telas que sobraram. Decidir se o modo ausente ganha aviso de "respondeu a fulano".
+
+Plano de recursos da Ágata (catálogo aprovado, nada implementado ainda): ver `PLANO-AGATA.md`. Começa pela leva 1 do Perguntador mais a janela "Recursos da Ágata"; depois tela Modelos locais e app companheiro "Motor local".

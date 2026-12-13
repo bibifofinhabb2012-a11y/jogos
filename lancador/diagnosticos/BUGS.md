@@ -28,6 +28,7 @@ Relatórios por versão em `diagnosticos/<versão>.md`.
 # Pedidos que saíram do diagnóstico (não são bugs)
 
 ## Mover item na tela com grade de lugares vazios, como na doca
+- **Situação:** feito em código para a 2.29 (Editar esta tela, casas, trocar de lugar, fixar), ainda sem compilar nem testar.
 - **Pedido (2.28, item 13):** hoje as ações de pegar item funcionam, mas a tela não mostra a grade com lugares vazios como a doca. Ideia dela: lugares falados como "coluna 1, linha 1, vazio", com ações de soltar o app aqui e cancelar o movimento, para editar telas rápido.
 
 ## Pendente de teste

@@ -27,6 +27,7 @@ class Dados {
         String comp;          // app: pacote/atividade
         String nome;          // pasta: nome
         final List<Item> apps = new ArrayList<>(); // pasta: os apps
+        int fixo = -1;        // 2.29: item de tela fixo numa casa (posição na lista, a partir de 0); -1 = solto
 
         static Item app(String comp) { Item i = new Item(); i.tipo = "app"; i.comp = comp; return i; }
         static Item pasta(String nome) { Item i = new Item(); i.tipo = "pasta"; i.nome = nome; return i; }
@@ -143,6 +144,7 @@ class Dados {
             for (Item x : i.apps) a.put(itemJson(x));
             o.put("apps", a);
         } else o.put("comp", i.comp);
+        if (i.fixo >= 0) o.put("fixo", i.fixo);
         return o;
     }
 
@@ -154,10 +156,14 @@ class Dados {
                 JSONObject x = a.optJSONObject(k);
                 if (x != null && !x.optString("comp").isEmpty()) p.apps.add(Item.app(x.optString("comp")));
             }
+            p.fixo = o.optInt("fixo", -1);
             return p;
         }
         String c = o.optString("comp");
-        return c.isEmpty() ? null : Item.app(c);
+        if (c.isEmpty()) return null;
+        Item a = Item.app(c);
+        a.fixo = o.optInt("fixo", -1);
+        return a;
     }
 
     void deJson(String s) throws Exception {
@@ -214,7 +220,40 @@ class Dados {
         return -1;
     }
 
+    /**
+     * 2.29: itens fixos. Cada tela é uma lista sem buracos; um item fixo volta à sua casa (posição na lista)
+     * e os outros entram em volta, na ordem de sempre. Se a tela tem menos itens que a casa, o fixo fica no fim
+     * (e volta à casa quando houver itens). Devolve true se mudou alguma ordem.
+     */
+    boolean arrumarFixos() {
+        boolean mudou = false;
+        for (Tela t : telas) {
+            List<Item> its = t.itens;
+            int n = its.size();
+            List<Item> fix = new ArrayList<>();
+            for (Item i : its) if (i.fixo >= 0) fix.add(i);
+            if (fix.isEmpty()) continue;
+            fix.sort((a, b) -> b.fixo - a.fixo); // do maior para o menor: a ordem entre fixos se mantém
+            Item[] r = new Item[n];
+            for (Item f : fix) {
+                int p = Math.min(f.fixo, n - 1);
+                while (p >= 0 && r[p] != null) p--;
+                if (p >= 0) r[p] = f;
+            }
+            int k = 0;
+            for (Item i : its) {
+                if (i.fixo >= 0) continue;
+                while (r[k] != null) k++;
+                r[k++] = i;
+            }
+            for (int m = 0; m < n; m++) if (its.get(m) != r[m]) { mudou = true; break; }
+            if (mudou) { its.clear(); its.addAll(java.util.Arrays.asList(r)); }
+        }
+        return mudou;
+    }
+
     void salvar() {
+        arrumarFixos();
         try {
             File tmp = new File(arquivo.getPath() + ".tmp");
             try (FileOutputStream f = new FileOutputStream(tmp)) { f.write(json().getBytes(StandardCharsets.UTF_8)); f.getFD().sync(); }

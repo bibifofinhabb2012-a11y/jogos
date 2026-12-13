@@ -9,6 +9,7 @@ Quem pede e testa é cega, usa TalkBack no Android e fala pt-BR. Tudo deve funci
   - `detalhado`: passo a passo e porquê. | `resumo`: 1-2 frases, só o resultado.
   - `só planejar`: propõe plano sem alterar arquivos até "pode fazer".
   - `revisão`: lista bugs e falhas de TalkBack sem editar.
+  - `diag <app>` (ou `diagnóstico <app> [versão]`): gera a página de diagnóstico com botões que alternam, para ela preencher e mandar o relatório. Skill `diag`. Se já existir `<app>/diagnosticos/<versão>.md`, mostra esse.
   - `teste`: roda testes após cada mudança e resume em 1 linha.
   - `áudio`: frases curtas para TalkBack, sem tabelas, listas longas ou símbolos.
 
@@ -18,7 +19,7 @@ Quem pede e testa é cega, usa TalkBack no Android e fala pt-BR. Tudo deve funci
 - **Padrões:** consulte `_padroes/acessibilidade.md` (foco/TalkBack/WebView) e `_padroes/integracao.md` (Lançador ↔ Atendente). Reutilize, não reinvente.
 - **`CONVENCOES.md`:** leia apenas ao criar app novo, portar recursos ou fazer operações raras (§7).
 - **`CADERNO.md`:** não leia nem edite sem ordem. `"Anote ..."` = adicione com data e app e pare. `"Mostre as ideias"` = liste por app.
-- **Skills:** use `nova-versao`, `freesound` e `copia-elliphas` somente quando a tarefa pedir.
+- **Skills:** use `nova-versao`, `diag`, `freesound` e `copia-elliphas` somente quando a tarefa pedir.
 
 ## Git, builds e entrega
 - **Nunca compile nem faça push/merge na `main` sem ordem direta.** (Push na `main`, na pasta do app ou em `atendente/bot/**` dispara build).

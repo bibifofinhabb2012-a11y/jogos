@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico {{APP}} {{VERSAO}}</title>
+<meta name="claude:search" content="Lista de conferência para testar uma versão de um app no celular. Cada item é um botão que alterna entre não testado, funcionou e com problema, com um botão para escrever nota. No fim gera um relatório em texto para copiar. Também chamada de checklist de testes ou relatório de diagnóstico.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 18px/1.5 system-ui, sans-serif; background: #1d1530; color: #f6eedc; }
+  main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.5rem; margin: 0.5rem 0; }
+  h2 { font-size: 1.2rem; margin: 1.6rem 0 0.4rem; color: #e8c56b; }
+  p { margin: 0.4rem 0; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { border: 1px solid #5b4a86; border-radius: 12px; padding: 0.7rem; margin: 0.6rem 0; background: #271c40; }
+  .item-texto { margin: 0 0 0.5rem; }
+  .dica { color: #bfb4d8; font-size: 0.9rem; }
+  button { font: inherit; min-height: 56px; padding: 0.5rem 1rem; border-radius: 10px; border: 2px solid #8b79c0; background: #3a2c5c; color: #fff; margin: 0.2rem 0.4rem 0.2rem 0; cursor: pointer; }
+  button:focus-visible, textarea:focus-visible { outline: 4px solid #ffd666; outline-offset: 2px; }
+  .estado { min-width: 11rem; font-weight: bold; }
+  .estado[data-s="0"] { background: #3a2c5c; }
+  .estado[data-s="1"] { background: #1f5a36; border-color: #6fd69b; }
+  .estado[data-s="2"] { background: #7a1f2e; border-color: #ff8a9b; }
+  .principal { background: #d4af37; color: #1d1530; border-color: #d4af37; font-weight: bold; }
+  .nota-texto { margin: 0.4rem 0 0; padding: 0.4rem 0.6rem; border-left: 4px solid #d4af37; background: #1d1530; white-space: pre-wrap; }
+  textarea { width: 100%; min-height: 9rem; font: inherit; padding: 0.6rem; border-radius: 10px; border: 2px solid #8b79c0; background: #120c20; color: #fff; }
+  #relatorio { min-height: 14rem; font-family: ui-monospace, monospace; font-size: 0.9rem; }
+  .so-leitor { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  #fundo { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 10; }
+  #fundo[hidden] { display: none; }
+  #janela { background: #271c40; border: 2px solid #d4af37; border-radius: 14px; padding: 1rem; width: 100%; max-width: 36rem; }
+  #janela h2 { margin-top: 0; }
+</style>
+</head>
+<body>
+<main id="principal">
+  <h1 id="titulo" tabindex="-1">Diagnóstico {{APP}} {{VERSAO}}</h1>
+  <p>Cada item é um botão. Toque duas vezes para mudar o estado, na ordem: não testado, funcionou, com problema. O botão Escrever nota abre uma janela para uma anotação daquele item. No fim, Gerar relatório monta o texto para você copiar e colar no chat.</p>
+  <p class="dica">Tudo o que você marca fica guardado neste aparelho. Os itens com "testado no navegador" foram conferidos só numa página de teste, nunca no celular.</p>
+  <div id="lista"></div>
+
+  <h2>Fim</h2>
+  <button id="obs-botao">Escrever observações gerais</button>
+  <p id="obs-texto" class="nota-texto" hidden></p>
+  <button id="gerar" class="principal">Gerar relatório</button>
+  <button id="limpar">Limpar tudo e recomeçar</button>
+  <div id="saida" hidden>
+    <h2 id="saida-titulo" tabindex="-1">Relatório</h2>
+    <label for="relatorio">Texto do relatório</label>
+    <textarea id="relatorio" readonly></textarea>
+    <button id="copiar" class="principal">Copiar relatório</button>
+    <p class="dica">Se o botão Copiar não funcionar, toque no campo, selecione tudo e copie pelo menu do celular.</p>
+  </div>
+</main>
+
+<div id="fundo" hidden>
+  <div id="janela" role="dialog" aria-modal="true" aria-labelledby="janela-titulo">
+    <h2 id="janela-titulo"></h2>
+    <label for="janela-campo" id="janela-rotulo">Nota</label>
+    <textarea id="janela-campo"></textarea>
+    <div>
+      <button id="janela-ok" class="principal">OK</button>
+      <button id="janela-cancelar">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="fala" class="so-leitor" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+'use strict';
+const APP = '{{APP}}';
+const VERSAO = '{{VERSAO}}';
+const CHAVE = 'diagnostico.' + APP.toLowerCase() + '.' + VERSAO;
+const NOMES = ['não testado', 'funcionou', 'com problema'];
+
+// [área, texto, nota de quem escreveu a lista]
+// {{AREAS}} (troque este bloco inteiro pela lista; formato [área, [[texto, aviso], ...]])
+const AREAS = [
+  ['Área', [['Item de exemplo.', '']]]
+];
+
+// ---- estado guardado
+let dados = { itens: {}, obs: '' };
+try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (g && g.itens) dados = g; } catch (e) {}
+function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (e) {} }
+const ficha = (n) => (dados.itens[n] = dados.itens[n] || { s: 0, nota: '' });
+
+const $ = (id) => document.getElementById(id);
+let falaRelogio;
+function falar(t) {
+  const r = $('fala'); r.textContent = '';
+  setTimeout(() => { r.textContent = t; }, 60);
+  clearTimeout(falaRelogio); falaRelogio = setTimeout(() => { r.textContent = ''; }, 2500 + t.length * 60);
+}
+
+// ---- montar a lista
+const itens = [];   // {n, area, texto, aviso}
+let n = 0;
+AREAS.forEach(([area, lista]) => lista.forEach(([texto, aviso]) => itens.push({ n: ++n, area, texto, aviso })));
+
+const refs = {};
+const raiz = $('lista');
+AREAS.forEach(([area]) => {
+  const h = document.createElement('h2'); h.textContent = area; h.tabIndex = -1; raiz.appendChild(h);
+  const marcar = document.createElement('button'); marcar.textContent = 'Marcar tudo desta área como funcionou';
+  marcar.onclick = () => {
+    itens.filter((i) => i.area === area).forEach((i) => { ficha(i.n).s = 1; atualizar(i.n); });
+    guardar(); falar('Todos os itens de ' + area + ' marcados como funcionou.'); };
+  raiz.appendChild(marcar);
+  const ul = document.createElement('ul'); raiz.appendChild(ul);
+  itens.filter((i) => i.area === area).forEach((i) => {
+    const li = document.createElement('li');
+    const p = document.createElement('p'); p.className = 'item-texto'; p.setAttribute('aria-hidden', 'true');
+    p.textContent = i.n + '. ' + i.texto + (i.aviso ? ' (' + i.aviso + ')' : '');
+    const bs = document.createElement('button'); bs.className = 'estado';
+    bs.onclick = () => { const f = ficha(i.n); f.s = (f.s + 1) % 3; atualizar(i.n); guardar(); falar(NOMES[f.s]); };
+    const bn = document.createElement('button');
+    bn.onclick = () => abrirJanela('Nota do item ' + i.n, 'Nota do item ' + i.n + ': ' + i.texto, ficha(i.n).nota, (v) => { ficha(i.n).nota = v; atualizar(i.n); guardar(); }, bn);
+    const nt = document.createElement('p'); nt.className = 'nota-texto'; nt.hidden = true;
+    li.append(p, bs, bn, nt); ul.appendChild(li);
+    refs[i.n] = { bs, bn, nt, i };
+    atualizar(i.n);
+  });
+});
+
+function atualizar(num) {
+  const { bs, bn, nt, i } = refs[num], f = ficha(num);
+  bs.dataset.s = f.s;
+  bs.textContent = NOMES[f.s].charAt(0).toUpperCase() + NOMES[f.s].slice(1);
+  bs.setAttribute('aria-label', 'Item ' + num + ', ' + i.texto + (i.aviso ? ', ' + i.aviso : '') + '. Estado: ' + NOMES[f.s] + '. Toque duas vezes para mudar.');
+  bn.textContent = f.nota ? 'Editar nota' : 'Escrever nota';
+  bn.setAttribute('aria-label', (f.nota ? 'Editar nota' : 'Escrever nota') + ' do item ' + num);
+  nt.hidden = !f.nota; nt.textContent = f.nota ? 'Nota: ' + f.nota : '';
+}
+
+// ---- janela de nota (OK e Cancelar; o foco volta ao botão de origem)
+let aoFechar = null, botaoOrigem = null;
+function abrirJanela(titulo, rotulo, valor, aoOk, origem) {
+  botaoOrigem = origem; aoFechar = aoOk;
+  $('janela-titulo').textContent = titulo; $('janela-rotulo').textContent = rotulo; $('janela-campo').value = valor || '';
+  $('fundo').hidden = false; $('principal').inert = true;
+  setTimeout(() => $('janela-campo').focus(), 50);
+}
+function fecharJanela(ok) {
+  if ($('fundo').hidden) return;
+  const cb = aoFechar, v = $('janela-campo').value.trim();
+  $('fundo').hidden = true; $('principal').inert = false; aoFechar = null;
+  if (ok && cb) { cb(v); falar(v ? 'Nota guardada.' : 'Nota apagada.'); } else falar('Cancelado.');
+  const alvo = botaoOrigem; botaoOrigem = null;
+  setTimeout(() => { if (alvo) alvo.focus(); }, 80);
+}
+$('janela-ok').onclick = () => fecharJanela(true);
+$('janela-cancelar').onclick = () => fecharJanela(false);
+$('fundo').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { fecharJanela(false); return; }
+  if (e.key !== 'Tab') return;
+  const f = [$('janela-campo'), $('janela-ok'), $('janela-cancelar')], k = f.indexOf(document.activeElement);
+  if (e.shiftKey && k <= 0) { e.preventDefault(); f[2].focus(); } else if (!e.shiftKey && k === 2) { e.preventDefault(); f[0].focus(); }
+});
+
+// ---- observações gerais
+function mostrarObs() { $('obs-texto').hidden = !dados.obs; $('obs-texto').textContent = dados.obs ? 'Observações: ' + dados.obs : ''; $('obs-botao').textContent = dados.obs ? 'Editar observações gerais' : 'Escrever observações gerais'; }
+$('obs-botao').onclick = () => abrirJanela('Observações gerais', 'Observações gerais', dados.obs, (v) => { dados.obs = v; mostrarObs(); guardar(); }, $('obs-botao'));
+mostrarObs();
+
+// ---- relatório
+function relatorio() {
+  const agora = new Date();
+  const L = ['# Diagnóstico ' + APP + ' ' + VERSAO, 'Data: ' + agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), ''];
+  const grupo = (titulo, s) => {
+    const l = itens.filter((i) => ficha(i.n).s === s);
+    L.push('## ' + titulo + ' (' + l.length + ')');
+    if (!l.length) L.push('- nenhum');
+    l.forEach((i) => { const nota = ficha(i.n).nota; L.push('- ' + i.n + '. [' + i.area + '] ' + i.texto + (nota ? ' | Nota: ' + nota.replace(/\n+/g, ' ') : '')); });
+    L.push('');
+  };
+  grupo('Funcionou', 1); grupo('Com problema', 2); grupo('Não testado', 0);
+  L.push('## Observações gerais', dados.obs || '- nenhuma');
+  return L.join('\n');
+}
+$('gerar').onclick = () => {
+  $('relatorio').value = relatorio(); $('saida').hidden = false;
+  falar('Relatório pronto.');
+  setTimeout(() => $('saida-titulo').focus(), 100);
+};
+$('copiar').onclick = async () => {
+  try { await navigator.clipboard.writeText($('relatorio').value); falar('Relatório copiado. Cole no chat.'); }
+  catch (e) { $('relatorio').focus(); $('relatorio').select(); falar('Não consegui copiar sozinho. O texto está selecionado: copie pelo menu do celular.'); }
+};
+$('limpar').onclick = () => abrirJanela('Limpar tudo?', 'Para confirmar, escreva LIMPAR e toque em OK', '', (v) => {
+  if (v.toUpperCase() !== 'LIMPAR') { falar('Não limpei: faltou escrever LIMPAR.'); return; }
+  dados = { itens: {}, obs: '' }; guardar(); itens.forEach((i) => atualizar(i.n)); mostrarObs(); $('saida').hidden = true; falar('Tudo limpo.');
+}, $('limpar'));
+</script>
+</body>
+</html>

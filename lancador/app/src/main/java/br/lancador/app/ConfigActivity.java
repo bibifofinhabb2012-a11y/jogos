@@ -62,6 +62,8 @@ public class ConfigActivity extends TelaBase {
             case "ia": ia(); break;
             case "ia_mensagens": case "ia_ver": case "ia_sozinha": iaSozinha(); break;
             case "ia_para": iaPara(); break;
+            case "recursos": recursos(); break;
+            case "passou": passou(); break;
             case "ligado": ligado(); break;
             case "chave": chave(); break;
             case "notificacoes": notificacoes(); break;
@@ -147,6 +149,8 @@ public class ConfigActivity extends TelaBase {
         l.add(new Object[]{"Sons", "som sons efeito volume miado agata", (Runnable) () -> abrir("sons")});
         l.add(new Object[]{"Avatar", "avatar rosto bichinho aparencia cara agata", (Runnable) () -> abrir("avatar")});
         l.add(new Object[]{"Notificações", "notificacao aviso acesso", (Runnable) () -> abrir("notificacoes")});
+        l.add(new Object[]{"Recursos da Ágata", "recursos agata silencio freios aviso quer responder golpe dinheiro perfil quieta equilibrada", (Runnable) () -> abrir("recursos")});
+        l.add(new Object[]{"O que a Ágata deixou passar", "passar deixou calada silencio mensagens ignoradas", (Runnable) () -> abrir("passou")});
         l.add(new Object[]{"Aparência", "aparencia papel de parede cor cores icone icones doca barra barras letra", (Runnable) () -> abrir("aparencia")});
         l.add(new Object[]{"Tela inicial e tela Agora", "tela inicial agora colunas doca leitura trabalho esvaziar", (Runnable) () -> abrir("widgets")});
         l.add(new Object[]{"Blocos nos ajustes rápidos", "bloco ajustes rapidos", (Runnable) () -> abrir("blocos")});
@@ -278,6 +282,7 @@ public class ConfigActivity extends TelaBase {
         entrada("IA local", IaLocal.temModelo(this) ? "instalada" : "nenhuma", () -> abrir("ialocal"));
         cabecalho("O que " + n + " faz por você");
         entrada("Nas suas mensagens, ícones e fotos", quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
+        entrada("Recursos de " + n, Recursos.quantosLigados(this) + " de " + Recursos.LISTA.length + " ligados", () -> abrir("recursos"));
         entrada(Persona.nosOutrosApps(this), Ajudante.ligado(this) ? "ligad" + Persona.a(this) : "desligad" + Persona.a(this), () -> abrir("ajudante"));
         cabecalho("Quando você não pode atender");
         List<String> on = RespostasActivity.ligados(this);
@@ -327,6 +332,46 @@ public class ConfigActivity extends TelaBase {
         int ni = ModoIA.quantosIcones(this);
         if (ni > 0) linha("Apagar descrições guardadas", "Apagar descrições de ícones guardadas, " + ni, () -> { ModoIA.esquecerIcones(this); mudou(); falar("Apagadas."); desenhar(); }, null);
         ajudaSobre("IA e assistente");
+    }
+
+    /** 2.30: janela dos Recursos da Ágata (plano em PLANO-AGATA.md): perfis prontos e um interruptor por recurso. */
+    private void recursos() {
+        String n = Persona.nome(this);
+        fixarTitulo("Recursos de " + n);
+        texto("Cada recurso é um interruptor. Os de cuidado já vêm ligados; os outros, desligados. Cada interruptor diz o que faz e se usa IA. "
+                + "Estes recursos cuidam de mensagens e não substituem a sua atenção, principalmente em assuntos de saúde e de dinheiro.");
+        cabecalho("Perfis prontos");
+        for (int k = 0; k < Recursos.PERFIS.length; k++) {
+            final int j = k;
+            String o = k == 0 ? "liga os de silêncio e de cuidado, menos o resumo de rajada" : k == 1 ? "os essenciais, sem usar a IA a mais" : "tudo ligado";
+            linha("Perfil " + Recursos.PERFIS[k], o, () -> { int q = Recursos.aplicarPerfil(this, j); desenhar(); falar("Perfil " + Recursos.PERFIS[j] + ". " + q + " recursos ligados."); }, null);
+        }
+        for (int b = 0; b < Recursos.BLOCOS.length; b++) {
+            cabecalho(Recursos.BLOCOS[b]);
+            String bloco = b == 0 ? "A" : "B";
+            for (String[] r : Recursos.LISTA) {
+                if (!r[4].equals(bloco)) continue;
+                final String id = r[0];
+                interruptor(r[1], r[2], Recursos.ligado(this, id), v -> Recursos.ligar(this, id, v));
+            }
+        }
+        cabecalho("O que ela deixou passar");
+        int q = Recursos.listaPassou(this).size();
+        entrada("Ver a lista", q == 0 ? "vazia" : q + " mensagens", () -> abrir("passou"));
+        ajudaSobre("Recursos da Ágata");
+    }
+
+    private void passou() {
+        String n = Persona.nome(this);
+        fixarTitulo("O que " + n + " deixou passar");
+        texto("Mensagens em que " + n + " ficou calada, da mais nova para a mais velha. Só guarda se o recurso \"Guardar o que ela deixou passar\" estiver ligado.");
+        List<String[]> l = Recursos.listaPassou(this);
+        if (l.isEmpty()) { texto("Nada por enquanto."); return; }
+        for (String[] e : l) {
+            String fala = e[0] + ", " + (e[1].isEmpty() ? "alguém" : e[1]) + ": " + (e[2].isEmpty() ? "sem texto" : e[2]) + ". Motivo: " + e[3] + ".";
+            texto(fala);
+        }
+        linha("Apagar a lista", null, () -> { Recursos.limparPassou(this); desenhar(); falar("Lista apagada."); }, null);
     }
 
     private String resumoBanco() {
@@ -1301,8 +1346,11 @@ public class ConfigActivity extends TelaBase {
     private void atualizacoes() {
         fixarTitulo("Atualizações");
         texto("Versão instalada: " + versao() + (MainActivity.versaoNova != null ? ". Há a versão " + MainActivity.versaoNova + "." : "."));
-        if (MainActivity.versaoNova != null) linha("Instalar a versão " + MainActivity.versaoNova, null, () -> lancador("atualizarAgora"), null);
-        linha("Procurar atualização agora", null, () -> lancador("procurarAt"), null);
+        // 2.30: procurar e instalar acontecem aqui mesmo, sem ir para a tela inicial (antes era preciso tocar duas vezes).
+        if (atu == null) atu = new Atualizar(this);
+        Atualizar.ouvinte = ouvinteAt;
+        if (MainActivity.versaoNova != null) linha("Instalar a versão " + MainActivity.versaoNova, null, this::atualizarAgora, null);
+        linha("Procurar atualização agora", null, () -> { instalarSeHouver = false; falar("Procurando."); atu.verificar(); }, null);
         SharedPreferences aj = getSharedPreferences("ajustes", MODE_PRIVATE);
         String modo = aj.getString("atualizar", "sozinho");
         String[] ids = {"sozinho", "avisar", "nao"};
@@ -1360,7 +1408,67 @@ public class ConfigActivity extends TelaBase {
         };
     }
 
+    // ---------------------------------------------------------------- Atualizar o Lançador sem sair da tela (2.30)
+
+    private Atualizar atu;
+    private org.json.JSONObject novaAt;
+    private boolean baixadaAt = false, instalarSeHouver = false;
+
+    private void atualizarAgora() {
+        if (atu == null) return;
+        if (novaAt == null) { instalarSeHouver = true; falar("Procurando a atualização."); atu.verificar(); return; }
+        comecarAt();
+    }
+
+    private void comecarAt() {
+        if (baixadaAt) instalarAt();
+        else { falar("Baixando a versão " + novaAt.optString("versionName") + ". Eu aviso quando estiver pronta."); atu.baixar(); }
+    }
+
+    private void instalarAt() {
+        if (!atu.podeInstalar()) {
+            atu.pedirPermissao();
+            falar("Antes, o Android precisa deixar o Lançador instalar atualizações. Abri o ajuste: ative Permitir desta fonte, volte e toque em Instalar.");
+            return;
+        }
+        falar("Atualizando o Lançador para a versão " + novaAt.optString("versionName") + ". Ele fecha e abre sozinho." + (atu.semPerguntar() ? "" : " O Android vai perguntar: toque em Atualizar."));
+        h.postDelayed(() -> atu.instalar(), 2500);
+    }
+
+    private final Atualizar.Ouvinte ouvinteAt = new Atualizar.Ouvinte() {
+        @Override public void verificada(org.json.JSONObject j, String erro) {
+            boolean instalar = instalarSeHouver;
+            instalarSeHouver = false;
+            if (j == null) { falar("Não consegui procurar a atualização: " + erro); return; }
+            if (j.optInt("versionCode") > j.optInt("instalada")) {
+                novaAt = j;
+                baixadaAt = j.optBoolean("baixada");
+                MainActivity.versaoNova = j.optString("versionName");
+                String nov = j.optString("novidades").isEmpty() ? "" : " Novidades: " + j.optString("novidades");
+                if (instalar) { falar("Há a versão " + j.optString("versionName") + "." + nov); comecarAt(); return; }
+                if ("atualizacoes".equals(secao) && naEscolha == null) desenhar();
+                falar("Há uma versão nova: " + j.optString("versionName") + "." + nov + " Toque em Instalar.");
+            } else {
+                novaAt = null; baixadaAt = false; MainActivity.versaoNova = null;
+                if ("atualizacoes".equals(secao) && naEscolha == null) desenhar();
+                falar("O Lançador já está na versão mais nova.");
+            }
+        }
+        @Override public void progresso(int pct) { if (pct > 0 && pct < 100 && pct % 30 < 10) falar("Baixando, " + pct + " por cento."); }
+        @Override public void baixada(boolean ok, String erro) {
+            if (ok) { baixadaAt = true; if (novaAt != null) instalarAt(); }
+            else falar("Não consegui baixar a atualização: " + erro);
+        }
+        @Override public void resultado(String tipo, String erro) {
+            if ("perguntar".equals(tipo)) return;
+            if ("permissao".equals(tipo)) falar("Falta permitir que o Lançador instale atualizações. Abri o ajuste: ative Permitir desta fonte, volte e toque em Instalar.");
+            else if ("cancelada".equals(tipo)) falar("Atualização cancelada. Quando quiser, toque em Instalar.");
+            else falar("Não consegui instalar a atualização" + (erro.isEmpty() ? "." : ": " + erro));
+        }
+    };
+
     @Override protected void onDestroy() {
+        if (atu != null) { if (Atualizar.telaAberta == this) Atualizar.telaAberta = null; if (Atualizar.ouvinte == ouvinteAt) Atualizar.ouvinte = null; }
         if (secao != null && (secao.equals("complementos") || secao.startsWith("app:"))) Complementos.ouvinte = null;
         super.onDestroy();
     }

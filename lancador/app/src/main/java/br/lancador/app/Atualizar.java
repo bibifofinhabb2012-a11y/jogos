@@ -47,8 +47,8 @@ class Atualizar {
     private static final String JSON_PADRAO = BASE + "lancador.json";
     static final String ACAO_RESULTADO = "br.lancador.app.ATUALIZACAO";
     /** Para o resultado da instalação chegar à página aberta. */
-    static volatile MainActivity telaAberta;
-    private final MainActivity tela;
+    static volatile android.app.Activity telaAberta;
+    private final android.app.Activity tela;
 
     /** Respostas para a tela (sempre na linha principal). */
     interface Ouvinte {
@@ -62,7 +62,7 @@ class Atualizar {
     private JSONObject ultima;
     private volatile boolean baixando = false;
 
-    Atualizar(MainActivity tela) { this.tela = tela; telaAberta = tela; }
+    Atualizar(android.app.Activity tela) { this.tela = tela; telaAberta = tela; }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("atualizar", Context.MODE_PRIVATE); }
     private String enderecoJson() { return prefs(tela).getString("json", JSON_PADRAO); }
@@ -242,7 +242,7 @@ class Atualizar {
     public static class Resultado extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-            MainActivity t = telaAberta;
+            android.app.Activity t = telaAberta;
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirmar = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class) : i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirmar != null) {

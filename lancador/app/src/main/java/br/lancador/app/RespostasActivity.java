@@ -77,6 +77,11 @@ public class RespostasActivity extends TelaBase {
         }
         if (atendenteLigado(this)) atendente(n);
 
+        cabecalho("O que a " + n + " deixou passar");
+        int dp = Recursos.listaPassou(this).size();
+        entrada("Mensagens que ficaram sem aviso", dp == 0 ? "nenhuma anotada" : dp + " anotadas",
+                () -> startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", "passou")));
+
         cabecalho("O que já respondeu");
         List<String> r = new ArrayList<>();
         for (String s : Ausente.quemChamou(this)) r.add("Recado para " + s);

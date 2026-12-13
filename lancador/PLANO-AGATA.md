@@ -1,7 +1,7 @@
 # PLANO-AGATA: recursos da Ágata (Lançador)
 
 Catálogo das ideias discutidas com a usuária para a Ágata e a janela "Recursos da Ágata". Serve de consulta em chats futuros.
-Nada daqui foi implementado ainda (exceto a reorganização das configurações, versão 2.28). Ordem de trabalho e decisões estão no começo.
+Implementado até agora: a reorganização das configurações (2.28) e, em código na 2.30 (ainda sem compilar), os itens 1 a 9, 11, 12, 40 e 41 do catálogo, os perfis e uma janela simples de interruptores (sem famílias, favoritos nem votação). Faltam o 10 e o 43 do primeiro passo. O resto segue como plano. Ordem de trabalho e decisões estão no começo.
 
 Legenda: **SIM** aprovado. **NÃO** recusado. **DEPOIS** aprovado para mais tarde. **?** sem resposta.
 

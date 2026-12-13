@@ -6,9 +6,9 @@ Relatórios por versão em `diagnosticos/<versão>.md`.
 ## Atualizar: Instalar volta para a tela inicial
 - **Descrição:** na tela de atualização, depois de checar a versão, tocar em Instalar volta para a tela inicial; é preciso entrar de novo e tocar em Instalar outra vez. Ela chama de "o mesmo bug de checar versão".
 - **Apareceu em:** antes da 2.28 (aparece de novo no relatório da 2.28; versão exata de origem não registrada).
-- **Corrigido em:** ainda não.
+- **Corrigido em:** 2.30, em código, ainda sem teste no aparelho. Procurar e Instalar passaram a acontecer na própria tela Atualizações, sem abrir a tela inicial.
 - **Voltou em:** —
-- **Para olhar no código:** fluxo checar versão → instalar (provável recriação da tela ao voltar da checagem).
+- **Para olhar no código:** `ConfigActivity.atualizarAgora` e `ouvinteAt`; `Atualizar` aceita qualquer `Activity`.
 
 ## Telas e botões que levam a outras telas ficam confusos
 - **Descrição:** observação geral: alguns botões levam a telas confusas. Só a Central de controle do Shizuku foi citada pelo nome.

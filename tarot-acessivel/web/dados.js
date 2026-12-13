@@ -57,6 +57,9 @@ function mandala(n) {
 const TIRAGENS = [
   { id: 'uma', nome: 'Uma carta', pos: emLinha(1) },
   { id: 'tres', nome: 'Três cartas em linha', titulo: 'Três cartas', pos: emLinha(3) },
+  { id: 'nornes', nome: 'Três Nornes: passado, presente e futuro (runas)', titulo: 'Três Nornes',
+    pos: emLinha(3).map((p, i) => Object.assign(p, { papel: ['Urd, o passado', 'Verdandi, o presente', 'Skuld, o futuro'][i] })),
+    explica: 'Três cartas em linha: a 1 é Urd, o passado; a 2 é Verdandi, o presente; a 3 é Skuld, o futuro.' },
   { id: 'cinco', nome: 'Cinco cartas em linha', titulo: 'Cinco cartas', pos: emLinha(5) },
   { id: 'cruz', nome: 'Cruz, 5 cartas', titulo: 'Cruz', pos: [{ x: 1, y: 1 }, { x: 0, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 2 }],
     explica: '1 no meio, 2 à esquerda, 3 à direita, 4 em cima, 5 embaixo.' },

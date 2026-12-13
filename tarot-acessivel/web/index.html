@@ -178,6 +178,7 @@
   <button class="principal" id="b-nova" data-icone="cartas">Nova tiragem</button>
   <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
+  <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
   <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
   <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
   <button id="b-baralhos" data-icone="baralho">Baralhos</button>
@@ -256,7 +257,15 @@
   <label for="e-pergunta">Pergunta do consulente (opcional; aparece na mesa, no link e no material)</label>
   <textarea id="e-pergunta" rows="3"></textarea>
   </div>
-  <label class="marca" id="e-invertidas-caixa"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas</label>
+  <label class="marca" id="e-invertidas-caixa"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas (nas runas, nove não invertem)</label>
+  <div id="e-estilo-runas-caixa" hidden>
+    <label for="e-estilo-runas">Texto de cada runa</label>
+    <select id="e-estilo-runas">
+      <option value="curto">Curto: a ideia central em uma linha</option>
+      <option value="poetico">Poético: três a cinco segundos de fala</option>
+      <option value="nenhum">Só o nome da runa</option>
+    </select>
+  </div>
   <button class="principal" id="e-ir">Embaralhar</button>
   <button id="e-apagar-minha" class="perigo" hidden>Apagar esta tiragem da lista</button>
   <button class="voltar">Voltar</button>
@@ -1239,9 +1248,13 @@
   <h3>Bateria e tela limpa</h3>
   <p>Em Ajustes, Bateria e atualização, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
+  <h3>Runas e I Ching</h3>
+  <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
+  <p>I Ching: na tela inicial, I Ching. Jogue três moedas seis vezes, no botão ou sacudindo o celular. Cada jogada dá uma linha, de baixo para cima, e o app fala qual foi. No fim ele diz o hexagrama, o texto, as linhas que mudam e o hexagrama para onde ele muda. As consultas ficam guardadas em Consultas anteriores. Os textos dos 64 hexagramas e das runas são curtos e próprios do Ânima.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
+  <p>Imagens das runas: feitas por código com o desenho das letras da fonte GNU FreeMono (licença GPL com exceção de fonte), sobre fundo desenhado pelo Ânima. Os desenhos do I Ching também são feitos por código.</p>
   <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts.</p>
   <p>Sons da abertura: "Singing bowl from Nepal - Key A", de sonocrea, licença Creative Commons Atribuição 4.0 (freesound.org/people/sonocrea/sounds/848194). "Tingsha Cymbal", de steffcaffrey, domínio público (CC0) (freesound.org/people/steffcaffrey/sounds/435074). As duas tigelas eletrônicas são feitas pelo próprio app.</p>
   <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido em Ajustes, Sons e vibração, é criado na hora.</p>
@@ -1267,14 +1280,45 @@
 <div id="avisos" aria-hidden="true"></div>
 <div id="fala" class="so-leitor" aria-live="polite" aria-atomic="true"></div>
 <div id="alerta" class="so-leitor" aria-live="assertive" aria-atomic="true"></div>
+<!-- ===================== I Ching ===================== -->
+<section class="tela" id="tela-iching" hidden>
+  <h2 tabindex="-1">I Ching</h2>
+  <p class="ajuda">Pense na pergunta. Jogue as moedas seis vezes, no botão ou sacudindo o celular: cada jogada dá uma linha, de baixo para cima. No fim o app diz o hexagrama, o que ele conta e quais linhas mudam.</p>
+  <div id="ic-pergunta-caixa">
+    <label for="ic-pergunta">Pergunta (opcional)</label>
+    <input type="text" id="ic-pergunta" autocomplete="off">
+  </div>
+  <label class="marca" id="ic-sacudir-caixa"><input type="checkbox" id="ic-sacudir"> Sacudir o celular joga as moedas</label>
+  <button class="principal" id="ic-jogar">Jogar as moedas: linha 1 de 6</button>
+  <h3 id="ic-linhas-titulo" hidden>Linhas jogadas, de baixo para cima</h3>
+  <ol id="ic-linhas" class="lista"></ol>
+  <div id="ic-resultado" hidden>
+    <h3 id="ic-res-titulo" tabindex="-1"></h3>
+    <p id="ic-res-pergunta" class="ajuda" hidden></p>
+    <div id="ic-res-texto"></div>
+    <button id="ic-ouvir">Ouvir de novo</button>
+    <button id="ic-mandar">Mandar a imagem e o texto</button>
+    <button id="ic-guardar">Guardar a imagem na galeria</button>
+    <canvas id="ic-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
+  </div>
+  <button id="ic-nova" hidden>Nova consulta</button>
+  <button id="ic-anteriores" hidden>Consultas anteriores</button>
+  <ul id="ic-anteriores-lista" class="lista" hidden></ul>
+  <button class="voltar">Voltar</button>
+</section>
+
 <canvas id="tela-desenho" hidden></canvas>
 
 <script src="dados.js"></script>
+<script src="runas-dados.js"></script>
+<script src="runas.js"></script>
 <script src="sinos.js"></script>
 <script src="app.js"></script>
 <script src="material.js"></script>
 <script src="anima.js"></script>
 <script src="praticar.js"></script>
+<script src="iching-dados.js"></script>
+<script src="iching.js"></script>
 <script src="montagem.js"></script>
 <script src="gestos.js"></script>
 <script src="chamada.js"></script>

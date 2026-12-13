@@ -1,6 +1,6 @@
 # Ânima: plano de outros oráculos
 
-Planejado em 13/12/2026. **Nada foi feito ainda.** Só se executa uma fase quando a pessoa mandar ("pode fazer"). Build só com ordem de compilação.
+Planejado em 13/12/2026. **Feitas no código, sem compilar: Fase 1 (runas) e Fase 6 (I Ching, versão inicial).** Só se executa uma fase quando a pessoa mandar ("pode fazer"). Build só com ordem de compilação.
 
 ## Princípios
 - Cada oráculo novo entra como **baralho embutido** sempre que der (molde do Lenormand, 36 cartas em `web/lenormand`). Herda embaralhar, tiragens, invertidas, mesa, link do consulente e imagem para mandar.
@@ -18,7 +18,8 @@ Planejado em 13/12/2026. **Nada foi feito ainda.** Só se executa uma fase quand
 
 ## Fases, em ordem
 
-### Fase 1: runas
+### Fase 1: runas (FEITA no código em 13/12/2026, falta aparelho)
+Implementação: `web/runas.js`, `web/runas-dados.js` (gerado), `ferramentas/gerar_runas.py` (imagens com a fonte GNU FreeMono, não a BabelStone). Estilo do texto escolhido na tela Nova tiragem (curto, poético ou só o nome). Tiragens: Uma carta, Três cartas e Três Nornes (`nornes` em `web/dados.js`).
 - Baralho embutido "Runas", imagem por código com fonte Runic (BabelStone).
 - Tiragens: uma runa, três runas, Três Nornes (passado, presente, futuro).
 - Invertidas já existem no app, mas **nove runas não invertem** (regra em `RUNAS-RASCUNHO.md`).
@@ -41,7 +42,8 @@ Planejado em 13/12/2026. **Nada foi feito ainda.** Só se executa uma fase quand
 - Numerologia, Tzolkin maia, signo chinês e elemento, biorritmo, gematria, oráculo do nome (letras viram runas ou ogham), dados oraculares (aproveitar `web/dados.js`), calendário lunar falado, dicionário de sonhos.
 - Bem depois: mapa astral e astrologia horária (precisam de efemérides).
 
-### Fase 6: I Ching (tela própria, não é baralho)
+### Fase 6: I Ching (tela própria, não é baralho) (versão inicial FEITA no código em 13/12/2026, falta aparelho)
+Implementação: `web/iching.js`, `web/iching-dados.js`. Textos próprios dos 64 hexagramas (a pessoa revisa); só avisa quais linhas mudam e fala o hexagrama resultante. **Ainda não tem as 384 linhas individuais.** Consultas guardadas em `tarot.iching` (até 100), fora do histórico das tiragens.
 - Três moedas: cara 3, coroa 2; soma 6 (yin mutante), 7 (yang fixo), 8 (yin fixo), 9 (yang mutante). Uma linha por toque ou sacudida, de baixo para cima; o app fala cada linha.
 - Resultado falado: hexagrama (número e nome), texto, linhas mutantes, hexagrama resultante. Imagem de seis traços por código.
 - Textos: Wilhelm tem direito autoral. Legge (1899) provável domínio público (confirmar a edição) ou rascunho próprio. Pergunta aberta: começar só com o texto do hexagrama ou já com as 384 linhas mutantes.

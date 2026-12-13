@@ -143,7 +143,8 @@ final class Perguntador {
                 JSONArray a = o.optJSONArray("respostas");
                 if (a != null) for (int k = 0; k < a.length() && rs.size() < 3; k++) if (!a.optString(k).trim().isEmpty()) rs.add(a.optString(k).trim());
                 String f = fala;
-                H.post(() -> mostrar(c, s, f, precisa, rs));
+                final boolean pre = precisa;
+                H.post(() -> mostrar(c, s, f, pre, rs));
             } catch (Exception e) { /* calado: a notificação continua lá */ }
         }).start();
     }

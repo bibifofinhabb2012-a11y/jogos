@@ -11,7 +11,7 @@ Planejado em 13/12/2026. **Nada foi feito ainda.** Só se executa uma fase quand
 
 ## Decidido
 - Runas: duas opções, **Elder Futhark (24)** e **Futhark Mais Novo (16)**. Runa em branco **desligada**.
-- Rascunho dos significados das runas: **a pessoa manda depois**.
+- Rascunho dos significados das runas: **pronto em `RUNAS-RASCUNHO.md`** (13/12/2026), em dois estilos, aguardando revisão da pessoa.
 - Recusados: voz por oraculista; consulta por voz.
 - Búzios: **por último**, quando houver tempo, conduzido pela pessoa (ela sabe jogar). Tradição religiosa: significados e regras vêm dela; não inventar nem copiar de livro. Antes de codar, levantar como joga (16 búzios, odus, leitura).
 - Dicionário de sonhos: só interpretação, **sem número nem animal de aposta**.
@@ -21,7 +21,8 @@ Planejado em 13/12/2026. **Nada foi feito ainda.** Só se executa uma fase quand
 ### Fase 1: runas
 - Baralho embutido "Runas", imagem por código com fonte Runic (BabelStone).
 - Tiragens: uma runa, três runas, Três Nornes (passado, presente, futuro).
-- Invertidas já existem no app.
+- Invertidas já existem no app, mas **nove runas não invertem** (regra em `RUNAS-RASCUNHO.md`).
+- Textos: dois estilos prontos em `RUNAS-RASCUNHO.md` (curto e poético). O app traz os dois e a pessoa escolhe em um ajuste ("estilo do texto das runas"). Falta ela revisar.
 
 ### Fase 2: oráculos pequenos e rápidos
 - Ogham (20 letras das árvores), mesmo molde das runas.

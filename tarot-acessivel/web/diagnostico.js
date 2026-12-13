@@ -5,6 +5,41 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.31': [
+    ['Diagnóstico (novo)', [
+      ['O botão Diagnóstico na tela inicial abre a lista da 1.31.', 'testado no navegador'],
+      ['Tocar duas vezes num item muda o estado, e o TalkBack fala o estado novo.', 'testado no navegador, sem TalkBack'],
+      ['Escrever nota: a janela abre no campo, OK e Cancelar fecham e o foco volta ao mesmo botão.', 'testado no navegador, sem TalkBack'],
+      ['Gerar relatório e Mandar o relatório abre o compartilhar do Android.', 'o compartilhar não foi testado'],
+      ['Relatórios salvos: abrir e mandar um relatório antigo.', 'testado no navegador']
+    ]],
+    ['Runas, ainda sem teste na 1.30', [
+      ['Texto curto, poético e só o nome: o app fala o certo em cada um.', ''],
+      ['Três Nornes: a fala diz Urd, Verdandi e Skuld e o significado de cada runa.', ''],
+      ['Com invertidas ligadas, as nove runas que não invertem saem sempre em pé.', ''],
+      ['Mais Novo: tirar uma tiragem inteira e ouvir os textos.', ''],
+      ['Imagem da tiragem com runas: mandar e guardar.', ''],
+      ['Link da mesa com runas, aberto no navegador do consulente.', ''],
+      ['O TalkBack lê só o nome e o significado, nunca o caractere da runa.', '']
+    ]],
+    ['I Ching, ainda sem teste na 1.30', [
+      ['O botão I Ching na tela inicial abre a tela.', ''],
+      ['Jogar as moedas pelo botão seis vezes e ouvir cada linha.', ''],
+      ['Sacudir o celular joga uma moeda.', ''],
+      ['Som das moedas e vibração.', ''],
+      ['Depois da sexta linha, o foco do TalkBack vai para o resultado.', ''],
+      ['Resultado falado: hexagrama, texto, linhas que mudam e hexagrama novo.', ''],
+      ['Mandar a imagem e o texto, e guardar a imagem na galeria.', ''],
+      ['Consultas anteriores: abrir uma e ouvir de novo.', '']
+    ]],
+    ['Regressão: o que já funcionou na 1.30', [
+      ['Embaralhar sacudindo e tirar carta no Rider-Waite.', ''],
+      ['Tiragem com o Lenormand.', ''],
+      ['Mandar a imagem de uma tiragem normal.', ''],
+      ['Link da mesa para o consulente.', ''],
+      ['Foco do TalkBack ao abrir telas e ao voltar.', '']
+    ]]
+  ],
   '1.30': [
     ['Instalação', [
       ['Atualizou sozinho para a 1.30 e abriu sem travar.', 'não testado em nenhum lugar']

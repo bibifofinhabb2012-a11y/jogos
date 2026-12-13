@@ -7,7 +7,7 @@
 - **Detalhe:** `ANOTACOES.md` (estado de hoje). Versões antigas em `HISTORICO.md`: leia só a seção (`grep -n '^## ' tarot-acessivel/HISTORICO.md`).
 
 ## Estado Atual
-Diagnóstico (código novo, ainda não compilado): tela `Diagnóstico` na tela inicial (`web/diagnostico.js`), lista por versão em `DIAG_LISTAS`, botões que alternam, nota por item, relatório guardado no aparelho e que dá para mandar. Relatórios por versão em `diagnosticos/<versão>.md`, bugs em `diagnosticos/BUGS.md`. Na versão nova, acrescentar a lista dela em `DIAG_LISTAS`. 1.30: 7 funcionaram, 0 com problema, 15 não testados.
+Versão 1.31 (compilada, sem teste no aparelho): inclui a tela Diagnóstico (lista da 1.31 em `DIAG_LISTAS`, com os 15 itens da 1.30 que ficaram sem teste): tela `Diagnóstico` na tela inicial (`web/diagnostico.js`), lista por versão em `DIAG_LISTAS`, botões que alternam, nota por item, relatório guardado no aparelho e que dá para mandar. Relatórios por versão em `diagnosticos/<versão>.md`, bugs em `diagnosticos/BUGS.md`. Na versão nova, acrescentar a lista dela em `DIAG_LISTAS`. 1.30: 7 funcionaram, 0 com problema, 15 não testados.
 Versão 1.30 (compilada, ainda **sem teste no aparelho**; testada só na página com Playwright): runas (baralhos Elder Futhark 24 e Futhark Mais Novo 16, textos curto/poético, nove runas que não invertem, tiragem Três Nornes) e I Ching (tela própria, três moedas por toque ou sacudida, 64 hexagramas, linhas que mudam, consultas guardadas).
 
 ## Próximo Passo

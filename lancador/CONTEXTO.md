@@ -8,6 +8,8 @@
 - **Padrões:** acessibilidade em `_padroes/acessibilidade.md` (este app é a referência).
 
 ## Estado Atual
+Diagnóstico da 2.28 no aparelho (13/12/2026): 15 funcionaram, 2 com problema (Central do Shizuku confusa; Atendimento de clientes a ajustar), 1 não testado (Respostas automáticas). Bug que continua: em Atualizar, Instalar volta à tela inicial e é preciso tocar de novo. Pedido: grade com lugares vazios e ações de soltar/cancelar ao mover item na tela. Detalhes em `diagnosticos/2.28.md` e `diagnosticos/BUGS.md`.
+
 Versão 2.28 (compilada, não testada em aparelho): reorganização das configurações da Ágata. Tela IA e assistente em 4 blocos (quem é, a IA por trás, o que faz por você, quando você não pode atender). Respostas automáticas ficou com todos os ajustes (recado com horário e áudio, atendimento, Ágata pelo Atendente); a tela Modo ausente e o bloco "Quem responde os clientes" de Mais apps saíram. Escolhas com até 4 opções viram botões de opção na tela (`seletor`); botão Ajuda na barra; Ajuda com assuntos que abrem e fecham; `ferramentas/ajuda-html.py` gera `ajuda.html`. Regras em `_padroes/acessibilidade.md`. Antes: 2.27 (tela Respostas automáticas).
 
 ## Próximo Passo

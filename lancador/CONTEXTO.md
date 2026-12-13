@@ -8,7 +8,7 @@
 - **Padrões:** acessibilidade em `_padroes/acessibilidade.md` (este app é a referência).
 
 ## Estado Atual
-Em código, ainda não compilado nem testado em aparelho (vira 2.29): **Editar esta tela** (ação do título; mostra "linha L, coluna C" em cada item e a casa vazia do fim; tocar num item pega, tocar noutro solta na casa dele; Pronto sai; Voltar também sai) e **fixar item** (ações Fixar neste lugar / Soltar a fixação; item fixo guarda a casa e `Dados.arrumarFixos()` reordena os outros em volta; não se move até soltar a fixação). Com um item pego, a tela mostra as mesmas casas e a ação Trocar de lugar com este. Fora da edição a tela é como antes, sem casas vazias. Tarefa nasceu do relatório `diagnosticos/2.28.md`.
+Versão 2.29 (compilada, não testada em aparelho): **Editar esta tela** (ação do título; mostra "linha L, coluna C" em cada item e a casa vazia do fim; tocar num item pega, tocar noutro solta na casa dele; Pronto sai; Voltar também sai) e **fixar item** (ações Fixar neste lugar / Soltar a fixação; item fixo guarda a casa e `Dados.arrumarFixos()` reordena os outros em volta; não se move até soltar a fixação). Com um item pego, a tela mostra as mesmas casas e a ação Trocar de lugar com este. Fora da edição a tela é como antes, sem casas vazias. Tarefa nasceu do relatório `diagnosticos/2.28.md`.
 
 Diagnóstico da 2.28 no aparelho (13/12/2026): 15 funcionaram, 2 com problema (Central do Shizuku confusa; Atendimento de clientes a ajustar), 1 não testado (Respostas automáticas). Bug que continua: em Atualizar, Instalar volta à tela inicial e é preciso tocar de novo. Pedido: grade com lugares vazios e ações de soltar/cancelar ao mover item na tela. Detalhes em `diagnosticos/2.28.md` e `diagnosticos/BUGS.md`.
 

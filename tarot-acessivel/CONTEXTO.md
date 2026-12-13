@@ -10,4 +10,10 @@
 Versão 1.29 (Ajustes em categorias).
 
 ## Próximo Passo
-(a preencher)
+Plano "Outros oráculos" (só planejado, nada feito; decidido em 13/12/2026). Fases em ordem:
+1. **Runas** como baralho embutido: Elder Futhark (24) e Futhark Mais Novo (16), runa em branco desligada. Imagem da carta desenhada por código com fonte Runic (BabelStone). TalkBack lê só o nome ("Fehu, riqueza"), nunca o caractere rúnico (testar no aparelho). Tiragens: uma runa, três runas, Três Nornes; marcar quais tiragens servem a cada baralho (ver bloqueio em `app.js`, função perto da linha 540). Aguardando rascunho dos significados (a pessoa manda; evitar copiar livros).
+2. **Ogham** (20 letras das árvores), mesmo molde das runas.
+3. **Sim ou não** e **pêndulo** (usa o acelerômetro do `Sacudir`), com som próprio.
+4. **Carta do dia** (sorteio uma vez por dia, falada ao abrir).
+5. **I Ching**: tela própria (não é baralho). Três moedas, uma linha por toque ou sacudida, fala cada linha; depois hexagrama, texto, linhas mutantes e hexagrama resultante. Imagem de seis traços por código. Textos: Wilhelm tem direito autoral; Legge (1899) provável domínio público (confirmar edição) ou rascunho próprio. Pergunta aberta: começar só com texto do hexagrama ou já com as linhas mutantes.
+6. Ideias para depois: dados oraculares (reaproveita `dados.js`), Marselha (domínio público), numerologia, sonhos, oráculo por palavra, tiragem combinada, mapa astral (só bem depois).

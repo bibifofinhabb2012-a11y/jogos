@@ -5,6 +5,24 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.33': [
+    ['Mapa astral (novo)', [
+      ['O botão Mapa astral na tela inicial abre a tela.', 'testado no navegador'],
+      ['Data, hora e capital: o resultado é falado e o foco vai para o título.', 'testado no navegador, sem TalkBack'],
+      ['Data vazia ou hora inválida: o app avisa e o foco volta ao campo.', 'testado no navegador, sem TalkBack'],
+      ['Não sei a hora: o resultado vem sem Ascendente, Meio do Céu e casas.', 'testado no navegador'],
+      ['Outro lugar com latitude e longitude, e fuso automático ou digitado.', 'testado no navegador'],
+      ['Conferir Sol, Lua, Ascendente e casas com um mapa que você já tenha de referência.', 'não testado'],
+      ['Ler o mapa, com os significados: foco no título da leitura e fala dos textos longos.', 'testado no navegador, sem TalkBack'],
+      ['Mandar o mapa e a leitura como texto.', 'não testado'],
+      ['Mapas guardados: abrir um e apagar.', 'testado no navegador']
+    ]],
+    ['Regressão', [
+      ['Cálculos e I Ching: abrir, calcular e ouvir.', ''],
+      ['Diagnóstico: abrir a lista, alternar um item e gerar o relatório.', ''],
+      ['Foco do TalkBack ao abrir telas e ao voltar.', '']
+    ]]
+  ],
   '1.32': [
     ['Cálculos (novo)', [
       ['O botão Cálculos na tela inicial abre a tela.', 'testado no navegador'],

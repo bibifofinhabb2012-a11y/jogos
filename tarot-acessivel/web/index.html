@@ -179,6 +179,7 @@
   <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
   <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
+  <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
   <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
@@ -1309,6 +1310,30 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<!-- ===================== Cálculos ===================== -->
+<section class="tela" id="tela-calculos" hidden>
+  <h2 tabindex="-1">Cálculos e oráculos sem sorteio</h2>
+  <p class="ajuda">Respostas calculadas pela data ou pelo nome. Escolha um e preencha o que ele pedir. São jogos de reflexão, não previsões.</p>
+  <h3>Escolha</h3>
+  <ul id="cl-menu" class="lista"></ul>
+  <div id="cl-painel" hidden>
+    <p class="ajuda" id="cl-desc"></p>
+    <div id="cl-c-nome"><label for="cl-nome" id="cl-l-nome">Nome completo</label><input type="text" id="cl-nome" autocomplete="off"></div>
+    <div id="cl-c-nasc"><label for="cl-nasc" id="cl-l-nasc">Data de nascimento</label><input type="text" inputmode="numeric" id="cl-nasc" autocomplete="off" placeholder="25/03/1990"></div>
+    <div id="cl-c-ref"><label for="cl-ref" id="cl-l-ref">Data de referência</label><input type="text" inputmode="numeric" id="cl-ref" autocomplete="off" placeholder="vazio = hoje"></div>
+    <div id="cl-c-busca"><label for="cl-busca" id="cl-l-busca">Palavra do sonho</label><input type="text" id="cl-busca" autocomplete="off"></div>
+    <button class="principal" id="cl-calcular">Calcular</button>
+  </div>
+  <div id="cl-resultado" hidden>
+    <h3 id="cl-res-titulo" tabindex="-1"></h3>
+    <div id="cl-res-texto"></div>
+    <button id="cl-ouvir">Ouvir de novo</button>
+    <button id="cl-mandar">Mandar o texto</button>
+  </div>
+  <button id="cl-esquecer">Apagar o nome e a data guardados neste aparelho</button>
+  <button class="voltar">Voltar</button>
+</section>
+
 <section class="tela" id="tela-diagnostico" hidden>
   <h2 tabindex="-1">Diagnóstico</h2>
   <p class="ajuda" id="dg-intro"></p>
@@ -1342,6 +1367,8 @@
 <script src="praticar.js"></script>
 <script src="iching-dados.js"></script>
 <script src="iching.js"></script>
+<script src="calculos-dados.js"></script>
+<script src="calculos.js"></script>
 <script src="diagnostico.js"></script>
 <script src="montagem.js"></script>
 <script src="gestos.js"></script>

@@ -122,6 +122,33 @@ function mptFrases(r, e) {
   return partes;
 }
 
+/** Leitura com os significados, a partir de mapa-dados.js. */
+function mptLeitura(r) {
+  const partes = [];
+  const c = (id) => r.planetas.find((x) => x.id === id);
+  partes.push('Leitura para reflexão, não previsão. Cada trecho diz o que o corpo representa, o signo e, havendo hora, a casa.');
+  r.planetas.forEach((p) => {
+    let t = p.nome + ', que representa ' + MPD_FUNCAO[p.id] + ', em ' + p.signoNome + '. ' + MPD_SIGNO[p.id][p.signo];
+    if (r.temHora && p.id !== 'no') t += ' Na casa ' + p.casa + ': ' + MPD_CASA[p.casa - 1] + '.';
+    if (p.retrogrado && p.id !== 'no') t += ' ' + MPD_RETROGRADO;
+    partes.push(t);
+  });
+  if (r.asc) {
+    partes.push('Ascendente em ' + r.asc.signoNome + '. ' + MPD_ASC[r.asc.signo]);
+    partes.push('Meio do Céu em ' + r.mc.signoNome + '. ' + MPD_MC[r.mc.signo]);
+  }
+  const dez = r.planetas.filter((x) => x.id !== 'no');
+  const el = [0, 0, 0, 0], mo = [0, 0, 0];
+  dez.forEach((p) => { el[p.signo % 4]++; mo[p.signo % 3]++; });
+  partes.push('Elementos: fogo ' + el[0] + ', terra ' + el[1] + ', ar ' + el[2] + ', água ' + el[3] + '. Modos: cardinal ' + mo[0] + ', fixo ' + mo[1] + ', mutável ' + mo[2] + '.');
+  const ie = el.indexOf(Math.max(...el)), im = mo.indexOf(Math.max(...mo));
+  if (el.filter((n) => n === el[ie]).length === 1) partes.push(MPD_ELEMENTO[ie][1]);
+  if (mo.filter((n) => n === mo[im]).length === 1) partes.push(MPD_MODALIDADE[im][1]);
+  const nomeDe = (id) => (c(id) || (r.asc && r.asc.id === id ? r.asc : r.mc)).nome;
+  r.aspectos.forEach((a) => partes.push(nomeDe(a.a) + ' em ' + a.nome + ' com ' + nomeDe(a.b) + '. ' + MPD_ASPECTO[a.nome]));
+  return partes;
+}
+
 function mptAlternarLugar() {
   const outro = $('mp-lugar').value === 'outro';
   $('mp-c-lat').hidden = !outro; $('mp-c-lon').hidden = !outro;
@@ -136,7 +163,8 @@ function mptCalcular(salvar) {
   if (typeof Astronomy === 'undefined' || typeof mpCalcular !== 'function') { falar('O cálculo do mapa não carregou. Feche e abra o Ânima.', true); return; }
   const r = mpCalcular({ ano: e.dt.y, mes: e.dt.m, dia: e.dt.d, hora: e.hora, min: e.min, fuso: e.fuso, lat: e.lat, lon: e.lon });
   const partes = mptFrases(r, e);
-  mptUltimo = { titulo: 'Mapa astral' + (e.nome ? ' de ' + e.nome : ''), partes };
+  mptUltimo = { titulo: 'Mapa astral' + (e.nome ? ' de ' + e.nome : ''), partes, mapa: r };
+  $('mp-leitura').hidden = true;
   $('mp-res-titulo').textContent = mptUltimo.titulo;
   const box = $('mp-res-texto'); box.innerHTML = '';
   partes.forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
@@ -194,6 +222,18 @@ $('mp-fusoauto').onchange = mptAlternarLugar;
 $('mp-semhora').onchange = mptSemHora;
 $('mp-calcular').onclick = () => mptCalcular(true);
 ['mp-nome', 'mp-data', 'mp-hora', 'mp-lat', 'mp-lon', 'mp-fuso'].forEach((id) => $(id).addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); mptCalcular(true); } }));
+$('mp-ler').onclick = () => {
+  if (!mptUltimo) return;
+  const partes = mptLeitura(mptUltimo.mapa);
+  mptUltimo.leitura = partes;
+  const box = $('mp-leitura-texto'); box.innerHTML = '';
+  partes.forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
+  $('mp-leitura').hidden = false;
+  falar(partes.slice(0, 2).join(' ') + ' A leitura completa está na tela, por itens.');
+  setTimeout(() => $('mp-leitura-titulo').focus(), 120);
+};
+$('mp-ouvir-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) falar(mptUltimo.leitura.join(' ')); };
+$('mp-mandar-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n') + '\n\nLeitura\n' + mptUltimo.leitura.join('\n')); };
 $('mp-ouvir').onclick = () => { if (mptUltimo) falar(mptUltimo.partes.join(' ')); };
 $('mp-mandar').onclick = () => { if (mptUltimo) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n')); };
 $('mp-apagar').onclick = () => { guardar(MPT_CHAVE, []); mptListarSalvos(); falar('Apaguei os mapas guardados neste aparelho.'); };

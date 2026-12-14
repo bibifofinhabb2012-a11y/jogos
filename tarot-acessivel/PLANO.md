@@ -44,7 +44,7 @@ Implementação: `web/calculos.js` (lógica e tela `calculos`), `web/calculos-da
 - Bem depois: mapa astral e astrologia horária (precisam de efemérides).
 
 ### Fase 6: I Ching (tela própria, não é baralho) (versão inicial FEITA no código em 13/12/2026, falta aparelho)
-Implementação: `web/iching.js`, `web/iching-dados.js`. Textos próprios dos 64 hexagramas (a pessoa revisa); só avisa quais linhas mudam e fala o hexagrama resultante. **Ainda não tem as 384 linhas individuais.** Consultas guardadas em `tarot.iching` (até 100), fora do histórico das tiragens.
+Implementação: `web/iching.js`, `web/iching-dados.js`. Textos próprios dos 64 hexagramas (a pessoa revisa); só avisa quais linhas mudam e fala o hexagrama resultante. **As 384 linhas individuais estão em `web/iching-linhas.js` (rascunho próprio de 14/12/2026, a pessoa revisa).** Consultas guardadas em `tarot.iching` (até 100), fora do histórico das tiragens.
 - Três moedas: cara 3, coroa 2; soma 6 (yin mutante), 7 (yang fixo), 8 (yin fixo), 9 (yang mutante). Uma linha por toque ou sacudida, de baixo para cima; o app fala cada linha.
 - Resultado falado: hexagrama (número e nome), texto, linhas mutantes, hexagrama resultante. Imagem de seis traços por código.
 - Textos: Wilhelm tem direito autoral. Legge (1899) provável domínio público (confirmar a edição) ou rascunho próprio. Pergunta aberta: começar só com o texto do hexagrama ou já com as 384 linhas mutantes.

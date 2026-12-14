@@ -35,6 +35,7 @@ function icResultado(linhas) {
     const novo = icAcharHexagrama(linhas.map((l) => (icMuda(l.soma) ? 1 - (icYang(l.soma) ? 1 : 0) : (icYang(l.soma) ? 1 : 0))));
     r.novo = novo;
     r.partes.push((mudam.length === 1 ? 'A linha que muda é a ' : 'As linhas que mudam são a ') + icLista(mudam) + ', contando de baixo para cima.');
+    mudam.forEach((n) => r.partes.push('Linha ' + n + ': ' + IC_LINHAS[h[0] - 1][n - 1]));
     r.partes.push('Ele muda para o hexagrama ' + novo[0] + ', ' + novo[3] + '. ' + icTrig(novo[2]).nome + ' sobre ' + icTrig(novo[1]).nome + '. ' + novo[4]);
   }
   return r;

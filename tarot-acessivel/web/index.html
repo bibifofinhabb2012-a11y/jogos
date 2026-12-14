@@ -180,6 +180,7 @@
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
   <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
   <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
+  <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
   <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
@@ -1334,6 +1335,31 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<section class="tela" id="tela-mapa" hidden>
+  <h2 tabindex="-1">Mapa astral</h2>
+  <p class="ajuda">Calcula as posições dos planetas, o Ascendente, o Meio do Céu e as casas pela data, hora e lugar de nascimento. Zodíaco tropical, casas iguais. É um jogo de reflexão, não uma previsão.</p>
+  <div id="mp-c-nome"><label for="mp-nome">Nome, para guardar o mapa (opcional)</label><input type="text" id="mp-nome" autocomplete="off"></div>
+  <div id="mp-c-data"><label for="mp-data">Data de nascimento (por exemplo 25/03/1990)</label><input type="text" inputmode="numeric" id="mp-data" autocomplete="off" placeholder="25/03/1990"></div>
+  <div id="mp-c-hora"><label for="mp-hora">Hora de nascimento, de 0 a 23 horas (por exemplo 14:30)</label><input type="text" inputmode="numeric" id="mp-hora" autocomplete="off" placeholder="14:30"></div>
+  <label class="marca"><input type="checkbox" id="mp-semhora"> Não sei a hora de nascimento</label>
+  <div id="mp-c-lugar"><label for="mp-lugar">Lugar de nascimento</label><select id="mp-lugar"></select></div>
+  <div id="mp-c-lat" hidden><label for="mp-lat">Latitude em graus decimais. Sul tem sinal de menos (por exemplo -23.55)</label><input type="text" inputmode="text" id="mp-lat" autocomplete="off"></div>
+  <div id="mp-c-lon" hidden><label for="mp-lon">Longitude em graus decimais. Oeste tem sinal de menos (por exemplo -46.63)</label><input type="text" inputmode="text" id="mp-lon" autocomplete="off"></div>
+  <div id="mp-c-fusoauto"><label for="mp-fusoauto">Fuso horário</label><select id="mp-fusoauto"><option value="auto">Automático pelo lugar, com o horário de verão da época</option><option value="manual">Digitar o fuso</option></select></div>
+  <div id="mp-c-fuso" hidden><label for="mp-fuso">Fuso em horas em relação a Greenwich, já com horário de verão se valia (por exemplo -3)</label><input type="text" inputmode="text" id="mp-fuso" autocomplete="off" value="-3"></div>
+  <button class="principal" id="mp-calcular">Calcular o mapa</button>
+  <div id="mp-resultado" hidden>
+    <h3 id="mp-res-titulo" tabindex="-1"></h3>
+    <div id="mp-res-texto"></div>
+    <button id="mp-ouvir">Ouvir de novo</button>
+    <button id="mp-mandar">Mandar o texto</button>
+  </div>
+  <h3 id="mp-salvos-titulo" hidden>Mapas guardados</h3>
+  <ul id="mp-salvos" class="lista" hidden></ul>
+  <button id="mp-apagar" hidden>Apagar os mapas guardados neste aparelho</button>
+  <button class="voltar">Voltar</button>
+</section>
+
 <section class="tela" id="tela-diagnostico" hidden>
   <h2 tabindex="-1">Diagnóstico</h2>
   <p class="ajuda" id="dg-intro"></p>
@@ -1370,6 +1396,9 @@
 <script src="iching.js"></script>
 <script src="calculos-dados.js"></script>
 <script src="calculos.js"></script>
+<script src="vendor/astronomy.browser.min.js"></script>
+<script src="mapa-motor.js"></script>
+<script src="mapa.js"></script>
 <script src="diagnostico.js"></script>
 <script src="montagem.js"></script>
 <script src="gestos.js"></script>

@@ -5,6 +5,26 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.35': [
+    ['Oráculos rápidos (novo)', [
+      ['O botão Oráculos rápidos abre a tela.', 'testado no navegador'],
+      ['Carta do dia: falada, e ao tocar de novo avisa que é a mesma de hoje.', 'testado no navegador'],
+      ['Tirar outra carta do dia pergunta antes de trocar.', 'testado no navegador'],
+      ['Sim ou não: som e vibração diferentes para sim, não e talvez.', 'som e vibração não testados'],
+      ['Pêndulo por botão e sacudindo o celular.', 'sacudir não testado'],
+      ['Ogham de uma e de três letras.', 'testado no navegador'],
+      ['Os textos do Ogham e da carta do dia são para você revisar.', 'não testado']
+    ]],
+    ['Cabala e Mapa astral, ainda sem teste no aparelho', [
+      ['Cabala: ouvir uma Sephirah, o nome pelas letras hebraicas e a tiragem de dez cartas.', ''],
+      ['Mapa astral: calcular e ouvir a leitura.', '']
+    ]],
+    ['Regressão', [
+      ['Cálculos, I Ching, Mapa astral e Cabala: abrir e ouvir.', ''],
+      ['Diagnóstico: abrir a lista, alternar um item e gerar o relatório.', ''],
+      ['Foco do TalkBack ao abrir telas e ao voltar.', '']
+    ]]
+  ],
   '1.34': [
     ['Cabala: árvore da vida (novo)', [
       ['O botão Cabala abre a tela e o foco vai para o título.', 'testado no navegador'],
@@ -17,15 +37,6 @@ const DIAG_LISTAS = {
     ['Mapa astral, ainda sem teste no aparelho', [
       ['Calcular o mapa com data, hora e capital, e ouvir a leitura.', ''],
       ['Conferir Sol, Lua, Ascendente e casas com um mapa de referência.', '']
-    ]],
-    ['Oráculos rápidos (novo, próxima versão)', [
-      ['O botão Oráculos rápidos abre a tela.', 'testado no navegador'],
-      ['Carta do dia: falada, e ao tocar de novo avisa que é a mesma de hoje.', 'testado no navegador'],
-      ['Tirar outra carta do dia pergunta antes de trocar.', 'testado no navegador'],
-      ['Sim ou não: som e vibração diferentes para sim, não e talvez.', 'som e vibração não testados'],
-      ['Pêndulo por botão e sacudindo o celular.', 'sacudir não testado'],
-      ['Ogham de uma e de três letras.', 'testado no navegador'],
-      ['Os textos do Ogham e da carta do dia são para você revisar.', 'não testado']
     ]],
     ['Regressão', [
       ['Cálculos, I Ching e Mapa astral: abrir e ouvir.', ''],

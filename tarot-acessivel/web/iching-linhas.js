@@ -7,9 +7,9 @@
 const IC_LINHAS = [
   // 1 O Criativo
   ["A força ainda está guardada. Não é hora de aparecer: prepare-se em silêncio.",
-   "A força começa a aparecer e atrai quem pode ajudar. Mostre o que sabe, sem exagero.",
-   "Muita atividade e pouco descanso. Quando o dia esfriar, reveja o ritmo: o cuidado evita o tropeço.",
-   "Você pode dar o salto ou ficar onde está. Qualquer das duas escolhas serve, se houver sinceridade.",
+   "Uma presença de valor começa a se destacar sem esforço, ainda sem cargo nem comando. Vale procurar essa pessoa, ou reconhecer que ela pode ser você.",
+   "Sua influência cresce e há muito a fazer, até à noite. O risco é a multidão e a ambição levarem você para longe de si: fique atento e fiel ao que é seu.",
+   "Você pode dar o salto ou se recolher. Não há regra: decida pelo que há de mais fundo em você, e qualquer das duas serve.",
    "A força está no auge e à vista de todos. Convém ter por perto quem enxerga mais longe.",
    "Subir demais deixa a pessoa sozinha. Passou do ponto: é hora de recuar."],
   // 2 O Receptivo

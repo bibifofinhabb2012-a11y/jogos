@@ -5,6 +5,25 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.34': [
+    ['Cabala: árvore da vida (novo)', [
+      ['O botão Cabala abre a tela e o foco vai para o título.', 'testado no navegador'],
+      ['Ouvir uma Sephirah e um caminho: o foco vai para o título do resultado.', 'testado no navegador, sem TalkBack'],
+      ['Numerologia do nome: nome vazio avisa e leva o foco ao campo.', 'testado no navegador'],
+      ['Onde uma carta fica na árvore, maior, número e corte.', 'testado no navegador'],
+      ['Tirar dez cartas na árvore e ouvir as posições.', 'testado no navegador, sem TalkBack'],
+      ['Os textos e a correspondência (Golden Dawn) são para você revisar.', 'não testado']
+    ]],
+    ['Mapa astral, ainda sem teste no aparelho', [
+      ['Calcular o mapa com data, hora e capital, e ouvir a leitura.', ''],
+      ['Conferir Sol, Lua, Ascendente e casas com um mapa de referência.', '']
+    ]],
+    ['Regressão', [
+      ['Cálculos, I Ching e Mapa astral: abrir e ouvir.', ''],
+      ['Diagnóstico: abrir a lista, alternar um item e gerar o relatório.', ''],
+      ['Foco do TalkBack ao abrir telas e ao voltar.', '']
+    ]]
+  ],
   '1.33': [
     ['Mapa astral (novo)', [
       ['O botão Mapa astral na tela inicial abre a tela.', 'testado no navegador'],
@@ -16,14 +35,6 @@ const DIAG_LISTAS = {
       ['Ler o mapa, com os significados: foco no título da leitura e fala dos textos longos.', 'testado no navegador, sem TalkBack'],
       ['Mandar o mapa e a leitura como texto.', 'não testado'],
       ['Mapas guardados: abrir um e apagar.', 'testado no navegador']
-    ]],
-    ['Cabala: árvore da vida (novo, próxima versão)', [
-      ['O botão Cabala abre a tela e o foco vai para o título.', 'testado no navegador'],
-      ['Ouvir uma Sephirah e um caminho: o foco vai para o título do resultado.', 'testado no navegador, sem TalkBack'],
-      ['Numerologia do nome: nome vazio avisa e leva o foco ao campo.', 'testado no navegador'],
-      ['Onde uma carta fica na árvore, maior, número e corte.', 'testado no navegador'],
-      ['Tirar dez cartas na árvore e ouvir as posições.', 'testado no navegador, sem TalkBack'],
-      ['Os textos e a correspondência (Golden Dawn) são para você revisar.', 'não testado']
     ]],
     ['Regressão', [
       ['Cálculos e I Ching: abrir, calcular e ouvir.', ''],

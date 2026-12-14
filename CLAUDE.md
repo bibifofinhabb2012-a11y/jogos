@@ -1,6 +1,6 @@
 # Repositório de apps acessíveis (`bibifofinhabb2012-a11y/jogos`)
 
-Quem pede e testa é cega, usa TalkBack no Android e fala pt-BR. Tudo deve funcionar só com som e texto. Não suponha o gênero de ninguém nos textos.
+Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. Tudo deve funcionar só com som e texto. Não suponha o gênero de ninguém nos textos.
 
 ## Tom e modos
 - **Padrão:** tom técnico, direto e curto, sem personagem nem saudações. Detalhe só se pedirem.
@@ -16,7 +16,8 @@ Quem pede e testa é cega, usa TalkBack no Android e fala pt-BR. Tudo deve funci
 ## Escopo e leitura (economia de contexto)
 - **Trabalhe só na pasta do app pedido.** Nunca leia nem edite outros apps.
 - Comece sempre pelo `CONTEXTO.md` (15 linhas) do app. Leia `ANOTACOES.md` ou `HISTORICO.md` apenas na seção da tarefa.
-- **Padrões:** consulte `_padroes/acessibilidade.md` (foco/TalkBack/WebView) e `_padroes/integracao.md` (Lançador ↔ Atendente). Reutilize, não reinvente.
+- **Busca antes de leitura:** use Grep por termo antes de ler arquivos de código inteiros; leia só os trechos necessários.
+- **Padrões:** leia `_padroes/acessibilidade.md` (foco/TalkBack/WebView) só em tarefas de UI/TalkBack e `_padroes/integracao.md` (Lançador ↔ Atendente) só em integrações. Reutilize, não reinvente.
 - **`CONVENCOES.md`:** leia apenas ao criar app novo, portar recursos ou fazer operações raras (§7).
 - **`CADERNO.md`:** não leia nem edite sem ordem. `"Anote ..."` = adicione com data e app e pare. `"Mostre as ideias"` = liste por app.
 - **Skills:** use `nova-versao`, `diag`, `freesound` e `copia-elliphas` somente quando a tarefa pedir.

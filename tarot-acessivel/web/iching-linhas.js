@@ -144,7 +144,7 @@ const IC_LINHAS = [
    "Olhe a própria vida e decida se avança ou recua.",
    "Observe de perto quem lidera bem: aprender com essa pessoa é uma honra.",
    "Olhe o próprio exemplo. Quem tem estatura não erra.",
-   "Olhe a vida dos outros com atenção, sem julgar."],
+   "Olhe a própria vida de um ponto mais alto e veja o efeito que ela teve nos outros. Quem tem estatura não erra."],
   // 21 Morder para Atravessar
   ["Um pequeno limite impede um grande erro. Aceite a correção e siga.",
    "Resolver um problema fácil custa algum esforço, mas sem erro.",
@@ -171,7 +171,7 @@ const IC_LINHAS = [
    "Volte com calma. Boa sorte.",
    "Voltar várias vezes é arriscado, mas sem erro.",
    "Você anda à parte no meio de muitos e volta ao que é seu.",
-   "Voltar com generosidade, sem arrependimento.",
+   "Voltar com dignidade, de frente com você mesmo. Sem arrependimento.",
    "Voltar sem rumo traz problema. Cuidado: pode custar muito."],
   // 25 A Inocência
   ["Agir sem cálculo, de forma natural. Boa sorte.",
@@ -220,14 +220,14 @@ const IC_LINHAS = [
    "A atração empurra, mas ainda é cedo. Esperar é melhor que correr.",
    "Você se agarra ao que o move e passa a seguir sem escolher. Avançar assim traz humilhação.",
    "A atração é firme: persistir é bom. Quem é próximo acompanha seus pensamentos.",
-   "A atração é sincera, mesmo discreta. Não há arrependimento.",
+   "Você sente a influência, mas mantém a própria vontade. Não é fraqueza nem teimosia: sem arrependimento.",
    "A atração fica só nas palavras. Dê um gesto para aprofundar."],
   // 32 A Duração
   ["Você quer durabilidade cedo demais. Aprofunde antes de prometer para sempre.",
    "O que pesava passa. Siga com o que é firme.",
    "Sem constância no que valoriza, vem vergonha. Persistir assim humilha.",
    "Você procura onde não há o que achar. Pare e reveja o terreno.",
-   "Ser constante no que importa é recompensado. Persistir traz bom resultado.",
+   "Constância cega serve a quem segue regras. Quem decide precisa se adaptar à situação: aí, ser rígido atrapalha.",
    "Agitação constante, sem rumo. Aquiete-se antes de se perder."],
   // 33 A Retirada
   ["Você é o último a sair: há perigo. Não avance mais.",

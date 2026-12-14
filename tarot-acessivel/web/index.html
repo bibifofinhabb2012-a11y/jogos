@@ -181,6 +181,7 @@
   <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
   <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
   <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
+  <button id="b-cabala" data-icone="livro">Cabala: árvore da vida, Sephirot, caminhos e tiragem</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
   <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
@@ -1367,6 +1368,31 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<section class="tela" id="tela-cabala" hidden>
+  <h2 tabindex="-1">Cabala: árvore da vida</h2>
+  <p class="ajuda">A árvore tem 10 esferas, as Sephirot, ligadas por 22 caminhos. Cada caminho leva uma letra hebraica e uma carta dos arcanos maiores, pela correspondência da Golden Dawn. Tudo é falado em lista, sem desenho. É um jogo de reflexão, não uma previsão.</p>
+  <h3>Esferas</h3>
+  <label for="cb-seph">Sephirah</label><select id="cb-seph"></select>
+  <button id="cb-b-seph">Ouvir a Sephirah</button>
+  <h3>Caminhos</h3>
+  <label for="cb-cam">Caminho</label><select id="cb-cam"></select>
+  <button id="cb-b-cam">Ouvir o caminho</button>
+  <h3>Numerologia do nome</h3>
+  <div><label for="cb-nome">Nome, palavra ou frase</label><input type="text" id="cb-nome" autocomplete="off"></div>
+  <button id="cb-b-nome">Calcular pelas letras hebraicas</button>
+  <h3>Cartas</h3>
+  <label for="cb-carta">Carta</label><select id="cb-carta"></select>
+  <button id="cb-b-carta">Onde a carta fica na árvore</button>
+  <button class="principal" id="cb-b-tiragem">Tirar dez cartas na árvore</button>
+  <div id="cb-resultado" hidden>
+    <h3 id="cb-res-titulo" tabindex="-1"></h3>
+    <div id="cb-res-texto"></div>
+    <button id="cb-ouvir">Ouvir de novo</button>
+    <button id="cb-mandar">Mandar o texto</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
 <section class="tela" id="tela-diagnostico" hidden>
   <h2 tabindex="-1">Diagnóstico</h2>
   <p class="ajuda" id="dg-intro"></p>
@@ -1407,6 +1433,8 @@
 <script src="mapa-motor.js"></script>
 <script src="mapa-dados.js"></script>
 <script src="mapa.js"></script>
+<script src="cabala-dados.js"></script>
+<script src="cabala.js"></script>
 <script src="diagnostico.js"></script>
 <script src="montagem.js"></script>
 <script src="gestos.js"></script>

@@ -181,6 +181,7 @@
   <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
   <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
   <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
+  <button id="b-oraculos" data-icone="cartas">Oráculos rápidos: carta do dia, sim ou não, pêndulo e Ogham</button>
   <button id="b-cabala" data-icone="livro">Cabala: árvore da vida, Sephirot, caminhos e tiragem</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
@@ -1393,6 +1394,27 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<section class="tela" id="tela-oraculos" hidden>
+  <h2 tabindex="-1">Oráculos rápidos</h2>
+  <p class="ajuda">Respostas curtas para reflexão, não previsões. A carta do dia fica a mesma até a meia-noite.</p>
+  <button class="principal" id="or-carta">Carta do dia</button>
+  <button id="or-carta-nova">Tirar outra carta do dia</button>
+  <div><label for="or-pergunta">Pergunta, para sim ou não e pêndulo (opcional)</label><input type="text" id="or-pergunta" autocomplete="off"></div>
+  <label class="marca"><input type="checkbox" id="or-talvez"> Aceitar também a resposta talvez no sim ou não</label>
+  <button id="or-simnao">Sim ou não, com a moeda</button>
+  <button id="or-pendulo">Consultar o pêndulo</button>
+  <div id="or-sacudir-caixa"><label class="marca"><input type="checkbox" id="or-sacudir" checked> Sacudir o celular consulta o pêndulo</label></div>
+  <button id="or-ogham1">Ogham: uma letra</button>
+  <button id="or-ogham3">Ogham: três letras, passado, presente e futuro</button>
+  <div id="or-resultado" hidden>
+    <h3 id="or-res-titulo" tabindex="-1"></h3>
+    <div id="or-res-texto"></div>
+    <button id="or-ouvir">Ouvir de novo</button>
+    <button id="or-mandar">Mandar o texto</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
 <section class="tela" id="tela-diagnostico" hidden>
   <h2 tabindex="-1">Diagnóstico</h2>
   <p class="ajuda" id="dg-intro"></p>
@@ -1435,6 +1457,8 @@
 <script src="mapa.js"></script>
 <script src="cabala-dados.js"></script>
 <script src="cabala.js"></script>
+<script src="oraculos-dados.js"></script>
+<script src="oraculos.js"></script>
 <script src="diagnostico.js"></script>
 <script src="montagem.js"></script>
 <script src="gestos.js"></script>

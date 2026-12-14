@@ -157,6 +157,7 @@ const pilha = [];
 function ir(nome, semPilha) {
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
   if (telaAtual === 'iching' && nome !== 'iching') pararSensor();
+  if (telaAtual === 'oraculos' && nome !== 'oraculos') pararSensor();
   if (telaAtual === 'embaralhar' && nome !== 'embaralhar') { pararSensor(); if (monte && baralhoDoMonte) salvarMonte(baralhoDoMonte, monte); }
   if (telaAtual === 'mesa' && nome !== 'mesa') { pararSensor(); if (window.aoSairDaMesa) window.aoSairDaMesa(); }
   if (!semPilha && telaAtual !== nome) pilha.push(telaAtual);
@@ -744,6 +745,7 @@ function embaralharUmaVez(forca, intervalo) {
 }
 let sacudindoDesde = 0, ultimaSacudida = 0, idasSacudindo = 0, ultimoGestoMesa = 0;
 window.sacudida = (forca, intervalo) => {
+  if (telaAtual === 'oraculos') { if (window.orSacudida) window.orSacudida(forca); return; }
   if (telaAtual === 'iching') { if (window.icSacudida) window.icSacudida(forca); return; }
   if (telaAtual === 'embaralhar') { embaralharUmaVez(Number(forca) || 5, intervalo); return; }
   // na mesa: balançar sem parar por 4 segundos pergunta se recomeça a tiragem

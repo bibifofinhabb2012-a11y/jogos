@@ -5,6 +5,35 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.32': [
+    ['Cálculos (novo)', [
+      ['O botão Cálculos na tela inicial abre a tela.', 'testado no navegador'],
+      ['Numerologia, Tzolkin, signo chinês e biorritmo com uma data: o resultado é falado e o foco vai para o título.', 'testado no navegador, sem TalkBack'],
+      ['Data inválida: o app avisa e o foco volta ao campo.', 'testado no navegador, sem TalkBack'],
+      ['Lua do dia, gematria, runas do nome e dados oraculares.', 'testado no navegador'],
+      ['Dicionário de sonhos: escrever uma palavra e ouvir a interpretação.', 'testado no navegador'],
+      ['Nome e nascimento ficam guardados e o botão apaga.', 'testado no navegador'],
+      ['A fala dos textos longos no TalkBack.', 'não testado']
+    ]],
+    ['I Ching: linhas que mudam (novo)', [
+      ['Depois do hexagrama, cada linha que muda é falada como Linha N e o texto.', 'testado no navegador, sem TalkBack'],
+      ['As linhas são claras de ouvir. Anote as que ficaram enigmáticas.', 'os textos são para você revisar']
+    ]],
+    ['I Ching e runas, ainda sem teste na 1.30 e na 1.31', [
+      ['Jogar as moedas pelo botão seis vezes e ouvir cada linha.', ''],
+      ['Sacudir o celular joga uma moeda.', ''],
+      ['Depois da sexta linha, o foco do TalkBack vai para o resultado.', ''],
+      ['Mandar a imagem e o texto do I Ching, e guardar a imagem na galeria.', ''],
+      ['Runas: Três Nornes, invertidas e o TalkBack lendo só o nome e o significado.', ''],
+      ['Imagem e link da mesa com runas.', '']
+    ]],
+    ['Regressão', [
+      ['Diagnóstico: abrir a lista, alternar um item e gerar o relatório.', ''],
+      ['Embaralhar sacudindo e tirar carta no Rider-Waite.', ''],
+      ['Mandar a imagem de uma tiragem normal.', ''],
+      ['Foco do TalkBack ao abrir telas e ao voltar.', '']
+    ]]
+  ],
   '1.31': [
     ['Diagnóstico (novo)', [
       ['O botão Diagnóstico na tela inicial abre a lista da 1.31.', 'testado no navegador'],

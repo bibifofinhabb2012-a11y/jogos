@@ -1,6 +1,6 @@
 # Ânima: plano de outros oráculos
 
-Planejado em 13/12/2026. **Feitas no código, sem compilar: Fase 1 (runas) e Fase 6 (I Ching, versão inicial).** Só se executa uma fase quando a pessoa mandar ("pode fazer"). Build só com ordem de compilação.
+Planejado em 13/12/2026. **Feitas no código, sem compilar: Fase 1 (runas), Fase 5 (cálculos, 14/12/2026) e Fase 6 (I Ching, versão inicial).** Só se executa uma fase quando a pessoa mandar ("pode fazer"). Build só com ordem de compilação.
 
 ## Princípios
 - Cada oráculo novo entra como **baralho embutido** sempre que der (molde do Lenormand, 36 cartas em `web/lenormand`). Herda embaralhar, tiragens, invertidas, mesa, link do consulente e imagem para mandar.
@@ -38,12 +38,13 @@ Implementação: `web/runas.js`, `web/runas-dados.js` (gerado), `ferramentas/ger
 ### Fase 4: oráculos de conjunto pequeno (molde das runas)
 - Litomancia (pedras com símbolos, conjunto autoral), animais de poder, astragalomancia (dados de osso), varetas chinesas (kau cim, 100 poemas), omikuji (sorte japonesa), cartas de afirmação, livro das respostas, oráculo por palavra, Árvore da Vida (10 sefirot), chakras (7 cartas).
 
-### Fase 5: cálculos por data ou nome (sem sorteio)
+### Fase 5: cálculos por data ou nome (sem sorteio) (FEITA no código em 14/12/2026, falta aparelho)
+Implementação: `web/calculos.js` (lógica e tela `calculos`), `web/calculos-dados.js` (textos próprios, a pessoa revisa). Feitos: numerologia, Tzolkin (tradicional, GMT 584283), signo chinês (datas de 21/01 a 20/02 mostram os dois anos), biorritmo, gematria simples, oráculo do nome em runas (sem ogham, que é da Fase 2), dados oraculares (planeta, signo, casa), lua falada (aproximada, ±1 dia) e dicionário de sonhos (~65 símbolos). Fora: mapa astral e astrologia horária.
 - Numerologia, Tzolkin maia, signo chinês e elemento, biorritmo, gematria, oráculo do nome (letras viram runas ou ogham), dados oraculares (aproveitar `web/dados.js`), calendário lunar falado, dicionário de sonhos.
 - Bem depois: mapa astral e astrologia horária (precisam de efemérides).
 
 ### Fase 6: I Ching (tela própria, não é baralho) (versão inicial FEITA no código em 13/12/2026, falta aparelho)
-Implementação: `web/iching.js`, `web/iching-dados.js`. Textos próprios dos 64 hexagramas (a pessoa revisa); só avisa quais linhas mudam e fala o hexagrama resultante. **Ainda não tem as 384 linhas individuais.** Consultas guardadas em `tarot.iching` (até 100), fora do histórico das tiragens.
+Implementação: `web/iching.js`, `web/iching-dados.js`. Textos próprios dos 64 hexagramas (a pessoa revisa); só avisa quais linhas mudam e fala o hexagrama resultante. **As 384 linhas individuais estão em `web/iching-linhas.js` (rascunho próprio de 14/12/2026, a pessoa revisa).** Consultas guardadas em `tarot.iching` (até 100), fora do histórico das tiragens.
 - Três moedas: cara 3, coroa 2; soma 6 (yin mutante), 7 (yang fixo), 8 (yin fixo), 9 (yang mutante). Uma linha por toque ou sacudida, de baixo para cima; o app fala cada linha.
 - Resultado falado: hexagrama (número e nome), texto, linhas mutantes, hexagrama resultante. Imagem de seis traços por código.
 - Textos: Wilhelm tem direito autoral. Legge (1899) provável domínio público (confirmar a edição) ou rascunho próprio. Pergunta aberta: começar só com o texto do hexagrama ou já com as 384 linhas mutantes.

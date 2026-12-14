@@ -17,6 +17,14 @@ const DIAG_LISTAS = {
       ['Mandar o mapa e a leitura como texto.', 'não testado'],
       ['Mapas guardados: abrir um e apagar.', 'testado no navegador']
     ]],
+    ['Cabala: árvore da vida (novo, próxima versão)', [
+      ['O botão Cabala abre a tela e o foco vai para o título.', 'testado no navegador'],
+      ['Ouvir uma Sephirah e um caminho: o foco vai para o título do resultado.', 'testado no navegador, sem TalkBack'],
+      ['Numerologia do nome: nome vazio avisa e leva o foco ao campo.', 'testado no navegador'],
+      ['Onde uma carta fica na árvore, maior, número e corte.', 'testado no navegador'],
+      ['Tirar dez cartas na árvore e ouvir as posições.', 'testado no navegador, sem TalkBack'],
+      ['Os textos e a correspondência (Golden Dawn) são para você revisar.', 'não testado']
+    ]],
     ['Regressão', [
       ['Cálculos e I Ching: abrir, calcular e ouvir.', ''],
       ['Diagnóstico: abrir a lista, alternar um item e gerar o relatório.', ''],

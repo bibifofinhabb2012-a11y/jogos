@@ -6,13 +6,38 @@
 
 param(
     [string]$Base = "D:\agata-pc",
-    [switch]$ApagarModelosAntigos
+    [switch]$ApagarModelosAntigos,
+    [switch]$SemAtualizar
 )
 
 $ErrorActionPreference = "Continue"
 $ProgressPreference = "SilentlyContinue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+# ---------- atalho de dois cliques e autoatualização do instalador ----------
+try {
+    New-Item -ItemType Directory -Force -Path $Base | Out-Null
+    Set-Content -Path (Join-Path $Base "atualizar-agata.cmd") -Encoding ASCII -Value ("@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0instalar.ps1`"")
+} catch { }
+if ((-not $SemAtualizar) -and $PSCommandPath) {
+    try {
+        New-Item -ItemType Directory -Force -Path (Join-Path $Base "tmp") | Out-Null
+        $novo = Join-Path $Base "tmp\instalar-novo.ps1"
+        Invoke-WebRequest ("https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/agata-pc/instalar.ps1?v=" + (Get-Random)) -OutFile $novo -UseBasicParsing -Headers @{ "Cache-Control" = "no-cache" }
+        if (((Get-Item $novo).Length -gt 5000) -and ((Get-FileHash $novo).Hash -ne (Get-FileHash $PSCommandPath).Hash)) {
+            Write-Host "Achei um instalador mais novo. Rodando a versão nova."
+            $outros = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $novo, "-SemAtualizar", "-Base", $Base)
+            if ($ApagarModelosAntigos) { $outros += "-ApagarModelosAntigos" }
+            & powershell @outros
+            $codigoFilho = $LASTEXITCODE
+            try { Copy-Item $novo $PSCommandPath -Force } catch { }
+            exit $codigoFilho
+        }
+    } catch {
+        Write-Host "Não consegui checar se há instalador mais novo. Seguindo com este."
+    }
+}
 
 $script:avisos = 0
 $resultados = New-Object System.Collections.ArrayList

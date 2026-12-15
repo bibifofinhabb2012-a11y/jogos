@@ -376,12 +376,18 @@ class Janela(wx.Frame):
                 and os.path.exists(os.path.join(self._pasta_phonon(), "modelo", "config.json")))
 
     def _sincroniza_cartoes(self):
-        """Copia as vozes clonadas pelo Orfeu (phonon-vozes) para a pasta de vozes do modelo."""
+        """Copia os cartões de voz (.safetensors) para a pasta de vozes do modelo Phonon.
+        Fontes: as vozes do Orfeu (phonon-vozes) e a pasta vozes\\cartoes daqui (é só colocar o arquivo lá)."""
         try:
-            origem = os.path.join(os.environ.get("APPDATA", ""), "Orfeu", "phonon-vozes")
+            pasta_cartoes = os.path.join(BASE, "vozes", "cartoes")
+            os.makedirs(pasta_cartoes, exist_ok=True)
             destino = os.path.join(self._pasta_phonon(), "modelo", "voices")
-            if self._phonon_ok() and os.path.isdir(origem):
-                os.makedirs(destino, exist_ok=True)
+            if not self._phonon_ok():
+                return
+            os.makedirs(destino, exist_ok=True)
+            for origem in (os.path.join(os.environ.get("APPDATA", ""), "Orfeu", "phonon-vozes"), pasta_cartoes):
+                if not os.path.isdir(origem):
+                    continue
                 for f in os.listdir(origem):
                     if f.lower().endswith(".safetensors"):
                         a, b = os.path.join(origem, f), os.path.join(destino, f)

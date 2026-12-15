@@ -690,6 +690,63 @@ def teste_phonon():
         pass
 
 
+def teste_duracao():
+    """Modo quieto: frases de tamanhos diferentes; mostra duração e volume a cada meio segundo."""
+    import subprocess
+    import soundfile as sf
+    pasta = os.path.join(BASE, "teste-phonon")
+    os.makedirs(pasta, exist_ok=True)
+    linhas = ["TESTE DE DURAÇÃO DO PHONON " + datetime.datetime.now().strftime("%d/%m %H:%M")]
+
+    class T:
+        pass
+    t = T()
+    t.cfg = configuracao()
+    t.pasta_tmp = os.path.join(BASE, "tmp")
+    os.makedirs(t.pasta_tmp, exist_ok=True)
+    for nome in ("_pasta_phonon", "_phonon_ok", "_sincroniza_cartoes", "_carrega_phonon", "_sintetiza_phonon"):
+        setattr(T, nome, getattr(Janela, nome))
+    try:
+        t._sincroniza_cartoes()
+        pv = os.path.join(t._pasta_phonon(), "modelo", "voices")
+        cartoes = [f[:-12] for f in sorted(os.listdir(pv)) if f.lower().endswith(".safetensors")] if os.path.isdir(pv) else []
+        vozes = cartoes[:1] + ["default"]
+        t._carrega_phonon()
+        frases = ["Oi.", "Oi, eu sou a Ágata.", "Oi, eu sou a Ágata. Hoje o dia está bonito.",
+                  "Oi, eu sou a Ágata. Hoje o dia está bonito, e eu estou pronta para ajudar você com o que precisar."]
+        for voz in vozes:
+            for k, fr in enumerate(frases):
+                try:
+                    audio, taxa = t._sintetiza_phonon(fr, voz)
+                    n = int(taxa * 0.5)
+                    vol = []
+                    for i in range(0, len(audio), n):
+                        b = audio[i:i + n].astype(np.float64)
+                        vol.append("%.2f" % float(np.sqrt(np.mean(b ** 2))))
+                    sf.write(os.path.join(pasta, "dur-%s-%d.wav" % (re.sub(r"\\W", "", voz)[:8], k)), np.clip(audio, -1, 1), taxa)
+                    linhas.append("voz %s, frase %d (%d letras): %.1f s. Volume a cada 0,5 s: %s"
+                                  % (voz[:10], k + 1, len(fr), len(audio) / float(taxa), " ".join(vol)))
+                except Exception:
+                    linhas.append("voz %s frase %d: ERRO %s" % (voz[:10], k + 1, traceback.format_exc()[-400:]))
+    except Exception:
+        linhas.append("ERRO GERAL: " + traceback.format_exc()[-600:])
+    texto = "\r\n".join(linhas)
+    log(texto)
+    arq = os.path.join(pasta, "duracao.txt")
+    with open(arq, "w", encoding="utf-8-sig") as f:
+        f.write(texto)
+    try:
+        subprocess.run("clip < \"%s\"" % arq, shell=True, timeout=20)
+    except Exception:
+        pass
+    try:
+        winsound.Beep(880, 200)
+        winsound.Beep(1175, 300)
+        os.startfile(arq)
+    except Exception:
+        pass
+
+
 def main():
     app = wx.App()
     Janela()
@@ -698,7 +755,9 @@ def main():
 
 if __name__ == "__main__":
     try:
-        if "--teste-phonon" in sys.argv:
+        if "--teste-duracao" in sys.argv:
+            teste_duracao()
+        elif "--teste-phonon" in sys.argv:
             teste_phonon()
         else:
             main()

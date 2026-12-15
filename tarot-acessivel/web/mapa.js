@@ -105,14 +105,19 @@ function mptFrases(r, e) {
   const partes = [];
   partes.push('Nascimento em ' + dia + (e.hora == null ? ', hora desconhecida' : ', às ' + e.hora + (e.hora === 1 ? ' hora' : ' horas') + (e.min ? ' e ' + e.min + (e.min === 1 ? ' minuto' : ' minutos') : '')) + ', em ' + e.lugarNome + '. Fuso: ' + mptFusoFala(e.fuso) + ' em relação a Greenwich.' + e.fusoNota);
   if (!r.temHora) partes.push('Sem a hora, não há Ascendente, Meio do Céu nem casas. Os planetas valem para o meio-dia; a Lua pode mudar de signo no dia.');
-  else partes.push('Casas iguais, contadas a partir do Ascendente. O Nó é o Nó Norte médio da Lua.');
+  else partes.push((r.sistema === 'placidus' ? 'Casas de Placidus.' : 'Casas iguais, contadas a partir do Ascendente.') + ' O Nó é o Nó Norte médio da Lua e a Lilith é a média.');
   r.planetas.forEach((p) => {
     partes.push(p.nome + ' em ' + p.signoNome + ', ' + mptGraus(p) + (r.temHora ? ', casa ' + p.casa : '') + (p.retrogrado ? ', retrógrado' : '') + '.');
   });
   if (r.asc) {
     partes.push('Ascendente em ' + r.asc.signoNome + ', ' + mptGraus(r.asc) + '.');
     partes.push('Meio do Céu em ' + r.mc.signoNome + ', ' + mptGraus(r.mc) + '.');
+    const ds = mpPosicao((r.asc.lon + 180) % 360), ic = mpPosicao((r.mc.lon + 180) % 360);
+    partes.push('Descendente em ' + ds.signoNome + ', ' + mptGraus(ds) + '. Fundo do Céu em ' + ic.signoNome + ', ' + mptGraus(ic) + '.');
   }
+  (r.extras || []).forEach((p) => {
+    partes.push(p.nome + ' em ' + p.signoNome + ', ' + mptGraus(p) + (r.temHora ? ', casa ' + p.casa : '') + (p.retrogrado ? ', retrógrado' : '') + '.');
+  });
   const nomeDe = (id) => (r.planetas.find((x) => x.id === id) || (r.asc && r.asc.id === id ? r.asc : r.mc)).nome;
   partes.push(r.aspectos.length ? 'Aspectos, são ' + r.aspectos.length + ':' : 'Nenhum aspecto dentro das margens.');
   r.aspectos.forEach((a) => {

@@ -9,6 +9,8 @@ import json
 import re
 import threading
 import queue
+import shutil
+import ctypes
 import time
 import datetime
 import traceback
@@ -70,6 +72,10 @@ class Janela(wx.Frame):
         self.pasta_tmp = os.path.join(BASE, "tmp")
         os.makedirs(self.pasta_tmp, exist_ok=True)
 
+        self._sincroniza_cartoes()
+        self.vozes = self._monta_vozes()
+        self.voz_atual = self._voz_inicial()
+
         p = wx.Panel(self)
         v = wx.BoxSizer(wx.VERTICAL)
 
@@ -97,8 +103,8 @@ class Janela(wx.Frame):
         self.c_modelo.Bind(wx.EVT_CHOICE, lambda e: self.trocar_modelo())
 
         v.Add(wx.StaticText(p, label="Voz da Ágata"), 0, wx.ALL, 6)
-        self.c_motor = wx.Choice(p, choices=["Dora, voz feminina", "Faber, voz masculina"])
-        self.c_motor.SetSelection(0 if self._motor() == "kokoro" else 1)
+        self.c_motor = wx.Choice(p, choices=[x[0] for x in self.vozes])
+        self.c_motor.SetSelection(self.vozes.index(self.voz_atual))
         v.Add(self.c_motor, 0, wx.LEFT | wx.RIGHT, 6)
         self.c_motor.Bind(wx.EVT_CHOICE, lambda e: self.trocar_voz())
 
@@ -357,24 +363,54 @@ class Janela(wx.Frame):
             self.piper_voz = PiperVoice.load(onnx)
         return self.piper_voz
 
+    # ----- lista de vozes: Dora (Kokoro), Phonon (padrão e clonadas do Orfeu) e Faber (Piper) -----
     def _arquivos_kokoro(self):
         d = os.path.join(BASE, "vozes", "kokoro")
         return os.path.join(d, "kokoro-v1.0.onnx"), os.path.join(d, "voices-v1.0.bin")
 
-    def _motor(self):
-        """kokoro (voz feminina Dora) se estiver instalado e funcionando; senão piper (Faber)."""
-        if getattr(self, "kokoro_quebrado", False):
-            return "piper"
-        if self.cfg.get("motor", "kokoro") == "kokoro" and all(os.path.exists(x) for x in self._arquivos_kokoro()):
-            return "kokoro"
-        return "piper"
+    def _pasta_phonon(self):
+        return os.path.join(BASE, "phonon")
 
-    def _carrega_kokoro(self):
-        if getattr(self, "kokoro", None) is None:
-            from kokoro_onnx import Kokoro
-            modelo, vozes = self._arquivos_kokoro()
-            self.kokoro = Kokoro(modelo, vozes)
-        return self.kokoro
+    def _phonon_ok(self):
+        return (os.path.exists(os.path.join(self._pasta_phonon(), "ptts_ffi.dll"))
+                and os.path.exists(os.path.join(self._pasta_phonon(), "modelo", "config.json")))
+
+    def _sincroniza_cartoes(self):
+        """Copia as vozes clonadas pelo Orfeu (phonon-vozes) para a pasta de vozes do modelo."""
+        try:
+            origem = os.path.join(os.environ.get("APPDATA", ""), "Orfeu", "phonon-vozes")
+            destino = os.path.join(self._pasta_phonon(), "modelo", "voices")
+            if self._phonon_ok() and os.path.isdir(origem):
+                os.makedirs(destino, exist_ok=True)
+                for f in os.listdir(origem):
+                    if f.lower().endswith(".safetensors"):
+                        a, b = os.path.join(origem, f), os.path.join(destino, f)
+                        if not os.path.exists(b) or os.path.getsize(a) != os.path.getsize(b):
+                            shutil.copyfile(a, b)
+        except Exception:
+            log("cartões: " + traceback.format_exc())
+
+    def _monta_vozes(self):
+        lista = []
+        if all(os.path.exists(x) for x in self._arquivos_kokoro()):
+            lista.append(("Dora, voz feminina", "kokoro", ""))
+        if self._phonon_ok():
+            pasta = os.path.join(self._pasta_phonon(), "modelo", "voices")
+            if os.path.isdir(pasta):
+                for f in sorted(os.listdir(pasta)):
+                    if f.lower().endswith(".safetensors"):
+                        nome = f[:-len(".safetensors")]
+                        lista.append(("Phonon, voz clonada " + nome, "phonon", nome))
+            lista.append(("Phonon, voz padrão do modelo", "phonon", "default"))
+        lista.append(("Faber, voz masculina", "piper", ""))
+        return lista
+
+    def _voz_inicial(self):
+        escolhida = self.cfg.get("voz_escolhida", "")
+        for v in self.vozes:
+            if "%s:%s" % (v[1], v[2]) == escolhida:
+                return v
+        return self.vozes[0]
 
     def salvar_cfg(self):
         try:
@@ -384,26 +420,78 @@ class Janela(wx.Frame):
             log("config: " + traceback.format_exc())
 
     def trocar_voz(self):
-        self.cfg["motor"] = "kokoro" if self.c_motor.GetSelection() == 0 else "piper"
+        self.voz_atual = self.vozes[self.c_motor.GetSelection()]
+        self.cfg["voz_escolhida"] = "%s:%s" % (self.voz_atual[1], self.voz_atual[2])
         self.salvar_cfg()
-        if self.cfg["motor"] == "kokoro" and self._motor() != "kokoro":
-            self.estado("A voz Dora não está instalada. Rode o instalador de novo. Usando a voz Faber.")
-            self.c_motor.SetSelection(1)
-            return
         self.falar("Oi, eu sou a Ágata. É assim que eu falo.")
 
-    def _sintetiza(self, frase):
-        if self._motor() == "kokoro":
+    def _cai_para_piper(self, motor):
+        for k, v in enumerate(self.vozes):
+            if v[1] == "piper":
+                self.voz_atual = v
+                wx.CallAfter(self.c_motor.SetSelection, k)
+                break
+        self.estado("A voz escolhida deu erro. Usando a voz Faber. Veja log\\app.txt.")
+
+    # ----- motores -----
+    def _carrega_kokoro(self):
+        if getattr(self, "kokoro", None) is None:
+            from kokoro_onnx import Kokoro
+            modelo, vozes = self._arquivos_kokoro()
+            self.kokoro = Kokoro(modelo, vozes)
+        return self.kokoro
+
+    def _carrega_phonon(self):
+        if getattr(self, "_pt_h", None) is None:
+            os.environ.setdefault("RAYON_NUM_THREADS", "6")
+            pasta = self._pasta_phonon()
             try:
-                amostras, taxa = self._carrega_kokoro().create(
-                    frase, voice=self.cfg.get("voz_kokoro", "pf_dora"),
-                    speed=float(self.cfg.get("velocidade", 1.0)), lang="pt-br")
-                return amostras, taxa
+                os.add_dll_directory(pasta)
             except Exception:
-                log("kokoro falhou, usando piper: " + traceback.format_exc())
-                self.kokoro_quebrado = True
-                wx.CallAfter(self.c_motor.SetSelection, 1)
-                self.estado("A voz Dora deu erro. Usando a voz Faber. Veja log\\app.txt.")
+                pass
+            lib = ctypes.CDLL(os.path.join(pasta, "ptts_ffi.dll"))
+            self._pt_quadro = ctypes.CFUNCTYPE(ctypes.c_bool, ctypes.POINTER(ctypes.c_float), ctypes.c_size_t, ctypes.c_void_p)
+
+            class Resultado(ctypes.Structure):
+                _fields_ = [("frames", ctypes.c_uint32), ("samples", ctypes.c_size_t),
+                            ("ttfa_ms", ctypes.c_double), ("total_ms", ctypes.c_double)]
+            self._pt_res = Resultado
+            lib.ptts_new.restype = ctypes.c_void_p
+            lib.ptts_new.argtypes = [ctypes.c_char_p, ctypes.c_uint32, ctypes.c_char_p]
+            lib.ptts_speak.restype = ctypes.c_bool
+            lib.ptts_speak.argtypes = [ctypes.c_void_p, ctypes.c_char_p, self._pt_quadro, ctypes.c_void_p, ctypes.POINTER(Resultado)]
+            lib.ptts_set_voice.restype = ctypes.c_bool
+            lib.ptts_set_voice.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+            lib.ptts_last_error.restype = ctypes.c_char_p
+            lib.ptts_last_error.argtypes = [ctypes.c_void_p]
+            h = lib.ptts_new(os.path.join(pasta, "modelo").encode("utf-8"), 0, b"pt")
+            if not h:
+                erro = lib.ptts_last_error(None)
+                raise RuntimeError("Phonon: " + (erro.decode("utf-8", "replace") if erro else "não abriu"))
+            self._pt_lib, self._pt_h, self._pt_voz = lib, h, None
+        return self._pt_lib, self._pt_h
+
+    def _sintetiza_phonon(self, frase, voz):
+        lib, h = self._carrega_phonon()
+        if self._pt_voz != voz:
+            if not lib.ptts_set_voice(h, voz.encode("utf-8")):
+                erro = lib.ptts_last_error(h)
+                raise RuntimeError("Phonon voz: " + (erro.decode("utf-8", "replace") if erro else "?"))
+            self._pt_voz = voz
+        pedacos = []
+
+        def quadro(pcm, n, usuario):
+            pedacos.append(np.ctypeslib.as_array(pcm, shape=(int(n),)).copy())
+            return True
+        cb = self._pt_quadro(quadro)
+        res = self._pt_res()
+        if not lib.ptts_speak(h, frase.encode("utf-8"), cb, None, ctypes.byref(res)):
+            erro = lib.ptts_last_error(h)
+            raise RuntimeError("Phonon fala: " + (erro.decode("utf-8", "replace") if erro else "?"))
+        audio = np.concatenate(pedacos) if pedacos else np.zeros(0, dtype=np.float32)
+        return audio, 24000
+
+    def _sintetiza_piper(self, frase):
         v = self._carrega_voz()
         taxa = v.config.sample_rate
         if hasattr(v, "synthesize_stream_raw"):  # piper-tts 1.2
@@ -411,6 +499,23 @@ class Janela(wx.Frame):
             return np.frombuffer(dados, dtype=np.int16), taxa
         partes = [c.audio_int16_array for c in v.synthesize(frase)]  # piper-tts 1.3 ou mais novo
         return (np.concatenate(partes) if partes else np.zeros(0, dtype=np.int16)), taxa
+
+    def _sintetiza(self, frase):
+        motor, param = self.voz_atual[1], self.voz_atual[2]
+        if motor == "kokoro":
+            try:
+                return self._carrega_kokoro().create(frase, voice=self.cfg.get("voz_kokoro", "pf_dora"),
+                                                     speed=float(self.cfg.get("velocidade", 1.0)), lang="pt-br")
+            except Exception:
+                log("kokoro falhou: " + traceback.format_exc())
+                self._cai_para_piper(motor)
+        elif motor == "phonon":
+            try:
+                return self._sintetiza_phonon(frase, param)
+            except Exception:
+                log("phonon falhou: " + traceback.format_exc())
+                self._cai_para_piper(motor)
+        return self._sintetiza_piper(frase)
 
     def parar_fala(self):
         self.geracao = getattr(self, "geracao", 0) + 1

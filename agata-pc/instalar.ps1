@@ -214,7 +214,7 @@ if ($py) {
     if (-not (Test-Path $vpy)) { [void](Roda $py @("-m", "venv", (Join-Path $Base "venv"))) }
     if (Test-Path $vpy) {
         [void](Roda $vpy @("-m", "pip", "install", "--upgrade", "pip"))
-        foreach ($pacote in @("numpy", "requests", "sounddevice", "faster-whisper", "piper-tts", "wxPython")) {
+        foreach ($pacote in @("numpy", "requests", "sounddevice", "faster-whisper", "piper-tts", "kokoro-onnx", "soundfile", "wxPython")) {
             $cod = Roda $vpy @("-m", "pip", "install", $pacote)
             if ($cod -eq 0) { Registra "Pacote $pacote" "ok" "" } else { Registra "Pacote $pacote" "falhou" (FimDaSaida 2) }
         }
@@ -287,13 +287,47 @@ if ((Test-Path $vpy) -and (Test-Path $onnx) -and (Test-Path $json)) {
     }
 }
 
+# ---------- voz feminina Dora (Kokoro) ----------
+$kDir = Join-Path $Base "vozes\kokoro"
+New-Item -ItemType Directory -Force -Path $kDir | Out-Null
+$kBase = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+try {
+    foreach ($f in @("kokoro-v1.0.onnx", "voices-v1.0.bin")) {
+        $alvo = Join-Path $kDir $f
+        if ((Test-Path $alvo) -and ((Get-Item $alvo).Length -gt 1MB)) { continue }
+        Invoke-WebRequest ($kBase + $f) -OutFile ($alvo + ".parte") -UseBasicParsing
+        Move-Item ($alvo + ".parte") $alvo -Force
+    }
+    $testeK = Join-Path $Base "ferramentas\testar_kokoro.py"
+    Set-Content -Path $testeK -Encoding UTF8 -Value @"
+import sys, os, soundfile as sf
+from kokoro_onnx import Kokoro
+d = sys.argv[1]
+k = Kokoro(os.path.join(d, "kokoro-v1.0.onnx"), os.path.join(d, "voices-v1.0.bin"))
+a, sr = k.create("Olá, eu sou a Ágata. Esta é a minha voz nova.", voice="pf_dora", speed=1.0, lang="pt-br")
+sf.write(sys.argv[2], a, sr)
+print("ok")
+"@
+    $wavK = Join-Path $Base "tmp\teste-kokoro.wav"
+    if (Test-Path $wavK) { Remove-Item $wavK -Force }
+    $cod = Roda $vpy @($testeK, $kDir, $wavK)
+    if (($cod -eq 0) -and (Test-Path $wavK)) {
+        Registra "Voz Dora (Kokoro)" "ok" "Vou tocar a voz feminina agora."
+        try { (New-Object System.Media.SoundPlayer $wavK).PlaySync() } catch { }
+    } else {
+        Registra "Voz Dora (Kokoro)" "falhou" ("Não gerou áudio: " + (FimDaSaida 3))
+    }
+} catch {
+    Registra "Voz Dora (Kokoro)" "falhou" ("Download falhou: " + $_.Exception.Message)
+}
+
 # ====================================================================
 # ETAPA 6: o programa da Ágata e o atalho para abrir
 # ====================================================================
 Diz "Etapa 6 de 6: programa da Ágata."
 $fonte = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/claude/eloquent-brahmagupta-fyl7ou/agata-pc/"
 try {
-    Invoke-WebRequest ($fonte + "agata.py") -OutFile (Join-Path $Base "agata.py") -UseBasicParsing
+    Invoke-WebRequest ($fonte + "agata.py?v=" + (Get-Random)) -OutFile (Join-Path $Base "agata.py") -UseBasicParsing
     Set-Content -Path (Join-Path $Base "iniciar-agata.cmd") -Encoding ASCII -Value "@echo off`r`n`"%~dp0venv\Scripts\pythonw.exe`" `"%~dp0agata.py`""
     Registra "Programa da Ágata" "ok" "Para abrir, execute D:\agata-pc\iniciar-agata.cmd."
 } catch {

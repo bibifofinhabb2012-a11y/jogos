@@ -96,6 +96,12 @@ class Janela(wx.Frame):
         v.Add(self.c_modelo, 0, wx.LEFT | wx.RIGHT, 6)
         self.c_modelo.Bind(wx.EVT_CHOICE, lambda e: self.trocar_modelo())
 
+        v.Add(wx.StaticText(p, label="Voz da Ágata"), 0, wx.ALL, 6)
+        self.c_motor = wx.Choice(p, choices=["Dora, voz feminina", "Faber, voz masculina"])
+        self.c_motor.SetSelection(0 if self._motor() == "kokoro" else 1)
+        v.Add(self.c_motor, 0, wx.LEFT | wx.RIGHT, 6)
+        self.c_motor.Bind(wx.EVT_CHOICE, lambda e: self.trocar_voz())
+
         self.c_voz = wx.CheckBox(p, label="Responder em voz &alta")
         self.c_voz.SetValue(True)
         self.voz_ligada = True
@@ -351,7 +357,53 @@ class Janela(wx.Frame):
             self.piper_voz = PiperVoice.load(onnx)
         return self.piper_voz
 
+    def _arquivos_kokoro(self):
+        d = os.path.join(BASE, "vozes", "kokoro")
+        return os.path.join(d, "kokoro-v1.0.onnx"), os.path.join(d, "voices-v1.0.bin")
+
+    def _motor(self):
+        """kokoro (voz feminina Dora) se estiver instalado e funcionando; senão piper (Faber)."""
+        if getattr(self, "kokoro_quebrado", False):
+            return "piper"
+        if self.cfg.get("motor", "kokoro") == "kokoro" and all(os.path.exists(x) for x in self._arquivos_kokoro()):
+            return "kokoro"
+        return "piper"
+
+    def _carrega_kokoro(self):
+        if getattr(self, "kokoro", None) is None:
+            from kokoro_onnx import Kokoro
+            modelo, vozes = self._arquivos_kokoro()
+            self.kokoro = Kokoro(modelo, vozes)
+        return self.kokoro
+
+    def salvar_cfg(self):
+        try:
+            with open(os.path.join(BASE, "config.json"), "w", encoding="utf-8") as f:
+                json.dump(self.cfg, f, ensure_ascii=False, indent=1)
+        except Exception:
+            log("config: " + traceback.format_exc())
+
+    def trocar_voz(self):
+        self.cfg["motor"] = "kokoro" if self.c_motor.GetSelection() == 0 else "piper"
+        self.salvar_cfg()
+        if self.cfg["motor"] == "kokoro" and self._motor() != "kokoro":
+            self.estado("A voz Dora não está instalada. Rode o instalador de novo. Usando a voz Faber.")
+            self.c_motor.SetSelection(1)
+            return
+        self.falar("Oi, eu sou a Ágata. É assim que eu falo.")
+
     def _sintetiza(self, frase):
+        if self._motor() == "kokoro":
+            try:
+                amostras, taxa = self._carrega_kokoro().create(
+                    frase, voice=self.cfg.get("voz_kokoro", "pf_dora"),
+                    speed=float(self.cfg.get("velocidade", 1.0)), lang="pt-br")
+                return amostras, taxa
+            except Exception:
+                log("kokoro falhou, usando piper: " + traceback.format_exc())
+                self.kokoro_quebrado = True
+                wx.CallAfter(self.c_motor.SetSelection, 1)
+                self.estado("A voz Dora deu erro. Usando a voz Faber. Veja log\\app.txt.")
         v = self._carrega_voz()
         taxa = v.config.sample_rate
         if hasattr(v, "synthesize_stream_raw"):  # piper-tts 1.2

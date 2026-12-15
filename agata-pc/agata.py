@@ -468,6 +468,8 @@ class Janela(wx.Frame):
             lib.ptts_speak.argtypes = [ctypes.c_void_p, ctypes.c_char_p, self._pt_quadro, ctypes.c_void_p, ctypes.POINTER(Resultado)]
             lib.ptts_set_voice.restype = ctypes.c_bool
             lib.ptts_set_voice.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+            lib.ptts_set_temperature.restype = ctypes.c_bool
+            lib.ptts_set_temperature.argtypes = [ctypes.c_void_p, ctypes.c_float]
             lib.ptts_last_error.restype = ctypes.c_char_p
             lib.ptts_last_error.argtypes = [ctypes.c_void_p]
             h = lib.ptts_new(os.path.join(pasta, "modelo").encode("utf-8"), 0, b"pt")
@@ -475,6 +477,11 @@ class Janela(wx.Frame):
                 erro = lib.ptts_last_error(None)
                 raise RuntimeError("Phonon: " + (erro.decode("utf-8", "replace") if erro else "não abriu"))
             self._pt_lib, self._pt_h, self._pt_voz = lib, h, None
+            if self.cfg.get("phonon_temperatura") is not None:
+                try:
+                    lib.ptts_set_temperature(h, float(self.cfg["phonon_temperatura"]))
+                except Exception:
+                    log("temperatura: " + traceback.format_exc())
         return self._pt_lib, self._pt_h
 
     def _sintetiza_phonon(self, frase, voz):
@@ -494,7 +501,17 @@ class Janela(wx.Frame):
         if not lib.ptts_speak(h, frase.encode("utf-8"), cb, None, ctypes.byref(res)):
             erro = lib.ptts_last_error(h)
             raise RuntimeError("Phonon fala: " + (erro.decode("utf-8", "replace") if erro else "?"))
+        self._pt_ultimos = pedacos
         audio = np.concatenate(pedacos) if pedacos else np.zeros(0, dtype=np.float32)
+        pico = float(np.max(np.abs(audio))) if audio.size else 0.0
+        log("phonon: %d amostras, %d quadros, pico %.2f, primeiro som %.0f ms, total %.0f ms, voz %s"
+            % (audio.size, len(pedacos), pico, res.ttfa_ms, res.total_ms, voz))
+        audio = np.clip(audio, -1.0, 1.0)
+        try:
+            import soundfile as sf
+            sf.write(os.path.join(self.pasta_tmp, "phonon-ultimo.wav"), audio, 24000)
+        except Exception:
+            pass
         return audio, 24000
 
     def _sintetiza_piper(self, frase):
@@ -590,6 +607,89 @@ class Janela(wx.Frame):
         self.Destroy()
 
 
+def teste_phonon():
+    """Modo quieto: sintetiza com o Phonon sem tocar nada, grava WAVs e um relatório.
+    Uso: python agata.py --teste-phonon  (o relatório vai para a área de transferência e abre no Bloco de Notas)"""
+    import subprocess
+    import soundfile as sf
+    pasta = os.path.join(BASE, "teste-phonon")
+    os.makedirs(pasta, exist_ok=True)
+    linhas = ["TESTE QUIETO DO PHONON " + datetime.datetime.now().strftime("%d/%m %H:%M")]
+
+    class T:
+        pass
+    t = T()
+    t.cfg = configuracao()
+    t.pasta_tmp = os.path.join(BASE, "tmp")
+    os.makedirs(t.pasta_tmp, exist_ok=True)
+    for nome in ("_pasta_phonon", "_phonon_ok", "_sincroniza_cartoes", "_carrega_phonon", "_sintetiza_phonon"):
+        setattr(T, nome, getattr(Janela, nome))
+    try:
+        t._sincroniza_cartoes()
+        if not t._phonon_ok():
+            raise RuntimeError("Phonon não está instalado em " + t._pasta_phonon())
+        vozes = ["default"]
+        pv = os.path.join(t._pasta_phonon(), "modelo", "voices")
+        if os.path.isdir(pv):
+            vozes = [f[:-12] for f in sorted(os.listdir(pv)) if f.lower().endswith(".safetensors")] + vozes
+        lib, h = t._carrega_phonon()
+        frase = "Oi, eu sou a Ágata. Hoje o dia está bonito, e eu estou pronta para ajudar você."
+        linhas.append("Frase: " + frase)
+        for voz in vozes:
+            for temp in (None, 0.3, 0.6):
+                if temp is not None:
+                    lib.ptts_set_temperature(h, float(temp))
+                rot = "%s temperatura %s" % (voz[:24], "padrão" if temp is None else temp)
+                try:
+                    audio, taxa = t._sintetiza_phonon(frase, voz)
+                    ped = t._pt_ultimos
+                    x = audio.astype(np.float64)
+                    bruto = np.concatenate(ped) if ped else x
+                    pico = float(np.max(np.abs(bruto))) if bruto.size else 0.0
+                    fora = float(np.mean(np.abs(bruto) > 1.0)) * 100 if bruto.size else 0.0
+                    rms = float(np.sqrt(np.mean(x ** 2))) if x.size else 0.0
+                    dc = float(np.mean(x)) if x.size else 0.0
+                    saltos = []
+                    pos = 0
+                    for c in ped[:-1]:
+                        pos += len(c)
+                        if 0 < pos < len(bruto):
+                            saltos.append(abs(float(bruto[pos]) - float(bruto[pos - 1])))
+                    dif = np.abs(np.diff(bruto)) if bruto.size > 1 else np.zeros(1)
+                    tipico = float(np.median(dif)) if dif.size else 0.0
+                    maxsalto = max(saltos) if saltos else 0.0
+                    if x.size > 2048:
+                        esp = np.abs(np.fft.rfft(x[:len(x) // 2 * 2])) ** 2
+                        alto = float(esp[int(len(esp) * 8000 / 12000):].sum() / max(esp.sum(), 1e-12)) * 100
+                    else:
+                        alto = 0.0
+                    arq = "phonon-%s-%s.wav" % (re.sub(r"\W", "", voz)[:12], "pad" if temp is None else str(temp))
+                    sf.write(os.path.join(pasta, arq), np.clip(audio, -1, 1), taxa)
+                    linhas.append("%s: %.1f s, %d quadros, pico %.2f, acima de 1.0: %.2f%%, volume médio %.3f, desvio DC %.4f, "
+                                  "maior salto entre quadros %.3f (típico %.4f), energia acima de 8 kHz %.1f%%, arquivo %s"
+                                  % (rot, len(audio) / float(taxa), len(ped), pico, fora, rms, dc, maxsalto, tipico, alto, arq))
+                except Exception:
+                    linhas.append("%s: ERRO %s" % (rot, traceback.format_exc()[-400:]))
+    except Exception:
+        linhas.append("ERRO GERAL: " + traceback.format_exc()[-600:])
+    linhas.append("WAVs em " + pasta)
+    texto = "\r\n".join(linhas)
+    log(texto)
+    arq = os.path.join(pasta, "relatorio.txt")
+    with open(arq, "w", encoding="utf-8-sig") as f:
+        f.write(texto)
+    try:
+        subprocess.run("clip < \"%s\"" % arq, shell=True, timeout=20)
+    except Exception:
+        pass
+    try:
+        winsound.Beep(880, 200)
+        winsound.Beep(1175, 300)
+        os.startfile(arq)
+    except Exception:
+        pass
+
+
 def main():
     app = wx.App()
     Janela()
@@ -598,7 +698,10 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        if "--teste-phonon" in sys.argv:
+            teste_phonon()
+        else:
+            main()
     except Exception:
         log("erro geral: " + traceback.format_exc())
         try:

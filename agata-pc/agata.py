@@ -9,6 +9,7 @@ import json
 import re
 import threading
 import queue
+import time
 import datetime
 import traceback
 
@@ -89,6 +90,12 @@ class Janela(wx.Frame):
             linha.Add(b, 0, wx.ALL, 4)
         v.Add(linha, 0, wx.LEFT, 2)
 
+        v.Add(wx.StaticText(p, label="Reconhecimento da sua voz"), 0, wx.ALL, 6)
+        self.c_modelo = wx.Choice(p, choices=["Rápido, menos preciso", "Preciso, mais lento"])
+        self.c_modelo.SetSelection(0 if self.cfg.get("whisper", "base") == "base" else 1)
+        v.Add(self.c_modelo, 0, wx.LEFT | wx.RIGHT, 6)
+        self.c_modelo.Bind(wx.EVT_CHOICE, lambda e: self.trocar_modelo())
+
         self.c_voz = wx.CheckBox(p, label="Responder em voz &alta")
         self.c_voz.SetValue(True)
         self.voz_ligada = True
@@ -152,14 +159,53 @@ class Janela(wx.Frame):
         except Exception:
             self.estado("O Ollama não está respondendo. Abra o Ollama e tente de novo.")
 
+    def _nome_whisper(self):
+        return "base" if self.cfg.get("whisper", "base") == "base" else "small"
+
+    def _garante_whisper(self, nome):
+        pasta = os.path.join(BASE, "whisper", nome)
+        os.makedirs(pasta, exist_ok=True)
+        for arq in ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"):
+            alvo = os.path.join(pasta, arq)
+            if os.path.exists(alvo) and os.path.getsize(alvo) > 0:
+                continue
+            self.estado("Baixando o modelo %s do reconhecimento de voz. Só na primeira vez." % nome)
+            url = "https://huggingface.co/Systran/faster-whisper-%s/resolve/main/%s" % (nome, arq)
+            with requests.get(url, stream=True, timeout=60) as r:
+                r.raise_for_status()
+                with open(alvo + ".parte", "wb") as f:
+                    for bloco in r.iter_content(1 << 20):
+                        f.write(bloco)
+            os.replace(alvo + ".parte", alvo)
+        return pasta
+
     def _carrega_whisper(self):
-        if self.whisper is None:
+        nome = self._nome_whisper()
+        if self.whisper is None or getattr(self, "whisper_nome", None) != nome:
             from faster_whisper import WhisperModel
+            pasta = self._garante_whisper(nome)
             self.estado("Carregando o reconhecimento de voz.")
-            self.whisper = WhisperModel(os.path.join(BASE, "whisper", "small"), device="cpu",
-                                        compute_type="int8", cpu_threads=6)
+            self.whisper = WhisperModel(pasta, device="cpu", compute_type="int8", cpu_threads=6)
+            self.whisper_nome = nome
             self.estado("Pronta. Escreva e dê Enter, ou aperte F2 para falar.")
         return self.whisper
+
+    def trocar_modelo(self):
+        self.cfg["whisper"] = "base" if self.c_modelo.GetSelection() == 0 else "small"
+        try:
+            with open(os.path.join(BASE, "config.json"), "w", encoding="utf-8") as f:
+                json.dump(self.cfg, f, ensure_ascii=False, indent=1)
+        except Exception:
+            log("config: " + traceback.format_exc())
+
+        def carrega():
+            try:
+                self._carrega_whisper()
+                self.estado("Reconhecimento trocado para o modo %s." % ("rápido" if self.cfg["whisper"] == "base" else "preciso"))
+            except Exception:
+                log("troca whisper: " + traceback.format_exc())
+                self.estado("Não consegui trocar. Veja a conexão com a internet.")
+        threading.Thread(target=carrega, daemon=True).start()
 
     # ---------- gravar e transcrever ----------
     def alternar_gravacao(self):
@@ -198,17 +244,22 @@ class Janela(wx.Frame):
             threading.Thread(target=self._transcrever, args=(audio,), daemon=True).start()
 
     def _transcrever(self, audio):
+        t0 = time.time()
         try:
             m = self._carrega_whisper()
-            partes, _ = m.transcribe(audio, language="pt", beam_size=1)
+            partes, _ = m.transcribe(audio, language="pt", beam_size=1, vad_filter=True,
+                                     without_timestamps=True, condition_on_previous_text=False)
             texto = " ".join(s.text.strip() for s in partes).strip()
         except Exception:
             log("transcrição: " + traceback.format_exc())
             texto = ""
+        seg = time.time() - t0
+        log("transcrição levou %.1f s (%s)" % (seg, getattr(self, "whisper_nome", "?")))
         if not texto:
             self.ocupado = False
             self.estado("Não entendi. Tente de novo.")
             return
+        self.estado("Entendi em %.1f segundos. Pensando." % seg)
         self._responder(texto)
 
     # ---------- conversar ----------

@@ -35,7 +35,7 @@ Implementação: `web/runas.js`, `web/runas-dados.js` (gerado), `ferramentas/ger
 - Tiragens: conferir se há Cruz Celta e Ferradura; Grand Tableau do Lenormand (36 cartas, leitura por casas); roda do ano em 12 casas.
 - Biblioteca de baralhos prontos de domínio público, baixados num toque.
 
-### Fase 4: oráculos de conjunto pequeno (molde das runas)
+### Fase 4: oráculos de conjunto pequeno (molde das runas) (FEITA no código em 15/12/2026 como telas próprias em `Mais oráculos`: chakras, animais, afirmação, litomancia, livro das respostas, palavra, ossos, varetas e omikuji, com PDF por consulta, livreto e caderno; falta aparelho e a revisão dos textos)
 - Litomancia (pedras com símbolos, conjunto autoral), animais de poder, astragalomancia (dados de osso), varetas chinesas (kau cim, 100 poemas), omikuji (sorte japonesa), cartas de afirmação, livro das respostas, oráculo por palavra, Árvore da Vida (10 sefirot), chakras (7 cartas).
 
 ### Fase 5: cálculos por data ou nome (sem sorteio) (FEITA no código em 14/12/2026, falta aparelho)

@@ -75,7 +75,15 @@ function Roda([string]$exe, [string[]]$argumentos) {
     $saida = & $exe @argumentos 2>&1 | Out-String
     $codigo = $LASTEXITCODE
     Add-Content -Path $logCmd -Value $saida
+    $script:ultimaSaida = $saida
     return $codigo
+}
+
+function FimDaSaida([int]$n) {
+    $l = @(($script:ultimaSaida -split "`r?`n") | Where-Object { $_.Trim() -ne "" })
+    if ($l.Count -eq 0) { return "sem mensagem" }
+    $ini = [math]::Max(0, $l.Count - $n)
+    return (($l[$ini..($l.Count - 1)]) -join " / ")
 }
 
 function TamanhoBytes([string]$pasta) {
@@ -208,7 +216,7 @@ if ($py) {
         [void](Roda $vpy @("-m", "pip", "install", "--upgrade", "pip"))
         foreach ($pacote in @("numpy", "requests", "sounddevice", "faster-whisper", "piper-tts")) {
             $cod = Roda $vpy @("-m", "pip", "install", $pacote)
-            if ($cod -eq 0) { Registra "Pacote $pacote" "ok" "" } else { Registra "Pacote $pacote" "falhou" "Veja o log." }
+            if ($cod -eq 0) { Registra "Pacote $pacote" "ok" "" } else { Registra "Pacote $pacote" "falhou" (FimDaSaida 2) }
         }
     } else {
         Registra "Ambiente" "falhou" "Não consegui criar o ambiente isolado."
@@ -222,15 +230,30 @@ if ($py) {
 # ====================================================================
 Diz "Etapa 4 de 5: reconhecimento de voz."
 if (Test-Path $vpy) {
-    $scriptW = Join-Path $Base "ferramentas\baixar_whisper.py"
-    Set-Content -Path $scriptW -Encoding UTF8 -Value @"
+    # Baixa os arquivos direto, sem a biblioteca do Hugging Face (ela usa atalhos de arquivo que o Windows nega sem privilégio).
+    $wDir = Join-Path $Base "whisper\small"
+    New-Item -ItemType Directory -Force -Path $wDir | Out-Null
+    $wUrl = "https://huggingface.co/Systran/faster-whisper-small/resolve/main/"
+    $falhouDown = ""
+    foreach ($f in @("config.json", "model.bin", "tokenizer.json", "vocabulary.txt")) {
+        $alvo = Join-Path $wDir $f
+        if ((Test-Path $alvo) -and ((Get-Item $alvo).Length -gt 0)) { continue }
+        try { Invoke-WebRequest ($wUrl + $f) -OutFile $alvo -UseBasicParsing }
+        catch { $falhouDown = "$f : " + $_.Exception.Message; if (Test-Path $alvo) { Remove-Item $alvo -Force }; break }
+    }
+    if ($falhouDown -ne "") {
+        Registra "Whisper small" "falhou" ("Download: " + $falhouDown)
+    } else {
+        $scriptW = Join-Path $Base "ferramentas\testar_whisper.py"
+        Set-Content -Path $scriptW -Encoding UTF8 -Value @"
 import sys
 from faster_whisper import WhisperModel
-WhisperModel("small", device="cpu", compute_type="int8", download_root=sys.argv[1])
+WhisperModel(sys.argv[1], device="cpu", compute_type="int8")
 print("ok")
 "@
-    $cod = Roda $vpy @($scriptW, (Join-Path $Base "whisper"))
-    if ($cod -eq 0) { Registra "Whisper small" "ok" "Modelo baixado." } else { Registra "Whisper small" "falhou" "Veja o log." }
+        $cod = Roda $vpy @($scriptW, $wDir)
+        if ($cod -eq 0) { Registra "Whisper small" "ok" "Modelo baixado e carregado." } else { Registra "Whisper small" "falhou" ("Baixou, mas não carregou: " + (FimDaSaida 3)) }
+    }
 } else {
     Registra "Whisper small" "pulado" "Sem ambiente."
 }

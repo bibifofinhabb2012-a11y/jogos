@@ -32,4 +32,4 @@ Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. T
 
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`.
-- **Outros:** `meu-bebe/` (`web/meu-bebe.html`), `simulador-de-vida/` (C++ Windows), `estudio-subliminal/`, `voz-inteira/`, `atendimento-mago-celular/`, `diagnostico-pc/` (PowerShell Windows, NVDA; `diagnostico-pc.ps1` + zip com instalador).
+- **Outros:** `meu-bebe/` (`web/meu-bebe.html`), `simulador-de-vida/` (C++ Windows), `estudio-subliminal/`, `voz-inteira/`, `atendimento-mago-celular/`, `diagnostico-pc/` (PowerShell Windows, NVDA; `diagnostico-pc.ps1` + zip com instalador), `agata-pc/` (assistente de voz com IA local para Windows, NVDA; Python, Ollama, Whisper, Piper, Kokoro, Phonon; `instalar.ps1` + `agata.py`).

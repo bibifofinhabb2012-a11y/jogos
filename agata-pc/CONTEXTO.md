@@ -7,8 +7,9 @@
 - **Linguagem do app:** Python em ambiente isolado `D:\agata-pc\venv`.
 
 ## Estado Atual
-Instalação base testada no PC dela (Ollama na pasta nova a 23 tokens/s, Python 3.12, pacotes, Whisper small, voz Piper). `agata.py` (janela wxPython: F2 grava, Esc para a fala, Enter envia; Whisper, Ollama, Piper) e etapa 6 do instalador escritos, **ainda não testados no PC**. Atalho: `D:\agata-pc\iniciar-agata.cmd`. Erros do app vão para `log\app.txt`.
-Não rodar duas cópias do instalador ao mesmo tempo (atrapalham uma à outra).
+Testado no PC dela: Ollama (23 tokens/s), Python 3.12, pacotes, Whisper (rápido base ou preciso small, escolha na janela), voz Piper Faber, voz Dora (Kokoro), janela wxPython com NVDA, resposta em fluxo (fala a primeira frase enquanto o modelo escreve).
+Phonon: modelo `phonon40pt` baixado pelo Orfeu e copiado para `D:\agata-pc\phonon\modelo`. A `ptts_ffi.dll` do Orfeu fecha com 0xc000001d (instrução ilegal) no Ryzen 5 2600; a tarefa `.github/workflows/agata-phonon.yml` (x86-64-v3) compilou e publicou a DLL na release `agata-pc`; o instalador baixa de lá. **Ainda não testado:** instalador novo e a voz clonada (cartão em `D:\agata-pc\vozes\cartoes`). Se ainda der 0xc000001d, rodar a tarefa com `cpu=x86-64-v2`.
+Não rodar duas cópias do instalador ao mesmo tempo.
 
 ## Próximo Passo
-Ela roda o instalador de novo e abre `iniciar-agata.cmd`; testar com NVDA (foco, leitura da conversa, F2, voz). Depois: apagar `.ollama\models` do C: (`-ApagarModelosAntigos`), clonagem de voz XTTS com o áudio dela em `vozes\minha-voz`, ferramentas (abrir programas, lembretes, e-mail), palavra de ativação, testar Vulkan no Ollama.
+Confirmar a voz Phonon (cartão da amiga). Apagar `.ollama\models` do C: (`-ApagarModelosAntigos`). Ferramentas da Ágata (abrir programas, lembretes, notas, área de transferência), palavra de ativação, testar modelo de texto melhor (Gemma ou Qwen), Whisper na GPU (DirectML) só se precisar.

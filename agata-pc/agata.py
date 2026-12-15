@@ -468,6 +468,8 @@ class Janela(wx.Frame):
             lib.ptts_speak.argtypes = [ctypes.c_void_p, ctypes.c_char_p, self._pt_quadro, ctypes.c_void_p, ctypes.POINTER(Resultado)]
             lib.ptts_set_voice.restype = ctypes.c_bool
             lib.ptts_set_voice.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+            lib.ptts_set_temperature.restype = ctypes.c_bool
+            lib.ptts_set_temperature.argtypes = [ctypes.c_void_p, ctypes.c_float]
             lib.ptts_last_error.restype = ctypes.c_char_p
             lib.ptts_last_error.argtypes = [ctypes.c_void_p]
             h = lib.ptts_new(os.path.join(pasta, "modelo").encode("utf-8"), 0, b"pt")
@@ -475,6 +477,11 @@ class Janela(wx.Frame):
                 erro = lib.ptts_last_error(None)
                 raise RuntimeError("Phonon: " + (erro.decode("utf-8", "replace") if erro else "não abriu"))
             self._pt_lib, self._pt_h, self._pt_voz = lib, h, None
+            if self.cfg.get("phonon_temperatura") is not None:
+                try:
+                    lib.ptts_set_temperature(h, float(self.cfg["phonon_temperatura"]))
+                except Exception:
+                    log("temperatura: " + traceback.format_exc())
         return self._pt_lib, self._pt_h
 
     def _sintetiza_phonon(self, frase, voz):
@@ -495,6 +502,15 @@ class Janela(wx.Frame):
             erro = lib.ptts_last_error(h)
             raise RuntimeError("Phonon fala: " + (erro.decode("utf-8", "replace") if erro else "?"))
         audio = np.concatenate(pedacos) if pedacos else np.zeros(0, dtype=np.float32)
+        pico = float(np.max(np.abs(audio))) if audio.size else 0.0
+        log("phonon: %d amostras, %d quadros, pico %.2f, primeiro som %.0f ms, total %.0f ms, voz %s"
+            % (audio.size, len(pedacos), pico, res.ttfa_ms, res.total_ms, voz))
+        audio = np.clip(audio, -1.0, 1.0)
+        try:
+            import soundfile as sf
+            sf.write(os.path.join(self.pasta_tmp, "phonon-ultimo.wav"), audio, 24000)
+        except Exception:
+            pass
         return audio, 24000
 
     def _sintetiza_piper(self, frase):

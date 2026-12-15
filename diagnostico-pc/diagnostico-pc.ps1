@@ -1,7 +1,9 @@
-﻿# Diagnóstico do PC, versão 2.3.
+﻿# Diagnóstico do PC, versão 2.4.
 # Lista os USB conectados com nomes reais e porta, vigia um dispositivo, avisa de alertas,
 # mostra a saúde dos discos, gera e compara relatórios e aplica correções de energia.
 # Feito para uso com NVDA. Rodar com: powershell -ExecutionPolicy Bypass -File diagnostico-pc.ps1
+
+param([string]$Modo = '')
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -32,6 +34,7 @@ $script:arqRegistro = Join-Path $script:pasta 'registro.log'
 [void](New-Item -ItemType Directory -Force -Path $script:pasta)
 [void](New-Item -ItemType Directory -Force -Path $script:pastaRel)
 
+$script:caminhoScript = $PSCommandPath
 $script:ctrlNum = @{}
 $script:ctrlNome = @{}
 $script:cachePci = @{}
@@ -452,7 +455,19 @@ function Get-MapaPortas {
 }
 
 # ---------- Discos ----------
+function Ler-DiscosAdmin {
+  $arq = Join-Path $script:pasta 'discos-admin.json'
+  if (-not (Test-Path $arq)) { return $null }
+  $f = Get-Item $arq
+  if (((Get-Date) - $f.LastWriteTime).TotalHours -gt 2) { return $null }
+  $j = Get-Content -Raw -Path $arq -Encoding UTF8 | ConvertFrom-Json
+  return @($j)
+}
+
 function Get-DiscosSaude {
+  if (-not (Test-Admin)) { $cache = Ler-DiscosAdmin; if ($cache) { return $cache } }
+  $lido = ''
+  if (Test-Admin) { $lido = (Get-Date).ToString('HH:mm') }
   $res = @()
   foreach ($pd in (Get-PhysicalDisk)) {
     $rc = $pd | Get-StorageReliabilityCounter
@@ -481,13 +496,13 @@ function Get-DiscosSaude {
     elseif ($rc.Temperature -ge 60) { $motivos += "temperatura $($rc.Temperature) graus"; if ($nivel -lt 1) { $nivel = 1 } }
     $ver = @('OK', 'ATENÇÃO', 'PROBLEMA')[$nivel]
     if ($semDados -and $nivel -eq 0) {
-      if ($ehUsb) { $ver = 'sem dados (disco USB)' } else { $ver = 'SEM DADOS'; $motivos += 'o Windows não deu os contadores de saúde, abra o programa como administrador' }
+      if ($ehUsb) { $ver = 'sem dados (disco USB)' } else { $ver = 'SEM DADOS'; $motivos += 'o Windows não deu os contadores de saúde; use o botão Saúde dos discos, Alt mais S, que pede permissão de administrador' }
     }
     $res += [pscustomobject]@{
       Num = $num; Nome = ($pd.FriendlyName -replace '\s+', ' ').Trim(); Letras = $letras; Tipo = $pd.MediaType
       Saude = $pd.HealthStatus; Desgaste = $rc.Wear; Temp = $rc.Temperature; Horas = $rc.PowerOnHours
       ErrLeitura = $rc.ReadErrorsTotal; ErrEscrita = $rc.WriteErrorsTotal
-      Veredito = $ver; Motivos = ($motivos -join '; ')
+      Veredito = $ver; Motivos = ($motivos -join '; '); LidoEm = $lido
     }
   }
   return @($res)
@@ -502,6 +517,7 @@ function Format-DiscosSaude($discos) {
     $l = "Disco $($d.Num), $($d.Nome), unidades $($d.Letras): $($d.Veredito)."
     if ($d.Motivos) { $l += " Motivos: $($d.Motivos)." }
     $l += " Dados: tipo $($d.Tipo), saúde $($d.Saude), desgaste $(Dado $d.Desgaste), temperatura $(Dado $d.Temp), horas ligado $(Dado $d.Horas), erros de leitura $(Dado $d.ErrLeitura), erros de escrita $(Dado $d.ErrEscrita)."
+    if ($d.LidoEm) { $l += " Dados lidos como administrador às $($d.LidoEm)." }
     $linhas += $l
   }
   if ($linhas.Count -eq 0) { $linhas += 'Nenhum disco encontrado.' }
@@ -542,7 +558,7 @@ function Get-Alertas($discos) {
       if ($d.Veredito -eq 'SEM DADOS') { $sem++ }
       elseif ($d.Veredito -eq 'ATENÇÃO' -or $d.Veredito -eq 'PROBLEMA') { $script:alertas.Add("Disco $($d.Num) $($d.Nome) ($($d.Letras)): $($d.Veredito). $($d.Motivos)") }
     }
-    if ($sem -gt 0) { $script:alertas.Add("Não consegui ler a saúde detalhada de $sem disco(s): erros de leitura, desgaste e temperatura. Abra o programa como administrador para ver.") }
+    if ($sem -gt 0) { $script:alertas.Add("Não consegui ler a saúde detalhada de $sem disco(s): erros de leitura, desgaste e temperatura. Use o botão Saúde dos discos, Alt mais S, que pede a permissão de administrador, e gere de novo.") }
   }
   Checar 'avisos de disco' {
     $ev7 = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'disk'; Id = 7; StartTime = (Get-Date).AddDays(-14) })
@@ -628,8 +644,8 @@ function Get-Relatorio {
   $script:discosRel = @()
   $script:drv = @{}
   $script:usbRel = @()
-  Lin "Relatório de diagnóstico do PC versão 2.3, gerado em $(Get-Date)"
-  if (Test-Admin) { Lin 'Executando como administrador: sim.' } else { Lin 'Executando como administrador: não. Contadores de saúde dos discos ficam indisponíveis.' }
+  Lin "Relatório de diagnóstico do PC versão 2.4, gerado em $(Get-Date)"
+  if (Test-Admin) { Lin 'Executando como administrador: sim.' } else { Lin 'Executando como administrador: não. Se a saúde dos discos estiver sem dados, use antes o botão Saúde dos discos, Alt mais S.' }
 
   Secao 'ALERTAS' {
     $script:discosRel = @(Get-DiscosSaude)
@@ -772,13 +788,7 @@ function Comparar-Relatorios {
   return ($t -join "`r`n")
 }
 
-function Aplicar-Correcoes {
-  $adm = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-  if (-not $adm) {
-    return 'Para aplicar as correções o programa precisa rodar como administrador. Feche esta janela, aperte Windows mais X, escolha Terminal (Administrador), e rode o programa de novo.'
-  }
-  $conf = [System.Windows.Forms.MessageBox]::Show($script:form, 'Vou desligar a inicialização rápida, desligar a suspensão seletiva USB do plano de energia atual e impedir que o Windows desligue os dispositivos USB para economizar energia. Confirma?', 'Aplicar correções', 'YesNo')
-  if ($conf -ne 'Yes') { return 'Cancelado. Nada foi alterado.' }
+function Executar-Correcoes {
   $t = New-Object System.Collections.Generic.List[string]
   $ErrorActionPreference = 'Stop'
   try {
@@ -803,10 +813,40 @@ function Aplicar-Correcoes {
   return ($t -join "`r`n")
 }
 
+function Rodar-Elevado($modo) {
+  try {
+    $argumentos = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $script:caminhoScript + '"'), '-Modo', $modo)
+    $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList $argumentos
+    return $true
+  } catch { return $false }
+}
+
+function Aplicar-Correcoes {
+  $conf = [System.Windows.Forms.MessageBox]::Show($script:form, 'Vou desligar a inicialização rápida, desligar a suspensão seletiva USB do plano de energia atual e impedir que o Windows desligue os dispositivos USB para economizar energia. O Windows vai abrir uma janela pedindo permissão de administrador: escolha Sim nela. Confirma?', 'Aplicar correções', 'YesNo')
+  if ($conf -ne 'Yes') { return 'Cancelado. Nada foi alterado.' }
+  if (Test-Admin) { return (Executar-Correcoes) }
+  $arq = Join-Path $script:pasta 'correcoes-resultado.txt'
+  Remove-Item -Path $arq -ErrorAction SilentlyContinue
+  if (-not (Rodar-Elevado 'aplicar-correcoes')) { return 'A permissão de administrador foi recusada ou falhou. Nada foi alterado.' }
+  if (Test-Path $arq) { return (Get-Content -Raw -Path $arq -Encoding UTF8) }
+  return 'A parte de administrador terminou, mas não deixou resultado. Gere um relatório novo e veja se os alertas sumiram.'
+}
+
+# Modos usados quando o programa se reabre sozinho com permissão de administrador, sem janela.
+if ($Modo -eq 'coletar-discos') {
+  $d = @(Get-DiscosSaude)
+  ConvertTo-Json -InputObject $d -Depth 4 | Set-Content -Path (Join-Path $script:pasta 'discos-admin.json') -Encoding UTF8
+  exit
+}
+if ($Modo -eq 'aplicar-correcoes') {
+  (Executar-Correcoes) | Set-Content -Path (Join-Path $script:pasta 'correcoes-resultado.txt') -Encoding UTF8
+  exit
+}
+
 # ---------- Janela ----------
 $script:form = New-Object FormaDiag
 $form = $script:form
-$form.Text = 'Diagnóstico do PC, versão 2.3'
+$form.Text = 'Diagnóstico do PC, versão 2.4'
 $form.ClientSize = New-Object System.Drawing.Size(780, 900)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 11)
@@ -1026,6 +1066,12 @@ $btnAle.Add_Click({ Executar 'Alertas rápidos' {
 } })
 
 $btnDis.Add_Click({ Executar 'Saúde dos discos' {
+  if ((-not (Test-Admin)) -and (-not (Ler-DiscosAdmin))) {
+    $r = [System.Windows.Forms.MessageBox]::Show($form, 'Para ler erros de leitura, desgaste e temperatura dos discos o Windows exige permissão de administrador. Vou pedir essa permissão agora: vai abrir uma janela do Windows e você escolhe Sim. Continuar? Se escolher Não, mostro só o que dá sem administrador.', 'Saúde dos discos', 'YesNo')
+    if ($r -eq 'Yes') {
+      if (-not (Rodar-Elevado 'coletar-discos')) { Msg 'A permissão foi recusada ou falhou. Vou mostrar o que dá sem administrador.' }
+    }
+  }
   $t = Rodar-Ocupado { (Format-DiscosSaude) -join "`r`n" }
   Mostrar-Resultado $t
   Msg 'Saúde dos discos pronta. O foco foi para o texto do resultado.'

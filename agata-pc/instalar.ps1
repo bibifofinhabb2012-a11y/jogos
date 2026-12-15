@@ -272,6 +272,7 @@ $linhas += ""
 $linhas += "Log completo dos comandos: $logCmd"
 $linhas | Set-Content -Path $relatorio -Encoding UTF8
 try { $linhas | Out-String | Set-Clipboard } catch { }
+try { Start-Process notepad.exe -ArgumentList ("`"" + $relatorio + "`"") } catch { }
 
 try { [Console]::Beep(660, 200); [Console]::Beep(880, 200); [Console]::Beep(1100, 300) } catch { }
 if ($script:avisos -eq 0) {

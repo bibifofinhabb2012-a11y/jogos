@@ -1,4 +1,4 @@
-﻿﻿# Diagnóstico do PC, versão 2.
+﻿﻿# Diagnóstico do PC, versão 2.1.
 # Lista os USB conectados com nomes reais e porta, vigia um dispositivo, avisa de alertas,
 # mostra a saúde dos discos, gera e compara relatórios e aplica correções de energia.
 # Feito para uso com NVDA. Rodar com: powershell -ExecutionPolicy Bypass -File diagnostico-pc.ps1
@@ -37,6 +37,7 @@ $script:ctrlNome = @{}
 $script:cachePci = @{}
 $script:cacheLocal = @{}
 $script:cacheDesc = @{}
+$script:cacheParent = @{}
 $script:atual = @{}
 $script:listaAtual = @()
 $script:chaveLista = ''
@@ -145,6 +146,13 @@ function Get-DescBarramento($id) {
   return $d
 }
 
+function Get-ParentId($id) {
+  if ($script:cacheParent.ContainsKey($id)) { return $script:cacheParent[$id] }
+  $p = (Get-PnpDeviceProperty -InstanceId $id -KeyName DEVPKEY_Device_Parent).Data
+  $script:cacheParent[$id] = $p
+  return $p
+}
+
 function Get-UsbLista {
   $out = @()
   $ents = Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPDeviceID -like 'USB\VID_*' -and $_.PNPDeviceID -notlike '*&MI_*' }
@@ -174,15 +182,21 @@ function Get-UsbLista {
       $pk = "c$n-h$($loc.Hub)-p$($loc.Porta)"
       if ($script:portas.ContainsKey($pk)) { $pn = $script:portas[$pk] }
     }
+    $parent = Get-ParentId $id
+    $textoPorta = ''
+    if ($loc.Porta -gt 0) {
+      if ($parent -like 'USB\ROOT_HUB*') { $textoPorta = "porta $($loc.Porta)" } else { $textoPorta = "porta $($loc.Porta) de um hub externo" }
+    }
     $partes = @($nome)
     if ($apelido) { $partes += $base }
     if ($fab) { $partes += $fab }
     if ($n -gt 0) { $partes += "controlador $n" } else { $partes += 'controlador desconhecido' }
-    if ($loc.Texto) { $partes += $loc.Texto }
+    if ($textoPorta) { $partes += $textoPorta }
     if ($pn) { $partes += "na porta chamada $pn" }
     $out += [pscustomobject]@{
       Id = $id; Chave = $chave; Nome = $nome; Base = $base; Fabricante = $fab; Ctrl = $n
-      Local = $loc.Texto; PortaChave = $pk; PortaNome = $pn; Linha = ($partes -join ', ')
+      Local = $textoPorta; PortaChave = $pk; PortaNome = $pn; Linha = ($partes -join ', ')
+      ParentId = $parent; PortaNum = $loc.Porta; HubNum = $loc.Hub
     }
   }
   return @($out | Sort-Object Ctrl, Nome)
@@ -285,6 +299,150 @@ function Atualizar-Lista($anunciar) {
     }
   }
   return $nova.Count
+}
+
+# ---------- Mapa de todas as portas USB ----------
+$script:csPortas = @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+public static class UsbPortas {
+  [StructLayout(LayoutKind.Sequential)]
+  struct SP_DEVICE_INTERFACE_DATA { public int cbSize; public Guid InterfaceClassGuid; public int Flags; public IntPtr Reserved; }
+  [StructLayout(LayoutKind.Sequential)]
+  struct SP_DEVINFO_DATA { public int cbSize; public Guid ClassGuid; public int DevInst; public IntPtr Reserved; }
+  [DllImport("setupapi.dll", SetLastError = true)]
+  static extern IntPtr SetupDiGetClassDevs(ref Guid g, IntPtr e, IntPtr h, int flags);
+  [DllImport("setupapi.dll", SetLastError = true)]
+  static extern bool SetupDiEnumDeviceInterfaces(IntPtr s, IntPtr di, ref Guid g, int idx, ref SP_DEVICE_INTERFACE_DATA d);
+  [DllImport("setupapi.dll", CharSet = CharSet.Auto, SetLastError = true)]
+  static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr s, ref SP_DEVICE_INTERFACE_DATA d, IntPtr detail, int size, out int req, ref SP_DEVINFO_DATA di);
+  [DllImport("setupapi.dll", CharSet = CharSet.Auto, SetLastError = true)]
+  static extern bool SetupDiGetDeviceInstanceId(IntPtr s, ref SP_DEVINFO_DATA di, StringBuilder id, int size, out int req);
+  [DllImport("setupapi.dll", SetLastError = true)]
+  static extern bool SetupDiDestroyDeviceInfoList(IntPtr s);
+  [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+  static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
+  [DllImport("kernel32.dll", SetLastError = true)]
+  static extern bool DeviceIoControl(SafeFileHandle h, uint code, IntPtr inb, int inSize, IntPtr outb, int outSize, out int ret, IntPtr ov);
+
+  static void Zero(IntPtr b, int n) { for (int i = 0; i + 4 <= n; i += 4) Marshal.WriteInt32(b, i, 0); }
+
+  public static string[] Listar() {
+    List<string> res = new List<string>();
+    Guid g = new Guid("f18a0e88-c30c-11d0-8815-00a0c906bed8");
+    IntPtr set = SetupDiGetClassDevs(ref g, IntPtr.Zero, IntPtr.Zero, 0x12);
+    if (set == new IntPtr(-1)) return res.ToArray();
+    try {
+      for (int i = 0; ; i++) {
+        SP_DEVICE_INTERFACE_DATA di = new SP_DEVICE_INTERFACE_DATA();
+        di.cbSize = Marshal.SizeOf(typeof(SP_DEVICE_INTERFACE_DATA));
+        if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref di)) break;
+        SP_DEVINFO_DATA dd = new SP_DEVINFO_DATA();
+        dd.cbSize = Marshal.SizeOf(typeof(SP_DEVINFO_DATA));
+        int req = 0;
+        SetupDiGetDeviceInterfaceDetail(set, ref di, IntPtr.Zero, 0, out req, ref dd);
+        if (req <= 0) continue;
+        IntPtr buf = Marshal.AllocHGlobal(req);
+        try {
+          Marshal.WriteInt32(buf, IntPtr.Size == 8 ? 8 : 6);
+          int req2 = 0;
+          if (!SetupDiGetDeviceInterfaceDetail(set, ref di, buf, req, out req2, ref dd)) continue;
+          string path = Marshal.PtrToStringAuto(new IntPtr(buf.ToInt64() + 4));
+          StringBuilder sb = new StringBuilder(512);
+          int r3 = 0;
+          SetupDiGetDeviceInstanceId(set, ref dd, sb, 512, out r3);
+          Sondar(path, sb.ToString(), res);
+        } finally { Marshal.FreeHGlobal(buf); }
+      }
+    } finally { SetupDiDestroyDeviceInfoList(set); }
+    return res.ToArray();
+  }
+
+  static void Sondar(string path, string inst, List<string> res) {
+    SafeFileHandle h = CreateFile(path, 0x40000000, 2, IntPtr.Zero, 3, 0, IntPtr.Zero);
+    if (h.IsInvalid) { h.Dispose(); return; }
+    IntPtr buf = Marshal.AllocHGlobal(4096);
+    try {
+      Zero(buf, 4096);
+      int ret = 0;
+      if (!DeviceIoControl(h, 0x220408, buf, 4096, buf, 4096, out ret, IntPtr.Zero)) return;
+      int n = Marshal.ReadByte(buf, 6);
+      for (int p = 1; p <= n; p++) {
+        Zero(buf, 4096);
+        Marshal.WriteInt32(buf, 0, p);
+        int status = -1, speed = -1, hub = 0;
+        if (DeviceIoControl(h, 0x220448, buf, 4096, buf, 4096, out ret, IntPtr.Zero)) {
+          speed = Marshal.ReadByte(buf, 23);
+          hub = Marshal.ReadByte(buf, 24);
+          status = Marshal.ReadInt32(buf, 31);
+        }
+        int user = -1;
+        Zero(buf, 4096);
+        Marshal.WriteInt32(buf, 0, p);
+        if (DeviceIoControl(h, 0x220458, buf, 4096, buf, 4096, out ret, IntPtr.Zero)) {
+          user = Marshal.ReadInt32(buf, 8) & 1;
+        }
+        res.Add(inst + "|" + p + "|" + status + "|" + speed + "|" + user + "|" + hub);
+      }
+    } finally { Marshal.FreeHGlobal(buf); h.Dispose(); }
+  }
+}
+'@
+
+function Get-MapaPortas {
+  if (-not ('UsbPortas' -as [type])) {
+    try { Add-Type -TypeDefinition $script:csPortas } catch { return @("Não consegui preparar a leitura das portas: $($_.Exception.Message)") }
+  }
+  $brutas = @([UsbPortas]::Listar())
+  if ($brutas.Count -eq 0) { return @('O Windows não devolveu a lista de portas USB neste PC.') }
+  $portas = @()
+  foreach ($l in $brutas) {
+    $f = $l -split '\|'
+    $portas += [pscustomobject]@{ Hub = $f[0]; Porta = [int]$f[1]; Status = [int]$f[2]; Vel = [int]$f[3]; User = [int]$f[4]; EhHub = [int]$f[5] }
+  }
+  $usb = @(Get-UsbLista)
+  $estados = @{
+    0 = 'livre'; 1 = 'em uso'; 2 = 'dispositivo falhou ao iniciar'; 3 = 'falha geral do dispositivo'
+    4 = 'dispositivo causou sobrecorrente'; 5 = 'dispositivo sem energia suficiente'; 6 = 'sem banda suficiente'
+    7 = 'hub aninhado demais'; 8 = 'dispositivo em hub antigo'; 9 = 'dispositivo iniciando'; 10 = 'dispositivo reiniciando'
+  }
+  $vels = @{ 0 = 'baixa velocidade, USB 1'; 1 = 'velocidade total, USB 1.1'; 2 = 'alta velocidade, USB 2.0'; 3 = 'super velocidade, USB 3' }
+  $linhas = @()
+  foreach ($hub in ($portas | ForEach-Object { $_.Hub } | Select-Object -Unique)) {
+    $ps = @($portas | Where-Object { $_.Hub -eq $hub } | Sort-Object Porta)
+    $pci = Get-Pci $hub
+    $n = 0
+    if ($pci -and $script:ctrlNum.ContainsKey($pci)) { $n = $script:ctrlNum[$pci] }
+    $raiz = $hub -like 'USB\ROOT_HUB*'
+    $noHub = @($usb | Where-Object { $_.ParentId -eq $hub })
+    $hubNum = 0
+    if ($noHub.Count -gt 0) { $hubNum = $noHub[0].HubNum }
+    $emUso = @($ps | Where-Object { $_.Status -eq 1 }).Count
+    $livres = @($ps | Where-Object { $_.Status -eq 0 -and $_.User -ne 0 }).Count
+    $internas = @($ps | Where-Object { $_.User -eq 0 }).Count
+    if ($raiz) { $quem = "Controlador $n, $($script:ctrlNome[$n])" } else { $quem = "Hub externo ligado ao controlador $n" }
+    $linhas += ''
+    $linhas += "$quem. $($ps.Count) portas lidas: $emUso em uso, $livres livres em conectores acessíveis, $internas marcadas pelo Windows como internas ou sem conector."
+    foreach ($p in $ps) {
+      $est = 'estado desconhecido'
+      if ($estados.ContainsKey($p.Status)) { $est = $estados[$p.Status] }
+      $t = "Porta $($p.Porta): $est"
+      $d = @($noHub | Where-Object { $_.PortaNum -eq $p.Porta })
+      if ($d.Count -gt 0) { $t += ", $($d[0].Nome)" }
+      if ($p.Status -ne 0 -and $vels.ContainsKey($p.Vel)) { $t += ", $($vels[$p.Vel])" }
+      if ($p.EhHub -eq 1) { $t += ', é um hub' }
+      if ($n -gt 0 -and $hubNum -gt 0) {
+        $chave = "c$n-h$hubNum-p$($p.Porta)"
+        if ($script:portas.ContainsKey($chave)) { $t += ", porta chamada $($script:portas[$chave])" }
+      }
+      if ($p.User -eq 0) { $t += ', interna ou sem conector' }
+      $linhas += $t
+    }
+  }
+  return $linhas
 }
 
 # ---------- Discos ----------
@@ -403,7 +561,7 @@ function Get-Relatorio {
   function Lin($t) { $script:r.Add([string]$t) }
   function Sec($t) { $script:r.Add(''); $script:r.Add("== $t ==") }
 
-  Lin "Relatório de diagnóstico do PC versão 2, gerado em $(Get-Date)"
+  Lin "Relatório de diagnóstico do PC versão 2.1, gerado em $(Get-Date)"
 
   Sec 'ALERTAS'
   $al = @(Get-Alertas)
@@ -452,6 +610,9 @@ function Get-Relatorio {
     $dv = $drv[$d.Id]
     Lin "$($d.Linha) | $($d.Id) | driver $($dv.DriverProviderName) $($dv.DriverVersion)"
   }
+
+  Sec 'Todas as portas USB, em uso e livres'
+  foreach ($l in (Get-MapaPortas)) { Lin $l }
 
   Sec 'Mapa de portas nomeadas'
   if ($script:portas.Count -eq 0) { Lin 'Nenhuma porta nomeada ainda.' }
@@ -556,7 +717,7 @@ function Aplicar-Correcoes {
 # ---------- Janela ----------
 $script:form = New-Object FormaDiag
 $form = $script:form
-$form.Text = 'Diagnóstico do PC, versão 2'
+$form.Text = 'Diagnóstico do PC, versão 2.1'
 $form.ClientSize = New-Object System.Drawing.Size(780, 900)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 11)
@@ -630,6 +791,7 @@ $painel.TabStop = $false
 $form.Controls.Add($painel)
 
 $btnAtu = Novo-Botao '&Atualizar lista' 'Atualizar lista' $painel
+$btnMapa = Novo-Botao '&Mapa de portas USB' 'Mapa de todas as portas USB' $painel
 $btnNomD = Novo-Botao '&Nomear dispositivo' 'Nomear dispositivo selecionado' $painel
 $btnNomP = Novo-Botao 'Nomear p&orta' 'Nomear a porta do dispositivo selecionado' $painel
 $btnVig = Novo-Botao '&Vigiar dispositivo' 'Vigiar ou parar de vigiar o dispositivo selecionado' $painel
@@ -705,6 +867,12 @@ function Rodar-Ocupado($acao, $aviso) {
 $btnAtu.Add_Click({
   $n = Atualizar-Lista $true
   Msg "Lista atualizada. $n dispositivos USB conectados."
+})
+
+$btnMapa.Add_Click({
+  $t = Rodar-Ocupado { (Get-MapaPortas) -join "`r`n" }
+  Mostrar-Resultado $t
+  Msg 'Mapa de portas pronto. O foco foi para o texto do resultado.'
 })
 
 $btnNomD.Add_Click({

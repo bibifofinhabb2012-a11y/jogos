@@ -2,13 +2,13 @@
 
 Ferramenta para Windows (PowerShell + janela WinForms), feita para uso com NVDA. Não é app Android.
 
-- Arquivo único: `diagnostico-pc.ps1` (UTF-8 com BOM; manter assim). Versão 2.
+- Arquivo único: `diagnostico-pc.ps1` (UTF-8 com BOM; manter assim). Versão 2.1.
 - Dados do usuário: `%APPDATA%\diagnostico-pc\config.json` (nomes de dispositivos e portas, dispositivo vigiado) e `registro.log`. Relatórios em `%USERPROFILE%\diagnostico-pc-relatorios`.
 - Janela: lista de USB (nome real, fabricante, controlador, porta, nome dado pela pessoa), histórico de plug/desplug, vigia de um dispositivo (3 bipes e voz se cair), detecção instantânea de mudança de hardware (WM_DEVICECHANGE), alertas rápidos, saúde dos discos, relatório completo com resumo de alertas, comparar dois relatórios, aplicar correções de energia (precisa de administrador), copiar resultado.
-- Atalhos: Alt+A atualizar, N nomear dispositivo, O nomear porta, V vigiar, T alertas, S discos, R relatório, P comparar, I correções, C copiar, F fechar, L voz, U perguntar porta.
+- Atalhos: Alt+A atualizar, M mapa de portas USB, N nomear dispositivo, O nomear porta, V vigiar, T alertas, S discos, R relatório, P comparar, I correções, C copiar, F fechar, L voz, U perguntar porta.
 - Teste local: há pwsh no Linux só para checar sintaxe (`Parser.ParseFile`); a parte de Windows só testa com a pessoa.
 - Origem: fone Fifine USB caía ao mexer em outros USB. Causa provável: extensor e pilha de plugues atrás (mau contato). Resolvido pondo o fone direto na frente.
 
 ## Estado Atual / Próximo Passo
-- Versão 2 escrita e com sintaxe checada, sem teste em Windows. Aguardando feedback de NVDA e de erros.
+- Versão 2.1 (v2 mais mapa de todas as portas USB, Alt+M) escrita e com sintaxe checada; C# do mapa compila no Linux, sem teste em Windows. Aguardando feedback de NVDA e de erros.
 - Próximo: ajustar conforme o teste real (leitura do NVDA, InputBox, voz, correções).

@@ -59,6 +59,13 @@ Ordem sugerida: diário de consultas (ligar a `web/anotacoes.js`) e backup/impor
 - Modo atendimento: fila de consulentes. Não abrir `atendimento-mago-celular` sem ordem.
 - Outras: tiragem combinada (tarot, runa e hexagrama na mesma consulta), feng shui e Ba Gua (ferramenta de consulta, fora da lógica de baralho), sonhos.
 
+### Fase 9: teste de temperamentos (ideia de 15/12/2026, nada feito; espera o arquivo de perguntas da pessoa)
+Baseada num PDF de resultado que a pessoa mandou (Colérico, Melancólico, Fleumático, Sanguíneo; 65 questões, nota 1 a 5, máximos 80/80/85/80). A pessoa vai mandar um arquivo com as perguntas; sem ele, escrever 65 afirmações próprias.
+- Tela `Temperamentos` (`web/temperamento.js`, `web/temperamento-dados.js`): uma pergunta por vez, notas 1 a 5 em botões que alternam, voltar e pular, progresso falado, respostas guardadas para continuar depois.
+- Resultado: dominante e secundário, pontuação e percentual por temperamento, pontos fortes, desafios, comportamento, aviso de que não é diagnóstico. Textos para os 4 temperamentos e as 6 combinações. Ouvir, mandar texto, guardar (até 20, com data, para comparar).
+- Opcional: ligar ao mapa astral pelos elementos (fogo colérico, terra melancólico, ar sanguíneo, água fleumático), sem dizer que um confirma o outro. Imagem e PDF reaproveitam `mais-comum.js`.
+- A decidir: onde fica o botão (Mais oráculos ou tela inicial) e a divisão das questões (16/16/16/17 como no PDF ou 16 de cada).
+
 ### Fase 8: búzios
 Ver "Decidido".
 

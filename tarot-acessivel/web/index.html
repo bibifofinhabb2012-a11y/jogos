@@ -1350,12 +1350,15 @@
   <div id="mp-c-lon" hidden><label for="mp-lon">Longitude em graus decimais. Oeste tem sinal de menos (por exemplo -46.63)</label><input type="text" inputmode="text" id="mp-lon" autocomplete="off"></div>
   <div id="mp-c-fusoauto"><label for="mp-fusoauto">Fuso horário</label><select id="mp-fusoauto"><option value="auto">Automático pelo lugar, com o horário de verão da época</option><option value="manual">Digitar o fuso</option></select></div>
   <div id="mp-c-fuso" hidden><label for="mp-fuso">Fuso em horas em relação a Greenwich, já com horário de verão se valia (por exemplo -3)</label><input type="text" inputmode="text" id="mp-fuso" autocomplete="off" value="-3"></div>
+  <div id="mp-c-casas"><label for="mp-casas">Sistema de casas</label><select id="mp-casas"><option value="placidus">Placidus (o mais usado)</option><option value="iguais">Casas iguais, a partir do Ascendente</option><option value="inteiras">Signo inteiro</option><option value="porfirio">Porfírio</option></select></div>
   <button class="principal" id="mp-calcular">Calcular o mapa</button>
   <div id="mp-resultado" hidden>
     <h3 id="mp-res-titulo" tabindex="-1"></h3>
     <div id="mp-res-texto"></div>
     <button id="mp-ouvir">Ouvir de novo</button>
     <button id="mp-mandar">Mandar o texto</button>
+    <button id="mp-mandar-roda">Mandar a imagem da roda</button>
+    <button id="mp-guardar-roda">Guardar a imagem da roda na galeria</button>
     <button id="mp-ler">Ler o mapa, com os significados</button>
   </div>
   <div id="mp-leitura" hidden>
@@ -1502,8 +1505,10 @@
 <script src="calculos-dados.js"></script>
 <script src="calculos.js"></script>
 <script src="vendor/astronomy.browser.min.js"></script>
+<script src="mapa-asteroides.js"></script>
 <script src="mapa-motor.js"></script>
 <script src="mapa-dados.js"></script>
+<script src="mapa-roda.js"></script>
 <script src="mapa.js"></script>
 <script src="cabala-dados.js"></script>
 <script src="cabala.js"></script>

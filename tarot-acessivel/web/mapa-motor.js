@@ -4,7 +4,7 @@
 // eclíptica verdadeira da data. Casas iguais a partir do Ascendente. Nó lunar médio.
 // Entrada de mpCalcular: { ano, mes, dia, hora, min, fuso (horas em relação a UTC, ex.: -3), lat, lon (leste positivo) }.
 // Sem hora (hora == null): só planetas e aspectos, sem Ascendente, Meio do Céu nem casas.
-// Opcional e.casas: 'placidus' (padrão) ou 'iguais'. Placidus cai para iguais acima de 66 graus de latitude.
+// Opcional e.casas: 'placidus' (padrão), 'iguais', 'inteiras' (signo inteiro) ou 'porfirio'. Placidus cai para iguais acima de 66 graus de latitude.
 // Pontos extras: Nó Sul, Lilith média, Parte da Fortuna e Vértice (os dois últimos só com hora e lugar). Fora dos aspectos.
 'use strict';
 
@@ -62,6 +62,29 @@ function mpAngulos(data, lat, lon) {
   return { ramc, asc, mc };
 }
 
+const MP_ASTEROIDES = [['quiron', 'Quíron'], ['ceres', 'Ceres'], ['palas', 'Palas'], ['juno', 'Juno'], ['vesta', 'Vesta']];
+const mpAstCache = {};
+/** Longitude de Quíron, Ceres, Palas, Juno ou Vesta, interpolada da tabela de web/mapa-asteroides.js (1899 a 2100). null fora dela. */
+function mpAsteroide(id, data) {
+  if (typeof MPA_DADOS === 'undefined' || !MPA_DADOS[id]) return null;
+  if (!mpAstCache[id]) {
+    const t = MPA_DADOS[id], v = [];
+    for (let i = 0; i + 2 < t.length; i += 3) {
+      let x = parseInt(t.substr(i, 3), 36) / 100;
+      if (v.length) { const ant = v[v.length - 1]; x += 360 * Math.round((ant - x) / 360); }
+      v.push(x);
+    }
+    mpAstCache[id] = v;
+  }
+  const v = mpAstCache[id];
+  const x = (data.getTime() - MPA_INI) / MPA_PASSO;
+  const i = Math.floor(x) - 1;
+  if (i < 0 || i + 3 >= v.length) return null;
+  const u = x - Math.floor(x); // 0..1 entre v[i+1] e v[i+2]
+  const L = (k) => { let r = 1; for (let j = 0; j < 4; j++) if (j !== k) r *= (u + 1 - j) / (k - j); return r; };
+  return mpNorm(v[i] * L(0) + v[i + 1] * L(1) + v[i + 2] * L(2) + v[i + 3] * L(3));
+}
+
 /** Lilith média = apogeu médio da Lua (o perigeu médio de Meeus mais 180 graus). */
 function mpLilith(data) {
   const T = (data.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000 / 36525;
@@ -80,6 +103,13 @@ function mpVertice(ramc, eps, lat, mc) {
   let v = mpAscDe(ramc + 180, eps, f);
   if (mpNorm(v - mc) < 180) v = mpNorm(v + 180);
   return v;
+}
+
+/** Casas de Porfírio: cada quadrante (Ascendente a Fundo do Céu, etc.) dividido em três partes iguais. */
+function mpPorfirio(asc, mc) {
+  const ic = mpNorm(mc + 180), ds = mpNorm(asc + 180);
+  const q1 = mpNorm(ic - asc) / 3, q2 = mpNorm(ds - ic) / 3, q3 = mpNorm(mc - ds) / 3, q4 = mpNorm(asc - mc) / 3;
+  return [asc, mpNorm(asc + q1), mpNorm(asc + 2 * q1), ic, mpNorm(ic + q2), mpNorm(ic + 2 * q2), ds, mpNorm(ds + q3), mpNorm(ds + 2 * q3), mc, mpNorm(mc + q4), mpNorm(mc + 2 * q4)];
 }
 
 /** Casas de Placidus: 12 cúspides (índice 0 = casa 1). null se a latitude for alta demais. */
@@ -147,13 +177,25 @@ function mpCalcular(e) {
   const nsul = mpPosicao(mpNorm(mpNo(data) + 180)); nsul.id = 'nosul'; nsul.nome = 'Nó Sul da Lua'; nsul.retrogrado = true;
   const lil = mpPosicao(mpLilith(data)); lil.id = 'lilith'; lil.nome = 'Lilith média'; lil.retrogrado = false;
   const extras = [nsul, lil]; // fora dos aspectos e da leitura por signo
+  MP_ASTEROIDES.forEach(([id, nome]) => {
+    const lon = mpAsteroide(id, data);
+    if (lon == null) return;
+    const a = mpPosicao(lon); a.id = id; a.nome = nome;
+    const antes = mpAsteroide(id, new Date(data.getTime() - 43200000)), depois = mpAsteroide(id, new Date(data.getTime() + 43200000));
+    a.retrogrado = antes != null && depois != null && mpDif(antes, depois) < 0;
+    extras.push(a);
+  });
   let asc = null, mc = null, casas = null, sistema = null;
   if (ang) {
     asc = mpPosicao(ang.asc); asc.id = 'asc'; asc.nome = 'Ascendente'; asc.retrogrado = false;
     mc = mpPosicao(ang.mc); mc.id = 'mc'; mc.nome = 'Meio do Céu'; mc.retrogrado = false;
     const eps = mpObliquidade(data);
-    let cusp = e.casas === 'iguais' ? null : mpPlacidus(ang.ramc, eps, e.lat, ang.asc, ang.mc);
-    sistema = cusp ? 'placidus' : 'iguais';
+    const pedido = e.casas || 'placidus';
+    let cusp = null;
+    if (pedido === 'placidus') cusp = mpPlacidus(ang.ramc, eps, e.lat, ang.asc, ang.mc);
+    else if (pedido === 'porfirio') cusp = mpPorfirio(ang.asc, ang.mc);
+    else if (pedido === 'inteiras') { cusp = []; for (let i = 0; i < 12; i++) cusp.push(mpNorm(Math.floor(ang.asc / 30) * 30 + i * 30)); }
+    sistema = cusp ? pedido : 'iguais';
     if (!cusp) { cusp = []; for (let i = 0; i < 12; i++) cusp.push(mpNorm(ang.asc + i * 30)); }
     casas = cusp.map(mpPosicao);
     const dia = mpNorm(sol.lon - ang.asc) > 180; // Sol acima do horizonte

@@ -2,6 +2,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const w = path.join(__dirname, '..', 'web');
 vm.runInThisContext(fs.readFileSync(path.join(w, 'vendor', 'astronomy.browser.min.js'), 'utf8'));
+vm.runInThisContext(fs.readFileSync(path.join(w, 'mapa-asteroides.js'), 'utf8'));
 vm.runInThisContext(fs.readFileSync(path.join(w, 'mapa-motor.js'), 'utf8') + '\nglobalThis.MP={mpCalcular,mpNorm,mpDif,mpRad,mpDeg,mpObliquidade,mpAngulos,mpData,mpLongitude};');
 const { mpCalcular, mpNorm, mpDif, mpRad, mpDeg, mpObliquidade, mpAngulos, mpData } = globalThis.MP;
 let falhas = 0;
@@ -55,6 +56,15 @@ Object.entries(ref2).forEach(([id, [sg, gr, ca]]) => { const x = p(rh, id); ok(x
 const ex = (id) => rh.extras.find((x) => x.id === id);
 ok(rh.sistema === 'placidus' && rh.asc.signo === 3 && rh.asc.grau === 26 && rh.mc.signo === 1 && rh.mc.grau === 13, 'Horos Ascendente e Meio do Céu');
 [['nosul', 4, 28, 1], ['lilith', 6, 14, 3], ['fortuna', 10, 23, 7], ['vertice', 10, 29, 7]].forEach(([id, sg, gr, ca]) => { const x = ex(id); ok(x.signo === sg && x.grau === gr && x.casa === ca, 'Horos ' + id + ' ' + x.signoNome + ' ' + x.grau + ' casa ' + x.casa); });
+[['quiron', 3, 7, 12], ['ceres', 1, 29, 10], ['palas', 0, 11, 8], ['juno', 5, 8, 2], ['vesta', 9, 5, 6]].forEach(([id, sg, gr, ca]) => { const x = ex(id); ok(x && x.signo === sg && x.grau === gr && x.casa === ca, 'Horos ' + id + ' ' + (x && x.signoNome + ' ' + x.grau + ' casa ' + x.casa)); });
+ok(ex('vesta').retrogrado === true, 'Vesta retrógrada em 21/06/1989');
+// os quatro sistemas de casas: 12 cúspides, casa 1 começa no Ascendente (exceto signo inteiro), Sol em casa válida
+['placidus', 'iguais', 'inteiras', 'porfirio'].forEach((sis) => {
+  const q = mpCalcular({ ano: 1989, mes: 6, dia: 21, hora: 9, min: 10, fuso: -3, lat: -30.03, lon: -51.23, casas: sis });
+  ok(q.sistema === sis && q.casas.length === 12, 'sistema ' + sis);
+  ok(sis === 'inteiras' ? q.casas[0].grau === 0 : Math.abs(mpDif(q.casas[0].lon, q.asc.lon)) < 1e-6, 'casa 1 de ' + sis);
+  ok(q.planetas.concat(q.extras).every((x) => x.casa >= 1 && x.casa <= 12), 'casas válidas em ' + sis);
+});
 const eqi = mpCalcular({ ano: 1989, mes: 6, dia: 21, hora: 9, min: 10, fuso: -3, lat: -30.03, lon: -51.23, casas: 'iguais' });
 ok(eqi.sistema === 'iguais' && eqi.casas[1].lon - eqi.casas[0].lon === 30, 'casas iguais por opção');
 ok(mpCalcular({ ano: 1989, mes: 6, dia: 21, hora: 9, min: 10, fuso: 0, lat: 70, lon: 25 }).sistema === 'iguais', 'latitude polar cai para casas iguais');

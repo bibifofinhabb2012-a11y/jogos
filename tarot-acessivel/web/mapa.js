@@ -59,6 +59,7 @@ function mptFusoDaZona(zona, y, m, d, h, mi) {
 
 const mptGraus = (p) => p.grau + (p.grau === 1 ? ' grau' : ' graus') + ' e ' + p.min + (p.min === 1 ? ' minuto' : ' minutos');
 const mptFusoFala = (f) => (f === 0 ? 'zero' : (f < 0 ? 'menos ' : 'mais ') + String(Math.abs(f)).replace('.', ' vírgula ')) + (Math.abs(f) === 1 ? ' hora' : ' horas');
+const MPT_SISTEMA = { placidus: 'Casas de Placidus.', iguais: 'Casas iguais, contadas a partir do Ascendente.', inteiras: 'Casas por signo inteiro: a casa 1 é o signo do Ascendente.', porfirio: 'Casas de Porfírio.' };
 const mptSemZero = (n) => String(n).padStart(2, '0');
 let mptUltimo = null;
 
@@ -105,7 +106,7 @@ function mptFrases(r, e) {
   const partes = [];
   partes.push('Nascimento em ' + dia + (e.hora == null ? ', hora desconhecida' : ', às ' + e.hora + (e.hora === 1 ? ' hora' : ' horas') + (e.min ? ' e ' + e.min + (e.min === 1 ? ' minuto' : ' minutos') : '')) + ', em ' + e.lugarNome + '. Fuso: ' + mptFusoFala(e.fuso) + ' em relação a Greenwich.' + e.fusoNota);
   if (!r.temHora) partes.push('Sem a hora, não há Ascendente, Meio do Céu nem casas. Os planetas valem para o meio-dia; a Lua pode mudar de signo no dia.');
-  else partes.push((r.sistema === 'placidus' ? 'Casas de Placidus.' : 'Casas iguais, contadas a partir do Ascendente.') + ' O Nó é o Nó Norte médio da Lua e a Lilith é a média.');
+  else partes.push((MPT_SISTEMA[r.sistema] || 'Casas iguais, contadas a partir do Ascendente.') + ' O Nó é o Nó Norte médio da Lua e a Lilith é a média.');
   r.planetas.forEach((p) => {
     partes.push(p.nome + ' em ' + p.signoNome + ', ' + mptGraus(p) + (r.temHora ? ', casa ' + p.casa : '') + (p.retrogrado ? ', retrógrado' : '') + '.');
   });
@@ -166,7 +167,7 @@ function mptCalcular(salvar) {
   const e = mptLer();
   if (e.erro) { falar(e.erro, true); const el = $(e.campo); if (el) el.focus(); return; }
   if (typeof Astronomy === 'undefined' || typeof mpCalcular !== 'function') { falar('O cálculo do mapa não carregou. Feche e abra o Ânima.', true); return; }
-  const r = mpCalcular({ ano: e.dt.y, mes: e.dt.m, dia: e.dt.d, hora: e.hora, min: e.min, fuso: e.fuso, lat: e.lat, lon: e.lon });
+  const r = mpCalcular({ ano: e.dt.y, mes: e.dt.m, dia: e.dt.d, hora: e.hora, min: e.min, fuso: e.fuso, lat: e.lat, lon: e.lon, casas: $('mp-casas').value });
   const partes = mptFrases(r, e);
   mptUltimo = { titulo: 'Mapa astral' + (e.nome ? ' de ' + e.nome : ''), partes, mapa: r };
   $('mp-leitura').hidden = true;
@@ -174,6 +175,7 @@ function mptCalcular(salvar) {
   const box = $('mp-res-texto'); box.innerHTML = '';
   partes.forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
   $('mp-resultado').hidden = false;
+  $('mp-mandar-roda').hidden = $('mp-guardar-roda').hidden = typeof mprDesenhar !== 'function';
   if (salvar) mptGuardar(e);
   falar(partes.slice(0, 2).join(' ') + ' O mapa está na tela, por itens.');
   setTimeout(() => $('mp-res-titulo').focus(), 120);
@@ -184,7 +186,7 @@ function mptGuardar(e) {
   const item = {
     nome: e.nome || ('Nascido em ' + e.dt.d + '/' + e.dt.m + '/' + e.dt.y),
     data: $('mp-data').value.trim(), hora: $('mp-hora').value.trim(), semhora: $('mp-semhora').checked,
-    lugar: $('mp-lugar').value, lat: $('mp-lat').value, lon: $('mp-lon').value, fusoauto: $('mp-fusoauto').value, fuso: $('mp-fuso').value
+    lugar: $('mp-lugar').value, lat: $('mp-lat').value, lon: $('mp-lon').value, fusoauto: $('mp-fusoauto').value, fuso: $('mp-fuso').value, casas: $('mp-casas').value
   };
   const sem = lista.filter((x) => !(x.nome === item.nome && x.data === item.data));
   sem.unshift(item);
@@ -202,14 +204,14 @@ function mptListarSalvos() {
     b.onclick = () => {
       $('mp-nome').value = it.nome.startsWith('Nascido em') ? '' : it.nome; $('mp-data').value = it.data; $('mp-hora').value = it.hora;
       $('mp-semhora').checked = !!it.semhora; $('mp-lugar').value = it.lugar; $('mp-lat').value = it.lat; $('mp-lon').value = it.lon;
-      $('mp-fusoauto').value = it.fusoauto; $('mp-fuso').value = it.fuso;
+      $('mp-fusoauto').value = it.fusoauto; $('mp-fuso').value = it.fuso; $('mp-casas').value = it.casas || 'placidus';
       mptSemHora(); mptAlternarLugar(); mptCalcular(false);
     };
     li.appendChild(b); ul.appendChild(li);
   });
 }
 
-function mptSemHora() { $('mp-c-hora').hidden = $('mp-semhora').checked; }
+function mptSemHora() { $('mp-c-hora').hidden = $('mp-semhora').checked; $('mp-c-casas').hidden = $('mp-semhora').checked; }
 
 PREPARAR.mapa = () => {
   const sel = $('mp-lugar');
@@ -239,6 +241,14 @@ $('mp-ler').onclick = () => {
 };
 $('mp-ouvir-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) falar(mptUltimo.leitura.join(' ')); };
 $('mp-mandar-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n') + '\n\nLeitura\n' + mptUltimo.leitura.join('\n')); };
+const mptRoda = () => {
+  const cv = document.createElement('canvas');
+  mprDesenhar(cv, mptUltimo.mapa, mptUltimo.titulo, mptUltimo.partes[0].replace(/ Fuso:.*$/, ''));
+  return cv.toDataURL('image/jpeg', 0.9);
+};
+const mptNomeRoda = () => 'Ânima - ' + mptUltimo.titulo + ' - roda';
+$('mp-mandar-roda').onclick = () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.mandarImagem(mptRoda(), '', mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
+$('mp-guardar-roda').onclick = () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.guardarImagem(mptRoda(), mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
 $('mp-ouvir').onclick = () => { if (mptUltimo) falar(mptUltimo.partes.join(' ')); };
 $('mp-mandar').onclick = () => { if (mptUltimo) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n')); };
 $('mp-apagar').onclick = () => { guardar(MPT_CHAVE, []); mptListarSalvos(); falar('Apaguei os mapas guardados neste aparelho.'); };

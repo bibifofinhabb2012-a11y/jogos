@@ -96,7 +96,7 @@ function TamanhoBytes([string]$pasta) {
 # ====================================================================
 # ETAPA 1: Ollama (motor de texto) com os modelos no disco D
 # ====================================================================
-Diz "Etapa 1 de 5: Ollama e modelos."
+Diz "Etapa 1 de 6: Ollama e modelos."
 $ollamaExe = $null
 $cmd = Get-Command ollama -ErrorAction SilentlyContinue
 if ($cmd) { $ollamaExe = $cmd.Source }
@@ -180,7 +180,7 @@ if (-not $ollamaExe) {
 # ====================================================================
 # ETAPA 2: Python de verdade
 # ====================================================================
-Diz "Etapa 2 de 5: Python."
+Diz "Etapa 2 de 6: Python."
 function AchaPython {
     $lista = New-Object System.Collections.ArrayList
     foreach ($c in @("D:\Python312\python.exe", "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe", "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe", "$env:LOCALAPPDATA\Programs\Python\Python310\python.exe")) { [void]$lista.Add($c) }
@@ -208,13 +208,13 @@ if ($py) { Registra "Python" "ok" $py } else { Registra "Python" "falhou" "Não 
 # ====================================================================
 # ETAPA 3: ambiente isolado e pacotes
 # ====================================================================
-Diz "Etapa 3 de 5: ambiente e pacotes."
+Diz "Etapa 3 de 6: ambiente e pacotes."
 $vpy = Join-Path $Base "venv\Scripts\python.exe"
 if ($py) {
     if (-not (Test-Path $vpy)) { [void](Roda $py @("-m", "venv", (Join-Path $Base "venv"))) }
     if (Test-Path $vpy) {
         [void](Roda $vpy @("-m", "pip", "install", "--upgrade", "pip"))
-        foreach ($pacote in @("numpy", "requests", "sounddevice", "faster-whisper", "piper-tts")) {
+        foreach ($pacote in @("numpy", "requests", "sounddevice", "faster-whisper", "piper-tts", "wxPython")) {
             $cod = Roda $vpy @("-m", "pip", "install", $pacote)
             if ($cod -eq 0) { Registra "Pacote $pacote" "ok" "" } else { Registra "Pacote $pacote" "falhou" (FimDaSaida 2) }
         }
@@ -228,7 +228,7 @@ if ($py) {
 # ====================================================================
 # ETAPA 4: modelo de reconhecimento de voz (Whisper)
 # ====================================================================
-Diz "Etapa 4 de 5: reconhecimento de voz."
+Diz "Etapa 4 de 6: reconhecimento de voz."
 if (Test-Path $vpy) {
     # Baixa os arquivos direto, sem a biblioteca do Hugging Face (ela usa atalhos de arquivo que o Windows nega sem privilégio).
     $wDir = Join-Path $Base "whisper\small"
@@ -261,7 +261,7 @@ print("ok")
 # ====================================================================
 # ETAPA 5: voz offline em português (Piper) e teste
 # ====================================================================
-Diz "Etapa 5 de 5: voz da Ágata."
+Diz "Etapa 5 de 6: voz da Ágata."
 $vozDir = Join-Path $Base "vozes\piper"
 $onnx = Join-Path $vozDir "pt_BR-faber-medium.onnx"
 $json = $onnx + ".json"
@@ -285,6 +285,19 @@ if ((Test-Path $vpy) -and (Test-Path $onnx) -and (Test-Path $json)) {
     } else {
         Registra "Teste da voz" "falhou" "O Piper não gerou áudio. A voz comum do Windows continua como reserva."
     }
+}
+
+# ====================================================================
+# ETAPA 6: o programa da Ágata e o atalho para abrir
+# ====================================================================
+Diz "Etapa 6 de 6: programa da Ágata."
+$fonte = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/claude/eloquent-brahmagupta-fyl7ou/agata-pc/"
+try {
+    Invoke-WebRequest ($fonte + "agata.py") -OutFile (Join-Path $Base "agata.py") -UseBasicParsing
+    Set-Content -Path (Join-Path $Base "iniciar-agata.cmd") -Encoding ASCII -Value "@echo off`r`n`"%~dp0venv\Scripts\pythonw.exe`" `"%~dp0agata.py`""
+    Registra "Programa da Ágata" "ok" "Para abrir, execute D:\agata-pc\iniciar-agata.cmd."
+} catch {
+    Registra "Programa da Ágata" "falhou" ("Download falhou: " + $_.Exception.Message)
 }
 
 # ---------- resumo ----------

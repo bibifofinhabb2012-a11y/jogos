@@ -7,7 +7,8 @@
 - **Linguagem do app:** Python em ambiente isolado `D:\agata-pc\venv`.
 
 ## Estado Atual
-`instalar.ps1` escrito (etapa 1: Ollama na pasta nova, Python, ambiente, Whisper small, voz Piper, teste e aviso falado). Não testado no PC.
+Instalação base testada no PC dela (Ollama na pasta nova a 23 tokens/s, Python 3.12, pacotes, Whisper small, voz Piper). `agata.py` (janela wxPython: F2 grava, Esc para a fala, Enter envia; Whisper, Ollama, Piper) e etapa 6 do instalador escritos, **ainda não testados no PC**. Atalho: `D:\agata-pc\iniciar-agata.cmd`. Erros do app vão para `log\app.txt`.
+Não rodar duas cópias do instalador ao mesmo tempo (atrapalham uma à outra).
 
 ## Próximo Passo
-Ela roda o instalador e cola o relatório. Depois: app de texto com NVDA, entrada por voz com atalho, saída com Piper, clonagem XTTS, ferramentas (abrir programas, lembretes, e-mail), palavra de ativação.
+Ela roda o instalador de novo e abre `iniciar-agata.cmd`; testar com NVDA (foco, leitura da conversa, F2, voz). Depois: apagar `.ollama\models` do C: (`-ApagarModelosAntigos`), clonagem de voz XTTS com o áudio dela em `vozes\minha-voz`, ferramentas (abrir programas, lembretes, e-mail), palavra de ativação, testar Vulkan no Ollama.

@@ -8,7 +8,7 @@ import sys
 import json
 import re
 import threading
-import subprocess
+import queue
 import datetime
 import traceback
 
@@ -142,6 +142,10 @@ class Janela(wx.Frame):
         except Exception:
             log("whisper: " + traceback.format_exc())
         try:
+            self._sintetiza("Pronto.")
+        except Exception:
+            log("voz: " + traceback.format_exc())
+        try:
             requests.get(OLLAMA + "/api/tags", timeout=5)
         except Exception:
             self.estado("O Ollama não está respondendo. Abra o Ollama e tente de novo.")
@@ -250,9 +254,27 @@ class Janela(wx.Frame):
             wx.CallAfter(foco)
 
     # ---------- falar ----------
+    def _carrega_voz(self):
+        """Mantém a voz Piper carregada na memória (evita 1 a 2 segundos a cada resposta)."""
+        if getattr(self, "piper_voz", None) is None:
+            from piper import PiperVoice
+            onnx = self.cfg.get("voz") or os.path.join(BASE, "vozes", "piper", "pt_BR-faber-medium.onnx")
+            self.piper_voz = PiperVoice.load(onnx)
+        return self.piper_voz
+
+    def _sintetiza(self, frase):
+        v = self._carrega_voz()
+        taxa = v.config.sample_rate
+        if hasattr(v, "synthesize_stream_raw"):  # piper-tts 1.2
+            dados = b"".join(v.synthesize_stream_raw(frase))
+            return np.frombuffer(dados, dtype=np.int16), taxa
+        partes = [c.audio_int16_array for c in v.synthesize(frase)]  # piper-tts 1.3 ou mais novo
+        return (np.concatenate(partes) if partes else np.zeros(0, dtype=np.int16)), taxa
+
     def parar_fala(self):
+        self.geracao = getattr(self, "geracao", 0) + 1
         try:
-            winsound.PlaySound(None, winsound.SND_PURGE)
+            sd.stop()
         except Exception:
             pass
 
@@ -260,23 +282,49 @@ class Janela(wx.Frame):
         texto = limpar_para_fala(texto or "")
         if not texto:
             return
-        threading.Thread(target=self._falar, args=(texto,), daemon=True).start()
+        self.parar_fala()
+        minha = self.geracao
+        frases = [f.strip() for f in re.split(r"(?<=[.!?\u2026])\s+|\n+", texto) if f.strip()]
+        juntas, atual = [], ""
+        for f in frases:
+            atual = (atual + " " + f).strip()
+            if len(atual) >= 25:
+                juntas.append(atual)
+                atual = ""
+        if atual:
+            if juntas:
+                juntas[-1] += " " + atual
+            else:
+                juntas.append(atual)
+        fila = queue.Queue()
 
-    def _falar(self, texto):
-        onnx = self.cfg.get("voz") or os.path.join(BASE, "vozes", "piper", "pt_BR-faber-medium.onnx")
-        wav = os.path.join(self.pasta_tmp, "fala.wav")
-        try:
-            if os.path.exists(wav):
-                os.remove(wav)
-            env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
-            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            subprocess.run([sys.executable, "-m", "piper", "-m", onnx, "-f", wav],
-                           input=texto.encode("utf-8"), env=env, creationflags=flags,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=300, check=True)
-            winsound.PlaySound(wav, winsound.SND_FILENAME | winsound.SND_ASYNC)
-        except Exception:
-            log("fala: " + traceback.format_exc())
-            self.estado("Não consegui falar em voz alta. A resposta está na conversa.")
+        def produtor():
+            try:
+                for f in juntas:
+                    if self.geracao != minha:
+                        return
+                    fila.put(self._sintetiza(f))
+            except Exception:
+                log("fala (síntese): " + traceback.format_exc())
+                self.estado("Não consegui falar em voz alta. A resposta está na conversa.")
+            finally:
+                fila.put(None)
+
+        def consumidor():
+            while True:
+                item = fila.get()
+                if item is None or self.geracao != minha:
+                    return
+                audio, taxa = item
+                try:
+                    sd.play(audio, taxa)
+                    sd.wait()
+                except Exception:
+                    log("fala (som): " + traceback.format_exc())
+                    return
+
+        threading.Thread(target=produtor, daemon=True).start()
+        threading.Thread(target=consumidor, daemon=True).start()
 
     def ao_fechar(self, e):
         self.parar_fala()

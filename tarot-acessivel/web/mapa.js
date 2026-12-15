@@ -59,45 +59,53 @@ function mptFusoDaZona(zona, y, m, d, h, mi) {
 
 const mptGraus = (p) => p.grau + (p.grau === 1 ? ' grau' : ' graus') + ' e ' + p.min + (p.min === 1 ? ' minuto' : ' minutos');
 const mptFusoFala = (f) => (f === 0 ? 'zero' : (f < 0 ? 'menos ' : 'mais ') + String(Math.abs(f)).replace('.', ' vírgula ')) + (Math.abs(f) === 1 ? ' hora' : ' horas');
+const MPT_SISTEMA = { placidus: 'Casas de Placidus.', iguais: 'Casas iguais, contadas a partir do Ascendente.', inteiras: 'Casas por signo inteiro: a casa 1 é o signo do Ascendente.', porfirio: 'Casas de Porfírio.' };
 const mptSemZero = (n) => String(n).padStart(2, '0');
 let mptUltimo = null;
 
-/** Lê o formulário. Devolve { ent, descricao } ou { erro, campo }. */
-function mptLer() {
-  const nome = $('mp-nome').value.trim();
-  const dt = clData($('mp-data').value);
+/** Valores do formulário, no mesmo formato dos mapas guardados. */
+function mptValores() {
+  const g = (id) => $(id).value;
+  return { nome: g('mp-nome'), data: g('mp-data'), hora: g('mp-hora'), semhora: $('mp-semhora').checked, lugar: g('mp-lugar'), lat: g('mp-lat'), lon: g('mp-lon'), fusoauto: g('mp-fusoauto'), fuso: g('mp-fuso'), casas: g('mp-casas') };
+}
+
+/** Lê os valores (do formulário ou de um mapa guardado). Devolve a entrada ou { erro, campo }. */
+function mptLer(v) {
+  v = v || mptValores();
+  const nome = v.nome.trim();
+  const dt = clData(v.data);
   if (!dt) return { erro: 'Escreva a data de nascimento: dia, mês e ano, por exemplo 25/03/1990.', campo: 'mp-data' };
   let hora = null, min = null;
-  if (!$('mp-semhora').checked) {
-    const h = mptHora($('mp-hora').value);
+  if (!v.semhora) {
+    const h = mptHora(v.hora);
     if (h === null) return { erro: 'Escreva a hora de nascimento, por exemplo 14:30, ou marque que não sabe a hora.', campo: 'mp-hora' };
     if (h === undefined) return { erro: 'Não entendi a hora. Escreva assim: 14:30.', campo: 'mp-hora' };
     hora = h.h; min = h.mi;
   }
   let lat, lon, lugarNome, fuso, fusoNota = '';
-  const sel = $('mp-lugar').value;
+  const sel = v.lugar;
   if (sel === 'outro') {
-    lat = mptNum($('mp-lat').value, -90, 90); lon = mptNum($('mp-lon').value, -180, 180);
+    lat = mptNum(v.lat, -90, 90); lon = mptNum(v.lon, -180, 180);
     if (lat == null || lat === undefined) return { erro: 'Escreva a latitude, de menos 90 a 90. Sul tem sinal de menos.', campo: 'mp-lat' };
     if (lon == null || lon === undefined) return { erro: 'Escreva a longitude, de menos 180 a 180. Oeste tem sinal de menos.', campo: 'mp-lon' };
     const fala = (n) => String(n).replace('-', 'menos ').replace('.', ' vírgula ');
     lugarNome = 'latitude ' + fala(lat) + ' e longitude ' + fala(lon);
-    fuso = mptNum($('mp-fuso').value, -12, 14);
+    fuso = mptNum(v.fuso, -12, 14);
     if (fuso == null || fuso === undefined) return { erro: 'Escreva o fuso em horas em relação a Greenwich, por exemplo menos 3. Inclua o horário de verão, se estava valendo.', campo: 'mp-fuso' };
   } else {
     const L = MPT_LUGARES[+sel];
     lat = L[2]; lon = L[3]; lugarNome = L[0] + ', ' + L[1];
-    if ($('mp-fusoauto').value === 'auto') {
+    if (v.fusoauto === 'auto') {
       const f = mptFusoDaZona(L[5], dt.y, dt.m, dt.d, hora == null ? 12 : hora, min == null ? 0 : min);
       if (f == null) return { erro: 'Este aparelho não sabe o fuso desta data. Escolha digitar o fuso e informe.', campo: 'mp-fusoauto' };
       fuso = f;
       fusoNota = f !== L[4] ? ' Havia horário de verão nesse dia.' : '';
     } else {
-      fuso = mptNum($('mp-fuso').value, -12, 14);
+      fuso = mptNum(v.fuso, -12, 14);
       if (fuso == null || fuso === undefined) return { erro: 'Escreva o fuso em horas em relação a Greenwich, por exemplo menos 3.', campo: 'mp-fuso' };
     }
   }
-  return { nome, dt, hora, min, lat, lon, lugarNome, fuso, fusoNota, sel };
+  return { nome, dt, hora, min, lat, lon, lugarNome, fuso, fusoNota, sel, casas: v.casas || 'placidus' };
 }
 
 function mptFrases(r, e) {
@@ -105,14 +113,19 @@ function mptFrases(r, e) {
   const partes = [];
   partes.push('Nascimento em ' + dia + (e.hora == null ? ', hora desconhecida' : ', às ' + e.hora + (e.hora === 1 ? ' hora' : ' horas') + (e.min ? ' e ' + e.min + (e.min === 1 ? ' minuto' : ' minutos') : '')) + ', em ' + e.lugarNome + '. Fuso: ' + mptFusoFala(e.fuso) + ' em relação a Greenwich.' + e.fusoNota);
   if (!r.temHora) partes.push('Sem a hora, não há Ascendente, Meio do Céu nem casas. Os planetas valem para o meio-dia; a Lua pode mudar de signo no dia.');
-  else partes.push('Casas iguais, contadas a partir do Ascendente. O Nó é o Nó Norte médio da Lua.');
+  else partes.push((MPT_SISTEMA[r.sistema] || 'Casas iguais, contadas a partir do Ascendente.') + ' O Nó é o Nó Norte médio da Lua e a Lilith é a média.');
   r.planetas.forEach((p) => {
     partes.push(p.nome + ' em ' + p.signoNome + ', ' + mptGraus(p) + (r.temHora ? ', casa ' + p.casa : '') + (p.retrogrado ? ', retrógrado' : '') + '.');
   });
   if (r.asc) {
     partes.push('Ascendente em ' + r.asc.signoNome + ', ' + mptGraus(r.asc) + '.');
     partes.push('Meio do Céu em ' + r.mc.signoNome + ', ' + mptGraus(r.mc) + '.');
+    const ds = mpPosicao((r.asc.lon + 180) % 360), ic = mpPosicao((r.mc.lon + 180) % 360);
+    partes.push('Descendente em ' + ds.signoNome + ', ' + mptGraus(ds) + '. Fundo do Céu em ' + ic.signoNome + ', ' + mptGraus(ic) + '.');
   }
+  (r.extras || []).forEach((p) => {
+    partes.push(p.nome + ' em ' + p.signoNome + ', ' + mptGraus(p) + (r.temHora ? ', casa ' + p.casa : '') + (p.retrogrado ? ', retrógrado' : '') + '.');
+  });
   const nomeDe = (id) => (r.planetas.find((x) => x.id === id) || (r.asc && r.asc.id === id ? r.asc : r.mc)).nome;
   partes.push(r.aspectos.length ? 'Aspectos, são ' + r.aspectos.length + ':' : 'Nenhum aspecto dentro das margens.');
   r.aspectos.forEach((a) => {
@@ -161,7 +174,7 @@ function mptCalcular(salvar) {
   const e = mptLer();
   if (e.erro) { falar(e.erro, true); const el = $(e.campo); if (el) el.focus(); return; }
   if (typeof Astronomy === 'undefined' || typeof mpCalcular !== 'function') { falar('O cálculo do mapa não carregou. Feche e abra o Ânima.', true); return; }
-  const r = mpCalcular({ ano: e.dt.y, mes: e.dt.m, dia: e.dt.d, hora: e.hora, min: e.min, fuso: e.fuso, lat: e.lat, lon: e.lon });
+  const r = mpCalcular({ ano: e.dt.y, mes: e.dt.m, dia: e.dt.d, hora: e.hora, min: e.min, fuso: e.fuso, lat: e.lat, lon: e.lon, casas: e.casas });
   const partes = mptFrases(r, e);
   mptUltimo = { titulo: 'Mapa astral' + (e.nome ? ' de ' + e.nome : ''), partes, mapa: r };
   $('mp-leitura').hidden = true;
@@ -169,6 +182,8 @@ function mptCalcular(salvar) {
   const box = $('mp-res-texto'); box.innerHTML = '';
   partes.forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
   $('mp-resultado').hidden = false;
+  $('mp-mandar-roda').hidden = $('mp-guardar-roda').hidden = typeof mprDesenhar !== 'function';
+  try { if (typeof mprDesenhar === 'function') { $('mp-roda').src = mptRoda(); $('mp-roda').hidden = false; } } catch (err) { $('mp-roda').hidden = true; }
   if (salvar) mptGuardar(e);
   falar(partes.slice(0, 2).join(' ') + ' O mapa está na tela, por itens.');
   setTimeout(() => $('mp-res-titulo').focus(), 120);
@@ -179,7 +194,7 @@ function mptGuardar(e) {
   const item = {
     nome: e.nome || ('Nascido em ' + e.dt.d + '/' + e.dt.m + '/' + e.dt.y),
     data: $('mp-data').value.trim(), hora: $('mp-hora').value.trim(), semhora: $('mp-semhora').checked,
-    lugar: $('mp-lugar').value, lat: $('mp-lat').value, lon: $('mp-lon').value, fusoauto: $('mp-fusoauto').value, fuso: $('mp-fuso').value
+    lugar: $('mp-lugar').value, lat: $('mp-lat').value, lon: $('mp-lon').value, fusoauto: $('mp-fusoauto').value, fuso: $('mp-fuso').value, casas: $('mp-casas').value
   };
   const sem = lista.filter((x) => !(x.nome === item.nome && x.data === item.data));
   sem.unshift(item);
@@ -197,14 +212,14 @@ function mptListarSalvos() {
     b.onclick = () => {
       $('mp-nome').value = it.nome.startsWith('Nascido em') ? '' : it.nome; $('mp-data').value = it.data; $('mp-hora').value = it.hora;
       $('mp-semhora').checked = !!it.semhora; $('mp-lugar').value = it.lugar; $('mp-lat').value = it.lat; $('mp-lon').value = it.lon;
-      $('mp-fusoauto').value = it.fusoauto; $('mp-fuso').value = it.fuso;
+      $('mp-fusoauto').value = it.fusoauto; $('mp-fuso').value = it.fuso; $('mp-casas').value = it.casas || 'placidus';
       mptSemHora(); mptAlternarLugar(); mptCalcular(false);
     };
     li.appendChild(b); ul.appendChild(li);
   });
 }
 
-function mptSemHora() { $('mp-c-hora').hidden = $('mp-semhora').checked; }
+function mptSemHora() { $('mp-c-hora').hidden = $('mp-semhora').checked; $('mp-c-casas').hidden = $('mp-semhora').checked; }
 
 PREPARAR.mapa = () => {
   const sel = $('mp-lugar');
@@ -234,6 +249,14 @@ $('mp-ler').onclick = () => {
 };
 $('mp-ouvir-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) falar(mptUltimo.leitura.join(' ')); };
 $('mp-mandar-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n') + '\n\nLeitura\n' + mptUltimo.leitura.join('\n')); };
+const mptRoda = () => {
+  const cv = document.createElement('canvas');
+  mprDesenhar(cv, mptUltimo.mapa, mptUltimo.titulo, mptUltimo.partes[0].replace(/ Fuso:.*$/, ''));
+  return cv.toDataURL('image/jpeg', 0.9);
+};
+const mptNomeRoda = () => 'Ânima - ' + mptUltimo.titulo + ' - roda';
+$('mp-mandar-roda').onclick = () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.mandarImagem(mptRoda(), '', mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
+$('mp-guardar-roda').onclick = () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.guardarImagem(mptRoda(), mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
 $('mp-ouvir').onclick = () => { if (mptUltimo) falar(mptUltimo.partes.join(' ')); };
 $('mp-mandar').onclick = () => { if (mptUltimo) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n')); };
 $('mp-apagar').onclick = () => { guardar(MPT_CHAVE, []); mptListarSalvos(); falar('Apaguei os mapas guardados neste aparelho.'); };

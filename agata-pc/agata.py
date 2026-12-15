@@ -91,6 +91,8 @@ class Janela(wx.Frame):
 
         self.c_voz = wx.CheckBox(p, label="Responder em voz &alta")
         self.c_voz.SetValue(True)
+        self.voz_ligada = True
+        self.c_voz.Bind(wx.EVT_CHECKBOX, lambda e: setattr(self, "voz_ligada", self.c_voz.GetValue()))
         v.Add(self.c_voz, 0, wx.ALL, 8)
 
         v.Add(wx.StaticText(p, label="Estado"), 0, wx.ALL, 6)
@@ -224,30 +226,66 @@ class Janela(wx.Frame):
         r = requests.get(OLLAMA + "/api/tags", timeout=10).json()
         return r["models"][0]["name"]
 
+    @staticmethod
+    def _tira_frases(buf, minimo):
+        """Separa frases completas do texto que chega aos pedaços. Frases curtas esperam a seguinte."""
+        frases, ini = [], 0
+        for m in re.finditer(r"[.!?\u2026]+[\"\u201d')]*\s|\n", buf):
+            trecho = buf[ini:m.end()].strip()
+            if len(trecho) >= minimo:
+                frases.append(trecho)
+                ini = m.end()
+        return frases, buf[ini:]
+
     def _responder(self, texto):
         self.acrescenta("Você", texto)
         self.estado("Pensando.")
         self.historico.append({"role": "user", "content": texto})
+        voz_alta = self.voz_ligada
+        falador = None
+        resposta, buf = "", ""
         try:
-            corpo = {"model": self._modelo(), "stream": False,
+            corpo = {"model": self._modelo(), "stream": True, "keep_alive": "1h",
                      "messages": [{"role": "system", "content": SISTEMA}] + self.historico[-12:],
                      "options": {"num_predict": 300}}
-            r = requests.post(OLLAMA + "/api/chat", data=json.dumps(corpo).encode("utf-8"),
-                              headers={"Content-Type": "application/json; charset=utf-8"}, timeout=600)
-            resposta = r.json()["message"]["content"].strip()
+            with requests.post(OLLAMA + "/api/chat", data=json.dumps(corpo).encode("utf-8"),
+                               headers={"Content-Type": "application/json; charset=utf-8"},
+                               stream=True, timeout=600) as r:
+                r.raise_for_status()
+                if voz_alta:
+                    falador = self.inicia_fala()
+                for linha in r.iter_lines():
+                    if not linha:
+                        continue
+                    d = json.loads(linha.decode("utf-8"))
+                    pedaco = d.get("message", {}).get("content", "")
+                    resposta += pedaco
+                    buf += pedaco
+                    if falador is not None:
+                        frases, buf = self._tira_frases(buf, 20)
+                        for f in frases:
+                            falador.put(limpar_para_fala(f))
+                    if d.get("done"):
+                        break
         except Exception:
             log("ollama: " + traceback.format_exc())
+            if falador is not None:
+                falador.put(None)
             self.ocupado = False
             self.estado("O Ollama não respondeu. Veja se ele está aberto.")
             return
+        if falador is not None:
+            resto = limpar_para_fala(buf)
+            if resto:
+                falador.put(resto)
+            falador.put(None)
+        resposta = resposta.strip()
         self.historico.append({"role": "assistant", "content": resposta})
         self.ultima_resposta = resposta
         self.acrescenta("Ágata", resposta)
         self.ocupado = False
         self.estado("Respondi.")
-        if self.c_voz.GetValue():
-            self.falar(resposta)
-        else:
+        if not voz_alta:
             def foco():
                 self.conversa.SetInsertionPoint(getattr(self, "_ultimo_ini", 0))
                 self.conversa.SetFocus()
@@ -278,41 +316,29 @@ class Janela(wx.Frame):
         except Exception:
             pass
 
-    def falar(self, texto):
-        texto = limpar_para_fala(texto or "")
-        if not texto:
-            return
+    def inicia_fala(self):
+        """Abre um fluxo de fala. Devolve uma fila: ponha frases com put(); termine com put(None)."""
         self.parar_fala()
         minha = self.geracao
-        frases = [f.strip() for f in re.split(r"(?<=[.!?\u2026])\s+|\n+", texto) if f.strip()]
-        juntas, atual = [], ""
-        for f in frases:
-            atual = (atual + " " + f).strip()
-            if len(atual) >= 25:
-                juntas.append(atual)
-                atual = ""
-        if atual:
-            if juntas:
-                juntas[-1] += " " + atual
-            else:
-                juntas.append(atual)
-        fila = queue.Queue()
+        textos, audios = queue.Queue(), queue.Queue()
 
         def produtor():
             try:
-                for f in juntas:
-                    if self.geracao != minha:
-                        return
-                    fila.put(self._sintetiza(f))
+                while True:
+                    t = textos.get()
+                    if t is None or self.geracao != minha:
+                        break
+                    if t.strip():
+                        audios.put(self._sintetiza(t))
             except Exception:
                 log("fala (síntese): " + traceback.format_exc())
                 self.estado("Não consegui falar em voz alta. A resposta está na conversa.")
             finally:
-                fila.put(None)
+                audios.put(None)
 
         def consumidor():
             while True:
-                item = fila.get()
+                item = audios.get()
                 if item is None or self.geracao != minha:
                     return
                 audio, taxa = item
@@ -325,6 +351,20 @@ class Janela(wx.Frame):
 
         threading.Thread(target=produtor, daemon=True).start()
         threading.Thread(target=consumidor, daemon=True).start()
+        return textos
+
+    def falar(self, texto):
+        """Repete um texto já pronto."""
+        texto = limpar_para_fala(texto or "")
+        if not texto:
+            return
+        q = self.inicia_fala()
+        frases, resto = self._tira_frases(texto + " ", 20)
+        for f in frases:
+            q.put(f)
+        if resto.strip():
+            q.put(resto.strip())
+        q.put(None)
 
     def ao_fechar(self, e):
         self.parar_fala()

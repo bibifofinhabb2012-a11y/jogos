@@ -1,4 +1,4 @@
-﻿# Diagnóstico do PC, versão 2.2.
+﻿# Diagnóstico do PC, versão 2.3.
 # Lista os USB conectados com nomes reais e porta, vigia um dispositivo, avisa de alertas,
 # mostra a saúde dos discos, gera e compara relatórios e aplica correções de energia.
 # Feito para uso com NVDA. Rodar com: powershell -ExecutionPolicy Bypass -File diagnostico-pc.ps1
@@ -425,7 +425,13 @@ function Get-MapaPortas {
     $internas = @($ps | Where-Object { $_.User -eq 0 }).Count
     if ($raiz) { $quem = "Controlador $n, $($script:ctrlNome[$n])" } else { $quem = "Hub externo ligado ao controlador $n" }
     $linhas += ''
-    $linhas += "$quem. $($ps.Count) portas lidas: $emUso em uso, $livres livres em conectores acessíveis, $internas marcadas pelo Windows como internas ou sem conector."
+    $conhecido = @($ps | Where-Object { $_.User -ge 0 }).Count -gt 0
+    if ($conhecido) {
+      $linhas += "$quem. $($ps.Count) portas lidas: $emUso em uso, $livres livres em conectores acessíveis, $internas marcadas pelo Windows como internas ou sem conector."
+    } else {
+      $livresTotal = @($ps | Where-Object { $_.Status -eq 0 }).Count
+      $linhas += "$quem. $($ps.Count) portas lidas: $emUso em uso, $livresTotal livres. O Windows não informou quais delas têm conector físico, então parte das livres pode não existir na caixa. Use Nomear porta para marcar as reais."
+    }
     foreach ($p in $ps) {
       $est = 'estado desconhecido'
       if ($estados.ContainsKey($p.Status)) { $est = $estados[$p.Status] }
@@ -457,6 +463,8 @@ function Get-DiscosSaude {
     }
     $motivos = @()
     $nivel = 0
+    $semDados = ($null -eq $rc) -or (($null -eq $rc.ReadErrorsTotal) -and ($null -eq $rc.Wear) -and ($null -eq $rc.Temperature) -and ($null -eq $rc.PowerOnHours))
+    $ehUsb = ([string]$pd.BusType -eq 'USB')
     if ($pd.HealthStatus -ne 'Healthy') { $motivos += "saúde pelo Windows: $($pd.HealthStatus)"; $nivel = 2 }
     if ($rc.ReadErrorsUncorrected -gt 0) { $motivos += "$($rc.ReadErrorsUncorrected) erros de leitura não corrigidos"; $nivel = 2 }
     if ($rc.ReadErrorsTotal -gt 0) {
@@ -472,6 +480,9 @@ function Get-DiscosSaude {
     if ($rc.Temperature -ge 70) { $motivos += "temperatura $($rc.Temperature) graus"; $nivel = 2 }
     elseif ($rc.Temperature -ge 60) { $motivos += "temperatura $($rc.Temperature) graus"; if ($nivel -lt 1) { $nivel = 1 } }
     $ver = @('OK', 'ATENÇÃO', 'PROBLEMA')[$nivel]
+    if ($semDados -and $nivel -eq 0) {
+      if ($ehUsb) { $ver = 'sem dados (disco USB)' } else { $ver = 'SEM DADOS'; $motivos += 'o Windows não deu os contadores de saúde, abra o programa como administrador' }
+    }
     $res += [pscustomobject]@{
       Num = $num; Nome = ($pd.FriendlyName -replace '\s+', ' ').Trim(); Letras = $letras; Tipo = $pd.MediaType
       Saude = $pd.HealthStatus; Desgaste = $rc.Wear; Temp = $rc.Temperature; Horas = $rc.PowerOnHours
@@ -482,13 +493,15 @@ function Get-DiscosSaude {
   return @($res)
 }
 
+function Dado($x) { if ($null -eq $x -or [string]$x -eq '') { return 'sem dado' } else { return $x } }
+
 function Format-DiscosSaude($discos) {
   if ($null -eq $discos -or @($discos).Count -eq 0) { $discos = @(Get-DiscosSaude) }
   $linhas = @()
   foreach ($d in $discos) {
     $l = "Disco $($d.Num), $($d.Nome), unidades $($d.Letras): $($d.Veredito)."
     if ($d.Motivos) { $l += " Motivos: $($d.Motivos)." }
-    $l += " Dados: tipo $($d.Tipo), saúde $($d.Saude), desgaste $($d.Desgaste), temperatura $($d.Temp), horas ligado $($d.Horas), erros de leitura $($d.ErrLeitura), erros de escrita $($d.ErrEscrita)."
+    $l += " Dados: tipo $($d.Tipo), saúde $($d.Saude), desgaste $(Dado $d.Desgaste), temperatura $(Dado $d.Temp), horas ligado $(Dado $d.Horas), erros de leitura $(Dado $d.ErrLeitura), erros de escrita $(Dado $d.ErrEscrita)."
     $linhas += $l
   }
   if ($linhas.Count -eq 0) { $linhas += 'Nenhum disco encontrado.' }
@@ -510,51 +523,86 @@ function Get-EventosAgrupados($filtro, $regex, $max) {
 }
 
 # ---------- Alertas ----------
+function Test-Admin {
+  return ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Checar($nome, $bloco) {
+  try { $null = & $bloco } catch { Registrar-Erro "Alerta $nome" $_ }
+}
+
 function Get-Alertas($discos) {
   if ($null -eq $discos -or @($discos).Count -eq 0) { $discos = @(Get-DiscosSaude) }
-  $a = New-Object System.Collections.Generic.List[string]
-  foreach ($d in $discos) {
-    if ($d.Veredito -ne 'OK') { $a.Add("Disco $($d.Num) $($d.Nome) ($($d.Letras)): $($d.Veredito). $($d.Motivos)") }
-  }
-  $ev7 = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'disk'; Id = 7; StartTime = (Get-Date).AddDays(-14) })
-  if ($ev7.Count -gt 0) { $a.Add("O Windows registrou $($ev7.Count) avisos de setor defeituoso em disco nos últimos 14 dias.") }
+  $script:alertas = New-Object System.Collections.Generic.List[string]
+  $script:discosA = $discos
 
-  $fs = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power').HiberbootEnabled
-  if ($fs -eq 1) { $a.Add('Inicialização rápida está ligada. O desligar não reinicia o USB de verdade.') }
-
-  $sus = powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 | Out-String
-  $m = [regex]::Matches($sus, '0x[0-9a-fA-F]{8}')
-  if ($m.Count -ge 2) {
-    if ([Convert]::ToInt32($m[0].Value.Substring(2), 16) -ne 0) { $a.Add('Suspensão seletiva USB está ativada na tomada.') }
-    if ([Convert]::ToInt32($m[1].Value.Substring(2), 16) -ne 0) { $a.Add('Suspensão seletiva USB está ativada na bateria.') }
+  Checar 'discos' {
+    $sem = 0
+    foreach ($d in $script:discosA) {
+      if ($d.Veredito -eq 'SEM DADOS') { $sem++ }
+      elseif ($d.Veredito -eq 'ATENÇÃO' -or $d.Veredito -eq 'PROBLEMA') { $script:alertas.Add("Disco $($d.Num) $($d.Nome) ($($d.Letras)): $($d.Veredito). $($d.Motivos)") }
+    }
+    if ($sem -gt 0) { $script:alertas.Add("Não consegui ler a saúde detalhada de $sem disco(s): erros de leitura, desgaste e temperatura. Abra o programa como administrador para ver.") }
   }
-  $hubs = @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable | Where-Object { $_.InstanceName -like 'USB\ROOT_HUB*' -and $_.Enable })
-  if ($hubs.Count -gt 0) { $a.Add("$($hubs.Count) hubs USB raiz podem ser desligados pelo Windows para economizar energia.") }
-
-  $bi = Get-CimInstance Win32_BIOS
-  if ($bi.ReleaseDate) {
-    $anos = [math]::Round(((Get-Date) - $bi.ReleaseDate).TotalDays / 365, 1)
-    if ($anos -ge 2) { $a.Add("A BIOS tem $anos anos (versão $($bi.SMBIOSBIOSVersion)). Veja se o fabricante lançou atualização.") }
+  Checar 'avisos de disco' {
+    $ev7 = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'disk'; Id = 7; StartTime = (Get-Date).AddDays(-14) })
+    if ($ev7.Count -gt 0) { $script:alertas.Add("O Windows registrou $($ev7.Count) avisos de setor defeituoso em disco nos últimos 14 dias.") }
   }
-  $os = Get-CimInstance Win32_OperatingSystem
-  if ($os.LastBootUpTime) {
-    $dias = [math]::Floor(((Get-Date) - $os.LastBootUpTime).TotalDays)
-    if ($dias -ge 7) { $a.Add("O PC está ligado há $dias dias sem reiniciar.") }
+  Checar 'inicialização rápida' {
+    $fs = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power').HiberbootEnabled
+    if ($fs -eq 1) { $script:alertas.Add('Inicialização rápida está ligada. O desligar não reinicia o USB de verdade.') }
   }
-  $ruins = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 -and $_.ConfigManagerErrorCode -ne 24 -and $_.ConfigManagerErrorCode -ne 45 })
-  foreach ($x in $ruins) { $a.Add("Dispositivo com erro no Gerenciador: $($x.Name), código $($x.ConfigManagerErrorCode).") }
-
-  $c = Get-PSDrive C
-  if ($c -and ($c.Used + $c.Free) -gt 0) {
-    $pct = [math]::Round(100 * $c.Free / ($c.Used + $c.Free))
-    if ($pct -lt 15) { $a.Add("O disco C tem só $pct por cento livre.") }
-  }
-  foreach ($n in (Get-NetAdapter -Physical)) {
-    if ($n.DriverDate -and ((Get-Date) - $n.DriverDate).TotalDays -gt 1095) {
-      $a.Add("O driver da placa de rede $($n.InterfaceDescription) é de $($n.DriverDate.Year).")
+  Checar 'suspensão seletiva' {
+    $sus = powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 | Out-String
+    $m = [regex]::Matches($sus, '0x[0-9a-fA-F]{8}')
+    if ($m.Count -ge 2) {
+      if ([Convert]::ToInt32($m[0].Value.Substring(2), 16) -ne 0) { $script:alertas.Add('Suspensão seletiva USB está ativada na tomada.') }
+      if ([Convert]::ToInt32($m[1].Value.Substring(2), 16) -ne 0) { $script:alertas.Add('Suspensão seletiva USB está ativada na bateria.') }
     }
   }
-  return $a
+  Checar 'hubs USB' {
+    $hubs = @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable | Where-Object { $_.InstanceName -like 'USB\ROOT_HUB*' -and $_.Enable })
+    if ($hubs.Count -gt 0) { $script:alertas.Add("$($hubs.Count) hubs USB raiz podem ser desligados pelo Windows para economizar energia.") }
+  }
+  Checar 'BIOS' {
+    $bi = Get-CimInstance Win32_BIOS
+    if ($bi.ReleaseDate) {
+      $rd = [datetime]$bi.ReleaseDate
+      $anos = [math]::Round(((Get-Date) - $rd).TotalDays / 365, 1)
+      if ($anos -ge 2) { $script:alertas.Add("A BIOS tem $anos anos (versão $($bi.SMBIOSBIOSVersion)). Veja se o fabricante lançou atualização.") }
+    }
+  }
+  Checar 'tempo ligado' {
+    $os = Get-CimInstance Win32_OperatingSystem
+    if ($os.LastBootUpTime) {
+      $lb = [datetime]$os.LastBootUpTime
+      $dias = [math]::Floor(((Get-Date) - $lb).TotalDays)
+      if ($dias -ge 7) { $script:alertas.Add("O PC está ligado há $dias dias sem reiniciar.") }
+    }
+  }
+  Checar 'dispositivos com erro' {
+    $ruins = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 -and $_.ConfigManagerErrorCode -ne 24 -and $_.ConfigManagerErrorCode -ne 45 })
+    foreach ($x in $ruins) { $script:alertas.Add("Dispositivo com erro no Gerenciador: $($x.Name), código $($x.ConfigManagerErrorCode).") }
+  }
+  Checar 'espaço do C' {
+    $c = Get-PSDrive C
+    if ($c -and ($c.Used + $c.Free) -gt 0) {
+      $pct = [math]::Round(100 * $c.Free / ($c.Used + $c.Free))
+      if ($pct -lt 15) { $script:alertas.Add("O disco C tem só $pct por cento livre.") }
+    }
+  }
+  Checar 'rede' {
+    foreach ($n in (Get-NetAdapter -Physical)) {
+      $dd = [datetime]::MinValue
+      if ([datetime]::TryParse([string]$n.DriverDate, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$dd)) {
+        if (((Get-Date) - $dd).TotalDays -gt 1095) { $script:alertas.Add("O driver da placa de rede $($n.InterfaceDescription) é de $($dd.Year).") }
+      }
+      if ($n.Status -eq 'Up' -and ([string]$n.InterfaceDescription) -match 'GbE|Gigabit' -and ([string]$n.LinkSpeed) -match '^\s*(10|100) Mbps') {
+        $script:alertas.Add("A placa de rede é gigabit mas está conectada a $($n.LinkSpeed). Cabo ou conector de rede pode estar com mau contato.")
+      }
+    }
+  }
+  return $script:alertas
 }
 
 # ---------- Relatório ----------
@@ -580,7 +628,8 @@ function Get-Relatorio {
   $script:discosRel = @()
   $script:drv = @{}
   $script:usbRel = @()
-  Lin "Relatório de diagnóstico do PC versão 2.2, gerado em $(Get-Date)"
+  Lin "Relatório de diagnóstico do PC versão 2.3, gerado em $(Get-Date)"
+  if (Test-Admin) { Lin 'Executando como administrador: sim.' } else { Lin 'Executando como administrador: não. Contadores de saúde dos discos ficam indisponíveis.' }
 
   Secao 'ALERTAS' {
     $script:discosRel = @(Get-DiscosSaude)
@@ -757,7 +806,7 @@ function Aplicar-Correcoes {
 # ---------- Janela ----------
 $script:form = New-Object FormaDiag
 $form = $script:form
-$form.Text = 'Diagnóstico do PC, versão 2.2'
+$form.Text = 'Diagnóstico do PC, versão 2.3'
 $form.ClientSize = New-Object System.Drawing.Size(780, 900)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 11)

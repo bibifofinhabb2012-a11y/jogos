@@ -5,6 +5,44 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.36': [
+    ['Mais oráculos (novo)', [
+      ['Na tela inicial há um botão Mais oráculos e não há mais o botão Oráculos rápidos solto.', 'testado no navegador'],
+      ['A lista abre com o foco no título e tem Oráculos rápidos, os nove oráculos e o Caderno do consulente.', 'testado no navegador, sem TalkBack'],
+      ['Abrir um oráculo troca o conteúdo na mesma tela e leva o foco ao título dele.', 'testado no navegador, sem TalkBack'],
+      ['Voltar à lista devolve o foco ao botão do oráculo. O botão Voltar do Android faz o mesmo.', 'Voltar do Android não testado'],
+      ['Oráculos rápidos pela lista: abrir e voltar para a lista.', 'testado no navegador']
+    ]],
+    ['Os nove oráculos: sortear e ouvir (novo)', [
+      ['Livro das respostas: abrir ao acaso e ouvir a frase.', 'testado no navegador'],
+      ['Omikuji: ouvir o grau de sorte e os seis assuntos.', 'testado no navegador'],
+      ['Astragalomancia: jogar os quatro ossos e ouvir a leitura.', 'testado no navegador'],
+      ['Chakras: sortear um e a leitura dos sete.', 'testado no navegador'],
+      ['Animais de poder: um e três animais, só do Brasil e todos.', 'testado no navegador'],
+      ['Cartas de afirmação: ao acaso e por tema.', 'testado no navegador'],
+      ['Litomancia: três pedras e uma pedra.', 'testado no navegador'],
+      ['Oráculo por palavra: palavra vazia avisa; a mesma palavra dá a mesma leitura.', 'testado no navegador'],
+      ['Varetas chinesas: tirar uma vareta e ouvir o poema.', 'testado no navegador'],
+      ['A fala dos textos longos no TalkBack e o foco no título do resultado.', 'não testado'],
+      ['Os cerca de 410 textos novos são para você revisar, em especial os 100 poemas das varetas.', 'não testado']
+    ]],
+    ['Imagem, lista e PDF (novo)', [
+      ['Mandar a imagem e guardar a imagem na galeria.', 'só no navegador, a galeria não foi testada'],
+      ['Guardar na minha lista, abrir em Minhas consultas e apagar.', 'testado no navegador'],
+      ['Guardar a consulta em PDF e mandar o PDF.', 'PDF conferido no computador; guardar e mandar no aparelho não testados'],
+      ['Livreto em PDF de um oráculo (o das varetas tem 20 folhas e cerca de 6 MB).', 'não testado no aparelho; pode demorar'],
+      ['Caderno do consulente: marcar consultas, escrever o nome e gerar o PDF.', 'PDF conferido no computador'],
+      ['Abrir o PDF no leitor de tela e ouvir o texto.', 'não testado']
+    ]],
+    ['Ainda sem teste no aparelho, de versões anteriores', [
+      ['Mapa astral, Cabala, Cálculos e I Ching: abrir e ouvir.', ''],
+      ['Oráculos rápidos: sim ou não com som, pêndulo sacudindo.', '']
+    ]],
+    ['Regressão', [
+      ['Diagnóstico: abrir a lista, alternar um item e gerar o relatório.', ''],
+      ['Foco do TalkBack ao abrir telas e ao voltar.', '']
+    ]]
+  ],
   '1.35': [
     ['Oráculos rápidos (novo)', [
       ['O botão Oráculos rápidos abre a tela.', 'testado no navegador'],

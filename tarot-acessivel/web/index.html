@@ -181,7 +181,7 @@
   <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
   <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
   <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
-  <button id="b-oraculos" data-icone="cartas">Oráculos rápidos: carta do dia, sim ou não, pêndulo e Ogham</button>
+  <button id="b-mais" data-icone="cartas">Mais oráculos: oráculos rápidos, chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji</button>
   <button id="b-cabala" data-icone="livro">Cabala: árvore da vida, Sephirot, caminhos e tiragem</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
@@ -1255,6 +1255,7 @@
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
   <h3>Runas e I Ching</h3>
   <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
+  <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São jogos de reflexão, não previsões, e todos os textos são próprios do Ânima.</p>
   <p>I Ching: na tela inicial, I Ching. Jogue três moedas seis vezes, no botão ou sacudindo o celular. Cada jogada dá uma linha, de baixo para cima, e o app fala qual foi. No fim ele diz o hexagrama, o texto, as linhas que mudam e o hexagrama para onde ele muda. As consultas ficam guardadas em Consultas anteriores. Os textos dos 64 hexagramas e das runas são curtos e próprios do Ânima.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
@@ -1415,6 +1416,55 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<section class="tela" id="tela-mais" hidden>
+  <h2 tabindex="-1" id="ms-titulo">Mais oráculos</h2>
+  <div id="ms-lista">
+    <p class="ajuda">Escolha um oráculo. Em cada um você pode ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente guardar.</p>
+    <button id="ms-rapidos">Oráculos rápidos. Carta do dia, sim ou não, pêndulo e Ogham.</button>
+    <div id="ms-botoes"></div>
+    <button id="ms-caderno-abrir">Caderno do consulente: reunir consultas guardadas num PDF.</button>
+  </div>
+  <div id="ms-oraculo" hidden>
+    <p class="ajuda" id="ms-resumo"></p>
+    <div><label for="ms-pergunta">Pergunta (opcional)</label><input type="text" id="ms-pergunta" autocomplete="off"></div>
+    <div id="ms-campo-caixa" hidden><label for="ms-campo" id="ms-campo-rotulo">Palavra</label><input type="text" id="ms-campo" autocomplete="off"></div>
+    <div id="ms-seletor-caixa" hidden><label for="ms-seletor" id="ms-seletor-rotulo">Opção</label><select id="ms-seletor"></select></div>
+    <div id="ms-acoes"></div>
+    <div id="ms-resultado" hidden>
+      <h3 id="ms-res-titulo" tabindex="-1"></h3>
+      <div id="ms-res-texto"></div>
+      <canvas id="ms-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
+      <button id="ms-ouvir">Ouvir de novo</button>
+      <button id="ms-guardar-lista">Guardar na minha lista</button>
+      <button id="ms-apagar" hidden>Apagar esta consulta da minha lista</button>
+      <button id="ms-mandar-texto">Mandar o texto</button>
+      <button id="ms-mandar-img">Mandar a imagem</button>
+      <button id="ms-guardar-img">Guardar a imagem na galeria</button>
+      <button id="ms-guardar-pdf">Guardar a consulta em PDF</button>
+      <button id="ms-mandar-pdf">Mandar a consulta em PDF</button>
+    </div>
+    <button id="ms-minhas">Minhas consultas deste oráculo</button>
+    <ul id="ms-minhas-lista" class="lista" hidden></ul>
+    <button id="ms-livreto-guardar">Guardar o livreto deste oráculo em PDF</button>
+    <button id="ms-livreto-mandar">Mandar o livreto deste oráculo em PDF</button>
+    <button class="ms-voltar-lista">Voltar à lista de oráculos</button>
+  </div>
+  <div id="ms-caderno" hidden>
+    <p class="ajuda">Marque as consultas que vão para o PDF. Elas saem da mais antiga para a mais nova, com capa, índice e espaço para anotações.</p>
+    <p id="ms-cad-vazio" class="ajuda" hidden>Você ainda não guardou nenhuma consulta. Em cada oráculo, use Guardar na minha lista.</p>
+    <div id="ms-cad-acoes">
+      <div><label for="ms-cad-nome">Nome do consulente (opcional)</label><input type="text" id="ms-cad-nome" autocomplete="off"></div>
+      <button id="ms-cad-todas">Marcar todas</button>
+      <button id="ms-cad-nenhuma">Desmarcar todas</button>
+      <ul id="ms-cad-lista" class="lista"></ul>
+      <button class="principal" id="ms-cad-guardar">Guardar o caderno em PDF</button>
+      <button id="ms-cad-mandar">Mandar o caderno em PDF</button>
+    </div>
+    <button class="ms-voltar-lista">Voltar à lista de oráculos</button>
+  </div>
+  <button class="voltar" id="ms-voltar">Voltar</button>
+</section>
+
 <section class="tela" id="tela-diagnostico" hidden>
   <h2 tabindex="-1">Diagnóstico</h2>
   <p class="ajuda" id="dg-intro"></p>
@@ -1459,6 +1509,18 @@
 <script src="cabala.js"></script>
 <script src="oraculos-dados.js"></script>
 <script src="oraculos.js"></script>
+<script src="chakras-dados.js"></script>
+<script src="animais-dados.js"></script>
+<script src="afirmacao-dados.js"></script>
+<script src="litomancia-dados.js"></script>
+<script src="livro-dados.js"></script>
+<script src="palavra-dados.js"></script>
+<script src="astragalo-dados.js"></script>
+<script src="varetas-dados.js"></script>
+<script src="omikuji-dados.js"></script>
+<script src="mais-comum.js"></script>
+<script src="mais-lista.js"></script>
+<script src="mais-oraculos.js"></script>
 <script src="diagnostico.js"></script>
 <script src="montagem.js"></script>
 <script src="gestos.js"></script>

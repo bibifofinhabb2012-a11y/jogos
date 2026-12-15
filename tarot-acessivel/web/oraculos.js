@@ -95,7 +95,6 @@ PREPARAR.oraculos = () => {
   orSensorLigar();
 };
 
-$('b-oraculos').onclick = () => ir('oraculos');
 $('or-ogham1').onclick = () => orMostrar(orOgham(1));
 $('or-ogham3').onclick = () => orMostrar(orOgham(3));
 $('or-simnao').onclick = () => { const r = orSimNao(); orMostrar(r, r.som); };

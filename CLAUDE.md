@@ -13,6 +13,13 @@ Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. T
   - `teste`: roda testes após cada mudança e resume em 1 linha.
   - `áudio`: frases curtas para TalkBack, sem tabelas, listas longas ou símbolos.
 
+## Jeito de trabalhar (regra)
+- **Automação primeiro.** Entregar pronto, num comando ou clique só, que pode ser repetido sem estragar nada. Nada de passos manuais encadeados.
+- **Sem ler terminal.** O resultado vai para a área de transferência ou abre no Bloco de Notas, e o fim é avisado por som e fala. Comando para colar é um bloco só.
+- **Rápido e curto.** Perguntar só o que bloqueia. Escolher o caminho convencional e dizer qual foi. Medir o que for lento e mostrar o número.
+- **Erro explica a si mesmo.** Todo relatório traz o motivo da falha, sem precisar abrir log.
+- **Dizer o que não foi testado.** Se não rodou no aparelho ou no PC dela, avisar antes, e o que quebrar volta no relatório.
+
 ## Escopo e leitura (economia de contexto)
 - **Trabalhe só na pasta do app pedido.** Nunca leia nem edite outros apps.
 - Comece sempre pelo `CONTEXTO.md` (15 linhas) do app. Leia `ANOTACOES.md` ou `HISTORICO.md` apenas na seção da tarefa.

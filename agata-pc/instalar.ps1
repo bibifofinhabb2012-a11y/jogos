@@ -329,7 +329,15 @@ if ((Test-Path $orfDll) -and (Test-Path (Join-Path $orfModelo "config.json"))) {
     New-Item -ItemType Directory -Force -Path $pDir | Out-Null
     Copy-Item $orfDll (Join-Path $pDir "ptts_ffi.dll") -Force
     $cod = Roda "robocopy" @($orfModelo, (Join-Path $pDir "modelo"), "/E", "/R:1", "/W:1", "/NFL", "/NDL", "/NJH", "/NJS", "/NP")
-    if ($cod -lt 8) { Registra "Phonon" "ok" "Biblioteca e modelo copiados do Orfeu para o disco D." }
+    # A do Orfeu fecha com "instrução ilegal" em processadores sem AVX-512 (Ryzen 5 2600). A nossa é compilada para processador comum.
+    try {
+        Invoke-WebRequest ("https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/agata-pc/ptts_ffi.dll") -OutFile (Join-Path $pDir "ptts_ffi.novo") -UseBasicParsing
+        Move-Item (Join-Path $pDir "ptts_ffi.novo") (Join-Path $pDir "ptts_ffi.dll") -Force
+        Diz "Biblioteca do Phonon própria da Ágata baixada."
+    } catch {
+        Diz "Biblioteca própria ainda não publicada. Usando a do Orfeu."
+    }
+    if ($cod -lt 8) { Registra "Phonon" "ok" "Biblioteca e modelo prontos no disco D." }
     else { Registra "Phonon" "falhou" "A cópia deu erro. Veja o log." }
 } else {
     Registra "Phonon" "pulado" "O Orfeu com o Phonon português não está instalado. A Ágata usa as outras vozes."

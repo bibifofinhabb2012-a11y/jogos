@@ -181,6 +181,7 @@
   <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
   <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
   <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
+  <button id="b-sinastria" data-icone="livro">Sinastria: comparar dois mapas astrais</button>
   <button id="b-mais" data-icone="cartas">Mais oráculos: oráculos rápidos, chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji</button>
   <button id="b-cabala" data-icone="livro">Cabala: árvore da vida, Sephirot, caminhos e tiragem</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
@@ -1340,7 +1341,7 @@
 
 <section class="tela" id="tela-mapa" hidden>
   <h2 tabindex="-1">Mapa astral</h2>
-  <p class="ajuda">Calcula as posições dos planetas, o Ascendente, o Meio do Céu e as casas pela data, hora e lugar de nascimento. Zodíaco tropical, casas iguais. É um jogo de reflexão, não uma previsão.</p>
+  <p class="ajuda">Calcula as posições dos planetas, o Ascendente, o Meio do Céu e as casas pela data, hora e lugar de nascimento. Zodíaco tropical. Casas de Placidus, ou outro sistema à sua escolha. É um jogo de reflexão, não uma previsão.</p>
   <div id="mp-c-nome"><label for="mp-nome">Nome, para guardar o mapa (opcional)</label><input type="text" id="mp-nome" autocomplete="off"></div>
   <div id="mp-c-data"><label for="mp-data">Data de nascimento (por exemplo 25/03/1990)</label><input type="text" inputmode="numeric" id="mp-data" autocomplete="off" placeholder="25/03/1990"></div>
   <div id="mp-c-hora"><label for="mp-hora">Hora de nascimento, de 0 a 23 horas (por exemplo 14:30)</label><input type="text" inputmode="numeric" id="mp-hora" autocomplete="off" placeholder="14:30"></div>
@@ -1371,6 +1372,40 @@
   <h3 id="mp-salvos-titulo" hidden>Mapas guardados</h3>
   <ul id="mp-salvos" class="lista" hidden></ul>
   <button id="mp-apagar" hidden>Apagar os mapas guardados neste aparelho</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-sinastria" hidden>
+  <h2 tabindex="-1">Sinastria</h2>
+  <p class="ajuda">Compara os mapas astrais de duas pessoas: contatos entre os planetas, casas cruzadas, elementos e mapa composto. Usa os mapas guardados em Mapa astral. É um jogo de reflexão, não uma previsão: não dá nota nem porcentagem de compatibilidade.</p>
+  <div id="sn-aviso" hidden>
+    <p>Para fazer a sinastria, calcule dois mapas em Mapa astral. Cada mapa calculado fica guardado sozinho neste aparelho.</p>
+    <button id="sn-ir-mapa">Ir para o Mapa astral</button>
+  </div>
+  <div id="sn-form">
+    <div><label for="sn-a">Pessoa 1</label><select id="sn-a"></select></div>
+    <div><label for="sn-b">Pessoa 2</label><select id="sn-b"></select></div>
+    <button class="principal" id="sn-calcular">Calcular a sinastria</button>
+  </div>
+  <div id="sn-resultado" hidden>
+    <h3 id="sn-res-titulo" tabindex="-1"></h3>
+    <div id="sn-res-texto"></div>
+    <button id="sn-ouvir">Ouvir de novo</button>
+    <button id="sn-mandar">Mandar o texto</button>
+    <button id="sn-ler">Ler os contatos, com os significados</button>
+    <button id="sn-mandar-roda">Mandar a imagem da roda dupla</button>
+    <button id="sn-guardar-roda">Guardar a imagem da roda dupla na galeria</button>
+    <img id="sn-roda" alt="" aria-hidden="true" hidden style="display:block;max-width:100%;height:auto;margin:12px auto">
+  </div>
+  <div id="sn-leitura" hidden>
+    <h3 id="sn-leitura-titulo" tabindex="-1">Leitura da sinastria</h3>
+    <div id="sn-leitura-texto"></div>
+    <button id="sn-ouvir-leitura">Ouvir a leitura de novo</button>
+    <button id="sn-mandar-leitura">Mandar a sinastria e a leitura</button>
+  </div>
+  <h3 id="sn-salvos-titulo" hidden>Sinastrias guardadas</h3>
+  <ul id="sn-salvos" class="lista" hidden></ul>
+  <button id="sn-apagar" hidden>Apagar as sinastrias guardadas neste aparelho</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1511,6 +1546,10 @@
 <script src="mapa-dados.js"></script>
 <script src="mapa-roda.js"></script>
 <script src="mapa.js"></script>
+<script src="sinastria-motor.js"></script>
+<script src="sinastria-dados.js"></script>
+<script src="sinastria-roda.js"></script>
+<script src="sinastria.js"></script>
 <script src="cabala-dados.js"></script>
 <script src="cabala.js"></script>
 <script src="oraculos-dados.js"></script>

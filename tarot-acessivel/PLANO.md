@@ -66,6 +66,9 @@ Baseada num PDF de resultado que a pessoa mandou (Colérico, Melancólico, Fleum
 - Opcional: ligar ao mapa astral pelos elementos (fogo colérico, terra melancólico, ar sanguíneo, água fleumático), sem dizer que um confirma o outro. Imagem e PDF reaproveitam `mais-comum.js`.
 - A decidir: onde fica o botão (Mais oráculos ou tela inicial) e a divisão das questões (16/16/16/17 como no PDF ou 16 de cada).
 
+### Fase 10: sinastria (FEITA no código em 15/12/2026, falta aparelho)
+Tela `Sinastria` com dois mapas guardados: contatos, casas cruzadas, elementos, composto, roda dupla. Falta PDF, mapa de Davison, aspectos do composto e a revisão dos textos de `sinastria-dados.js`.
+
 ### Fase 8: búzios
 Ver "Decidido".
 

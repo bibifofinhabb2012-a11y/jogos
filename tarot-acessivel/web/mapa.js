@@ -63,42 +63,49 @@ const MPT_SISTEMA = { placidus: 'Casas de Placidus.', iguais: 'Casas iguais, con
 const mptSemZero = (n) => String(n).padStart(2, '0');
 let mptUltimo = null;
 
-/** Lê o formulário. Devolve { ent, descricao } ou { erro, campo }. */
-function mptLer() {
-  const nome = $('mp-nome').value.trim();
-  const dt = clData($('mp-data').value);
+/** Valores do formulário, no mesmo formato dos mapas guardados. */
+function mptValores() {
+  const g = (id) => $(id).value;
+  return { nome: g('mp-nome'), data: g('mp-data'), hora: g('mp-hora'), semhora: $('mp-semhora').checked, lugar: g('mp-lugar'), lat: g('mp-lat'), lon: g('mp-lon'), fusoauto: g('mp-fusoauto'), fuso: g('mp-fuso'), casas: g('mp-casas') };
+}
+
+/** Lê os valores (do formulário ou de um mapa guardado). Devolve a entrada ou { erro, campo }. */
+function mptLer(v) {
+  v = v || mptValores();
+  const nome = v.nome.trim();
+  const dt = clData(v.data);
   if (!dt) return { erro: 'Escreva a data de nascimento: dia, mês e ano, por exemplo 25/03/1990.', campo: 'mp-data' };
   let hora = null, min = null;
-  if (!$('mp-semhora').checked) {
-    const h = mptHora($('mp-hora').value);
+  if (!v.semhora) {
+    const h = mptHora(v.hora);
     if (h === null) return { erro: 'Escreva a hora de nascimento, por exemplo 14:30, ou marque que não sabe a hora.', campo: 'mp-hora' };
     if (h === undefined) return { erro: 'Não entendi a hora. Escreva assim: 14:30.', campo: 'mp-hora' };
     hora = h.h; min = h.mi;
   }
   let lat, lon, lugarNome, fuso, fusoNota = '';
-  const sel = $('mp-lugar').value;
+  const sel = v.lugar;
   if (sel === 'outro') {
-    lat = mptNum($('mp-lat').value, -90, 90); lon = mptNum($('mp-lon').value, -180, 180);
+    lat = mptNum(v.lat, -90, 90); lon = mptNum(v.lon, -180, 180);
     if (lat == null || lat === undefined) return { erro: 'Escreva a latitude, de menos 90 a 90. Sul tem sinal de menos.', campo: 'mp-lat' };
     if (lon == null || lon === undefined) return { erro: 'Escreva a longitude, de menos 180 a 180. Oeste tem sinal de menos.', campo: 'mp-lon' };
     const fala = (n) => String(n).replace('-', 'menos ').replace('.', ' vírgula ');
     lugarNome = 'latitude ' + fala(lat) + ' e longitude ' + fala(lon);
-    fuso = mptNum($('mp-fuso').value, -12, 14);
+    fuso = mptNum(v.fuso, -12, 14);
     if (fuso == null || fuso === undefined) return { erro: 'Escreva o fuso em horas em relação a Greenwich, por exemplo menos 3. Inclua o horário de verão, se estava valendo.', campo: 'mp-fuso' };
   } else {
     const L = MPT_LUGARES[+sel];
     lat = L[2]; lon = L[3]; lugarNome = L[0] + ', ' + L[1];
-    if ($('mp-fusoauto').value === 'auto') {
+    if (v.fusoauto === 'auto') {
       const f = mptFusoDaZona(L[5], dt.y, dt.m, dt.d, hora == null ? 12 : hora, min == null ? 0 : min);
       if (f == null) return { erro: 'Este aparelho não sabe o fuso desta data. Escolha digitar o fuso e informe.', campo: 'mp-fusoauto' };
       fuso = f;
       fusoNota = f !== L[4] ? ' Havia horário de verão nesse dia.' : '';
     } else {
-      fuso = mptNum($('mp-fuso').value, -12, 14);
+      fuso = mptNum(v.fuso, -12, 14);
       if (fuso == null || fuso === undefined) return { erro: 'Escreva o fuso em horas em relação a Greenwich, por exemplo menos 3.', campo: 'mp-fuso' };
     }
   }
-  return { nome, dt, hora, min, lat, lon, lugarNome, fuso, fusoNota, sel };
+  return { nome, dt, hora, min, lat, lon, lugarNome, fuso, fusoNota, sel, casas: v.casas || 'placidus' };
 }
 
 function mptFrases(r, e) {
@@ -167,7 +174,7 @@ function mptCalcular(salvar) {
   const e = mptLer();
   if (e.erro) { falar(e.erro, true); const el = $(e.campo); if (el) el.focus(); return; }
   if (typeof Astronomy === 'undefined' || typeof mpCalcular !== 'function') { falar('O cálculo do mapa não carregou. Feche e abra o Ânima.', true); return; }
-  const r = mpCalcular({ ano: e.dt.y, mes: e.dt.m, dia: e.dt.d, hora: e.hora, min: e.min, fuso: e.fuso, lat: e.lat, lon: e.lon, casas: $('mp-casas').value });
+  const r = mpCalcular({ ano: e.dt.y, mes: e.dt.m, dia: e.dt.d, hora: e.hora, min: e.min, fuso: e.fuso, lat: e.lat, lon: e.lon, casas: e.casas });
   const partes = mptFrases(r, e);
   mptUltimo = { titulo: 'Mapa astral' + (e.nome ? ' de ' + e.nome : ''), partes, mapa: r };
   $('mp-leitura').hidden = true;

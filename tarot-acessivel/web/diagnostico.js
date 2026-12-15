@@ -5,6 +5,29 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.37': [
+    ['Mapa astral melhorado (novo)', [
+      ['Casas de Placidus por padrão. O seletor Sistema de casas escolhe entre Placidus, iguais, signo inteiro e Porfírio.', 'testado no navegador; conferido com o app Horos'],
+      ['Depois dos planetas, a fala traz Descendente, Fundo do Céu, Nó Sul, Lilith, Quíron, Ceres, Palas, Juno, Vesta, Parte da Fortuna e Vértice.', 'testado no navegador'],
+      ['Mapa sem hora: o seletor de casas some e a roda sai sem casas.', 'testado no navegador'],
+      ['Botões Mandar a imagem da roda e Guardar a imagem da roda na galeria. A imagem na tela não é lida pelo TalkBack.', 'galeria e envio não testados no aparelho'],
+      ['Mapas guardados reabrem com o sistema de casas escolhido.', 'testado no navegador']
+    ]],
+    ['Sinastria (novo)', [
+      ['Na tela inicial, o botão Sinastria abre a tela e o foco vai ao título.', 'testado no navegador, sem TalkBack'],
+      ['Com menos de dois mapas guardados, a tela avisa e o botão leva ao Mapa astral.', 'testado no navegador'],
+      ['Escolher Pessoa 1 e Pessoa 2 nas listas e calcular. Escolher o mesmo mapa nas duas avisa.', 'testado no navegador; as listas no TalkBack não testadas'],
+      ['O resumo, os contatos principais, as casas cruzadas, os elementos e o mapa composto são falados por itens.', 'testado no navegador'],
+      ['Mapa de uma pessoa sem hora: a sinastria avisa o que falta.', 'testado no navegador'],
+      ['Ler os contatos, com os significados, ouvir de novo e mandar.', 'textos para você revisar'],
+      ['Mandar e guardar a imagem da roda dupla.', 'galeria e envio não testados no aparelho'],
+      ['Sinastrias guardadas: reabrir e apagar.', 'testado no navegador']
+    ]],
+    ['Ainda sem teste no aparelho, de versões anteriores', [
+      ['Mais oráculos, Cabala, Cálculos e I Ching: abrir e ouvir.', ''],
+      ['Foco do TalkBack ao abrir telas e ao voltar.', '']
+    ]]
+  ],
   '1.36': [
     ['Mais oráculos (novo)', [
       ['Na tela inicial há um botão Mais oráculos e não há mais o botão Oráculos rápidos solto.', 'testado no navegador'],

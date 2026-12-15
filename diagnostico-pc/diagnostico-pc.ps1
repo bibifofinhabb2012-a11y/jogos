@@ -1,4 +1,4 @@
-﻿﻿# Diagnóstico do PC, versão 2.1.
+﻿# Diagnóstico do PC, versão 2.2.
 # Lista os USB conectados com nomes reais e porta, vigia um dispositivo, avisa de alertas,
 # mostra a saúde dos discos, gera e compara relatórios e aplica correções de energia.
 # Feito para uso com NVDA. Rodar com: powershell -ExecutionPolicy Bypass -File diagnostico-pc.ps1
@@ -482,9 +482,10 @@ function Get-DiscosSaude {
   return @($res)
 }
 
-function Format-DiscosSaude {
+function Format-DiscosSaude($discos) {
+  if ($null -eq $discos -or @($discos).Count -eq 0) { $discos = @(Get-DiscosSaude) }
   $linhas = @()
-  foreach ($d in (Get-DiscosSaude)) {
+  foreach ($d in $discos) {
     $l = "Disco $($d.Num), $($d.Nome), unidades $($d.Letras): $($d.Veredito)."
     if ($d.Motivos) { $l += " Motivos: $($d.Motivos)." }
     $l += " Dados: tipo $($d.Tipo), saúde $($d.Saude), desgaste $($d.Desgaste), temperatura $($d.Temp), horas ligado $($d.Horas), erros de leitura $($d.ErrLeitura), erros de escrita $($d.ErrEscrita)."
@@ -509,9 +510,10 @@ function Get-EventosAgrupados($filtro, $regex, $max) {
 }
 
 # ---------- Alertas ----------
-function Get-Alertas {
+function Get-Alertas($discos) {
+  if ($null -eq $discos -or @($discos).Count -eq 0) { $discos = @(Get-DiscosSaude) }
   $a = New-Object System.Collections.Generic.List[string]
-  foreach ($d in (Get-DiscosSaude)) {
+  foreach ($d in $discos) {
     if ($d.Veredito -ne 'OK') { $a.Add("Disco $($d.Num) $($d.Nome) ($($d.Letras)): $($d.Veredito). $($d.Motivos)") }
   }
   $ev7 = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'disk'; Id = 7; StartTime = (Get-Date).AddDays(-14) })
@@ -556,110 +558,148 @@ function Get-Alertas {
 }
 
 # ---------- Relatório ----------
+function Registrar-Erro($onde, $erro) {
+  try {
+    $msg = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $onde, $($erro.Exception.Message), linha $($erro.InvocationInfo.ScriptLineNumber)"
+    Add-Content -Path (Join-Path $script:pasta 'erros.log') -Value $msg -Encoding UTF8
+  } catch { }
+}
+
+function Lin($t) { $script:r.Add([string]$t) }
+function Sec($t) { $script:r.Add(''); $script:r.Add("== $t ==") }
+function Secao($titulo, $bloco) {
+  Sec $titulo
+  try { $null = & $bloco } catch {
+    Lin "ERRO nesta seção: $($_.Exception.Message)"
+    Registrar-Erro "Seção $titulo" $_
+  }
+}
+
 function Get-Relatorio {
   $script:r = New-Object System.Collections.Generic.List[string]
-  function Lin($t) { $script:r.Add([string]$t) }
-  function Sec($t) { $script:r.Add(''); $script:r.Add("== $t ==") }
+  $script:discosRel = @()
+  $script:drv = @{}
+  $script:usbRel = @()
+  Lin "Relatório de diagnóstico do PC versão 2.2, gerado em $(Get-Date)"
 
-  Lin "Relatório de diagnóstico do PC versão 2.1, gerado em $(Get-Date)"
-
-  Sec 'ALERTAS'
-  $al = @(Get-Alertas)
-  if ($al.Count -eq 0) { Lin 'Nenhum alerta.' } else { foreach ($x in $al) { Lin "ALERTA: $x" } }
-
-  Sec 'Saúde dos discos'
-  foreach ($l in (Format-DiscosSaude)) { Lin $l }
-
-  Sec 'Sistema'
-  $os = Get-CimInstance Win32_OperatingSystem
-  Lin "Windows: $($os.Caption) versão $($os.Version) build $($os.BuildNumber) $($os.OSArchitecture)"
-  Lin "Ligado desde: $($os.LastBootUpTime)"
-  $fs = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power').HiberbootEnabled
-  Lin "Inicialização rápida (HiberbootEnabled, 1 = ligada): $fs"
-
-  Sec 'Placa-mãe e BIOS'
-  $bb = Get-CimInstance Win32_BaseBoard
-  $bi = Get-CimInstance Win32_BIOS
-  Lin "Placa: $($bb.Manufacturer) $($bb.Product) versão $($bb.Version)"
-  Lin "BIOS: $($bi.Manufacturer) $($bi.SMBIOSBIOSVersion) data $($bi.ReleaseDate)"
-
-  Sec 'Processador e memória'
-  foreach ($c in (Get-CimInstance Win32_Processor)) { Lin "$($c.Name.Trim()) | $($c.NumberOfCores) núcleos | $($c.NumberOfLogicalProcessors) threads" }
-  $ram = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
-  Lin "Memória total: $ram GB"
-
-  Sec 'Vídeo'
-  foreach ($v in (Get-CimInstance Win32_VideoController)) { Lin "$($v.Name) | driver $($v.DriverVersion) de $($v.DriverDate)" }
-
-  Sec 'Áudio (placas e dispositivos)'
-  foreach ($s in (Get-CimInstance Win32_SoundDevice)) { Lin "$($s.Name) | status $($s.Status)" }
-  foreach ($a2 in (Get-PnpDevice -Class AudioEndpoint -PresentOnly)) { Lin "Saída ou entrada ativa: $($a2.FriendlyName) | $($a2.Status)" }
-
-  $drv = @{}
-  foreach ($d in (Get-CimInstance Win32_PnPSignedDriver)) { if ($d.DeviceID) { $drv[$d.DeviceID] = $d } }
-
-  Sec 'Controladores USB'
-  foreach ($c in (Get-CimInstance Win32_USBController | Sort-Object PNPDeviceID)) {
-    $dv = $drv[$c.PNPDeviceID]
-    Lin "Controlador $($script:ctrlNum[$c.PNPDeviceID]): $($c.Name) | $($c.PNPDeviceID) | driver $($dv.DriverVersion) de $($dv.DriverDate) | status $($c.Status)"
+  Secao 'ALERTAS' {
+    $script:discosRel = @(Get-DiscosSaude)
+    $al = @(Get-Alertas $script:discosRel)
+    if ($al.Count -eq 0) { Lin 'Nenhum alerta.' } else { foreach ($x in $al) { Lin "ALERTA: $x" } }
   }
 
-  Sec 'Dispositivos USB conectados agora'
-  $usb = @(Get-UsbLista)
-  foreach ($d in $usb) {
-    $dv = $drv[$d.Id]
-    Lin "$($d.Linha) | $($d.Id) | driver $($dv.DriverProviderName) $($dv.DriverVersion)"
+  Secao 'Saúde dos discos' {
+    foreach ($l in (Format-DiscosSaude $script:discosRel)) { Lin $l }
   }
 
-  Sec 'Todas as portas USB, em uso e livres'
-  foreach ($l in (Get-MapaPortas)) { Lin $l }
-
-  Sec 'Mapa de portas nomeadas'
-  if ($script:portas.Count -eq 0) { Lin 'Nenhuma porta nomeada ainda.' }
-  foreach ($k in ($script:portas.Keys | Sort-Object)) {
-    $quem = @($usb | Where-Object { $_.PortaChave -eq $k })
-    if ($quem.Count -gt 0) { $ocup = ($quem | ForEach-Object { $_.Nome }) -join ', ' } else { $ocup = 'vazia agora' }
-    Lin "Porta $($script:portas[$k]) ($k): $ocup"
+  Secao 'Sistema' {
+    $os = Get-CimInstance Win32_OperatingSystem
+    Lin "Windows: $($os.Caption) versão $($os.Version) build $($os.BuildNumber) $($os.OSArchitecture)"
+    Lin "Ligado desde: $($os.LastBootUpTime)"
+    $fs = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power').HiberbootEnabled
+    Lin "Inicialização rápida (HiberbootEnabled, 1 = ligada): $fs"
   }
 
-  Sec 'Energia e USB'
-  Lin ((powercfg /getactivescheme) -join ' ')
-  foreach ($l in (powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226)) {
-    if ($l.Trim()) { Lin $l.Trim() }
-  }
-  Lin 'Permitir que o computador desligue o dispositivo para economizar energia (Enable=True significa permitido):'
-  foreach ($m in (Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable | Where-Object { $_.InstanceName -like 'USB*' })) {
-    Lin "$($m.InstanceName) Enable=$($m.Enable)"
+  Secao 'Placa-mãe e BIOS' {
+    $bb = Get-CimInstance Win32_BaseBoard
+    $bi = Get-CimInstance Win32_BIOS
+    Lin "Placa: $($bb.Manufacturer) $($bb.Product) versão $($bb.Version)"
+    Lin "BIOS: $($bi.Manufacturer) $($bi.SMBIOSBIOSVersion) data $($bi.ReleaseDate)"
   }
 
-  Sec 'Drivers AMD (chipset e outros)'
-  foreach ($d in ($drv.Values | Where-Object { $_.DriverProviderName -match 'Advanced Micro Devices|AMD' } | Sort-Object DeviceName | Select-Object -First 40)) {
-    Lin "$($d.DeviceName) | $($d.DriverVersion) | $($d.DriverDate)"
+  Secao 'Processador e memória' {
+    foreach ($c in (Get-CimInstance Win32_Processor)) { Lin "$(([string]$c.Name).Trim()) | $($c.NumberOfCores) núcleos | $($c.NumberOfLogicalProcessors) threads" }
+    $os2 = Get-CimInstance Win32_OperatingSystem
+    $ram = [math]::Round($os2.TotalVisibleMemorySize / 1MB, 1)
+    Lin "Memória total: $ram GB"
   }
 
-  Sec 'Rede (placas físicas)'
-  foreach ($a3 in (Get-NetAdapter -Physical)) {
-    Lin "$($a3.Name) | $($a3.InterfaceDescription) | $($a3.Status) | $($a3.LinkSpeed) | driver $($a3.DriverVersionString) $($a3.DriverDate)"
+  Secao 'Vídeo' {
+    foreach ($v in (Get-CimInstance Win32_VideoController)) { Lin "$($v.Name) | driver $($v.DriverVersion) de $($v.DriverDate)" }
   }
 
-  Sec 'Dispositivos com problema no Gerenciador de Dispositivos'
-  $ruins = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 })
-  if ($ruins.Count -eq 0) { Lin 'Nenhum.' } else { foreach ($x in $ruins) { Lin "$($x.Name) | código de erro $($x.ConfigManagerErrorCode)" } }
+  Secao 'Áudio (placas e dispositivos)' {
+    foreach ($s2 in (Get-CimInstance Win32_SoundDevice)) { Lin "$($s2.Name) | status $($s2.Status)" }
+    foreach ($a2 in (Get-PnpDevice -Class AudioEndpoint -PresentOnly)) { Lin "Saída ou entrada ativa: $($a2.FriendlyName) | $($a2.Status)" }
+  }
 
-  Sec 'Erros e avisos do sistema nos últimos 14 dias, agrupados'
-  $g1 = @(Get-EventosAgrupados @{ LogName = 'System'; Level = 1, 2, 3; StartTime = (Get-Date).AddDays(-14) } 'USB|PnP|WHEA|Power|Audio|disk|Display|nvlddmkm|amdkmdag|NDIS|Kernel' 40)
-  if ($g1.Count -eq 0) { Lin 'Nenhum evento encontrado.' } else { foreach ($x in $g1) { Lin $x } }
+  try {
+    foreach ($d in (Get-CimInstance Win32_PnPSignedDriver)) { if ($d.DeviceID) { $script:drv[$d.DeviceID] = $d } }
+  } catch { Registrar-Erro 'Drivers assinados' $_ }
 
-  Sec 'Atividade de USB e áudio nas últimas 24 horas, agrupada'
-  $g2 = @(Get-EventosAgrupados @{ LogName = 'System'; StartTime = (Get-Date).AddHours(-24) } 'USB|Kernel-PnP|DriverFrameworks|Audio' 30)
-  if ($g2.Count -eq 0) { Lin 'Nenhum evento encontrado.' } else { foreach ($x in $g2) { Lin $x } }
+  Secao 'Controladores USB' {
+    foreach ($c in (Get-CimInstance Win32_USBController | Sort-Object PNPDeviceID)) {
+      $dv = $script:drv[$c.PNPDeviceID]
+      Lin "Controlador $($script:ctrlNum[$c.PNPDeviceID]): $($c.Name) | $($c.PNPDeviceID) | driver $($dv.DriverVersion) de $($dv.DriverDate) | status $($c.Status)"
+    }
+  }
 
-  Sec 'Registro do monitor, últimas 40 linhas'
-  $reg = @()
-  if (Test-Path $script:arqRegistro) { $reg = @(Get-Content -Path $script:arqRegistro -Tail 40 -Encoding UTF8) }
-  if ($reg.Count -eq 0) { Lin 'Vazio.' } else { foreach ($x in $reg) { Lin "Registro: $x" } }
+  Secao 'Dispositivos USB conectados agora' {
+    $script:usbRel = @(Get-UsbLista)
+    foreach ($d in $script:usbRel) {
+      $dv = $script:drv[$d.Id]
+      Lin "$($d.Linha) | $($d.Id) | driver $($dv.DriverProviderName) $($dv.DriverVersion)"
+    }
+  }
 
-  return ($script:r -join "`r`n")
+  Secao 'Todas as portas USB, em uso e livres' {
+    foreach ($l in (Get-MapaPortas)) { Lin $l }
+  }
+
+  Secao 'Mapa de portas nomeadas' {
+    if ($script:portas.Count -eq 0) { Lin 'Nenhuma porta nomeada ainda.' }
+    foreach ($k in ($script:portas.Keys | Sort-Object)) {
+      $quem = @($script:usbRel | Where-Object { $_.PortaChave -eq $k })
+      if ($quem.Count -gt 0) { $ocup = ($quem | ForEach-Object { $_.Nome }) -join ', ' } else { $ocup = 'vazia agora' }
+      Lin "Porta $($script:portas[$k]) ($k): $ocup"
+    }
+  }
+
+  Secao 'Energia e USB' {
+    Lin ((powercfg /getactivescheme) -join ' ')
+    foreach ($l in (powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226)) {
+      if ($l.Trim()) { Lin $l.Trim() }
+    }
+    Lin 'Permitir que o computador desligue o dispositivo para economizar energia (Enable=True significa permitido):'
+    foreach ($m in (Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable | Where-Object { $_.InstanceName -like 'USB*' })) {
+      Lin "$($m.InstanceName) Enable=$($m.Enable)"
+    }
+  }
+
+  Secao 'Drivers AMD (chipset e outros)' {
+    foreach ($d in ($script:drv.Values | Where-Object { $_.DriverProviderName -match 'Advanced Micro Devices|AMD' } | Sort-Object DeviceName | Select-Object -First 40)) {
+      Lin "$($d.DeviceName) | $($d.DriverVersion) | $($d.DriverDate)"
+    }
+  }
+
+  Secao 'Rede (placas físicas)' {
+    foreach ($a3 in (Get-NetAdapter -Physical)) {
+      Lin "$($a3.Name) | $($a3.InterfaceDescription) | $($a3.Status) | $($a3.LinkSpeed) | driver $($a3.DriverVersionString) $($a3.DriverDate)"
+    }
+  }
+
+  Secao 'Dispositivos com problema no Gerenciador de Dispositivos' {
+    $ruins = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 })
+    if ($ruins.Count -eq 0) { Lin 'Nenhum.' } else { foreach ($x in $ruins) { Lin "$($x.Name) | código de erro $($x.ConfigManagerErrorCode)" } }
+  }
+
+  Secao 'Erros e avisos do sistema nos últimos 14 dias, agrupados' {
+    $g1 = @(Get-EventosAgrupados @{ LogName = 'System'; Level = 1, 2, 3; StartTime = (Get-Date).AddDays(-14) } 'USB|PnP|WHEA|Power|Audio|disk|Display|nvlddmkm|amdkmdag|NDIS|Kernel' 40)
+    if ($g1.Count -eq 0) { Lin 'Nenhum evento encontrado.' } else { foreach ($x in $g1) { Lin $x } }
+  }
+
+  Secao 'Atividade de USB e áudio nas últimas 24 horas, agrupada' {
+    $g2 = @(Get-EventosAgrupados @{ LogName = 'System'; StartTime = (Get-Date).AddHours(-24) } 'USB|Kernel-PnP|DriverFrameworks|Audio' 30)
+    if ($g2.Count -eq 0) { Lin 'Nenhum evento encontrado.' } else { foreach ($x in $g2) { Lin $x } }
+  }
+
+  Secao 'Registro do monitor, últimas 40 linhas' {
+    $reg = @()
+    if (Test-Path $script:arqRegistro) { $reg = @(Get-Content -Path $script:arqRegistro -Tail 40 -Encoding UTF8) }
+    if ($reg.Count -eq 0) { Lin 'Vazio.' } else { foreach ($x in $reg) { Lin "Registro: $x" } }
+  }
+
+  return $null
 }
 
 function Comparar-Relatorios {
@@ -717,7 +757,7 @@ function Aplicar-Correcoes {
 # ---------- Janela ----------
 $script:form = New-Object FormaDiag
 $form = $script:form
-$form.Text = 'Diagnóstico do PC, versão 2.1'
+$form.Text = 'Diagnóstico do PC, versão 2.2'
 $form.ClientSize = New-Object System.Drawing.Size(780, 900)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 11)
@@ -849,12 +889,13 @@ function Selecionado {
   return $script:listaAtual[$i]
 }
 
-function Rodar-Ocupado($acao, $aviso) {
+function Rodar-Ocupado($acao) {
   $script:ocupado = $true
   $btnAtu.Enabled = $false
   $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
   Bipe 800 120
   $form.Refresh()
+  $res = $null
   try { $res = & $acao } finally {
     $form.Cursor = [System.Windows.Forms.Cursors]::Default
     $btnAtu.Enabled = $true
@@ -864,18 +905,28 @@ function Rodar-Ocupado($acao, $aviso) {
   return $res
 }
 
-$btnAtu.Add_Click({
+function Executar($nome, $bloco) {
+  try { $null = & $bloco } catch {
+    Registrar-Erro $nome $_
+    $script:ocupado = $false
+    $form.Cursor = [System.Windows.Forms.Cursors]::Default
+    $btnAtu.Enabled = $true
+    Msg "Deu erro em $nome. $($_.Exception.Message). O erro foi gravado em $(Join-Path $script:pasta 'erros.log')."
+  }
+}
+
+$btnAtu.Add_Click({ Executar 'Atualizar lista' {
   $n = Atualizar-Lista $true
   Msg "Lista atualizada. $n dispositivos USB conectados."
-})
+} })
 
-$btnMapa.Add_Click({
+$btnMapa.Add_Click({ Executar 'Mapa de portas USB' {
   $t = Rodar-Ocupado { (Get-MapaPortas) -join "`r`n" }
   Mostrar-Resultado $t
   Msg 'Mapa de portas pronto. O foco foi para o texto do resultado.'
-})
+} })
 
-$btnNomD.Add_Click({
+$btnNomD.Add_Click({ Executar 'Nomear dispositivo' {
   $d = Selecionado
   if (-not $d) { return }
   if (-not $d.Chave) { Msg 'Não consegui identificar este dispositivo.'; return }
@@ -886,17 +937,17 @@ $btnNomD.Add_Click({
   elseif ($r) { $script:apelidos[$d.Chave] = $r; Salvar-Config }
   $script:chaveLista = ''
   [void](Atualizar-Lista $false)
-})
+} })
 
-$btnNomP.Add_Click({
+$btnNomP.Add_Click({ Executar 'Nomear porta' {
   $d = Selecionado
   if (-not $d) { return }
   Pedir-NomePorta $d
   $script:chaveLista = ''
   [void](Atualizar-Lista $false)
-})
+} })
 
-$btnVig.Add_Click({
+$btnVig.Add_Click({ Executar 'Vigiar dispositivo' {
   $d = Selecionado
   if (-not $d) { return }
   if ($script:vigiado -and $script:vigiado -eq $d.Chave) {
@@ -917,48 +968,50 @@ $btnVig.Add_Click({
   Atualizar-StatusVigia
   Add-Log "Vigiando $($d.Nome). Se ele sumir, você ouve três bipes e a voz avisa."
   Msg "Vigiando $($d.Nome). Se ele sumir, você ouve três bipes e a voz avisa."
-})
+} })
 
-$btnAle.Add_Click({
+$btnAle.Add_Click({ Executar 'Alertas rápidos' {
   $t = Rodar-Ocupado { $a = @(Get-Alertas); if ($a.Count -eq 0) { 'Nenhum alerta.' } else { (($a | ForEach-Object { "ALERTA: $_" }) -join "`r`n") } }
   Mostrar-Resultado $t
   Msg 'Alertas prontos. O foco foi para o texto do resultado.'
-})
+} })
 
-$btnDis.Add_Click({
+$btnDis.Add_Click({ Executar 'Saúde dos discos' {
   $t = Rodar-Ocupado { (Format-DiscosSaude) -join "`r`n" }
   Mostrar-Resultado $t
   Msg 'Saúde dos discos pronta. O foco foi para o texto do resultado.'
-})
+} })
 
-$btnRel.Add_Click({
-  $texto = Rodar-Ocupado { Get-Relatorio }
+$btnRel.Add_Click({ Executar 'Gerar relatório' {
+  Falar 'Gerando o relatório. Pode levar até um minuto.' $true
+  $null = Rodar-Ocupado { Get-Relatorio }
+  $texto = ($script:r -join "`r`n")
   $arq = Join-Path $script:pastaRel ("Relatorio-PC-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".txt")
   [System.IO.File]::WriteAllText($arq, $texto, (New-Object System.Text.UTF8Encoding($true)))
   Mostrar-Resultado $texto
-  Msg "Relatório pronto e salvo em $arq. Use o botão Copiar resultado e cole na conversa."
-})
+  Msg "Relatório pronto, com $($script:r.Count) linhas, salvo em $arq. Use o botão Copiar resultado e cole na conversa."
+} })
 
-$btnCmp.Add_Click({
+$btnCmp.Add_Click({ Executar 'Comparar relatórios' {
   $t = Rodar-Ocupado { Comparar-Relatorios }
   Mostrar-Resultado $t
   Msg 'Comparação pronta. O foco foi para o texto do resultado.'
-})
+} })
 
-$btnCor.Add_Click({
+$btnCor.Add_Click({ Executar 'Aplicar correções' {
   $t = Rodar-Ocupado { Aplicar-Correcoes }
   Mostrar-Resultado $t
   Msg 'Terminei. O foco foi para o texto do resultado.'
-})
+} })
 
-$btnCop.Add_Click({
+$btnCop.Add_Click({ Executar 'Copiar resultado' {
   if ($script:txtRes.Text.Length -eq 0) {
     Msg 'Ainda não há resultado. Use primeiro um dos botões de relatório, alertas ou discos.'
   } else {
     [System.Windows.Forms.Clipboard]::SetText($script:txtRes.Text)
     Msg 'Resultado copiado. Agora é só colar na conversa.'
   }
-})
+} })
 
 $btnFechar.Add_Click({ $form.Close() })
 

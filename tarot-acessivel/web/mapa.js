@@ -176,6 +176,7 @@ function mptCalcular(salvar) {
   partes.forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
   $('mp-resultado').hidden = false;
   $('mp-mandar-roda').hidden = $('mp-guardar-roda').hidden = typeof mprDesenhar !== 'function';
+  try { if (typeof mprDesenhar === 'function') { $('mp-roda').src = mptRoda(); $('mp-roda').hidden = false; } } catch (err) { $('mp-roda').hidden = true; }
   if (salvar) mptGuardar(e);
   falar(partes.slice(0, 2).join(' ') + ' O mapa está na tela, por itens.');
   setTimeout(() => $('mp-res-titulo').focus(), 120);

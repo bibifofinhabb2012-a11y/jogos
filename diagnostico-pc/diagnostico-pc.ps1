@@ -1,19 +1,105 @@
-﻿# Diagnóstico do PC: lista os dispositivos USB conectados, avisa quando algo é plugado ou removido
-# e gera um relatório completo da máquina. Feito para uso com NVDA.
-# Rodar com: powershell -ExecutionPolicy Bypass -File diagnostico-pc.ps1
+﻿﻿# Diagnóstico do PC, versão 2.
+# Lista os USB conectados com nomes reais e porta, vigia um dispositivo, avisa de alertas,
+# mostra a saúde dos discos, gera e compara relatórios e aplica correções de energia.
+# Feito para uso com NVDA. Rodar com: powershell -ExecutionPolicy Bypass -File diagnostico-pc.ps1
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName Microsoft.VisualBasic
+Add-Type -AssemblyName System.Speech
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $ErrorActionPreference = 'SilentlyContinue'
+
+if (-not ('FormaDiag' -as [type])) {
+  Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+using System;
+using System.Windows.Forms;
+public class FormaDiag : Form {
+  public event EventHandler MudancaHardware;
+  protected override void WndProc(ref Message m) {
+    if (m.Msg == 0x0219 && MudancaHardware != null) { MudancaHardware(this, EventArgs.Empty); }
+    base.WndProc(ref m);
+  }
+}
+'@
+}
+
+# ---------- Estado ----------
+$script:pasta = Join-Path $env:APPDATA 'diagnostico-pc'
+$script:pastaRel = Join-Path $env:USERPROFILE 'diagnostico-pc-relatorios'
+$script:arqConfig = Join-Path $script:pasta 'config.json'
+$script:arqRegistro = Join-Path $script:pasta 'registro.log'
+[void](New-Item -ItemType Directory -Force -Path $script:pasta)
+[void](New-Item -ItemType Directory -Force -Path $script:pastaRel)
 
 $script:ctrlNum = @{}
 $script:ctrlNome = @{}
 $script:cachePci = @{}
 $script:cacheLocal = @{}
+$script:cacheDesc = @{}
 $script:atual = @{}
+$script:listaAtual = @()
 $script:chaveLista = ''
+$script:apelidos = @{}
+$script:portas = @{}
+$script:vigiado = ''
+$script:vigiadoNome = ''
+$script:vigiadoPres = $false
+$script:vigiadoSaiuEm = $null
+$script:quedas = 0
+$script:contMud = 0
+$script:houveDif = $false
+$script:voz = $null
+$script:ocupado = $false
 
+$script:fabricantes = @{
+  '046D' = 'Logitech'; '045E' = 'Microsoft'; '054C' = 'Sony'; '057E' = 'Nintendo'; '1532' = 'Razer'
+  '0781' = 'SanDisk'; '0951' = 'Kingston'; '04E8' = 'Samsung'; '0BDA' = 'Realtek'; '1B1C' = 'Corsair'
+  '1038' = 'SteelSeries'; '05AC' = 'Apple'; '8087' = 'Intel'; '2109' = 'VIA Labs'; '3537' = 'GameSir'
+}
+
+# ---------- Configuração gravada ----------
+function Carregar-Config {
+  if (Test-Path $script:arqConfig) {
+    $j = Get-Content -Raw -Path $script:arqConfig -Encoding UTF8 | ConvertFrom-Json
+    if ($j.apelidos) { foreach ($p in $j.apelidos.PSObject.Properties) { $script:apelidos[$p.Name] = [string]$p.Value } }
+    if ($j.portas) { foreach ($p in $j.portas.PSObject.Properties) { $script:portas[$p.Name] = [string]$p.Value } }
+    if ($j.vigiado) { $script:vigiado = [string]$j.vigiado }
+  }
+}
+
+function Salvar-Config {
+  $o = @{ apelidos = $script:apelidos; portas = $script:portas; vigiado = $script:vigiado }
+  ($o | ConvertTo-Json -Depth 4) | Set-Content -Path $script:arqConfig -Encoding UTF8
+}
+
+# ---------- Avisos ----------
+function Bipe($f, $ms) { try { [Console]::Beep($f, $ms) } catch { } }
+
+function Falar($texto, $urgente) {
+  if ($script:chkVoz -and $script:chkVoz.Checked -and $script:voz) {
+    try {
+      if ($urgente) { $script:voz.SpeakAsyncCancelAll() }
+      [void]$script:voz.SpeakAsync($texto)
+    } catch { }
+  }
+}
+
+function Add-Log($texto) {
+  if ($script:lstLog) { $script:lstLog.Items.Insert(0, "$(Get-Date -Format HH:mm:ss), $texto") }
+  try { Add-Content -Path $script:arqRegistro -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $texto" -Encoding UTF8 } catch { }
+}
+
+function Msg($texto) {
+  [void][System.Windows.Forms.MessageBox]::Show($script:form, $texto, 'Diagnóstico do PC')
+}
+
+function Mostrar-Resultado($texto) {
+  $script:txtRes.Text = $texto
+  $script:txtRes.Focus()
+}
+
+# ---------- USB ----------
 function Init-Controladores {
   $script:ctrlNum = @{}
   $script:ctrlNome = @{}
@@ -39,13 +125,24 @@ function Get-Pci($id) {
   return $res
 }
 
-function Get-Local($id) {
+function Get-LocalInfo($id) {
   if ($script:cacheLocal.ContainsKey($id)) { return $script:cacheLocal[$id] }
-  $txt = ''
+  $o = [pscustomobject]@{ Texto = ''; Hub = 0; Porta = 0 }
   $loc = (Get-PnpDeviceProperty -InstanceId $id -KeyName DEVPKEY_Device_LocationInfo).Data
-  if ($loc -match 'Port_#0*(\d+)\.Hub_#0*(\d+)') { $txt = "porta $($Matches[1]) do hub $($Matches[2])" }
-  $script:cacheLocal[$id] = $txt
-  return $txt
+  if ($loc -match 'Port_#0*(\d+)\.Hub_#0*(\d+)') {
+    $o.Porta = [int]$Matches[1]
+    $o.Hub = [int]$Matches[2]
+    $o.Texto = "porta $($o.Porta) do hub $($o.Hub)"
+  }
+  $script:cacheLocal[$id] = $o
+  return $o
+}
+
+function Get-DescBarramento($id) {
+  if ($script:cacheDesc.ContainsKey($id)) { return $script:cacheDesc[$id] }
+  $d = (Get-PnpDeviceProperty -InstanceId $id -KeyName DEVPKEY_Device_BusReportedDeviceDesc).Data
+  $script:cacheDesc[$id] = $d
+  return $d
 }
 
 function Get-UsbLista {
@@ -56,36 +153,115 @@ function Get-UsbLista {
     $pci = Get-Pci $id
     $n = 0
     if ($pci -and $script:ctrlNum.ContainsKey($pci)) { $n = $script:ctrlNum[$pci] }
-    $loc = Get-Local $id
-    $nome = $e.Name
-    if (-not $nome) { $nome = 'Dispositivo sem nome' }
-    if ($n -gt 0) { $ctxt = "controlador $n" } else { $ctxt = 'controlador desconhecido' }
-    $linha = (@($nome, $ctxt, $loc) | Where-Object { $_ }) -join ', '
-    $out += [pscustomobject]@{ Id = $id; Nome = $nome; Ctrl = $n; Local = $loc; Linha = $linha }
+    $loc = Get-LocalInfo $id
+    $chave = ''
+    $fab = ''
+    if ($id -match 'VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})') {
+      $vidv = $Matches[1].ToUpper()
+      $pidv = $Matches[2].ToUpper()
+      $chave = "VID_$vidv&PID_$pidv"
+      if ($script:fabricantes.ContainsKey($vidv)) { $fab = $script:fabricantes[$vidv] }
+    }
+    $base = Get-DescBarramento $id
+    if (-not $base) { $base = $e.Name }
+    if (-not $base) { $base = 'Dispositivo sem nome' }
+    $apelido = ''
+    if ($chave -and $script:apelidos.ContainsKey($chave)) { $apelido = $script:apelidos[$chave] }
+    if ($apelido) { $nome = $apelido } else { $nome = $base }
+    $pk = ''
+    $pn = ''
+    if ($n -gt 0 -and $loc.Porta -gt 0) {
+      $pk = "c$n-h$($loc.Hub)-p$($loc.Porta)"
+      if ($script:portas.ContainsKey($pk)) { $pn = $script:portas[$pk] }
+    }
+    $partes = @($nome)
+    if ($apelido) { $partes += $base }
+    if ($fab) { $partes += $fab }
+    if ($n -gt 0) { $partes += "controlador $n" } else { $partes += 'controlador desconhecido' }
+    if ($loc.Texto) { $partes += $loc.Texto }
+    if ($pn) { $partes += "na porta chamada $pn" }
+    $out += [pscustomobject]@{
+      Id = $id; Chave = $chave; Nome = $nome; Base = $base; Fabricante = $fab; Ctrl = $n
+      Local = $loc.Texto; PortaChave = $pk; PortaNome = $pn; Linha = ($partes -join ', ')
+    }
   }
   return @($out | Sort-Object Ctrl, Nome)
 }
 
-function Add-Log($texto) {
-  $script:lstLog.Items.Insert(0, "$(Get-Date -Format HH:mm:ss), $texto")
+function Atualizar-StatusVigia {
+  if (-not $script:lblVigia) { return }
+  if ($script:vigiado) {
+    if ($script:vigiadoNome) { $nm = $script:vigiadoNome } else { $nm = $script:vigiado }
+    if ($script:vigiadoPres) { $st = 'conectado' } else { $st = 'DESCONECTADO' }
+    $script:lblVigia.Text = "Dispositivo vigiado: $nm, $st. Quedas nesta sessão: $($script:quedas)."
+  } else {
+    $script:lblVigia.Text = 'Dispositivo vigiado: nenhum.'
+  }
+  $script:lblVigia.AccessibleName = $script:lblVigia.Text
+}
+
+function Pedir-NomePorta($d) {
+  if (-not $d.PortaChave) { Msg 'Não consegui identificar a porta deste dispositivo.'; return }
+  $atualNome = ''
+  if ($script:portas.ContainsKey($d.PortaChave)) { $atualNome = $script:portas[$d.PortaChave] }
+  $r = [Microsoft.VisualBasic.Interaction]::InputBox("Nome para a porta onde está: $($d.Nome), $($d.Local). Exemplo: traseira esquerda de cima. Deixe vazio para não mudar. Digite um traço para remover o nome.", 'Nomear porta', $atualNome)
+  if ($r -eq '-') { $script:portas.Remove($d.PortaChave); Salvar-Config }
+  elseif ($r) { $script:portas[$d.PortaChave] = $r; Salvar-Config }
 }
 
 function Atualizar-Lista($anunciar) {
   $nova = @(Get-UsbLista)
   $mapa = @{}
   foreach ($d in $nova) { $mapa[$d.Id] = $d }
+  $novos = @()
   if ($anunciar) {
     foreach ($d in $nova) {
-      if (-not $script:atual.ContainsKey($d.Id)) { Add-Log "Conectado: $($d.Linha)"; [Console]::Beep(1200, 150) }
+      if (-not $script:atual.ContainsKey($d.Id)) {
+        $novos += $d
+        $script:houveDif = $true
+        Add-Log "Conectado: $($d.Linha)"
+        Bipe 1200 150
+        Falar "Conectado, $($d.Nome)" $false
+      }
     }
     foreach ($k in @($script:atual.Keys)) {
-      if (-not $mapa.ContainsKey($k)) { Add-Log "Desconectado: $($script:atual[$k].Nome)"; [Console]::Beep(500, 150) }
+      if (-not $mapa.ContainsKey($k)) {
+        $script:houveDif = $true
+        Add-Log "Desconectado: $($script:atual[$k].Nome)"
+        Bipe 500 150
+        Falar "Desconectado, $($script:atual[$k].Nome)" $false
+      }
     }
   }
   $script:atual = $mapa
-  $chave = ($nova | ForEach-Object { $_.Id }) -join '|'
+
+  if ($script:vigiado) {
+    $achado = @($nova | Where-Object { $_.Chave -eq $script:vigiado })
+    $pres = $achado.Count -gt 0
+    if ($pres) { $script:vigiadoNome = $achado[0].Nome }
+    if ($anunciar) {
+      if ($script:vigiadoPres -and -not $pres) {
+        $script:quedas++
+        $script:vigiadoSaiuEm = Get-Date
+        Add-Log "ALERTA: o dispositivo vigiado saiu: $($script:vigiadoNome)"
+        Bipe 900 200; Bipe 900 200; Bipe 900 200
+        Falar "Alerta. $($script:vigiadoNome) foi desconectado." $true
+      } elseif ((-not $script:vigiadoPres) -and $pres) {
+        $seg = ''
+        if ($script:vigiadoSaiuEm) { $seg = " depois de $([math]::Round(((Get-Date) - $script:vigiadoSaiuEm).TotalSeconds, 1)) segundos" }
+        Add-Log "O dispositivo vigiado voltou$seg."
+        Bipe 1500 200
+        Falar "$($script:vigiadoNome) voltou." $true
+      }
+    }
+    $script:vigiadoPres = $pres
+  }
+  Atualizar-StatusVigia
+
+  $chave = ($nova | ForEach-Object { $_.Linha }) -join '|'
   if ($chave -ne $script:chaveLista) {
     $script:chaveLista = $chave
+    $script:listaAtual = $nova
     $sel = $script:lstUsb.SelectedIndex
     $script:lstUsb.Items.Clear()
     foreach ($d in $nova) { [void]$script:lstUsb.Items.Add($d.Linha) }
@@ -94,16 +270,147 @@ function Atualizar-Lista($anunciar) {
       if ($sel -ge $script:lstUsb.Items.Count) { $sel = $script:lstUsb.Items.Count - 1 }
       $script:lstUsb.SelectedIndex = $sel
     }
+  } else {
+    $script:listaAtual = $nova
+  }
+
+  if ($anunciar -and $script:chkPergunta -and $script:chkPergunta.Checked) {
+    foreach ($d in $novos) {
+      if ($d.PortaChave -and -not $script:portas.ContainsKey($d.PortaChave)) {
+        $script:timerPoll.Stop()
+        Pedir-NomePorta $d
+        $script:timerPoll.Start()
+        $script:chaveLista = ''
+      }
+    }
   }
   return $nova.Count
 }
 
+# ---------- Discos ----------
+function Get-DiscosSaude {
+  $res = @()
+  foreach ($pd in (Get-PhysicalDisk)) {
+    $rc = $pd | Get-StorageReliabilityCounter
+    $num = $pd.DeviceId
+    $letras = ''
+    if ($num -match '^\d+$') {
+      $letras = (Get-Partition -DiskNumber ([int]$num) | Where-Object { $_.DriveLetter } | ForEach-Object { "$($_.DriveLetter):" }) -join ' '
+    }
+    $motivos = @()
+    $nivel = 0
+    if ($pd.HealthStatus -ne 'Healthy') { $motivos += "saúde pelo Windows: $($pd.HealthStatus)"; $nivel = 2 }
+    if ($rc.ReadErrorsUncorrected -gt 0) { $motivos += "$($rc.ReadErrorsUncorrected) erros de leitura não corrigidos"; $nivel = 2 }
+    if ($rc.ReadErrorsTotal -gt 0) {
+      $motivos += "$($rc.ReadErrorsTotal) erros de leitura"
+      if ($rc.ReadErrorsTotal -gt 100) { $nivel = 2 } elseif ($nivel -lt 1) { $nivel = 1 }
+    }
+    if ($rc.WriteErrorsTotal -gt 0) {
+      $motivos += "$($rc.WriteErrorsTotal) erros de escrita"
+      if ($nivel -lt 1) { $nivel = 1 }
+    }
+    if ($rc.Wear -ge 90) { $motivos += "desgaste $($rc.Wear) por cento"; $nivel = 2 }
+    elseif ($rc.Wear -ge 70) { $motivos += "desgaste $($rc.Wear) por cento"; if ($nivel -lt 1) { $nivel = 1 } }
+    if ($rc.Temperature -ge 70) { $motivos += "temperatura $($rc.Temperature) graus"; $nivel = 2 }
+    elseif ($rc.Temperature -ge 60) { $motivos += "temperatura $($rc.Temperature) graus"; if ($nivel -lt 1) { $nivel = 1 } }
+    $ver = @('OK', 'ATENÇÃO', 'PROBLEMA')[$nivel]
+    $res += [pscustomobject]@{
+      Num = $num; Nome = ($pd.FriendlyName -replace '\s+', ' ').Trim(); Letras = $letras; Tipo = $pd.MediaType
+      Saude = $pd.HealthStatus; Desgaste = $rc.Wear; Temp = $rc.Temperature; Horas = $rc.PowerOnHours
+      ErrLeitura = $rc.ReadErrorsTotal; ErrEscrita = $rc.WriteErrorsTotal
+      Veredito = $ver; Motivos = ($motivos -join '; ')
+    }
+  }
+  return @($res)
+}
+
+function Format-DiscosSaude {
+  $linhas = @()
+  foreach ($d in (Get-DiscosSaude)) {
+    $l = "Disco $($d.Num), $($d.Nome), unidades $($d.Letras): $($d.Veredito)."
+    if ($d.Motivos) { $l += " Motivos: $($d.Motivos)." }
+    $l += " Dados: tipo $($d.Tipo), saúde $($d.Saude), desgaste $($d.Desgaste), temperatura $($d.Temp), horas ligado $($d.Horas), erros de leitura $($d.ErrLeitura), erros de escrita $($d.ErrEscrita)."
+    $linhas += $l
+  }
+  if ($linhas.Count -eq 0) { $linhas += 'Nenhum disco encontrado.' }
+  return $linhas
+}
+
+# ---------- Eventos ----------
+function Get-EventosAgrupados($filtro, $regex, $max) {
+  $evs = @(Get-WinEvent -FilterHashtable $filtro -MaxEvents 5000 | Where-Object { $_.ProviderName -match $regex })
+  $linhas = @()
+  $grupos = $evs | Group-Object { "$($_.ProviderName)|$($_.Id)" } | Sort-Object Count -Descending | Select-Object -First $max
+  foreach ($g in $grupos) {
+    $tempos = @($g.Group | ForEach-Object { $_.TimeCreated } | Sort-Object)
+    $ex = ([string]$g.Group[0].Message) -replace '\s+', ' '
+    if ($ex.Length -gt 160) { $ex = $ex.Substring(0, 160) }
+    $linhas += "Evento: $($g.Group[0].ProviderName), id $($g.Group[0].Id), $($g.Count) vezes, de $($tempos[0]) a $($tempos[-1]). Exemplo: $ex"
+  }
+  return $linhas
+}
+
+# ---------- Alertas ----------
+function Get-Alertas {
+  $a = New-Object System.Collections.Generic.List[string]
+  foreach ($d in (Get-DiscosSaude)) {
+    if ($d.Veredito -ne 'OK') { $a.Add("Disco $($d.Num) $($d.Nome) ($($d.Letras)): $($d.Veredito). $($d.Motivos)") }
+  }
+  $ev7 = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'disk'; Id = 7; StartTime = (Get-Date).AddDays(-14) })
+  if ($ev7.Count -gt 0) { $a.Add("O Windows registrou $($ev7.Count) avisos de setor defeituoso em disco nos últimos 14 dias.") }
+
+  $fs = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power').HiberbootEnabled
+  if ($fs -eq 1) { $a.Add('Inicialização rápida está ligada. O desligar não reinicia o USB de verdade.') }
+
+  $sus = powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 | Out-String
+  $m = [regex]::Matches($sus, '0x[0-9a-fA-F]{8}')
+  if ($m.Count -ge 2) {
+    if ([Convert]::ToInt32($m[0].Value.Substring(2), 16) -ne 0) { $a.Add('Suspensão seletiva USB está ativada na tomada.') }
+    if ([Convert]::ToInt32($m[1].Value.Substring(2), 16) -ne 0) { $a.Add('Suspensão seletiva USB está ativada na bateria.') }
+  }
+  $hubs = @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable | Where-Object { $_.InstanceName -like 'USB\ROOT_HUB*' -and $_.Enable })
+  if ($hubs.Count -gt 0) { $a.Add("$($hubs.Count) hubs USB raiz podem ser desligados pelo Windows para economizar energia.") }
+
+  $bi = Get-CimInstance Win32_BIOS
+  if ($bi.ReleaseDate) {
+    $anos = [math]::Round(((Get-Date) - $bi.ReleaseDate).TotalDays / 365, 1)
+    if ($anos -ge 2) { $a.Add("A BIOS tem $anos anos (versão $($bi.SMBIOSBIOSVersion)). Veja se o fabricante lançou atualização.") }
+  }
+  $os = Get-CimInstance Win32_OperatingSystem
+  if ($os.LastBootUpTime) {
+    $dias = [math]::Floor(((Get-Date) - $os.LastBootUpTime).TotalDays)
+    if ($dias -ge 7) { $a.Add("O PC está ligado há $dias dias sem reiniciar.") }
+  }
+  $ruins = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 -and $_.ConfigManagerErrorCode -ne 24 -and $_.ConfigManagerErrorCode -ne 45 })
+  foreach ($x in $ruins) { $a.Add("Dispositivo com erro no Gerenciador: $($x.Name), código $($x.ConfigManagerErrorCode).") }
+
+  $c = Get-PSDrive C
+  if ($c -and ($c.Used + $c.Free) -gt 0) {
+    $pct = [math]::Round(100 * $c.Free / ($c.Used + $c.Free))
+    if ($pct -lt 15) { $a.Add("O disco C tem só $pct por cento livre.") }
+  }
+  foreach ($n in (Get-NetAdapter -Physical)) {
+    if ($n.DriverDate -and ((Get-Date) - $n.DriverDate).TotalDays -gt 1095) {
+      $a.Add("O driver da placa de rede $($n.InterfaceDescription) é de $($n.DriverDate.Year).")
+    }
+  }
+  return $a
+}
+
+# ---------- Relatório ----------
 function Get-Relatorio {
   $script:r = New-Object System.Collections.Generic.List[string]
   function Lin($t) { $script:r.Add([string]$t) }
   function Sec($t) { $script:r.Add(''); $script:r.Add("== $t ==") }
 
-  Lin "Relatório de diagnóstico do PC, gerado em $(Get-Date)"
+  Lin "Relatório de diagnóstico do PC versão 2, gerado em $(Get-Date)"
+
+  Sec 'ALERTAS'
+  $al = @(Get-Alertas)
+  if ($al.Count -eq 0) { Lin 'Nenhum alerta.' } else { foreach ($x in $al) { Lin "ALERTA: $x" } }
+
+  Sec 'Saúde dos discos'
+  foreach ($l in (Format-DiscosSaude)) { Lin $l }
 
   Sec 'Sistema'
   $os = Get-CimInstance Win32_OperatingSystem
@@ -119,7 +426,7 @@ function Get-Relatorio {
   Lin "BIOS: $($bi.Manufacturer) $($bi.SMBIOSBIOSVersion) data $($bi.ReleaseDate)"
 
   Sec 'Processador e memória'
-  foreach ($c in (Get-CimInstance Win32_Processor)) { Lin "$($c.Name) | $($c.NumberOfCores) núcleos | $($c.NumberOfLogicalProcessors) threads" }
+  foreach ($c in (Get-CimInstance Win32_Processor)) { Lin "$($c.Name.Trim()) | $($c.NumberOfCores) núcleos | $($c.NumberOfLogicalProcessors) threads" }
   $ram = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
   Lin "Memória total: $ram GB"
 
@@ -128,7 +435,7 @@ function Get-Relatorio {
 
   Sec 'Áudio (placas e dispositivos)'
   foreach ($s in (Get-CimInstance Win32_SoundDevice)) { Lin "$($s.Name) | status $($s.Status)" }
-  foreach ($a in (Get-PnpDevice -Class AudioEndpoint -PresentOnly)) { Lin "Saída ou entrada ativa: $($a.FriendlyName) | $($a.Status)" }
+  foreach ($a2 in (Get-PnpDevice -Class AudioEndpoint -PresentOnly)) { Lin "Saída ou entrada ativa: $($a2.FriendlyName) | $($a2.Status)" }
 
   $drv = @{}
   foreach ($d in (Get-CimInstance Win32_PnPSignedDriver)) { if ($d.DeviceID) { $drv[$d.DeviceID] = $d } }
@@ -140,9 +447,18 @@ function Get-Relatorio {
   }
 
   Sec 'Dispositivos USB conectados agora'
-  foreach ($d in (Get-UsbLista)) {
+  $usb = @(Get-UsbLista)
+  foreach ($d in $usb) {
     $dv = $drv[$d.Id]
     Lin "$($d.Linha) | $($d.Id) | driver $($dv.DriverProviderName) $($dv.DriverVersion)"
+  }
+
+  Sec 'Mapa de portas nomeadas'
+  if ($script:portas.Count -eq 0) { Lin 'Nenhuma porta nomeada ainda.' }
+  foreach ($k in ($script:portas.Keys | Sort-Object)) {
+    $quem = @($usb | Where-Object { $_.PortaChave -eq $k })
+    if ($quem.Count -gt 0) { $ocup = ($quem | ForEach-Object { $_.Nome }) -join ', ' } else { $ocup = 'vazia agora' }
+    Lin "Porta $($script:portas[$k]) ($k): $ocup"
   }
 
   Sec 'Energia e USB'
@@ -161,148 +477,347 @@ function Get-Relatorio {
   }
 
   Sec 'Rede (placas físicas)'
-  foreach ($a in (Get-NetAdapter -Physical)) {
-    Lin "$($a.Name) | $($a.InterfaceDescription) | $($a.Status) | $($a.LinkSpeed) | driver $($a.DriverVersionString) $($a.DriverDate)"
-  }
-
-  Sec 'Discos'
-  foreach ($p in (Get-PhysicalDisk)) {
-    $gb = [math]::Round($p.Size / 1GB)
-    Lin "$($p.FriendlyName) | $($p.MediaType) | $gb GB | saúde $($p.HealthStatus)"
+  foreach ($a3 in (Get-NetAdapter -Physical)) {
+    Lin "$($a3.Name) | $($a3.InterfaceDescription) | $($a3.Status) | $($a3.LinkSpeed) | driver $($a3.DriverVersionString) $($a3.DriverDate)"
   }
 
   Sec 'Dispositivos com problema no Gerenciador de Dispositivos'
   $ruins = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 })
   if ($ruins.Count -eq 0) { Lin 'Nenhum.' } else { foreach ($x in $ruins) { Lin "$($x.Name) | código de erro $($x.ConfigManagerErrorCode)" } }
 
-  Sec 'Erros e avisos do sistema nos últimos 14 dias (USB, driver, energia, hardware)'
-  $evs = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1, 2, 3; StartTime = (Get-Date).AddDays(-14) } -MaxEvents 800 |
-    Where-Object { $_.ProviderName -match 'USB|PnP|WHEA|Power|Audio|disk|Display|nvlddmkm|amdkmdag|NDIS|Kernel' } |
-    Select-Object -First 60)
-  if ($evs.Count -eq 0) { Lin 'Nenhum evento encontrado.' }
-  foreach ($e in $evs) {
-    $m = ([string]$e.Message) -replace '\s+', ' '
-    if ($m.Length -gt 220) { $m = $m.Substring(0, 220) }
-    Lin "$($e.TimeCreated) | $($e.ProviderName) | id $($e.Id) | $m"
-  }
+  Sec 'Erros e avisos do sistema nos últimos 14 dias, agrupados'
+  $g1 = @(Get-EventosAgrupados @{ LogName = 'System'; Level = 1, 2, 3; StartTime = (Get-Date).AddDays(-14) } 'USB|PnP|WHEA|Power|Audio|disk|Display|nvlddmkm|amdkmdag|NDIS|Kernel' 40)
+  if ($g1.Count -eq 0) { Lin 'Nenhum evento encontrado.' } else { foreach ($x in $g1) { Lin $x } }
+
+  Sec 'Atividade de USB e áudio nas últimas 24 horas, agrupada'
+  $g2 = @(Get-EventosAgrupados @{ LogName = 'System'; StartTime = (Get-Date).AddHours(-24) } 'USB|Kernel-PnP|DriverFrameworks|Audio' 30)
+  if ($g2.Count -eq 0) { Lin 'Nenhum evento encontrado.' } else { foreach ($x in $g2) { Lin $x } }
+
+  Sec 'Registro do monitor, últimas 40 linhas'
+  $reg = @()
+  if (Test-Path $script:arqRegistro) { $reg = @(Get-Content -Path $script:arqRegistro -Tail 40 -Encoding UTF8) }
+  if ($reg.Count -eq 0) { Lin 'Vazio.' } else { foreach ($x in $reg) { Lin "Registro: $x" } }
 
   return ($script:r -join "`r`n")
 }
 
+function Comparar-Relatorios {
+  $arqs = @(Get-ChildItem -Path $script:pastaRel -Filter 'Relatorio-PC-*.txt' | Sort-Object Name -Descending)
+  if ($arqs.Count -lt 2) { return 'É preciso ter pelo menos dois relatórios salvos para comparar. Gere outro relatório depois de mudar alguma coisa.' }
+  $filtro = { $_ -and $_ -notmatch '^(Relatório de diagnóstico|Ligado desde|Evento:|Registro:|\d{2}/\d{2}/\d{4})' -and $_ -notmatch 'ligado há' }
+  $novo = @(Get-Content -Path $arqs[0].FullName -Encoding UTF8 | Where-Object $filtro)
+  $velho = @(Get-Content -Path $arqs[1].FullName -Encoding UTF8 | Where-Object $filtro)
+  $dif = @(Compare-Object -ReferenceObject $velho -DifferenceObject $novo)
+  $sai = @($dif | Where-Object { $_.SideIndicator -eq '<=' } | ForEach-Object { $_.InputObject })
+  $ent = @($dif | Where-Object { $_.SideIndicator -eq '=>' } | ForEach-Object { $_.InputObject })
+  $t = New-Object System.Collections.Generic.List[string]
+  $t.Add("Comparação entre o relatório anterior ($($arqs[1].Name)) e o mais recente ($($arqs[0].Name)).")
+  $t.Add('')
+  $t.Add("Apareceu no relatório novo: $($ent.Count) linhas.")
+  foreach ($x in $ent) { $t.Add("NOVO: $x") }
+  $t.Add('')
+  $t.Add("Sumiu do relatório anterior: $($sai.Count) linhas.")
+  foreach ($x in $sai) { $t.Add("SUMIU: $x") }
+  if ($dif.Count -eq 0) { $t.Add(''); $t.Add('Nenhuma diferença relevante.') }
+  return ($t -join "`r`n")
+}
+
+function Aplicar-Correcoes {
+  $adm = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  if (-not $adm) {
+    return 'Para aplicar as correções o programa precisa rodar como administrador. Feche esta janela, aperte Windows mais X, escolha Terminal (Administrador), e rode o programa de novo.'
+  }
+  $conf = [System.Windows.Forms.MessageBox]::Show($script:form, 'Vou desligar a inicialização rápida, desligar a suspensão seletiva USB do plano de energia atual e impedir que o Windows desligue os dispositivos USB para economizar energia. Confirma?', 'Aplicar correções', 'YesNo')
+  if ($conf -ne 'Yes') { return 'Cancelado. Nada foi alterado.' }
+  $t = New-Object System.Collections.Generic.List[string]
+  $ErrorActionPreference = 'Stop'
+  try {
+    Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 0
+    $t.Add('Inicialização rápida: desligada.')
+  } catch { $t.Add("Inicialização rápida: falhou, $($_.Exception.Message)") }
+  try {
+    powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0
+    powercfg /setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0
+    powercfg /setactive SCHEME_CURRENT
+    $t.Add('Suspensão seletiva USB: desligada no plano atual.')
+  } catch { $t.Add("Suspensão seletiva USB: falhou, $($_.Exception.Message)") }
+  $cont = 0
+  $falhas = 0
+  foreach ($i in (Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable | Where-Object { $_.InstanceName -like 'USB*' -and $_.Enable })) {
+    try { Set-CimInstance -InputObject $i -Property @{ Enable = $false }; $cont++ } catch { $falhas++ }
+  }
+  $t.Add("Economia de energia dos dispositivos USB: desligada em $cont dispositivos, $falhas falhas.")
+  $ErrorActionPreference = 'SilentlyContinue'
+  $t.Add('')
+  $t.Add('Reinicie o PC pelo menu Reiniciar para tudo valer. Depois gere um novo relatório e use Comparar relatórios para conferir.')
+  return ($t -join "`r`n")
+}
+
 # ---------- Janela ----------
-$form = New-Object System.Windows.Forms.Form
-$form.Text = 'Diagnóstico do PC'
-$form.Size = New-Object System.Drawing.Size(780, 830)
+$script:form = New-Object FormaDiag
+$form = $script:form
+$form.Text = 'Diagnóstico do PC, versão 2'
+$form.ClientSize = New-Object System.Drawing.Size(780, 900)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 11)
-$form.KeyPreview = $true
 
-function Novo-Rotulo($texto, $x, $y, $tab) {
+$script:tab = 0
+function Prox-Tab { $script:tab++; return $script:tab }
+
+function Novo-Rotulo($texto, $y) {
   $l = New-Object System.Windows.Forms.Label
   $l.Text = $texto
-  $l.Location = New-Object System.Drawing.Point($x, $y)
-  $l.Size = New-Object System.Drawing.Size(730, 26)
-  $l.TabIndex = $tab
+  $l.Location = New-Object System.Drawing.Point(10, $y)
+  $l.Size = New-Object System.Drawing.Size(755, 26)
+  $l.TabIndex = (Prox-Tab)
   $l.AccessibleName = $texto
   $form.Controls.Add($l)
   return $l
 }
 
-function Novo-Botao($texto, $x, $y, $w, $tab) {
+function Novo-Botao($texto, $acc, $pai) {
   $b = New-Object System.Windows.Forms.Button
   $b.Text = $texto
-  $b.Location = New-Object System.Drawing.Point($x, $y)
-  $b.Size = New-Object System.Drawing.Size($w, 38)
-  $b.TabIndex = $tab
-  $b.AccessibleName = $texto
-  $form.Controls.Add($b)
+  $b.Size = New-Object System.Drawing.Size(175, 40)
+  $b.TabIndex = (Prox-Tab)
+  $b.AccessibleName = $acc
+  $pai.Controls.Add($b)
   return $b
 }
 
-[void](Novo-Rotulo 'Dispositivos USB conectados agora:' 10 10 0)
-$script:lstUsb = New-Object System.Windows.Forms.ListBox
-$script:lstUsb.Location = New-Object System.Drawing.Point(10, 38)
-$script:lstUsb.Size = New-Object System.Drawing.Size(745, 200)
-$script:lstUsb.HorizontalScrollbar = $true
-$script:lstUsb.TabIndex = 1
-$script:lstUsb.AccessibleName = 'Lista de dispositivos USB conectados agora'
-$form.Controls.Add($script:lstUsb)
+function Nova-Lista($y, $h, $acc) {
+  $l = New-Object System.Windows.Forms.ListBox
+  $l.Location = New-Object System.Drawing.Point(10, $y)
+  $l.Size = New-Object System.Drawing.Size(755, $h)
+  $l.HorizontalScrollbar = $true
+  $l.TabIndex = (Prox-Tab)
+  $l.AccessibleName = $acc
+  $form.Controls.Add($l)
+  return $l
+}
 
-[void](Novo-Rotulo 'Histórico de conexões e desconexões, mais recente primeiro:' 10 248 2)
-$script:lstLog = New-Object System.Windows.Forms.ListBox
-$script:lstLog.Location = New-Object System.Drawing.Point(10, 276)
-$script:lstLog.Size = New-Object System.Drawing.Size(745, 130)
-$script:lstLog.HorizontalScrollbar = $true
-$script:lstLog.TabIndex = 3
-$script:lstLog.AccessibleName = 'Histórico de conexões e desconexões'
-$form.Controls.Add($script:lstLog)
+[void](Novo-Rotulo 'Dispositivos USB conectados agora:' 8)
+$script:lstUsb = Nova-Lista 36 150 'Lista de dispositivos USB conectados agora'
 
-$btnAtu = Novo-Botao 'Atualizar lista' 10 418 170 4
-$btnRel = Novo-Botao 'Gerar relatório completo' 190 418 250 5
-$btnCop = Novo-Botao 'Copiar relatório' 450 418 170 6
-$btnFechar = Novo-Botao 'Fechar' 630 418 125 7
+[void](Novo-Rotulo 'Histórico de conexões e desconexões, mais recente primeiro:' 194)
+$script:lstLog = Nova-Lista 222 110 'Histórico de conexões e desconexões'
+
+$script:lblVigia = Novo-Rotulo 'Dispositivo vigiado: nenhum.' 340
+
+$script:chkVoz = New-Object System.Windows.Forms.CheckBox
+$script:chkVoz.Text = 'Fa&lar eventos em voz alta'
+$script:chkVoz.Checked = $true
+$script:chkVoz.Location = New-Object System.Drawing.Point(10, 368)
+$script:chkVoz.Size = New-Object System.Drawing.Size(755, 28)
+$script:chkVoz.TabIndex = (Prox-Tab)
+$script:chkVoz.AccessibleName = 'Falar eventos em voz alta'
+$form.Controls.Add($script:chkVoz)
+
+$script:chkPergunta = New-Object System.Windows.Forms.CheckBox
+$script:chkPergunta.Text = 'Perg&untar o nome da porta ao conectar em porta sem nome'
+$script:chkPergunta.Checked = $false
+$script:chkPergunta.Location = New-Object System.Drawing.Point(10, 398)
+$script:chkPergunta.Size = New-Object System.Drawing.Size(755, 28)
+$script:chkPergunta.TabIndex = (Prox-Tab)
+$script:chkPergunta.AccessibleName = 'Perguntar o nome da porta ao conectar em porta sem nome'
+$form.Controls.Add($script:chkPergunta)
+
+$painel = New-Object System.Windows.Forms.FlowLayoutPanel
+$painel.Location = New-Object System.Drawing.Point(10, 432)
+$painel.Size = New-Object System.Drawing.Size(760, 190)
+$painel.WrapContents = $true
+$painel.TabStop = $false
+$form.Controls.Add($painel)
+
+$btnAtu = Novo-Botao '&Atualizar lista' 'Atualizar lista' $painel
+$btnNomD = Novo-Botao '&Nomear dispositivo' 'Nomear dispositivo selecionado' $painel
+$btnNomP = Novo-Botao 'Nomear p&orta' 'Nomear a porta do dispositivo selecionado' $painel
+$btnVig = Novo-Botao '&Vigiar dispositivo' 'Vigiar ou parar de vigiar o dispositivo selecionado' $painel
+$btnAle = Novo-Botao 'Aler&tas rápidos' 'Alertas rápidos' $painel
+$btnDis = Novo-Botao '&Saúde dos discos' 'Saúde dos discos' $painel
+$btnRel = Novo-Botao '&Relatório completo' 'Gerar relatório completo' $painel
+$btnCmp = Novo-Botao 'Com&parar relatórios' 'Comparar os dois últimos relatórios' $painel
+$btnCor = Novo-Botao 'Apl&icar correções' 'Aplicar correções de energia' $painel
+$btnCop = Novo-Botao '&Copiar resultado' 'Copiar o texto do resultado' $painel
+$btnFechar = Novo-Botao '&Fechar' 'Fechar' $painel
 $form.CancelButton = $btnFechar
 
-[void](Novo-Rotulo 'Texto do relatório:' 10 468 8)
-$txtRel = New-Object System.Windows.Forms.TextBox
-$txtRel.Multiline = $true
-$txtRel.ReadOnly = $true
-$txtRel.ScrollBars = 'Both'
-$txtRel.WordWrap = $false
-$txtRel.Location = New-Object System.Drawing.Point(10, 496)
-$txtRel.Size = New-Object System.Drawing.Size(745, 285)
-$txtRel.TabIndex = 9
-$txtRel.AccessibleName = 'Texto do relatório'
-$form.Controls.Add($txtRel)
+[void](Novo-Rotulo 'Texto do resultado (relatório, alertas, discos ou comparação):' 630)
+$script:txtRes = New-Object System.Windows.Forms.TextBox
+$script:txtRes.Multiline = $true
+$script:txtRes.ReadOnly = $true
+$script:txtRes.ScrollBars = 'Both'
+$script:txtRes.WordWrap = $false
+$script:txtRes.Location = New-Object System.Drawing.Point(10, 658)
+$script:txtRes.Size = New-Object System.Drawing.Size(755, 232)
+$script:txtRes.TabIndex = (Prox-Tab)
+$script:txtRes.AccessibleName = 'Texto do resultado'
+$form.Controls.Add($script:txtRes)
 
-$timer = New-Object System.Windows.Forms.Timer
-$timer.Interval = 2000
-$timer.Add_Tick({ [void](Atualizar-Lista $true) })
+# ---------- Timers ----------
+$script:timerPoll = New-Object System.Windows.Forms.Timer
+$script:timerPoll.Interval = 3000
+$script:timerPoll.Add_Tick({ if (-not $script:ocupado) { [void](Atualizar-Lista $true) } })
+
+$script:timerReav = New-Object System.Windows.Forms.Timer
+$script:timerReav.Interval = 400
+$script:timerReav.Add_Tick({
+  $script:timerReav.Stop()
+  if ($script:ocupado) { return }
+  $ev = $script:contMud
+  $script:contMud = 0
+  $script:houveDif = $false
+  [void](Atualizar-Lista $true)
+  if ((-not $script:houveDif) -and $ev -ge 2) {
+    Add-Log "Mudança rápida de hardware detectada, $ev avisos do Windows, sem diferença na lista. Pode ter sido uma queda e volta rápida de algum dispositivo."
+    Bipe 900 100
+  }
+})
+
+$form.add_MudancaHardware({
+  $script:contMud++
+  $script:timerReav.Stop()
+  $script:timerReav.Start()
+})
+
+# ---------- Botões ----------
+function Selecionado {
+  $i = $script:lstUsb.SelectedIndex
+  if ($i -lt 0 -or $i -ge $script:listaAtual.Count) { Msg 'Selecione primeiro um dispositivo na lista de USB.'; return $null }
+  return $script:listaAtual[$i]
+}
+
+function Rodar-Ocupado($acao, $aviso) {
+  $script:ocupado = $true
+  $btnAtu.Enabled = $false
+  $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
+  Bipe 800 120
+  $form.Refresh()
+  try { $res = & $acao } finally {
+    $form.Cursor = [System.Windows.Forms.Cursors]::Default
+    $btnAtu.Enabled = $true
+    $script:ocupado = $false
+  }
+  Bipe 1000 120
+  return $res
+}
 
 $btnAtu.Add_Click({
   $n = Atualizar-Lista $true
-  [void][System.Windows.Forms.MessageBox]::Show($form, "Lista atualizada. $n dispositivos USB conectados.", 'Diagnóstico do PC')
+  Msg "Lista atualizada. $n dispositivos USB conectados."
+})
+
+$btnNomD.Add_Click({
+  $d = Selecionado
+  if (-not $d) { return }
+  if (-not $d.Chave) { Msg 'Não consegui identificar este dispositivo.'; return }
+  $atualNome = ''
+  if ($script:apelidos.ContainsKey($d.Chave)) { $atualNome = $script:apelidos[$d.Chave] }
+  $r = [Microsoft.VisualBasic.Interaction]::InputBox("Nome para este dispositivo: $($d.Base). Exemplo: meu fone. Deixe vazio para não mudar. Digite um traço para remover o nome.", 'Nomear dispositivo', $atualNome)
+  if ($r -eq '-') { $script:apelidos.Remove($d.Chave); Salvar-Config }
+  elseif ($r) { $script:apelidos[$d.Chave] = $r; Salvar-Config }
+  $script:chaveLista = ''
+  [void](Atualizar-Lista $false)
+})
+
+$btnNomP.Add_Click({
+  $d = Selecionado
+  if (-not $d) { return }
+  Pedir-NomePorta $d
+  $script:chaveLista = ''
+  [void](Atualizar-Lista $false)
+})
+
+$btnVig.Add_Click({
+  $d = Selecionado
+  if (-not $d) { return }
+  if ($script:vigiado -and $script:vigiado -eq $d.Chave) {
+    $script:vigiado = ''
+    $script:vigiadoNome = ''
+    Salvar-Config
+    Atualizar-StatusVigia
+    Add-Log "Parei de vigiar $($d.Nome)."
+    Msg "Parei de vigiar $($d.Nome)."
+    return
+  }
+  if (-not $d.Chave) { Msg 'Não consegui identificar este dispositivo.'; return }
+  $script:vigiado = $d.Chave
+  $script:vigiadoNome = $d.Nome
+  $script:vigiadoPres = $true
+  $script:quedas = 0
+  Salvar-Config
+  Atualizar-StatusVigia
+  Add-Log "Vigiando $($d.Nome). Se ele sumir, você ouve três bipes e a voz avisa."
+  Msg "Vigiando $($d.Nome). Se ele sumir, você ouve três bipes e a voz avisa."
+})
+
+$btnAle.Add_Click({
+  $t = Rodar-Ocupado { $a = @(Get-Alertas); if ($a.Count -eq 0) { 'Nenhum alerta.' } else { (($a | ForEach-Object { "ALERTA: $_" }) -join "`r`n") } }
+  Mostrar-Resultado $t
+  Msg 'Alertas prontos. O foco foi para o texto do resultado.'
+})
+
+$btnDis.Add_Click({
+  $t = Rodar-Ocupado { (Format-DiscosSaude) -join "`r`n" }
+  Mostrar-Resultado $t
+  Msg 'Saúde dos discos pronta. O foco foi para o texto do resultado.'
 })
 
 $btnRel.Add_Click({
-  $btnRel.Enabled = $false
-  $btnRel.Text = 'Gerando, aguarde'
-  $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
-  [Console]::Beep(800, 120)
-  $timer.Stop()
-  $form.Refresh()
-  $texto = Get-Relatorio
-  $txtRel.Text = $texto
-  $pasta = [Environment]::GetFolderPath('Desktop')
-  if (-not $pasta -or -not (Test-Path $pasta)) { $pasta = $env:USERPROFILE }
-  $arq = Join-Path $pasta ("Relatorio-PC-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".txt")
+  $texto = Rodar-Ocupado { Get-Relatorio }
+  $arq = Join-Path $script:pastaRel ("Relatorio-PC-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".txt")
   [System.IO.File]::WriteAllText($arq, $texto, (New-Object System.Text.UTF8Encoding($true)))
-  $form.Cursor = [System.Windows.Forms.Cursors]::Default
-  $btnRel.Text = 'Gerar relatório completo'
-  $btnRel.Enabled = $true
-  $timer.Start()
-  [Console]::Beep(1000, 120)
-  [void][System.Windows.Forms.MessageBox]::Show($form, "Relatório pronto e salvo em $arq. Use o botão Copiar relatório e cole na conversa.", 'Diagnóstico do PC')
-  $txtRel.Focus()
+  Mostrar-Resultado $texto
+  Msg "Relatório pronto e salvo em $arq. Use o botão Copiar resultado e cole na conversa."
+})
+
+$btnCmp.Add_Click({
+  $t = Rodar-Ocupado { Comparar-Relatorios }
+  Mostrar-Resultado $t
+  Msg 'Comparação pronta. O foco foi para o texto do resultado.'
+})
+
+$btnCor.Add_Click({
+  $t = Rodar-Ocupado { Aplicar-Correcoes }
+  Mostrar-Resultado $t
+  Msg 'Terminei. O foco foi para o texto do resultado.'
 })
 
 $btnCop.Add_Click({
-  if ($txtRel.Text.Length -eq 0) {
-    [void][System.Windows.Forms.MessageBox]::Show($form, 'Ainda não há relatório. Use primeiro o botão Gerar relatório completo.', 'Diagnóstico do PC')
+  if ($script:txtRes.Text.Length -eq 0) {
+    Msg 'Ainda não há resultado. Use primeiro um dos botões de relatório, alertas ou discos.'
   } else {
-    [System.Windows.Forms.Clipboard]::SetText($txtRel.Text)
-    [void][System.Windows.Forms.MessageBox]::Show($form, 'Relatório copiado. Agora é só colar na conversa.', 'Diagnóstico do PC')
+    [System.Windows.Forms.Clipboard]::SetText($script:txtRes.Text)
+    Msg 'Resultado copiado. Agora é só colar na conversa.'
   }
 })
 
 $btnFechar.Add_Click({ $form.Close() })
-$form.Add_FormClosing({ $timer.Stop() })
+
+$form.Add_FormClosing({
+  $script:timerPoll.Stop()
+  $script:timerReav.Stop()
+  Salvar-Config
+  if ($script:voz) { try { $script:voz.Dispose() } catch { } }
+})
 
 $form.Add_Shown({
+  Carregar-Config
+  try {
+    $script:voz = New-Object System.Speech.Synthesis.SpeechSynthesizer
+    try {
+      $script:voz.SelectVoiceByHints([System.Speech.Synthesis.VoiceGender]::NotSet, [System.Speech.Synthesis.VoiceAge]::NotSet, 0, (New-Object System.Globalization.CultureInfo 'pt-BR'))
+    } catch { }
+  } catch { $script:voz = $null }
   Init-Controladores
   [void](Atualizar-Lista $false)
-  Add-Log 'Monitoramento iniciado. Plugue ou desplugue dispositivos e ouça os sons: agudo é conectado, grave é removido.'
-  $timer.Start()
+  if ($script:vigiado) {
+    $ach = @($script:listaAtual | Where-Object { $_.Chave -eq $script:vigiado })
+    if ($ach.Count -gt 0) { $script:vigiadoNome = $ach[0].Nome; $script:vigiadoPres = $true } else { $script:vigiadoPres = $false }
+    Atualizar-StatusVigia
+  }
+  Add-Log 'Monitoramento iniciado. Som agudo é dispositivo conectado, som grave é dispositivo removido.'
+  $script:timerPoll.Start()
   $script:lstUsb.Focus()
 })
 

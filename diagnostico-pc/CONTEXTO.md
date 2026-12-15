@@ -2,11 +2,13 @@
 
 Ferramenta para Windows (PowerShell + janela WinForms), feita para uso com NVDA. Não é app Android.
 
-- Arquivo único: `diagnostico-pc.ps1` (salvo em UTF-8 com BOM; manter assim).
-- Janela: lista de USB conectados agora (com controlador e porta), histórico de plug/desplug com sons (agudo conecta, grave remove), botão de relatório completo, botão de copiar.
-- Relatório: sistema, placa/BIOS, CPU/RAM, vídeo, áudio, controladores USB com driver, USB conectados, energia USB, drivers AMD, rede, discos, dispositivos com erro, eventos de erro dos últimos 14 dias.
-- Origem: fone Fifine USB cai ao plugar/desplugar outro USB (Ryzen 5 2600, Gigabyte A320M-H, Windows 11).
+- Arquivo único: `diagnostico-pc.ps1` (UTF-8 com BOM; manter assim). Versão 2.
+- Dados do usuário: `%APPDATA%\diagnostico-pc\config.json` (nomes de dispositivos e portas, dispositivo vigiado) e `registro.log`. Relatórios em `%USERPROFILE%\diagnostico-pc-relatorios`.
+- Janela: lista de USB (nome real, fabricante, controlador, porta, nome dado pela pessoa), histórico de plug/desplug, vigia de um dispositivo (3 bipes e voz se cair), detecção instantânea de mudança de hardware (WM_DEVICECHANGE), alertas rápidos, saúde dos discos, relatório completo com resumo de alertas, comparar dois relatórios, aplicar correções de energia (precisa de administrador), copiar resultado.
+- Atalhos: Alt+A atualizar, N nomear dispositivo, O nomear porta, V vigiar, T alertas, S discos, R relatório, P comparar, I correções, C copiar, F fechar, L voz, U perguntar porta.
+- Teste local: há pwsh no Linux só para checar sintaxe (`Parser.ParseFile`); a parte de Windows só testa com a pessoa.
+- Origem: fone Fifine USB caía ao mexer em outros USB. Causa provável: extensor e pilha de plugues atrás (mau contato). Resolvido pondo o fone direto na frente.
 
 ## Estado Atual / Próximo Passo
-- Versão 1 escrita sem teste em Windows (sem pwsh na sessão). Aguardando feedback da pessoa sobre leitura no NVDA e erros.
-- Próximo: ajustar conforme o relatório e o teste real.
+- Versão 2 escrita e com sintaxe checada, sem teste em Windows. Aguardando feedback de NVDA e de erros.
+- Próximo: ajustar conforme o teste real (leitura do NVDA, InputBox, voz, correções).

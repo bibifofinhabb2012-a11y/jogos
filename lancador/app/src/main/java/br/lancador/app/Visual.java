@@ -217,6 +217,8 @@ class Visual {
 
     // ---------------------------------------------------------------- 2.11: estilo dos ícones (como no iPhone): normal, claro, escuro, tingido, transparência
     static final String[] NOMES_ICONE_MODO = {"Normal (cada app)", "Claro", "Escuro", "Tingido com uma cor", "Transparência (padrão)"};
+    /** 2.31: ícone em cada linha da lista Todos os apps (padrão desligado: a lista abre mais rápido). */
+    static boolean gavetaIcones(Context c) { return prefs(c).getBoolean("gaveta_icones", false); }
     static int iconeModo(Context c) { return Math.max(0, Math.min(NOMES_ICONE_MODO.length - 1, prefs(c).getInt("iconeModo", 4))); } // 4 = Transparência (padrão)
 
     static final String[] NOMES_ICONE_COR = {"Branco suave", "Azul", "Índigo", "Roxo", "Verde", "Rosa", "Âmbar", "Vermelho", "Ciano", "Cinza-claro"};

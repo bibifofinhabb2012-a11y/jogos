@@ -8,6 +8,8 @@
 - **Padrões:** acessibilidade em `_padroes/acessibilidade.md` (este app é a referência).
 
 ## Estado Atual
+Não compilado (2.31 futura): **Todos os apps mais leve** (`MainActivity.linhaDaGaveta`, `fazerGaveta`, `menuDoApp`): linha só com o nome (ícone opcional em Aparência, `Visual.gavetaIcones`, padrão desligado), sem texto de lugar na leitura; ações do TalkBack agrupadas em Colocar em…, Onde está, Informações do app e Mais, montadas só quando o leitor pergunta; tempo de abrir a lista medido e mostrado em Aparência (`gaveta_ms`). Não virou `ListView` (dentro da rolagem atual não recicla e não deu para testar); se ainda estiver lento no Poco, o próximo passo é a lista reciclada, com o número medido. Não compilado nem testado.
+
 Não compilado (2.31 futura, código na branch, sem SDK aqui para conferir a compilação): **painel "O que a Ágata está fazendo"** (`Painel.java` + `ConfigActivity.agata()`, seção `agata`, primeira linha de IA e assistente e na busca): interruptores por bloco (Mensagens, Tela e apps, Atendimento) usando os itens do `Leve`, ação Detalhes, pausa geral (1 hora, até 8h, até religar) que cobre Quer responder, fala de mensagens com fone, resumo ao desbloquear e aviso de golpe (Ajudante, rotinas e agente não pausam), contador do dia só de perguntou e deixou passar. Ao compilar, conferir erros de build primeiro. Testar com TalkBack: leitura de cada interruptor, ação Detalhes, seletor da pausa e o texto de estado.
 
 Não compilado (2.31 futura): **pausa do Quer responder** com prazo (1 hora, até 8h da manhã, até religar): `Perguntador.pausar/pausado`, seletor em IA e assistente > O que a Ágata faz por você. Não testado.

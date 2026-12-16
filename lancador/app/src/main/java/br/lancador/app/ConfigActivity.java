@@ -1199,6 +1199,10 @@ public class ConfigActivity extends TelaBase {
             try { startActivityForResult(Intent.createChooser(i, "Escolha a imagem"), P_BLOQUEIO); } catch (Exception e) { falar("Não achei a galeria."); }
         });
         seletor("Escurecer o papel de parede", Visual.NOMES_ESCURO[vp.getInt("escuro", 0)], "Escurecer o papel", Visual.NOMES_ESCURO, vp.getInt("escuro", 0), k -> visualInt("escuro", k));
+        cabecalho("Lista Todos os apps");
+        interruptor("Ícone em cada app da lista", "desligado a lista abre mais rápido e o leitor lê só o nome", Visual.gavetaIcones(this), v -> vp.edit().putBoolean("gaveta_icones", v).apply());
+        long gms = vp.getLong("gaveta_ms", -1);
+        if (gms >= 0) texto("Última vez que abriu: " + gms + " milissegundos, com " + vp.getInt("gaveta_apps", 0) + " apps.");
         cabecalho("Cores e letras");
         interruptor("Cores que seguem o papel de parede", "o cartão, a doca e as janelas ganham o tom do papel", Visual.corDoPapel(this), v -> {
             vp.edit().putBoolean("corPapel", v).apply(); Visual.esquecerCorPapel(); mudou(); });

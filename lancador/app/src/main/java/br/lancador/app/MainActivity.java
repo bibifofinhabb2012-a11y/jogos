@@ -114,6 +114,7 @@ public class MainActivity extends Activity {
     private static final int A_DOCA_PROX = 0x7e0001a1, A_DOCA_ANT = 0x7e0001a2, A_DOCAS = 0x7e0001a3;
     // 2.8: ações de app pelo Shizuku
     private static final int A_FORCAR = 0x7e0001b1, A_DESATIVAR = 0x7e0001b2;
+    private static final int A_COLOCAR = 0x7e0001c1, A_ONDE = 0x7e0001c2, A_MAIS = 0x7e0001c3;
     /** 2.2: confere o resumo do que chegou a cada minuto, com a tela inicial aberta (só atualiza se passou o intervalo escolhido). */
     private final Runnable tiqueResumo = new Runnable() { @Override public void run() { if (naFrente) { resumoSozinho(); h.postDelayed(this, 60000); } } };
     private Button botaoChegou;
@@ -1451,7 +1452,10 @@ public class MainActivity extends Activity {
         }
         filtro = "";
         if (busca != null) busca.setText("");
+        final long t0 = System.nanoTime();
         desenhar();
+        // 2.31: mede o tempo de desenhar a lista (aparece em Configurações, Aparência)
+        Visual.prefs(this).edit().putLong("gaveta_ms", (System.nanoTime() - t0) / 1000000L).putInt("gaveta_apps", apps.todos().size()).apply();
         rolagem.scrollTo(0, 0);
         focarTitulo();
     }
@@ -1467,6 +1471,20 @@ public class MainActivity extends Activity {
         if (!daDoca) focarTitulo();
     }
 
+    /** 2.31: onde o app está, em palavras. Só é montado quando a pessoa pede ("Onde está"). */
+    private String lugarDe(Apps.App a) {
+        Dados.Item onde = d.achar(a.comp);
+        String lugar;
+        if (onde == null) lugar = "não está em nenhuma tela";
+        else {
+            Dados.Item p = d.pastaDe(onde);
+            lugar = (p != null ? "na pasta " + p.nome + ", " : "") + "na " + d.nomeDaTela(d.telaDe(onde)).toLowerCase(Locale.ROOT);
+        }
+        if (d.lugarNaDoca(a.comp) >= 0) lugar += ", e na doca";
+        return a.nome + ": " + lugar + ".";
+    }
+
+    /** 2.31: linha mínima (só o nome; ícone só se a pessoa ligar em Aparência). Ações e lugar só quando o leitor pede. */
     private View linhaDaGaveta(Apps.App a) {
         TextView v = new TextView(this);
         v.setText(a.nome);
@@ -1476,23 +1494,15 @@ public class MainActivity extends Activity {
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setMinHeight(dp(56));
         v.setPadding(dp(8), dp(6), dp(8), dp(6));
-        Drawable ic = iconeDe(a, dp(40), true);
-        if (ic != null) { ic.setBounds(0, 0, dp(40), dp(40)); v.setCompoundDrawables(ic, null, null, null); v.setCompoundDrawablePadding(dp(14)); }
-        Dados.Item onde = d.achar(a.comp);
-        String lugar;
-        if (onde == null) lugar = "não está em nenhuma tela";
-        else {
-            Dados.Item p = d.pastaDe(onde);
-            lugar = (p != null ? "na pasta " + p.nome + ", " : "") + "na " + d.nomeDaTela(d.telaDe(onde)).toLowerCase(Locale.ROOT);
+        if (Visual.gavetaIcones(this)) {
+            Drawable ic = iconeDe(a, dp(40), true);
+            if (ic != null) { ic.setBounds(0, 0, dp(40), dp(40)); v.setCompoundDrawables(ic, null, null, null); v.setCompoundDrawablePadding(dp(14)); }
         }
-        int naDoca = d.lugarNaDoca(a.comp);
-        if (naDoca >= 0) lugar += ", e na doca";
-        final String lugarFinal = lugar;
         Runnable marcar = () -> {
-            boolean m = marcados.contains(a.comp);
-            v.setText((m ? "✓ " : "") + a.nome);
-            v.setBackground(m ? contorno(0x40FFC43D, 0xFFFFC43D, dp(16)) : null);
-            v.setContentDescription(a.nome + (eNovo(a.comp) ? ", novo" : "") + (m ? ", marcado" : modoGaveta == 1 ? ", não marcado" : "") + ", " + lugarFinal);
+            boolean mk = marcados.contains(a.comp);
+            v.setText((mk ? "✓ " : "") + a.nome);
+            v.setBackground(mk ? contorno(0x40FFC43D, 0xFFFFC43D, dp(16)) : null);
+            v.setContentDescription(a.nome + (eNovo(a.comp) ? ", novo" : "") + (mk ? ", marcado" : modoGaveta == 1 ? ", não marcado" : ""));
         };
         marcar.run();
         v.setFocusable(true);
@@ -1511,58 +1521,7 @@ public class MainActivity extends Activity {
             Rect r = new Rect(); x.getGlobalVisibleRect(r);
             if (!abrirApp(a.comp, r)) falar("Não consegui abrir " + a.nome + ".");
         });
-        List<Object[]> as = new ArrayList<>();
-        as.add(new Object[]{A_POR_NESTA_TELA, onde == null ? "Inserir no fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) : "Mover para o fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT)});
-        as.add(new Object[]{A_MOVER, "Pegar e escolher o lugar nas telas"});
-        as.add(new Object[]{A_OUTRA_TELA, onde == null ? "Inserir em outra tela" : "Mover para outra tela"});
-        as.add(new Object[]{A_POR_PASTA, "Inserir numa pasta"});
-        if (naDoca < 0) as.add(new Object[]{A_DOCA, "Inserir na doca"});
-        if (onde != null) as.add(new Object[]{A_IR_ATE, "Ir até ele nas telas"});
-        as.add(new Object[]{A_INFO, "Informações do app"});
-        if (Comandos.pronto()) {
-            as.add(new Object[]{A_FORCAR, "Forçar parada (fechar de vez)"});
-            as.add(new Object[]{A_DESATIVAR, "Desativar sem desinstalar"});
-        }
-        as.add(new Object[]{A_DESINSTALAR, "Desinstalar"});
-        java.util.function.IntConsumer fazerGaveta = id -> {
-            Dados.Item item = onde != null ? onde : Dados.Item.app(a.comp);
-            switch (id) {
-                case A_POR_NESTA_TELA: {
-                    d.lembrar();
-                    List<Dados.Item> origem = d.listaDe(item);
-                    if (origem != null) { origem.remove(item); apagarPastaSeVazia(origem); }
-                    d.telas.get(telaAtual).itens.add(item);
-                    d.salvar(); vibrar();
-                    falar(a.nome + " foi para o fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) + ".");
-                    compFocarDepois = a.comp; desenharGavetaDeNovo();
-                    break;
-                }
-                case A_MOVER: pegar(item, onde == null); break;
-                case A_DOCA: inserirNaDoca(a.comp); compFocarDepois = a.comp; desenharGavetaDeNovo(); break;
-                case A_OUTRA_TELA: escolherTela(item); break;
-                case A_POR_PASTA: escolherPasta(item); break;
-                case A_IR_ATE: {
-                    gavetaAberta = false; esconderTeclado();
-                    Dados.Item p = d.pastaDe(item);
-                    telaAtual = Math.max(0, d.telaDe(item));
-                    pastaAberta = p;
-                    focarDepois = item;
-                    desenhar();
-                    break;
-                }
-                case A_INFO: apps.informacoes(a.comp); break;
-                case A_DESINSTALAR: desinstalarApp(a.comp); break;
-                case A_FORCAR: forcarPararApp(a.comp); break;
-                case A_DESATIVAR: desativarApp(a.comp); break;
-            }
-        };
-        v.setOnLongClickListener(x -> {
-            String[] nomes = new String[as.size()];
-            for (int k = 0; k < nomes.length; k++) nomes[k] = (String) as.get(k)[1];
-            new AlertDialog.Builder(this).setTitle(a.nome).setItems(nomes, (dlg, k) -> fazerGaveta.accept((Integer) as.get(k)[0]))
-                    .setNegativeButton("Fechar", null).show();
-            return true;
-        });
+        v.setOnLongClickListener(x -> { menuDoApp(a); return true; });
         v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
@@ -1570,15 +1529,93 @@ public class MainActivity extends Activity {
                 info.addAction(new AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,
                         modoGaveta == 1 ? (marcados.contains(a.comp) ? "desmarcar" : "marcar") : modoGaveta == 2 ? "inserir na doca" : "abrir"));
                 info.addAction(new AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
-                if (modoGaveta == 0) for (Object[] x : as) info.addAction(new AccessibilityAction((Integer) x[0], (String) x[1]));
+                if (modoGaveta == 0) {
+                    info.addAction(new AccessibilityAction(A_COLOCAR, "Colocar em…"));
+                    info.addAction(new AccessibilityAction(A_ONDE, "Onde está"));
+                    info.addAction(new AccessibilityAction(A_INFO, "Informações do app"));
+                    info.addAction(new AccessibilityAction(A_MAIS, "Mais"));
+                }
             }
             @Override public boolean performAccessibilityAction(View host, int acao, Bundle args) {
-                if (modoGaveta == 0) for (Object[] x : as) if ((Integer) x[0] == acao) { fazerGaveta.accept(acao); return true; }
+                if (modoGaveta == 0 && (acao == A_COLOCAR || acao == A_ONDE || acao == A_INFO || acao == A_MAIS)) { fazerGaveta(a, acao); return true; }
                 return super.performAccessibilityAction(host, acao, args);
             }
         });
         v.setTag(a.comp);
         return v;
+    }
+
+    /** 2.31: as ações de um app da lista, agrupadas: Colocar em…, Onde está, Informações e Mais. */
+    private void menuDoApp(Apps.App a) {
+        if (modoGaveta != 0) return;
+        final int[] ids = {A_COLOCAR, A_ONDE, A_INFO, A_MAIS};
+        new AlertDialog.Builder(this).setTitle(a.nome)
+                .setItems(new String[]{"Colocar em…", "Onde está", "Informações do app", "Mais"}, (dlg, k) -> fazerGaveta(a, ids[k]))
+                .setNegativeButton("Fechar", null).show();
+    }
+
+    private void fazerGaveta(Apps.App a, int id) {
+        Dados.Item onde = d.achar(a.comp);
+        Dados.Item item = onde != null ? onde : Dados.Item.app(a.comp);
+        switch (id) {
+            case A_ONDE: falar(lugarDe(a)); break;
+            case A_INFO: apps.informacoes(a.comp); break;
+            case A_COLOCAR: {
+                final String tela = d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT);
+                final boolean naDoca = d.lugarNaDoca(a.comp) >= 0;
+                List<String> nomes = new ArrayList<>();
+                List<Integer> ids = new ArrayList<>();
+                nomes.add(onde == null ? "Inserir no fim da " + tela : "Mover para o fim da " + tela); ids.add(A_POR_NESTA_TELA);
+                nomes.add("Pegar e escolher o lugar nas telas"); ids.add(A_MOVER);
+                nomes.add(onde == null ? "Inserir em outra tela" : "Mover para outra tela"); ids.add(A_OUTRA_TELA);
+                nomes.add("Inserir numa pasta"); ids.add(A_POR_PASTA);
+                if (!naDoca) { nomes.add("Inserir na doca"); ids.add(A_DOCA); }
+                if (onde != null) { nomes.add("Ir até ele nas telas"); ids.add(A_IR_ATE); }
+                new AlertDialog.Builder(this).setTitle("Colocar " + a.nome)
+                        .setItems(nomes.toArray(new String[0]), (dlg, k) -> fazerGaveta(a, ids.get(k)))
+                        .setNegativeButton("Fechar", null).show();
+                break;
+            }
+            case A_MAIS: {
+                List<String> nomes = new ArrayList<>();
+                List<Integer> ids = new ArrayList<>();
+                if (Comandos.pronto()) {
+                    nomes.add("Forçar parada (fechar de vez)"); ids.add(A_FORCAR);
+                    nomes.add("Desativar sem desinstalar"); ids.add(A_DESATIVAR);
+                }
+                nomes.add("Desinstalar"); ids.add(A_DESINSTALAR);
+                new AlertDialog.Builder(this).setTitle(a.nome)
+                        .setItems(nomes.toArray(new String[0]), (dlg, k) -> fazerGaveta(a, ids.get(k)))
+                        .setNegativeButton("Fechar", null).show();
+                break;
+            }
+            case A_POR_NESTA_TELA: {
+                d.lembrar();
+                List<Dados.Item> origem = d.listaDe(item);
+                if (origem != null) { origem.remove(item); apagarPastaSeVazia(origem); }
+                d.telas.get(telaAtual).itens.add(item);
+                d.salvar(); vibrar();
+                falar(a.nome + " foi para o fim da " + d.nomeDaTela(telaAtual).toLowerCase(Locale.ROOT) + ".");
+                compFocarDepois = a.comp; desenharGavetaDeNovo();
+                break;
+            }
+            case A_MOVER: pegar(item, onde == null); break;
+            case A_DOCA: inserirNaDoca(a.comp); compFocarDepois = a.comp; desenharGavetaDeNovo(); break;
+            case A_OUTRA_TELA: escolherTela(item); break;
+            case A_POR_PASTA: escolherPasta(item); break;
+            case A_IR_ATE: {
+                gavetaAberta = false; esconderTeclado();
+                Dados.Item p = d.pastaDe(item);
+                telaAtual = Math.max(0, d.telaDe(item));
+                pastaAberta = p;
+                focarDepois = item;
+                desenhar();
+                break;
+            }
+            case A_DESINSTALAR: desinstalarApp(a.comp); break;
+            case A_FORCAR: forcarPararApp(a.comp); break;
+            case A_DESATIVAR: desativarApp(a.comp); break;
+        }
     }
 
     private void desenharGavetaDeNovo() {

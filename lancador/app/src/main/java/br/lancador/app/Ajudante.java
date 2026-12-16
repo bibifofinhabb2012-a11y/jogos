@@ -115,7 +115,7 @@ public class Ajudante extends AccessibilityService {
     // TalkBack), fica de olho no app da frente e, ao sair do banco, se recoloca. Tudo num script que roda DENTRO do
     // Shizuku (processo do shell): continua mesmo se o Lançador for fechado, então o Ajudante volta de qualquer jeito.
     // Enquanto o banco está aberto, o serviço está mesmo desligado — não é disfarce. Ver Banco.java.
-    private static volatile boolean pausando = false;
+    static volatile boolean pausando = false;
 
     static void pausarPorBanco(Context c) { pausarPorBanco(c, true); }
 
@@ -135,7 +135,8 @@ public class Ajudante extends AccessibilityService {
                         "C='" + comp + "'\n" +
                         "LOG=/sdcard/lancador-banco.txt\n" +
                         "L() { echo \"$(date +%T) $*\" >> $LOG 2>/dev/null; }\n" +
-                        "echo \"Pausa do banco 2.32\" > $LOG 2>/dev/null\n" +
+                        "[ -f $LOG ] && [ $(wc -c < $LOG) -gt 6000 ] && : > $LOG\n" +
+                        "L \"--- pausa 2.33 (visto banco inicial=" + (visto0 ? 1 : 0) + ")\"\n" +
                         "PK='" + pkgs + "'\n" +
                         "appops set " + pacote + " ACCESS_RESTRICTED_SETTINGS allow >/dev/null 2>&1\n" +
                         "CUR=$(settings get secure enabled_accessibility_services 2>/dev/null)\n" +

@@ -107,6 +107,10 @@ Baseada num PDF de resultado que a pessoa mandou (Colérico, Melancólico, Fleum
 ### Fase 11: búzios (por último, conduzido pela pessoa)
 Ver "Decidido".
 
+### Fase 12: consulentes e tela inicial por grupos (FEITA no código em 16/12/2026, versão 1.38 preparada, falta aparelho)
+Início enxuto, consulentes com ficha, consulta com vários oráculos marcados por grupo, predefinições, arquivo completo e arquivo para entregar. Detalhe em `HISTORICO.md`, seção "Versão 1.38". A Fase 9 (diário) passa a ser a visão por consulente: busca, padrões e acompanhamento dentro da ficha. O bloqueio (9a) deve proteger também Consulentes e arquivos.
+Falta: link ao vivo por consulta (exige mudar o servidor `mesa/` e a página do consulente; hoje só cartas vão ao vivo), arquivo com imagens das tiragens, abrir o consulente a partir do mapa guardado, revisar os textos.
+
 ## A confirmar (propostas ainda sem resposta)
 - Bloqueio por senha ou digital nas consultas: detalhado na Fase 9 (9a), falta a pessoa confirmar as opções.
 - Modo discreto, gravar a leitura em áudio junto da consulta, compartilhar só uma carta, avaliar a leitura, anotações por consulente.

@@ -82,6 +82,9 @@
   .lista-conversa li.minha { align-self: flex-end; border-bottom-right-radius: 0.2rem; background: color-mix(in srgb, var(--borda) 30%, var(--cartao)); }
   .lista-conversa .quem { display: block; font-size: 0.78rem; opacity: 0.8; font-weight: 700; }
   #chat-caixa textarea { width: 100%; }
+  .barra-consulta { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
+  fieldset { border: 1px solid var(--borda); border-radius: 0.6rem; margin: 0.6rem 0; padding: 0.4rem 0.8rem; }
+  legend { font-weight: bold; padding: 0 0.4rem; }
   .caixa { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
   ol.lista, ul.lista { padding-left: 0; list-style: none; margin: 0.4rem 0; }
   ol.lista li, ul.lista li { margin: 0; }
@@ -175,23 +178,151 @@
   </div>
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
   <p id="inicio-baralho" class="ajuda"></p>
-  <button class="principal" id="b-nova" data-icone="cartas">Nova tiragem</button>
+  <button class="principal" id="b-consultar" data-icone="mesa">Nova consulta: consulente, oráculos e mesa</button>
+  <button id="b-nova" data-icone="cartas">Tiragem rápida de cartas, sem consulente</button>
   <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
-  <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
-  <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
-  <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
-  <button id="b-sinastria" data-icone="livro">Sinastria: comparar dois mapas astrais</button>
-  <button id="b-mais" data-icone="cartas">Mais oráculos: oráculos rápidos, chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji</button>
-  <button id="b-cabala" data-icone="livro">Cabala: árvore da vida, Sephirot, caminhos e tiragem</button>
-  <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
-  <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
-  <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
-  <button id="b-baralhos" data-icone="baralho">Baralhos</button>
-  <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
+  <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
+  <button id="b-consulentes" data-icone="perfil">Consulentes e arquivos</button>
+  <button id="b-catalogo" data-icone="livro">Oráculos por grupo: I Ching, mapa astral, cálculos, cabala e mais</button>
+  <button id="b-biblioteca" data-icone="baralho">Biblioteca: tiragens guardadas, baralhos e ferramentas</button>
   <button id="b-perfil" data-icone="perfil">Perfil</button>
   <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
+</section>
+
+<!-- ===================== Oráculos por grupo ===================== -->
+<section class="tela" id="tela-catalogo" hidden>
+  <h2 tabindex="-1">Oráculos por grupo</h2>
+  <h3>Cartas e baralhos</h3>
+  <button id="cat-cartas" data-icone="cartas">Tiragem de cartas (tarot, runas, lenormand e baralhos próprios)</button>
+  <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
+  <h3>Moedas</h3>
+  <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
+  <h3>Astrologia</h3>
+  <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
+  <button id="b-sinastria" data-icone="livro">Sinastria: comparar dois mapas astrais</button>
+  <h3>Números e datas</h3>
+  <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
+  <h3>Tradições e oráculos rápidos</h3>
+  <button id="b-cabala" data-icone="livro">Cabala: árvore da vida, Sephirot, caminhos e tiragem</button>
+  <button id="b-mais" data-icone="cartas">Mais oráculos: oráculos rápidos, chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Biblioteca e ferramentas ===================== -->
+<section class="tela" id="tela-biblioteca" hidden>
+  <h2 tabindex="-1">Biblioteca e ferramentas</h2>
+  <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
+  <button id="b-baralhos" data-icone="baralho">Baralhos</button>
+  <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
+  <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Consulentes (1.38) ===================== -->
+<section class="tela" id="tela-consulentes" hidden>
+  <h2 tabindex="-1">Consulentes e arquivos</h2>
+  <p class="ajuda">Cada consulente tem as suas consultas, e cada consulta junta os oráculos usados. Dali sai o arquivo da pessoa, como um caderno.</p>
+  <button class="principal" id="cs-novo" data-icone="perfil">Novo consulente</button>
+  <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Eles aparecem aqui sozinhos quando você escreve o nome numa tiragem.</p>
+  <ul class="lista" id="cs-lista"></ul>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-consulente" hidden>
+  <h2 tabindex="-1" id="cn-titulo">Consulente</h2>
+  <label for="cn-nome">Nome</label>
+  <input type="text" id="cn-nome" autocomplete="off">
+  <label for="cn-nasc">Data de nascimento (opcional, por exemplo 25/03/1990)</label>
+  <input type="text" id="cn-nasc" autocomplete="off" inputmode="numeric">
+  <label for="cn-hora">Hora de nascimento (opcional, por exemplo 14:30)</label>
+  <input type="text" id="cn-hora" autocomplete="off">
+  <label for="cn-lugar">Cidade de nascimento (opcional, só para você lembrar)</label>
+  <input type="text" id="cn-lugar" autocomplete="off">
+  <label for="cn-notas">Anotações sobre a pessoa (só suas, nunca vão no arquivo para entregar)</label>
+  <textarea id="cn-notas" rows="4"></textarea>
+  <p id="cn-salvo" class="ajuda" role="status"></p>
+  <button class="principal" id="cn-nova-consulta" data-icone="mesa">Nova consulta com esta pessoa</button>
+  <h3>Consultas</h3>
+  <p id="cn-vazio" class="ajuda">Nenhuma consulta ainda.</p>
+  <ul class="lista" id="cn-consultas"></ul>
+  <h3 id="cn-soltas-titulo">Tiragens avulsas</h3>
+  <ul class="lista" id="cn-soltas"></ul>
+  <h3>Arquivo da pessoa</h3>
+  <p class="ajuda">Reúne todas as consultas e tiragens. O arquivo completo é seu, com todas as anotações. O arquivo para entregar leva só o que você marcou como entregável.</p>
+  <button id="cn-arq-completo-g">Arquivo completo em PDF: guardar</button>
+  <button id="cn-arq-completo-m">Arquivo completo em PDF: mandar</button>
+  <button id="cn-arq-entrega-g">Arquivo para entregar em PDF: guardar</button>
+  <button id="cn-arq-entrega-m">Arquivo para entregar em PDF: mandar</button>
+  <button id="cn-arq-texto">Arquivo para entregar em texto: mandar</button>
+  <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-consulta-nova" hidden>
+  <h2 tabindex="-1" id="cnv-titulo">Nova consulta</h2>
+  <div id="cnv-quem">
+    <label for="cnv-consulente">Consulente</label>
+    <select id="cnv-consulente"></select>
+    <div id="cnv-novo-caixa" hidden>
+      <label for="cnv-nome">Nome do novo consulente</label>
+      <input type="text" id="cnv-nome" autocomplete="off">
+    </div>
+    <label for="cnv-pergunta">Pergunta ou assunto da consulta (opcional)</label>
+    <textarea id="cnv-pergunta" rows="2"></textarea>
+    <label for="cnv-tema">Tema</label>
+    <select id="cnv-tema"><option value="">Sem tema</option><option>Amor</option><option>Trabalho</option><option>Decisão</option><option>Mês</option><option>Saúde e bem-estar</option><option>Espiritualidade</option><option>Outro</option></select>
+  </div>
+  <h3>Oráculos desta consulta</h3>
+  <p class="ajuda" id="cnv-contagem" role="status">Nenhum oráculo marcado.</p>
+  <div id="cnv-grupos"></div>
+  <h3>Predefinições</h3>
+  <label for="cnv-pre">Combinações guardadas</label>
+  <select id="cnv-pre"></select>
+  <button id="cnv-pre-usar">Marcar os oráculos da predefinição</button>
+  <button id="cnv-pre-salvar">Guardar os oráculos marcados como predefinição</button>
+  <button id="cnv-pre-apagar" class="perigo">Apagar a predefinição escolhida</button>
+  <button class="principal" id="cnv-abrir" data-icone="mesa">Abrir a mesa da consulta</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-consulta" hidden>
+  <h2 tabindex="-1" id="cc-titulo">Consulta</h2>
+  <p id="cc-dados" class="ajuda"></p>
+  <h3>Oráculos marcados</h3>
+  <ul class="lista" id="cc-roteiro"></ul>
+  <h3>Resultados desta consulta</h3>
+  <p id="cc-vazio" class="ajuda">Nada guardado ainda. Faça um oráculo e use Guardar na consulta.</p>
+  <ul class="lista" id="cc-itens"></ul>
+  <h3>Anotação da consulta</h3>
+  <label for="cc-nota">Anotação (só sua, a menos que marque entregar)</label>
+  <textarea id="cc-nota" rows="4"></textarea>
+  <label class="marca"><input type="checkbox" id="cc-nota-entregar"> Entregar esta anotação ao consulente</label>
+  <h3>Arquivo desta consulta</h3>
+  <button id="cc-arq-completo-g">Completo em PDF: guardar</button>
+  <button id="cc-arq-completo-m">Completo em PDF: mandar</button>
+  <button id="cc-arq-entrega-g">Para entregar em PDF: guardar</button>
+  <button id="cc-arq-entrega-m">Para entregar em PDF: mandar</button>
+  <button id="cc-arq-texto">Para entregar em texto: mandar</button>
+  <button id="cc-mudar">Mudar os oráculos marcados</button>
+  <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
+  <button id="cc-apagar" class="perigo">Apagar esta consulta</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-consulta-item" hidden>
+  <h2 tabindex="-1" id="ci-titulo">Resultado</h2>
+  <p id="ci-tipo" class="ajuda"></p>
+  <div id="ci-texto"></div>
+  <button id="ci-ouvir">Ouvir</button>
+  <button id="ci-mandar">Mandar o texto</button>
+  <button id="ci-mesa" hidden>Abrir a tiragem na mesa</button>
+  <label for="ci-nota">Anotação sobre este resultado</label>
+  <textarea id="ci-nota" rows="3"></textarea>
+  <label class="marca"><input type="checkbox" id="ci-entregar"> Entregar este resultado e a anotação ao consulente</label>
+  <button id="ci-apagar" class="perigo">Tirar este resultado da consulta</button>
+  <button class="voltar">Voltar</button>
 </section>
 
 <!-- ===================== Escolher a tiragem ===================== -->
@@ -1576,6 +1707,7 @@
 <script src="copia.js"></script>
 <script src="anotacoes.js"></script>
 <script src="consulta.js"></script>
+<script src="consulentes.js"></script>
 <script src="pagamento.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>

@@ -445,7 +445,7 @@
   // cada campo dos ajustes e cada item das listas (pelo id). Na sincronia, os dois lados mandam tudo e cada um junta
   // do mesmo jeito (o mais novo de cada parte vale; o apagado de um lado some do outro), então os dois ficam iguais.
   const PF_GLOBAIS = ['anima.perfis', 'tarot.minhasTiragens', 'tarot.nomesEmbutidos'];
-  const PF_DO_PERFIL = ['tarot.cfg', 'tarot.historico', 'tarot.materiais'];
+  const PF_DO_PERFIL = ['tarot.cfg', 'tarot.historico', 'tarot.materiais', 'tarot.consulentes', 'tarot.consultas'];
   const CFG_DO_APARELHO = ['parCodigo', 'nomeAparelho', 'atualizacaoVista'];
   const P = { aplicando: false, partes: new Map(), meus: null, forcar: false, esperandoArqs: new Set(), botao: false };
   const ehChaveDePerfil = (k) => PF_GLOBAIS.includes(k) || PF_DO_PERFIL.some((p) => k === p || k.startsWith(p + '@'));
@@ -588,6 +588,7 @@
       const novo = guardado('tarot.cfg', {});
       for (const [c, x] of Object.entries(novo)) CFG[c] = x;
       historico = guardado('tarot.historico', []);
+      if (window.csRecarregar) window.csRecarregar();
       minhasTiragens = guardado('tarot.minhasTiragens', []);
       nomesEmbutidos = guardado('tarot.nomesEmbutidos', nomesEmbutidos);
       if (typeof materiais !== 'undefined') materiais = guardado('tarot.materiais', []);

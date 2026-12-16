@@ -13,6 +13,6 @@ Os textos de Mais oráculos, I Ching (384 linhas), Mapa astral e Sinastria são 
 
 ## Próximo Passo
 1. Testar a 1.37 no aparelho com TalkBack (foco nas telas novas, listas de Pessoa 1 e 2, envio e guarda das imagens na galeria, fala dos textos longos).
-2. Teste de temperamentos (Fase 9 do `PLANO.md`): esperar o arquivo de perguntas da pessoa.
+2. Teste de temperamentos (Fase 10 do `PLANO.md`): esperar o arquivo de perguntas da pessoa.
 3. Falta: PDF da sinastria, mapa de Davison, GPS no mapa, lembrete diário da carta do dia, imagens do Ogham.
 4. Ao compilar: subir versão, acrescentar a lista em `DIAG_LISTAS`, atualizar este arquivo (curto) e mandar o detalhe para `HISTORICO.md`.

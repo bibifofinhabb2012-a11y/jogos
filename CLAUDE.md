@@ -2,6 +2,8 @@
 
 Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. Tudo deve funcionar só com som e texto. Não suponha o gênero de ninguém nos textos.
 
+**Dispositivos de teste:** celular Poco X7 Pro, 12 GB RAM, 512 GB, Android 15, TalkBack. PC Windows, NVDA: Ryzen 5 2600, placa-mãe A320, 16 GB RAM (2x8), RX 580 8 GB (sem GPU NVIDIA/CUDA).
+
 ## Tom e modos
 - **Padrão:** tom técnico, direto e curto, sem personagem nem saudações. Detalhe só se pedirem.
 - Se pedirem "informal", use tom informal (sem personagem afetivo) até ouvirem "volte ao normal".

@@ -40,7 +40,8 @@ public class Ajudante extends AccessibilityService {
 
     static boolean ligado(Context c) {
         String s = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return s != null && s.contains(new ComponentName(c, Ajudante.class).flattenToString());
+        ComponentName cn = new ComponentName(c, Ajudante.class);
+        return s != null && (s.contains(cn.flattenToString()) || s.contains(cn.flattenToShortString()));
     }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("ajudante", Context.MODE_PRIVATE); }
@@ -139,7 +140,7 @@ public class Ajudante extends AccessibilityService {
                         "appops set " + pacote + " ACCESS_RESTRICTED_SETTINGS allow >/dev/null 2>&1\n" +
                         "CUR=$(settings get secure enabled_accessibility_services 2>/dev/null)\n" +
                         "[ \"$CUR\" = null ] && CUR=''\n" +
-                        "NEW=$(echo \"$CUR\" | tr ':' '\\n' | grep -vF \"$C\" | tr '\\n' ':' | sed 's/:*$//')\n" +
+                        "NEW=$(echo \"$CUR\" | tr ':' '\\n' | grep -v \"^" + pacote + "/\" | tr '\\n' ':' | sed 's/:*$//')\n" +
                         "settings put secure enabled_accessibility_services \"$NEW\" >/dev/null 2>&1\n" +
                         "L \"desligou o Ajudante; ficou: $NEW\"\n" +
                         "i=0\n" +
@@ -155,7 +156,7 @@ public class Ajudante extends AccessibilityService {
                         "L \"religando: saiu do laço com frente '$F', visto banco=$V, seg=$i\"\n" +
                         "CUR=$(settings get secure enabled_accessibility_services 2>/dev/null)\n" +
                         "[ \"$CUR\" = null ] && CUR=''\n" +
-                        "case \":$CUR:\" in *\":$C:\"*) : ;; *) settings put secure enabled_accessibility_services \"${CUR:+$CUR:}$C\" >/dev/null 2>&1 ;; esac\n" +
+                        "case \":$CUR:\" in *\":$C:\"*|*\":" + pacote + "/.Ajudante:\"*) : ;; *) settings put secure enabled_accessibility_services \"${CUR:+$CUR:}$C\" >/dev/null 2>&1 ;; esac\n" +
                         "settings put secure accessibility_enabled 1 >/dev/null 2>&1\n";
                 Privilegio.rodar(s);
             } finally {

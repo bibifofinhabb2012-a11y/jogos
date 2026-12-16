@@ -116,8 +116,12 @@ public class Ajudante extends AccessibilityService {
     // Enquanto o banco está aberto, o serviço está mesmo desligado — não é disfarce. Ver Banco.java.
     private static volatile boolean pausando = false;
 
-    static void pausarPorBanco(Context c) {
+    static void pausarPorBanco(Context c) { pausarPorBanco(c, true); }
+
+    /** antes = o Lançador está prestes a abrir o banco: o script espera o banco aparecer (até 20 s) antes de religar. */
+    static void pausarPorBanco(Context c, boolean jaNoBanco) {
         synchronized (Ajudante.class) { if (pausando) return; pausando = true; }
+        final boolean visto0 = jaNoBanco;
         final String comp = new ComponentName(c, Ajudante.class).flattenToString();
         final String pacote = c.getPackageName();
         StringBuilder pk = new StringBuilder();
@@ -135,9 +139,10 @@ public class Ajudante extends AccessibilityService {
                         "NEW=$(echo \"$CUR\" | tr ':' '\\n' | grep -vF \"$C\" | tr '\\n' ':' | sed 's/:*$//')\n" +
                         "settings put secure enabled_accessibility_services \"$NEW\" >/dev/null 2>&1\n" +
                         "i=0\n" +
+                        "V=" + (visto0 ? 1 : 0) + "\n" +
                         "while [ $i -lt 1800 ]; do\n" +
                         "  F=$(dumpsys activity activities 2>/dev/null | grep -m1 -E 'topResumedActivity|mResumedActivity|mCurrentFocus' | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | head -n1 | cut -d/ -f1)\n" +
-                        "  case \" $PK \" in *\" $F \"*) : ;; *) [ -n \"$F\" ] && break ;; esac\n" +
+                        "  case \" $PK \" in *\" $F \"*) V=1 ;; *) [ -n \"$F\" ] && { [ $V = 1 ] || [ $i -ge 20 ] ; } && break ;; esac\n" +
                         "  sleep 1\n" +
                         "  i=$((i+1))\n" +
                         "done\n" +

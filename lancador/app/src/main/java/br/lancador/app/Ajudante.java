@@ -132,20 +132,27 @@ public class Ajudante extends AccessibilityService {
                 // o loop escreve nada na saída (evita SIGPIPE se o Lançador morrer): só mexe nos ajustes
                 String s =
                         "C='" + comp + "'\n" +
+                        "LOG=/sdcard/lancador-banco.txt\n" +
+                        "L() { echo \"$(date +%T) $*\" >> $LOG 2>/dev/null; }\n" +
+                        "echo \"Pausa do banco 2.32\" > $LOG 2>/dev/null\n" +
                         "PK='" + pkgs + "'\n" +
                         "appops set " + pacote + " ACCESS_RESTRICTED_SETTINGS allow >/dev/null 2>&1\n" +
                         "CUR=$(settings get secure enabled_accessibility_services 2>/dev/null)\n" +
                         "[ \"$CUR\" = null ] && CUR=''\n" +
                         "NEW=$(echo \"$CUR\" | tr ':' '\\n' | grep -vF \"$C\" | tr '\\n' ':' | sed 's/:*$//')\n" +
                         "settings put secure enabled_accessibility_services \"$NEW\" >/dev/null 2>&1\n" +
+                        "L \"desligou o Ajudante; ficou: $NEW\"\n" +
                         "i=0\n" +
+                        "LF=''\n" +
                         "V=" + (visto0 ? 1 : 0) + "\n" +
                         "while [ $i -lt 1800 ]; do\n" +
                         "  F=$(dumpsys activity activities 2>/dev/null | grep -m1 -E 'topResumedActivity|mResumedActivity|mCurrentFocus' | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | head -n1 | cut -d/ -f1)\n" +
+                        "  [ \"$F\" != \"$LF\" ] && { L \"frente: '$F' (visto banco=$V, seg=$i)\"; LF=\"$F\"; }\n" +
                         "  case \" $PK \" in *\" $F \"*) V=1 ;; *) [ -n \"$F\" ] && { [ $V = 1 ] || [ $i -ge 20 ] ; } && break ;; esac\n" +
                         "  sleep 1\n" +
                         "  i=$((i+1))\n" +
                         "done\n" +
+                        "L \"religando: saiu do laço com frente '$F', visto banco=$V, seg=$i\"\n" +
                         "CUR=$(settings get secure enabled_accessibility_services 2>/dev/null)\n" +
                         "[ \"$CUR\" = null ] && CUR=''\n" +
                         "case \":$CUR:\" in *\":$C:\"*) : ;; *) settings put secure enabled_accessibility_services \"${CUR:+$CUR:}$C\" >/dev/null 2>&1 ;; esac\n" +

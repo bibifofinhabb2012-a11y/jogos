@@ -437,6 +437,15 @@ public class ConfigActivity extends TelaBase {
         if (Banco.pausarLigado(this) && !Privilegio.pronto())
             linha("Falta o Shizuku", "Falta o Shizuku. Abre a Central.",
                     () -> startActivity(new Intent(this, CentralActivity.class)), null);
+        linha("Copiar relatório do banco", "Copiar relatório do banco. Copia o que a pausa fez da última vez que abriu um banco.", () -> {
+            String t;
+            try { t = new String(java.nio.file.Files.readAllBytes(new java.io.File("/sdcard/lancador-banco.txt").toPath()), "UTF-8"); }
+            catch (Exception e) { t = "Sem relatório ainda: abra um banco pelo Lançador primeiro. (" + e.getMessage() + ")"; }
+            t = "Lançador " + "2.31+" + "\nAjudante ligado agora: " + (Ajudante.ativo != null) + "\nShizuku pronto: " + Privilegio.pronto() + "\n" + t;
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Banco", t));
+            Leitura.dizer(this, "Relatório copiado. Cole na conversa.");
+        }, null);
         android.content.pm.PackageManager pm = getPackageManager();
         java.util.List<String> bancos = Banco.lista(this);
         java.util.Set<String> jaBanco = new java.util.HashSet<>(bancos);

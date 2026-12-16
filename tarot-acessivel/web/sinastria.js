@@ -111,10 +111,43 @@ function sntListarSalvas() {
   });
 }
 
-function sntRoda() {
+/** Imagens da sinastria: a roda dupla e a capa (JPEG em data URL). */
+async function sntRoda() {
   const cv = document.createElement('canvas');
-  snrDesenhar(cv, sntUltimo.rA, sntUltimo.rB, sntUltimo.nA, sntUltimo.nB, sntUltimo.s.aspectos);
+  await snrBiroda(cv, sntUltimo.rA, sntUltimo.rB, sntUltimo.nA, sntUltimo.nB, sntUltimo.s.aspectos);
   return cv.toDataURL('image/jpeg', 0.9);
+}
+async function sntCapa() {
+  const cv = document.createElement('canvas');
+  await snrCapa(cv, sntUltimo.rA, sntUltimo.rB, sntUltimo.nA, sntUltimo.nB);
+  return cv.toDataURL('image/jpeg', 0.9);
+}
+
+/** Cartões dos temas: título, nível em palavras, resumo e um botão que abre os detalhes. */
+function sntMostrarTemas(temas) {
+  const box = $('sn-temas'); box.innerHTML = '';
+  temas.forEach((t, i) => {
+    const cartao = document.createElement('div'); cartao.className = 'sn-cartao';
+    const h = document.createElement('h3'); h.className = 'sn-cartao-titulo'; h.textContent = t.titulo;
+    const nivel = document.createElement('span'); nivel.className = 'sn-nivel sn-' + t.nivel; nivel.textContent = t.rotulo;
+    const resumo = document.createElement('p'); resumo.textContent = t.resumo;
+    const corpo = document.createElement('div'); corpo.id = 'sn-tema-' + i; corpo.hidden = true;
+    t.detalhe.forEach((d) => { const p = document.createElement('p'); p.textContent = d; corpo.appendChild(p); });
+    const ajuda = document.createElement('p'); ajuda.className = 'sn-ajuda'; ajuda.textContent = 'O que ajuda: ' + t.ajuda; corpo.appendChild(ajuda);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'topico';
+    b.textContent = 'Detalhes: ' + t.titulo; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', corpo.id);
+    b.onclick = () => { const abrir = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(abrir)); corpo.hidden = !abrir; };
+    h.appendChild(document.createTextNode(' ')); h.appendChild(nivel);
+    cartao.appendChild(h); cartao.appendChild(resumo); cartao.appendChild(b); cartao.appendChild(corpo);
+    box.appendChild(cartao);
+  });
+}
+
+/** Imagens na tela, com descrição para o leitor de tela. */
+async function sntMostrarImagens() {
+  const u = sntUltimo, desc = snrDescricao(u.rA, u.rB, u.nA, u.nB);
+  try { $('sn-capa').src = await sntCapa(); $('sn-capa').alt = desc; $('sn-capa').hidden = false; } catch (err) { $('sn-capa').hidden = true; }
+  try { $('sn-roda').src = await sntRoda(); $('sn-roda').alt = 'Roda dupla da sinastria, com ' + u.nA + ' por dentro e ' + u.nB + ' por fora. O texto acima traz tudo.'; $('sn-roda').hidden = false; } catch (err) { $('sn-roda').hidden = true; }
 }
 
 function sntCalcular(itemA, itemB, salvar) {
@@ -126,21 +159,24 @@ function sntCalcular(itemA, itemB, salvar) {
   const rA = calc(eA), rB = calc(eB);
   let nA = sntNome(itemA, 1), nB = sntNome(itemB, 2);
   if (nA === nB) { nA += ' (1)'; nB += ' (2)'; }
-  const s = snCalcular(rA, rB), partes = sntFrases(s, rA, rB, nA, nB);
-  sntUltimo = { titulo: 'Sinastria de ' + nA + ' e ' + nB, partes, s, rA, rB, nA, nB };
+  const s = snCalcular(rA, rB), partes = sntFrases(s, rA, rB, nA, nB), leit = stmCalcular(s, rA, rB, nA, nB);
+  sntUltimo = { titulo: 'Sinastria de ' + nA + ' e ' + nB, partes, s, rA, rB, nA, nB, temas: leit.temas, resumo: leit.resumo };
   $('sn-leitura').hidden = true;
   $('sn-res-titulo').textContent = sntUltimo.titulo;
+  $('sn-res-resumo').textContent = leit.resumo;
+  sntMostrarTemas(leit.temas);
   const box = $('sn-res-texto'); box.innerHTML = '';
   partes.forEach((t) => { const el = document.createElement('p'); el.textContent = t; box.appendChild(el); });
+  $('sn-todos').setAttribute('aria-expanded', 'false'); $('sn-todos-corpo').hidden = true;
   $('sn-resultado').hidden = false;
-  try { $('sn-roda').src = sntRoda(); $('sn-roda').hidden = false; } catch (err) { $('sn-roda').hidden = true; }
+  sntMostrarImagens();
   if (salvar) {
     const lista = guardado(SNT_CHAVE, []).filter((x) => !(sntNome(x.a, 1) === sntNome(itemA, 1) && x.a.data === itemA.data && x.b.data === itemB.data && sntNome(x.b, 2) === sntNome(itemB, 2)));
     lista.unshift({ a: itemA, b: itemB });
     guardar(SNT_CHAVE, lista.slice(0, 20));
     sntListarSalvas();
   }
-  falar(partes.slice(0, 4).join(' ') + ' O resultado está na tela, por itens.');
+  falar(leit.resumo + ' ' + leit.temas.map(stmFalar).join(' ') + ' O resultado está na tela, por temas.');
   setTimeout(() => $('sn-res-titulo').focus(), 120);
 }
 
@@ -167,7 +203,50 @@ $('sn-ler').onclick = () => {
 };
 $('sn-ouvir-leitura').onclick = () => { if (sntUltimo && sntUltimo.leitura) falar(sntUltimo.leitura.join(' ')); };
 $('sn-mandar-leitura').onclick = () => { if (sntUltimo && sntUltimo.leitura) A.mandarTexto(sntUltimo.titulo + '\n' + sntUltimo.partes.join('\n') + '\n\nLeitura\n' + sntUltimo.leitura.join('\n')); };
-const sntNomeImg = () => 'Ânima - ' + sntUltimo.titulo + ' - roda';
-$('sn-mandar-roda').onclick = () => { if (!sntUltimo) return; try { falar('Montando a imagem.'); A.mandarImagem(sntRoda(), '', sntNomeImg()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
-$('sn-guardar-roda').onclick = () => { if (!sntUltimo) return; try { falar('Montando a imagem.'); A.guardarImagem(sntRoda(), sntNomeImg()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
+const sntNomeImg = (qual) => 'Ânima - ' + sntUltimo.titulo + ' - ' + qual;
+/** Monta a imagem pedida e manda ou guarda. */
+async function sntImagem(qual, acao) {
+  if (!sntUltimo) return;
+  try {
+    falar('Montando a imagem.');
+    const url = qual === 'capa' ? await sntCapa() : await sntRoda();
+    if (acao === 'mandar') A.mandarImagem(url, '', sntNomeImg(qual)); else A.guardarImagem(url, sntNomeImg(qual));
+  } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); }
+}
+$('sn-mandar-roda').onclick = () => sntImagem('roda', 'mandar');
+$('sn-guardar-roda').onclick = () => sntImagem('roda', 'guardar');
+$('sn-mandar-capa').onclick = () => sntImagem('capa', 'mandar');
+$('sn-guardar-capa').onclick = () => sntImagem('capa', 'guardar');
+$('sn-ouvir-resumo').onclick = () => { if (sntUltimo) falar(sntUltimo.resumo + ' ' + sntUltimo.temas.map(stmFalar).join(' ')); };
+$('sn-todos').onclick = () => { const abrir = $('sn-todos').getAttribute('aria-expanded') !== 'true'; $('sn-todos').setAttribute('aria-expanded', String(abrir)); $('sn-todos-corpo').hidden = !abrir; };
+
+// ---------------------------------------------------------------- PDF (usa maisFazerPdf e maisPaginar, de mais-comum.js)
+/** Blocos do PDF: capa, resumo, roda dupla, um bloco por tema, todos os contatos e o aviso. */
+async function sntBlocosPdf() {
+  const u = sntUltimo, desc = snrDescricao(u.rA, u.rB, u.nA, u.nB);
+  const capa = document.createElement('canvas'), roda = document.createElement('canvas');
+  await snrCapa(capa, u.rA, u.rB, u.nA, u.nB); await snrBiroda(roda, u.rA, u.rB, u.nA, u.nB, u.s.aspectos);
+  const b = [{ t: 'h1', s: u.titulo }, { t: 'peq', s: new Date().toLocaleDateString('pt-BR') }, { t: 'img', cv: capa, w: 1394 }, { t: 'peq', s: desc }, { t: 'p', s: u.resumo }];
+  b.push({ t: 'h2', s: 'Resumo da relação' });
+  u.temas.forEach((t) => b.push({ t: 'p', s: t.titulo + ': ' + t.rotulo + '. ' + t.resumo }));
+  b.push({ t: 'quebra' }, { t: 'img', cv: roda, w: 1000 }, { t: 'peq', s: 'Roda dupla: ' + u.nA + ' por dentro e ' + u.nB + ' por fora. Linhas douradas são fluxo e conjunção; prateadas, tensão.' });
+  u.temas.forEach((t) => {
+    b.push({ t: 'h2', s: t.titulo + ': ' + t.rotulo });
+    t.detalhe.forEach((d) => b.push({ t: 'p', s: d }));
+    b.push({ t: 'p', s: 'O que ajuda: ' + t.ajuda });
+  });
+  b.push({ t: 'h2', s: 'Todos os contatos' });
+  u.partes.forEach((t) => b.push({ t: 'peq', s: t }));
+  b.push({ t: 'sep' }, { t: 'peq', s: SND_AVISO });
+  return b;
+}
+async function sntPdf(acao) {
+  if (!sntUltimo) return;
+  try {
+    const blocos = await sntBlocosPdf();
+    await maisFazerPdf('Ânima - ' + sntUltimo.titulo, blocos, acao);
+  } catch (e) { falar('Não consegui montar o PDF: ' + e.message, true); }
+}
+$('sn-pdf-guardar').onclick = () => sntPdf('guardar');
+$('sn-pdf-mandar').onclick = () => sntPdf('mandar');
 $('sn-apagar').onclick = () => { guardar(SNT_CHAVE, []); sntListarSalvas(); falar('Apaguei as sinastrias guardadas neste aparelho.'); };

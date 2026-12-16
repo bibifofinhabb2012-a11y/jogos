@@ -12,7 +12,7 @@
 // efeitos: receitas de som. `padrao: true` = o oráculo já tinha som próprio (o app deixa como era no "padrão").
 const SOM_ORACULOS = [
   { id: 'cartas', nome: 'Cartas, runas e baralhos', telas: ['escolha', 'embaralhar', 'mesa'], temEfeito: false },
-  { id: 'iching', principal: 'acao', nome: 'I Ching', telas: ['iching'], padrao: true, receitas: { entrada: 'tigelaSuave', acao: 'moedas', resultado: 'tigela' } },
+  { id: 'iching', principal: 'acao', nome: 'I Ching', telas: ['iching'], receitas: { entrada: 'tigelaSuave', acao: 'moedas', resultado: 'tigela' } },
   { id: 'oraculos', principal: 'acao', nome: 'Oráculos rápidos', telas: ['oraculos'], padrao: true, receitas: { entrada: 'sinoSuave', acao: 'sacudir', resultado: 'nota' } },
   { id: 'mais', principal: 'acao', nome: 'Mais oráculos', telas: ['mais'], receitas: { entrada: 'sinoSuave', acao: 'sacudir', resultado: 'nota' } },
   { id: 'calculos', principal: 'resultado', nome: 'Cálculos, dados e numerologia', telas: ['calculos'], receitas: { entrada: 'marimbaSuave', acao: 'marimba', resultado: 'marimba' } },
@@ -65,6 +65,26 @@ function somNota(ac, d, t, f, dur, v) {
     o.connect(g); g.connect(d); o.start(t); o.stop(t + dur / r + 0.05);
   });
 }
+/** Uma moeda de bronze batendo na mesa: batida seca, "toc" grave do corpo e o tilintar do metal, que é de parciais fora de harmonia
+ *  (como em uma placa), com os agudos sumindo mais depressa. Bronze é mais quente e morre mais rápido que prata. */
+function somMoedaBronze(ac, d, t, f, v, pan, curto) {
+  const fim = ac.createGain(); fim.gain.value = 1;
+  if (ac.createStereoPanner && pan) { const p = ac.createStereoPanner(); p.pan.value = pan; fim.connect(p); p.connect(d); } else fim.connect(d);
+  const k = curto || 1;
+  [[1, 1, 0.33], [2.32, 0.55, 0.2], [4.25, 0.3, 0.12], [6.63, 0.14, 0.07], [9.4, 0.06, 0.04]].forEach(([r, a, dur]) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f * r * (1 + (Math.random() - 0.5) * 0.004);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * a, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur * k);
+    o.connect(g); g.connect(fim); o.start(t); o.stop(t + dur * k + 0.03);
+  });
+  // o "toc" do corpo da moeda na mesa
+  const b = ac.createOscillator(), bg = ac.createGain();
+  b.type = 'sine'; b.frequency.setValueAtTime(520, t); b.frequency.exponentialRampToValueAtTime(380, t + 0.03);
+  bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(v * 0.9, t + 0.002); bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.04 * k);
+  b.connect(bg); bg.connect(fim); b.start(t); b.stop(t + 0.06);
+  // a batida seca
+  somEstalo(ac, fim, t, 3800, 1.4, 0.008, v * 0.7, 0);
+}
 /** Marimba: seno com o quarto harmônico, queda curta. */
 function somMarimba(ac, d, t, f, v) {
   [[1, 1, 0.5], [4, 0.25, 0.12]].forEach(([r, k, dur]) => {
@@ -96,12 +116,17 @@ const SOM_RECEITAS = {
   toque: (ac, d) => { const t = ac.currentTime; somNota(ac, d, t, 880, 0.35, 0.2); return 0.4; },
   nota: (ac, d, o) => { const t = ac.currentTime, i = o && o.notas && o.notas.length ? o.notas[0] : 4; somNota(ac, d, t, SOM_ESCALA_PENTA[i % 10] * 2, 1.1, 0.25); return 1.2; },
   moedas: (ac, d) => {
+    // três moedas de bronze caindo na mesa, cada uma com duas quicadas, e o rolar final de quem assenta
     const t0 = ac.currentTime;
-    [0, 0.07, 0.15].forEach((atraso, k) => {
-      const t = t0 + atraso + Math.random() * 0.02, f = 2300 + Math.random() * 900 + k * 120;
-      somNota(ac, d, t, f, 0.28, 0.2);
+    [[0, -0.35, 1], [0.085, 0.3, 0.85], [0.17, 0, 0.95]].forEach(([atraso, pan, v]) => {
+      const t = t0 + atraso + Math.random() * 0.015, f = somAleat(1250, 1750);
+      somMoedaBronze(ac, d, t, f, 0.28 * v, pan);
+      somMoedaBronze(ac, d, t + 0.075 + Math.random() * 0.02, f * somAleat(0.97, 1.03), 0.14 * v, pan);
+      somMoedaBronze(ac, d, t + 0.135 + Math.random() * 0.02, f * somAleat(0.96, 1.04), 0.06 * v, pan);
     });
-    return 0.5;
+    let t = t0 + 0.3, gap = 0.055;
+    for (let k = 0; k < 7; k++) { somMoedaBronze(ac, d, t, somAleat(1300, 1500), 0.07 * Math.pow(0.75, k), 0, 0.4); t += gap; gap *= 0.78; }
+    return 0.9;
   },
   dados: (ac, d) => {
     const t0 = ac.currentTime; let t = t0, gap = 0.045;

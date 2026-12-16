@@ -35,7 +35,7 @@ const DIAG_LISTAS = {
       ['Som de ambiente por oráculo: tigelas, chuva, vento, lareira, floresta, ondas, sinos ou o seu arquivo. Entra e sai com fade de 2 segundos, volume inicial 15 por cento, desligado de fábrica. No topo da tela do oráculo, o botão Pausar o som de ambiente.', 'testado no navegador; o TalkBack baixar ou não o ambiente enquanto fala precisa de teste no aparelho'],
       ['O ambiente para ao ir para o segundo plano, com a tela apagada e ao entrar numa chamada.', 'segundo plano testado só no navegador; tela apagada e chamada não testadas'],
       ['Meu som por oráculo e meu ambiente: escolher um arquivo (MP3, M4A) ou gravar até 10 segundos, apagar a qualquer hora. Fica guardado no perfil.', 'código Java novo, não testado no aparelho'],
-      ['Dados e ossos agora têm sons gravados (duas variações de cada, sorteadas a cada jogada). Moedas, varetas e pedras continuam feitos pelo app.', 'arquivos tocam no navegador; no aparelho não testado'],
+      ['Dados e ossos agora têm sons gravados (duas variações de cada, sorteadas a cada jogada). Moedas, varetas e pedras são feitos pelo app. A moeda do I Ching ficou de bronze: três moedas caindo na mesa com quicadas e um rolar no fim, no lugar do som antigo.', 'arquivos tocam no navegador; no aparelho não testado'],
       ['Cartas, runas e baralhos continuam só com o som das cartas.', 'testado no navegador']
     ]]
   ],

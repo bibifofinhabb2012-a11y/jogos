@@ -10,8 +10,8 @@ android {
         applicationId 'br.lancador.app'
         minSdk 26
         targetSdk 35
-        versionCode 46
-        versionName '2.33'
+        versionCode 47
+        versionName '2.34'
     }
 
     // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).

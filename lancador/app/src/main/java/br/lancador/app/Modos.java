@@ -27,7 +27,14 @@ final class Modos {
     }
 
     /** Aplica a situação e guarda qual é. Devolve uma frase para falar. */
-    static String aplicar(Context c, String id) {
+    static String aplicar(Context c, String id) { return aplicar(c, id, 0); }
+
+    /**
+     * 2.36: o Atendente passa a ser quem responde (situacoes.js). Aqui vale o caminho antigo na hora, e em segundo plano
+     * o Atendente é avisado; se ele confirma e está conectado, o Ausente desliga (não responder duas vezes).
+     * {@code horas} > 0 faz a situação voltar ao normal sozinha.
+     */
+    static String aplicar(Context c, String id, int horas) {
         String[] m = achar(id);
         Perguntador.pausar(c, Integer.parseInt(m[3]));
         boolean rec = m[4].equals("recado"), atd = m[4].equals("atendimento");
@@ -36,6 +43,9 @@ final class Modos {
         String modo = AtendenteApp.modoAtende(c);
         if (modo.equals("agata") || modo.equals("recado")) AtendenteApp.definirModo(c, "robo");
         Persona.prefs(c).edit().putString("situacao", m[0]).apply();
+        final Context app = c.getApplicationContext();
+        final String idBot = Situacoes.idNoAtendente(m[0]);
+        new Thread(() -> Situacoes.escolher(app, idBot, horas), "situacao-escolher").start();
         return "Situação: " + m[1] + ". " + m[2];
     }
 }

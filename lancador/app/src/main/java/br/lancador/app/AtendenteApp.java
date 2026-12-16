@@ -243,6 +243,7 @@ final class AtendenteApp {
                 return f.equals("ligar") ? "Pedi ao Atendente para ligar o atendimento." : "Pedi ao Atendente para desligar o atendimento.";
             case "hoje": return api(c, "/hoje", null).optString("texto");
             case "pedidos": return api(c, "/pedidos", null).optString("texto");
+            case "situacao": case "recados": case "gravar_audios": case "passa": return Situacoes.fazer(c, f, x);
             case "enviar": {
                 String lista = x.optString("lista", "");
                 if (!ConfirmarActivity.perguntar(c, "Atendente", "Mandar agora " + (lista.isEmpty() ? "a lista de envios" : lista) + " para todos os inscritos?")) return "Não mandei.";

@@ -38,7 +38,7 @@ final class Acoes {
             + "{\"tipo\":\"ligar\",\"contato\":\"nome\"} ou {\"tipo\":\"ligar\",\"numero\":\"...\"}\n"
             + "{\"tipo\":\"mensagem\",\"contato\":\"nome\",\"texto\":\"...\",\"app\":\"whatsapp|sms\"} (abre pronta; a pessoa toca em Enviar)\n"
             + "{\"tipo\":\"abrir_conversa\",\"contato\":\"nome\"} ou {\"tipo\":\"abrir_conversa\",\"numero\":\"...\"} (abre a conversa do WhatsApp com a pessoa, sem escrever nada)\n"
-            + "{\"tipo\":\"atendente\",\"fazer\":\"estado|hoje|pedidos|pagou|assumir|liberar|cancelar|valor|enviar|ligar|desligar|abrir\",\"pedido\":12,\"valor\":200,\"lista\":\"nome da lista\"} "
+            + "{\"tipo\":\"atendente\",\"fazer\":\"estado|hoje|pedidos|situacao|recados|gravar_audios|passa|pagou|assumir|liberar|cancelar|valor|enviar|ligar|desligar|abrir\",\"pedido\":12,\"valor\":200,\"lista\":\"nome da lista\",\"id\":\"normal|chamada|reuniao|fora|dormindo|automatico\",\"horas\":2,\"nome\":\"contato\",\"passa\":true} "
             + "(o app Atendente, que atende os clientes no WhatsApp: estado = como está o atendimento; hoje = pedidos de hoje; pedidos = os que esperam a pessoa; "
             + "pagou = confirmar o pagamento do pedido; assumir = o robô para de responder aquele cliente; liberar = devolve o cliente ao robô; valor = mandar o valor final em reais; "
             + "enviar = mandar agora uma lista de envios, como a carta do dia; ligar ou desligar o atendimento; abrir o app)\n"

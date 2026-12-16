@@ -7,6 +7,9 @@
 - **Detalhe:** `ANOTACOES.md`.
 
 ## Estado Atual
+**Situações (bot 0.5.0, 16/12/2026, 82 testes passando, nada testado em aparelho nem no WhatsApp real):** o Atendente é quem responde quando ela não pode ou não quer. `situacoes.js`: Normal, Em chamada, Reunião, Fora, Dormindo, Automático (força o menu do perfil) e as que ela criar; gatilhos: manual (com horas), horário, chamada do WhatsApp (Lançador avisa), Não perturbe, ligação perdida (evento `call` do Baileys). Responde uma vez por pessoa a cada X h (padrão 6) com pausa humana, em áudio gravado pela Ágata (se o texto do áudio bate) ou texto; guarda recados (tabela `recados` + anotação na ficha), urgência (palavras, 3 mensagens em 10 min, 2ª ligação), resumo ao voltar (aviso `Recados`), "quando volta?", "quem sempre passa" (`clientes.ignorado`, só alerta). Transcrição de áudio por IA: DESLIGADA (o áudio sai do celular). Painel: tela Situações. Rotas `/api/lancador/situacao*`. O perfil exporta textos, horários e regras (não áudio nem nomes).
+Lançador 2.36 (não compilado): `Situacoes.java`, `Modos.aplicar`, detecção de chamada no `Avisos`.
+
 App 1.2; bot 0.4.0 (compilado em 12/12/2026, programa novo pelo `atendente-programa.yml`), com modo de atendimento escolhido pelo Lançador. Tudo em `bot/`, 61 testes passando, nada testado em aparelho:
 - `fichas.js`: fichas de clientes, anotações, quem sumiu, resumo do dia (com aviso diário).
 - `agenda.js`: horários marcados, lembrete antes (padrão 24 h, sem mandar de madrugada) com resposta 1 confirma / 2 cancela, lista de espera; ao cancelar, o Atendente só avisa quem esperava e oferece depois da aprovação (vale 12 h). Textos novos editáveis no painel (`lembrete_consulta`, `vaga_*`, `consulta_*`).
@@ -15,6 +18,7 @@ App 1.2; bot 0.4.0 (compilado em 12/12/2026, programa novo pelo `atendente-progr
 - Rotas `/api/lancador`: `/resumo`, `/ficha`, `/anotacao`, `/sumidos`, `/agenda`, `/agenda/proximos`, `/agenda/cancelar`, `/lembrete`, `/espera`, `/espera/sair`, `/vagas`, `/vagas/oferecer`, `/comprovante-ia`.
 
 ## Próximo Passo
+0. Testar no Poco: situação por voz, chamada do WhatsApp (notificação CATEGORY_CALL + modo do áudio), áudio gravado enviado de verdade, ligação perdida (`call` do Baileys: status timeout/reject). O que quebrar volta no relatório.
 1. Quando mandarem compilar: sai pelo `atendente-programa.yml` (programa novo, sem APK).
 2. O Lançador ainda não fala nada disso (comandos de voz para as rotas acima); ela vai relatar bugs do Lançador depois.
 3. Cliente só entra na agenda/espera se já escreveu para o Atendente (precisa estar em `clientes`).

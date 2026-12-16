@@ -49,6 +49,7 @@ public class Avisos extends NotificationListenerService {
     @Override public void onListenerDisconnected() { if (ativo == this) ativo = null; synchronized (contagem) { contagem.clear(); } avisar(); }
     @Override public void onNotificationPosted(StatusBarNotification s) {
         recontar();
+        try { if (android.app.Notification.CATEGORY_CALL.equals(s.getNotification().category)) Situacoes.aoMudar(this); } catch (Throwable e) { /* nada */ }
         if (aoMudarLista != null) avisar();
         // 1.5: áudios do WhatsApp, anúncios (fone, pessoas importantes, golpe) e rotinas com gatilho de notificação
         try { Transcricoes.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
@@ -68,7 +69,14 @@ public class Avisos extends NotificationListenerService {
         if (!atendendo && !secretaria && !cuidado) try { ausente = Ausente.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         if (!atendendo && !secretaria && !ausente) try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
     }
-    @Override public void onNotificationRemoved(StatusBarNotification s) { recontar(); if (aoMudarLista != null) avisar(); }
+    @Override public void onNotificationRemoved(StatusBarNotification s) {
+        recontar();
+        if (aoMudarLista != null) avisar();
+        try { Situacoes.aoMudar(this); } catch (Throwable e) { /* nada */ }
+    }
+    @Override public void onInterruptionFilterChanged(int filtro) {
+        try { Situacoes.naoPerturbe(this, filtro != android.app.NotificationManager.INTERRUPTION_FILTER_ALL && filtro != android.app.NotificationManager.INTERRUPTION_FILTER_UNKNOWN); } catch (Throwable e) { /* nada */ }
+    }
 
     /** As notificações que contam: as que a pessoa pode dispensar, sem o resumo de grupo (o WhatsApp manda um a mais). */
     static boolean conta(StatusBarNotification s) {

@@ -26,6 +26,12 @@ Base: `http://127.0.0.1:38150/api/lancador`. Cabeçalho `Authorization: Bearer <
 |---|---|
 | `GET /saude` | sem código; `{ok, conectado}`; o Lançador usa para deixar o Atendimento dele quieto |
 | `GET /estado` | estado do atendimento |
+| `GET /situacao` | situação atual, lista, `precisam_audio`, `conectado` |
+| `POST /situacao` | `{id, horas}` escolhe a situação |
+| `POST /situacao/gatilho` | `{tipo: chamada\|nao_perturbe, ativa}`; chamada vale 90 s, o Lançador repete a cada 30 s |
+| `GET /situacao/recados?marcar=1` | resumo dos recados (e marca lidos) |
+| `POST /situacao/passa` `/definicao` `/remover` `/horarios` `/configurar` | contatos que sempre passam, textos, horários, ajustes (`assistente`) |
+| `POST /situacao/audio` | WAV/OGG cru; cabeçalhos `X-Situacao` e `X-Texto` (base64); só vale se o texto for o atual |
 | `GET /hoje` | pedidos de hoje |
 | `GET /pedidos`, `GET /pedido/:id` | listar e ler pedidos |
 | `POST /pedido` | `{acao, id, valor}` (ex.: confirmar pagamento) |

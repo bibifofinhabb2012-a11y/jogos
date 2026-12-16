@@ -13,4 +13,6 @@ if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then
   "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
   rm -rf /tmp/cmdtools
 fi
-echo "Android SDK pronto em $ANDROID_HOME"
+# teste de acessibilidade das páginas WebView (usado com o Playwright/Chromium que já vêm no container)
+npm ls -g axe-core > /dev/null 2>&1 || npm i -g axe-core --silent > /dev/null 2>&1 || echo "aviso: axe-core não instalou"
+echo "Android SDK e axe-core prontos"

@@ -41,6 +41,19 @@ final class Perguntador {
     private static final Map<String, Runnable> esperando = new HashMap<>();
     private static final Map<String, Long> ultimaVez = new HashMap<>();
 
+    /** 2.31: pausa com prazo. Até quando o Perguntador fica calado (0 = sem pausa; Long.MAX_VALUE = até religar). */
+    static final String[] PAUSAS = {"Sem pausa", "1 hora", "Até amanhã de manhã", "Até eu religar"};
+    static long pausaAte(Context c) { return Persona.prefs(c).getLong("pausa_ate", 0); }
+    static boolean pausado(Context c) { long t = pausaAte(c); return t != 0 && System.currentTimeMillis() < t; }
+    static int pausaIndice(Context c) { long t = pausaAte(c); return t == 0 || !pausado(c) ? 0 : t == Long.MAX_VALUE ? 3 : t - System.currentTimeMillis() < 3600_000L + 60_000 ? 1 : 2; }
+    static void pausar(Context c, int k) {
+        long t = 0;
+        if (k == 1) t = System.currentTimeMillis() + 3600_000L;
+        else if (k == 2) { java.util.Calendar g = java.util.Calendar.getInstance(); g.add(java.util.Calendar.DAY_OF_YEAR, g.get(java.util.Calendar.HOUR_OF_DAY) < 8 ? 0 : 1); g.set(java.util.Calendar.HOUR_OF_DAY, 8); g.set(java.util.Calendar.MINUTE, 0); g.set(java.util.Calendar.SECOND, 0); t = g.getTimeInMillis(); }
+        else if (k == 3) t = Long.MAX_VALUE;
+        Persona.prefs(c).edit().putLong("pausa_ate", t).apply();
+    }
+
     static String modo(Context c) { return Persona.prefs(c).getString("perguntar", "nunca"); }
 
     static Notification.Action acaoDeResposta(StatusBarNotification s) {
@@ -53,7 +66,7 @@ final class Perguntador {
     /** O Perguntador vai cuidar desta notificação (então o Anuncios não fala de novo). */
     static boolean vaiCuidar(Context c, StatusBarNotification s) {
         String m = modo(c);
-        if (m.equals("nunca") || acaoDeResposta(s) == null || IA.chave(c).isEmpty() && !IaLocal.temModelo(c)) return false;
+        if (pausado(c) || m.equals("nunca") || acaoDeResposta(s) == null || IA.chave(c).isEmpty() && !IaLocal.temModelo(c)) return false;
         return !m.equals("importantes") || Anuncios.eImportante(c, ChegouActivity.textos(s)[0]);
     }
 

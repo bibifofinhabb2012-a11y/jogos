@@ -319,6 +319,10 @@ public class ConfigActivity extends TelaBase {
             pp().edit().putString("perguntar", Perguntador.MODOS[k]).apply();
             if (k > 0 && !Avisos.permitido(this)) falar("Falta o acesso às notificações, em Configurações, Notificações.");
         });
+        if (kp > 0) {
+            int kz = Perguntador.pausaIndice(this);
+            seletor("Pausar o Quer responder", Perguntador.PAUSAS[kz], "Pausar o Quer responder", Perguntador.PAUSAS, kz, k -> { Perguntador.pausar(this, k); falar(k == 0 ? "Pausa desfeita." : "Pausado: " + Perguntador.PAUSAS[k].toLowerCase() + "."); });
+        }
         interruptor("Sugerir respostas", null, ModoIA.marcado(this, ModoIA.RESPOSTAS), v -> ModoIA.marcar(this, ModoIA.RESPOSTAS, v));
         interruptor("Avisar mensagens com cara de golpe", null, Anuncios.golpe(this), v -> Anuncios.prefs(this).edit().putBoolean("golpe", v).apply());
         interruptor("Transcrever áudios do WhatsApp", null, ModoIA.marcado(this, Transcricoes.LIGADO), v -> {

@@ -150,7 +150,7 @@ public class ConfigActivity extends TelaBase {
         l.add(new Object[]{"Sons", "som sons efeito volume miado agata", (Runnable) () -> abrir("sons")});
         l.add(new Object[]{"Avatar", "avatar rosto bichinho aparencia cara agata", (Runnable) () -> abrir("avatar")});
         l.add(new Object[]{"Notificações", "notificacao aviso acesso", (Runnable) () -> abrir("notificacoes")});
-        l.add(new Object[]{"O que a Ágata está fazendo", "agata painel fazendo pausar pausa desligar ligar tudo interruptores hoje", (Runnable) () -> abrir("agata")});
+        l.add(new Object[]{"Tela da Ágata: situação, pausa e interruptores", "agata painel fazendo pausar pausa desligar ligar tudo interruptores hoje situacao reuniao dormindo", (Runnable) () -> startActivity(new Intent(this, FuncoesIAActivity.class))});
         l.add(new Object[]{"Recursos da Ágata", "recursos agata silencio freios aviso quer responder golpe dinheiro perfil quieta equilibrada", (Runnable) () -> abrir("recursos")});
         l.add(new Object[]{"O que a Ágata deixou passar", "passar deixou calada silencio mensagens ignoradas", (Runnable) () -> abrir("passou")});
         l.add(new Object[]{"Aparência", "aparencia papel de parede cor cores icone icones doca barra barras letra", (Runnable) () -> abrir("aparencia")});
@@ -273,8 +273,8 @@ public class ConfigActivity extends TelaBase {
 
     private void ia() {
         String n = Persona.nome(this);
-        fixarTitulo("IA e assistente");
-        entrada("O que " + n + " está fazendo", Perguntador.pausado(this) ? "pausada " + Painel.ate(this) : Painel.contas(this)[0] + " de " + Painel.contas(this)[1] + " ligados", () -> abrir("agata"));
+        fixarTitulo("Ajustes de " + n);
+        entrada("Tela de " + n, "situação, pausa e interruptores do dia a dia", () -> startActivity(new Intent(this, FuncoesIAActivity.class)));
         cabecalho("Quem é " + n);
         entrada("Nome, jeito e voz", Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))], () -> abrir("assistente"));
         entrada("Avatar", Avatar.temFoto(this) ? "uma foto sua" : Avatar.TIPOS[Avatar.tipo(this)], () -> abrir("avatar"));
@@ -284,9 +284,12 @@ public class ConfigActivity extends TelaBase {
         entrada("Qual IA para quê", resumoPara(), () -> abrir("ia_para"));
         entrada("IA local", IaLocal.temModelo(this) ? "instalada" : "nenhuma", () -> abrir("ialocal"));
         cabecalho("O que " + n + " faz por você");
-        entrada("Nas suas mensagens, ícones e fotos", quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
+        entrada("Mensagens, ícones e fotos: detalhes", quantasSozinha() + " ligadas", () -> abrir("ia_sozinha"));
         entrada("Recursos de " + n, Recursos.quantosLigados(this) + " de " + Recursos.LISTA.length + " ligados", () -> abrir("recursos"));
+        int qp = Recursos.listaPassou(this).size();
+        entrada("O que " + n + " deixou passar", qp == 0 ? "vazia" : qp + " mensagens", () -> abrir("passou"));
         entrada(Persona.nosOutrosApps(this), Ajudante.ligado(this) ? "ligad" + Persona.a(this) : "desligad" + Persona.a(this), () -> abrir("ajudante"));
+        entrada("Apps de banco", resumoBanco(), () -> abrir("banco"));
         cabecalho("Quando você não pode atender");
         List<String> on = RespostasActivity.ligados(this);
         entrada("Respostas automáticas", on.isEmpty() ? "ninguém responde" : on.size() == 1 ? "uma forma ligada" : on.size() + " formas ligadas",

@@ -174,7 +174,13 @@ const SOM_RECEITAS = {
 // Sons gravados opcionais (pasta sons/oraculos). Só entram os que existirem; os outros ficam com o som feito pelo app.
 const SOM_GRAVADOS = ['moedas', 'dados', 'ossos', 'varetas', 'pedras'];
 const SOM_TEM = {};
-SOM_GRAVADOS.forEach((n) => { fetch('sons/oraculos/' + n + '.mp3').then((r) => { if (r.ok) SOM_TEM[n] = true; }).catch(() => {}); });
+// Variações: nome.mp3, nome-2.mp3, nome-3.mp3. Cada jogada sorteia uma das que existirem.
+SOM_GRAVADOS.forEach((n) => {
+  ['', '-2', '-3', '-4'].forEach((v) => {
+    const url = 'sons/oraculos/' + n + v + '.mp3';
+    fetch(url).then((r) => { if (r.ok) (SOM_TEM[n] = SOM_TEM[n] || []).push(url); }).catch(() => {});
+  });
+});
 const somBufferMeu = {};
 async function somTocarArquivo(url, vol) {
   const ac = ctxAudio(); if (!ac) return false;
@@ -203,7 +209,7 @@ function somOraculo(id, momento, o) {
   }
   // som gravado de verdade em sons/oraculos/<receita>.mp3, se existir; senão, o sintetizado
   const nomeGravado = o.receita || (def.receitas && def.receitas[ouvir ? def.principal : momento]);
-  if (SOM_TEM[nomeGravado] && c.efeito !== 'nenhum') { somTocarArquivo('sons/oraculos/' + nomeGravado + '.mp3', 0.9); return true; }
+  if (SOM_TEM[nomeGravado] && SOM_TEM[nomeGravado].length && c.efeito !== 'nenhum') { const l = SOM_TEM[nomeGravado]; somTocarArquivo(l[Math.floor(Math.random() * l.length)], 0.9); return true; }
   // "padrão" nos oráculos que já tinham som: o som de antes continua (moedas do I Ching, tons do sim e não)
   if (c.efeito === 'padrao' && def.padrao && momento === def.principal) return false;
   const nome = o.receita || (def.receitas && def.receitas[ouvir ? def.principal : momento]);

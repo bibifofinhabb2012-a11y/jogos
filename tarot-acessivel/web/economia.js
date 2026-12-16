@@ -65,7 +65,7 @@ $('cf-economia').onchange = () => { CFG.economia = $('cf-economia').checked; sal
 let sonoDoAudio = 0;
 function agendarSonoDoAudio() {
   clearTimeout(sonoDoAudio);
-  sonoDoAudio = setTimeout(() => { if (audio && audio.state === 'running') audio.suspend().catch(() => {}); }, 20000);
+  sonoDoAudio = setTimeout(() => { if (window.ambienteTocando) { agendarSonoDoAudio(); return; } if (audio && audio.state === 'running') audio.suspend().catch(() => {}); }, 20000);
 }
 const ctxAudioAntesEconomia = ctxAudio;
 ctxAudio = function () {

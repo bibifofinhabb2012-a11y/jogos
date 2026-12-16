@@ -27,6 +27,15 @@ const DIAG_LISTAS = {
       ['Cada resultado tem a caixa Entregar, desmarcada de início. Anotações são só suas até marcar.', 'testado no navegador'],
       ['Arquivo completo em PDF (guardar ou mandar), para você. Arquivo para entregar em PDF ou texto, só com o que está marcado. Vale para uma consulta e para a pessoa toda.', 'montagem do PDF testada no navegador; guardar e mandar no aparelho não testados'],
       ['O link ao vivo continua só nas tiragens de cartas, criado na mesa como antes. Os outros oráculos nunca vão ao vivo.', 'servidor da mesa não mudou']
+    ]],
+    ['Sons dos oráculos (novo)', [
+      ['Ajustes, Sons dos oráculos e ambiente: ligar ou desligar, volume dos sons e do ambiente, e uma caixa por oráculo com som e ambiente. Tudo gerado pelo app, sem arquivo.', 'testado no navegador, sem som real ouvido'],
+      ['I Ching: moedas (as de antes) e tigela ao fechar o hexagrama. Dados: batidas de madeira. Ossos, varetas, pedras, páginas e sacudir nos Mais oráculos. Cabala: uma nota por Sephirah. Mapa: três notas, Sol, Lua e Ascendente. Sinastria: duas notas, consonantes se predominar o fluxo e tensas se predominar a tensão. Consulta: sino ao abrir e encerrar.', 'sons não ouvidos por mim; avalie se agradam e se não cobrem a fala do TalkBack'],
+      ['Ouvir o som de cada oráculo e Ouvir o ambiente por 7 segundos nos próprios Ajustes.', 'testado no navegador'],
+      ['Som de ambiente por oráculo: tigelas, chuva, vento, lareira, floresta, ondas, sinos ou o seu arquivo. Entra e sai com fade de 2 segundos, volume inicial 15 por cento, desligado de fábrica. No topo da tela do oráculo, o botão Pausar o som de ambiente.', 'testado no navegador; o TalkBack baixar ou não o ambiente enquanto fala precisa de teste no aparelho'],
+      ['O ambiente para ao ir para o segundo plano, com a tela apagada e ao entrar numa chamada.', 'segundo plano testado só no navegador; tela apagada e chamada não testadas'],
+      ['Meu som por oráculo e meu ambiente: escolher um arquivo (MP3, M4A) ou gravar até 10 segundos, apagar a qualquer hora. Fica guardado no perfil.', 'código Java novo, não testado no aparelho'],
+      ['Cartas, runas e baralhos continuam só com o som das cartas.', 'testado no navegador']
     ]]
   ],
   '1.37': [

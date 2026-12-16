@@ -14,6 +14,8 @@ if (!window.Android) {
     }, 30),
     escolherSom: () => setTimeout(() => window.somEscolhido('sons/tingsha.mp3', 'meu-sino.mp3', ''), 30),
     gravarSom: () => setTimeout(() => window.gravacaoComecou(''), 30),
+    gravarSomDe: () => setTimeout(() => window.gravacaoComecou(''), 30),
+    escolherSomDe: (perfil, nome) => setTimeout(() => window.somEscolhido('sons/tingsha.mp3', 'meu-sino.mp3', '', nome), 30),
     pararGravacao: () => setTimeout(() => window.gravacaoParou('sons/tigela-nepal.mp3', ''), 30),
     apagarArquivoPerfil: () => {}, apagarPerfil: () => {}, copiarPerfil: () => {},
     exportarPerfil: (id, json, nome, modo) => { window.__teste.perfilExportado = { id, json, nome, modo }; setTimeout(() => window.perfilExportado(true, modo === 'guardar' ? 'Guardei na pasta Download.' : ''), 30); },

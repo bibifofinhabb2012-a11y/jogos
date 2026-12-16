@@ -108,6 +108,8 @@ class Ponte {
     @JavascriptInterface public void escolherArte(String perfil, String nome) { tela.perfis.escolherImagem(perfil, nome); }
     @JavascriptInterface public void escolherSom(String perfil) { tela.perfis.escolherSom(perfil); }
     @JavascriptInterface public void gravarSom(String perfil) { tela.perfis.gravarComecar(perfil); }
+    @JavascriptInterface public void escolherSomDe(String perfil, String nome) { tela.perfis.escolherSomDe(perfil, nome); }
+    @JavascriptInterface public void gravarSomDe(String perfil, String nome) { tela.perfis.gravarComecarDe(perfil, nome); }
     @JavascriptInterface public void pararGravacao() { tela.runOnUiThread(() -> tela.perfis.gravarParar()); }
     @JavascriptInterface public void apagarArquivoPerfil(String perfil, String nome) { tela.perfis.apagarArquivo(perfil, nome); }
     @JavascriptInterface public void apagarPerfil(String id) { tela.perfis.apagarPerfil(id); }

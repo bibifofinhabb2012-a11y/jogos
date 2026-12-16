@@ -111,6 +111,10 @@ Ver "Decidido".
 Início enxuto, consulentes com ficha, consulta com vários oráculos marcados por grupo, predefinições, arquivo completo e arquivo para entregar. Detalhe em `HISTORICO.md`, seção "Versão 1.38". A Fase 9 (diário) passa a ser a visão por consulente: busca, padrões e acompanhamento dentro da ficha. O bloqueio (9a) deve proteger também Consulentes e arquivos.
 Falta: link ao vivo por consulta (exige mudar o servidor `mesa/` e a página do consulente; hoje só cartas vão ao vivo), arquivo com imagens das tiragens, abrir o consulente a partir do mapa guardado, revisar os textos.
 
+### Fase 13: sons por oráculo (FEITA no código em 16/12/2026, na versão 1.38, falta aparelho e ouvido)
+S1 módulo e ajustes, S2 arquivo opcional, S3 ambiente por oráculo com pausa, S4 meu som por oráculo. Tudo sintetizado pelo app.
+Falta: sons gravados (dados, ossos, varetas, pedras, páginas, moedas) escolhidos do Freesound (CC0, busca no Actions, audição da pessoa) em `web/sons/oraculos/<nome>.mp3` (a receita sintetizada fica de reserva); ajustar volumes e receitas depois de ouvir; ambiente gravado de verdade; ambiente por consulta (hoje é por oráculo).
+
 ## A confirmar (propostas ainda sem resposta)
 - Bloqueio por senha ou digital nas consultas: detalhado na Fase 9 (9a), falta a pessoa confirmar as opções.
 - Modo discreto, gravar a leitura em áudio junto da consulta, compartilhar só uma carta, avaliar a leitura, anotações por consulente.

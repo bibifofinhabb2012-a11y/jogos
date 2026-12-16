@@ -8,6 +8,8 @@
 - **Padrões:** acessibilidade em `_padroes/acessibilidade.md` (este app é a referência).
 
 ## Estado Atual
+Não compilado (2.31 futura, código na branch, sem SDK aqui para conferir a compilação): **painel "O que a Ágata está fazendo"** (`Painel.java` + `ConfigActivity.agata()`, seção `agata`, primeira linha de IA e assistente e na busca): interruptores por bloco (Mensagens, Tela e apps, Atendimento) usando os itens do `Leve`, ação Detalhes, pausa geral (1 hora, até 8h, até religar) que cobre Quer responder, fala de mensagens com fone, resumo ao desbloquear e aviso de golpe (Ajudante, rotinas e agente não pausam), contador do dia só de perguntou e deixou passar. Ao compilar, conferir erros de build primeiro. Testar com TalkBack: leitura de cada interruptor, ação Detalhes, seletor da pausa e o texto de estado.
+
 Não compilado (2.31 futura): **pausa do Quer responder** com prazo (1 hora, até 8h da manhã, até religar): `Perguntador.pausar/pausado`, seletor em IA e assistente > O que a Ágata faz por você. Não testado.
 
 Não compilado (código na branch, 2.31 futura): **banco abre com o Ajudante já desligado.** `Apps.abrir` chama `Ajudante.pausarPorBanco(ctx,false)` antes de abrir um app de banco e espera o serviço cair (até 3 s); o script do Shizuku só religa depois de ver o banco na frente (ou 20 s). Antes a pausa começava só com o banco já aberto, tarde para a checagem de abertura. Não cobre abrir o banco por notificação ou outro app (aí vale a pausa antiga). Não testado no aparelho.

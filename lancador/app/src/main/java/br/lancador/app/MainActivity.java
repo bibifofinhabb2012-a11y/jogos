@@ -2475,7 +2475,7 @@ public class MainActivity extends Activity {
     };
 
     private void resumoAoDesbloquear() {
-        if (!ModoIA.ligado(this, ModoIA.DESBLOQUEAR)) return;
+        if (!ModoIA.ligado(this, ModoIA.DESBLOQUEAR) || Perguntador.pausado(this)) return;
         long agora = System.currentTimeMillis();
         if (agora - aj.getLong("resumoEm", 0) < 3L * 3600 * 1000) return;
         aj.edit().putLong("resumoEm", agora).apply();

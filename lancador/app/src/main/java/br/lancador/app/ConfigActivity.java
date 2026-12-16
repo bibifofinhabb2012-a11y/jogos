@@ -62,6 +62,7 @@ public class ConfigActivity extends TelaBase {
             case "ia": ia(); break;
             case "ia_mensagens": case "ia_ver": case "ia_sozinha": iaSozinha(); break;
             case "ia_para": iaPara(); break;
+            case "agata": agata(); break;
             case "recursos": recursos(); break;
             case "passou": passou(); break;
             case "ligado": ligado(); break;
@@ -149,6 +150,7 @@ public class ConfigActivity extends TelaBase {
         l.add(new Object[]{"Sons", "som sons efeito volume miado agata", (Runnable) () -> abrir("sons")});
         l.add(new Object[]{"Avatar", "avatar rosto bichinho aparencia cara agata", (Runnable) () -> abrir("avatar")});
         l.add(new Object[]{"Notificações", "notificacao aviso acesso", (Runnable) () -> abrir("notificacoes")});
+        l.add(new Object[]{"O que a Ágata está fazendo", "agata painel fazendo pausar pausa desligar ligar tudo interruptores hoje", (Runnable) () -> abrir("agata")});
         l.add(new Object[]{"Recursos da Ágata", "recursos agata silencio freios aviso quer responder golpe dinheiro perfil quieta equilibrada", (Runnable) () -> abrir("recursos")});
         l.add(new Object[]{"O que a Ágata deixou passar", "passar deixou calada silencio mensagens ignoradas", (Runnable) () -> abrir("passou")});
         l.add(new Object[]{"Aparência", "aparencia papel de parede cor cores icone icones doca barra barras letra", (Runnable) () -> abrir("aparencia")});
@@ -272,6 +274,7 @@ public class ConfigActivity extends TelaBase {
     private void ia() {
         String n = Persona.nome(this);
         fixarTitulo("IA e assistente");
+        entrada("O que " + n + " está fazendo", Perguntador.pausado(this) ? "pausada " + Painel.ate(this) : Painel.contas(this)[0] + " de " + Painel.contas(this)[1] + " ligados", () -> abrir("agata"));
         cabecalho("Quem é " + n);
         entrada("Nome, jeito e voz", Persona.NOMES_VOZES[Persona.indice(Persona.VOZES, Persona.voz(this))], () -> abrir("assistente"));
         entrada("Avatar", Avatar.temFoto(this) ? "uma foto sua" : Avatar.TIPOS[Avatar.tipo(this)], () -> abrir("avatar"));
@@ -336,6 +339,43 @@ public class ConfigActivity extends TelaBase {
         int ni = ModoIA.quantosIcones(this);
         if (ni > 0) linha("Apagar descrições guardadas", "Apagar descrições de ícones guardadas, " + ni, () -> { ModoIA.esquecerIcones(this); mudou(); falar("Apagadas."); desenhar(); }, null);
         ajudaSobre("IA e assistente");
+    }
+
+    /** 2.31: painel "O que a Ágata está fazendo": tudo o que ela faz sozinha, cada coisa com interruptor, e a pausa geral. */
+    private void agata() {
+        String n = Persona.nome(this);
+        fixarTitulo("O que " + n + " está fazendo");
+        int[] ct = Painel.contas(this);
+        boolean pausada = Perguntador.pausado(this);
+        texto((pausada ? n + " está pausada " + Painel.ate(this) + ". Não pergunta nem fala nada sozinha. " : n + " está ativa. ")
+                + ct[0] + " de " + ct[1] + " recursos ligados. Cada linha é um interruptor. Segure ou use as ações para ver os detalhes.");
+        int kz = Perguntador.pausaIndice(this);
+        seletor("Pausar tudo que fala ou pergunta sozinha", Perguntador.PAUSAS[kz], "Pausar tudo", Perguntador.PAUSAS, kz, k -> {
+            Perguntador.pausar(this, k);
+            falar(k == 0 ? n + " religada." : n + " pausada " + Painel.ate(this) + ".");
+        });
+        texto("A pausa vale para perguntar se quer responder, falar mensagens, resumo ao desbloquear e aviso de golpe. O Ajudante, as rotinas e as tarefas nos apps não param.");
+        for (String bloco : Painel.blocos()) {
+            cabecalho(bloco);
+            for (String[] it : Painel.ITENS) {
+                if (!it[1].equals(bloco)) continue;
+                final Leve.Item i = Painel.achar(it[0]);
+                if (i == null) continue;
+                List<Object[]> acoes = new ArrayList<>();
+                if (!it[3].isEmpty()) { final String det = it[3]; acoes.add(new Object[]{"Detalhes", (Runnable) () -> abrir(det)}); }
+                interruptor(i.nome, it[2] + Painel.contagem(this, it[0]), i.ligado(this), v -> { i.ligar(this, v); mudou(); }, acoes);
+            }
+            if (bloco.equals("Atendimento")) {
+                List<String> on = RespostasActivity.ligados(this);
+                entrada("Respostas automáticas", on.isEmpty() ? "ninguém responde" : on.size() + (on.size() == 1 ? " forma ligada" : " formas ligadas"),
+                        () -> startActivity(new Intent(this, RespostasActivity.class)));
+            }
+        }
+        cabecalho("Cuidados e silêncio");
+        entrada("Recursos de " + n, Recursos.quantosLigados(this) + " de " + Recursos.LISTA.length + " ligados. Perfis Quieta, Equilibrada e Tudo ligado", () -> abrir("recursos"));
+        int q = Recursos.listaPassou(this).size();
+        entrada("O que " + n + " deixou passar", q == 0 ? "vazia" : q + " mensagens", () -> abrir("passou"));
+        entrada("Configurações da IA e da assistente", "chave, voz, qual IA para quê", () -> abrir("ia"));
     }
 
     /** 2.30: janela dos Recursos da Ágata (plano em PLANO-AGATA.md): perfis prontos e um interruptor por recurso. */

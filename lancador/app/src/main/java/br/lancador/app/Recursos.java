@@ -217,6 +217,7 @@ class Recursos {
 
     /** Anota uma mensagem que ficou sem aviso. Guarda as 30 últimas. */
     static synchronized void passou(Context c, StatusBarNotification s, String motivo) {
+        Painel.contar(c, "passou");
         if (!ligado(c, "passou") || s == null) return;
         try {
             String sig = assinatura(s) + "|" + motivo;

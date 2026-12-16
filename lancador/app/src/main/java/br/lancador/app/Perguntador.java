@@ -182,6 +182,7 @@ final class Perguntador {
             if ((telaLigada || fone) && !calmo) Voz.dizer(c, fala);
             return;
         }
+        Painel.contar(c, "perguntou");
         if ((telaLigada || fone) && !calmo) Voz.dizer(c, fala);
         Intent i = new Intent(c, ResponderActivity.class).putExtra("chave", s.getKey()).putExtra("fala", fala)
                 .putStringArrayListExtra("respostas", new ArrayList<>(rs)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

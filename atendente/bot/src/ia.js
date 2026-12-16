@@ -268,10 +268,45 @@ export function criarIA ({ banco, fetch: buscar = globalThis.fetch, log = consol
     throw ultimo || new Error('O Gemini não respondeu.')
   }
 
+  // Transcreve um áudio recebido (nota de voz do WhatsApp). Usa o Groq (Whisper) se houver chave; senão o Gemini.
+  // O áudio SAI do celular para o serviço escolhido: quem chama isso (situacoes.js) só chama com a opção ligada.
+  async function transcrever (audio, mimetype = 'audio/ogg') {
+    const bytes = Buffer.from(audio)
+    if (!bytes.length || bytes.length > 4 * 1024 * 1024) throw new Error('O áudio é grande demais para transcrever.')
+    const chaveG = chaveGroq()
+    if (chaveG && servico() !== 'gemini' && servico() !== 'nenhum') {
+      const form = new FormData()
+      form.append('model', 'whisper-large-v3-turbo')
+      form.append('language', 'pt')
+      form.append('response_format', 'json')
+      form.append('file', new Blob([bytes], { type: mimetype }), 'recado.ogg')
+      const ctl = new AbortController()
+      const t = setTimeout(() => ctl.abort(), 40000)
+      try {
+        const r = await buscar('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { authorization: `Bearer ${chaveG}` }, body: form, signal: ctl.signal })
+        const j = await r.json().catch(() => ({}))
+        if (r.ok && typeof j.text === 'string' && j.text.trim()) return j.text.trim()
+        if (!chaveGemini() || servico() === 'groq') throw new Error(`o Groq não transcreveu (${r.status})`)
+      } finally { clearTimeout(t) }
+    }
+    const chave = chaveGemini()
+    if (!chave || servico() === 'nenhum') throw new Error('Falta a chave do Gemini ou do Groq para transcrever.')
+    const corpo = {
+      system_instruction: { parts: [{ text: 'Você transcreve áudios de WhatsApp em português do Brasil. Responda SÓ com o que foi dito, sem comentários. Se não entender nada, responda vazio.' }] },
+      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mimetype.split(';')[0], data: bytes.toString('base64') } }, { text: 'Transcreva.' }] }]
+    }
+    const modelo = a('ia_modelo_gemini') || MODELOS_GEMINI[0][0]
+    const r = await pedirJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, corpo, { 'x-goog-api-key': chave }, 40000)
+    if (r.status !== 200) throw passageiro(r.status, `o Gemini respondeu ${r.status}`)
+    const saida = (r.j?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('').trim()
+    if (!saida) throw new Error('não entendi o áudio')
+    return saida
+  }
+
   async function testar () {
     const r = await perguntar('Responda só com a frase pedida, sem mais nada.', 'Diga: A IA está funcionando.')
     return r.trim()
   }
 
-  return { configurada, nome, servico, perguntar, lerComprovante, revisar, sugerir, criarPerfil, testar, lerJson }
+  return { configurada, nome, servico, perguntar, lerComprovante, transcrever, revisar, sugerir, criarPerfil, testar, lerJson }
 }

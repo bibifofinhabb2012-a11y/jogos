@@ -22,7 +22,7 @@ const EXTENSOES = {
  * @param {{enviarTexto, enviarArquivo, enviarTextoMago, enviarArquivoMago}} o.envio
  * @param {string} o.pastaArquivos  onde guardar fotos e comprovantes
  */
-export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agenda = null, ia = null, agora = () => Date.now(), log = console }) {
+export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agenda = null, situacoes = null, ia = null, agora = () => Date.now(), log = console }) {
   // Uma mensagem de cada vez, na ordem em que chegam. O volume é baixo e isso evita corridas.
   let fila = Promise.resolve()
   const emFila = (fn) => {
@@ -396,7 +396,7 @@ export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agen
     return emFila(async () => {
       const jid = msg.jid
       const c = banco.tocarCliente(jid, msg.nomeWhatsapp, agora())
-      if (c.ignorado) return
+      if (c.ignorado) { situacoes?.contatoQuePassa(msg); return }
 
       // "sair" para de receber os envios, mesmo com o atendimento parado
       if (msg.tipo === 'texto') {
@@ -413,7 +413,15 @@ export function criarAssistente ({ banco, envio, pastaArquivos, linkPainel, agen
       }
       // Modo da Ágata: o bot não roda o menu; quem responde é a Ágata (no Lançador), que viu a mesma mensagem
       // pela notificação do WhatsApp. O contato já ficou anotado (whatsapp.tratar), então ela acha a conversa.
-      if ((banco.ajuste('modo_atendimento') || 'robo') !== 'robo') return
+      // Situação (em chamada, dormindo...): se ela responde, o recado fica guardado e o menu não roda; se for o
+      // "Automático", o perfil atende mesmo com o bot quieto no modo da Ágata.
+      let forcarRobo = false
+      if (situacoes) {
+        const s = await situacoes.aoReceber(msg)
+        if (s === 'tratada') return
+        forcarRobo = s === 'perfil'
+      }
+      if (!forcarRobo && (banco.ajuste('modo_atendimento') || 'robo') !== 'robo') return
 
       let estado = c.estado ? JSON.parse(c.estado) : null
       const limite = Number(banco.ajuste('limite_horas')) * HORA

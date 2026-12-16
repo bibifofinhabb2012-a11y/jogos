@@ -18,7 +18,7 @@ import { MODELOS_GEMINI, MODELOS_GROQ } from '../ia.js'
 
 const HORA = 3600 * 1000
 
-export function montarLancador ({ app, banco, assistente, whatsapp, envios, fichas, agenda, pastaDados, ia, agora = () => Date.now() }) {
+export function montarLancador ({ app, banco, assistente, whatsapp, envios, fichas, agenda, situacoes, pastaDados, ia, agora = () => Date.now() }) {
   const arquivo = path.join(pastaDados || 'dados', 'lancador.json')
   let cache = { mtime: -1, token: '' }
   function tokenGuardado () {
@@ -67,6 +67,7 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, fich
     const partes = [`WhatsApp ${zap()}.`, `${deHoje === 1 ? '1 pedido' : `${deHoje} pedidos`} hoje.`]
     if (conferir) partes.push(`${conferir} para conferir.`)
     if (esperando) partes.push(`${esperando} esperando pagamento.`)
+    if (situacoes) { const e = situacoes.estado(); if (e.situacao !== 'normal' || e.nao_lidos) partes.push(e.texto) }
     const ligadas = listas.filter(l => l.ativa)
     if (ligadas.length) partes.push(`Envios ligados: ${ligadas.map(l => `${l.nome}, ${l.quando}`).join('; ')}.`)
     res.json({
@@ -312,6 +313,38 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, fich
       res.status(500).json({ ok: false, texto: 'Não consegui mandar o áudio: ' + (e.message || e) })
     }
   })
+
+  // ---------- Situações (em chamada, dormindo...) ----------
+  // O Lançador escolhe a situação (voz, horário, chamada do WhatsApp, Não perturbe), manda o áudio que a Ágata gravou
+  // para cada situação (uma vez) e lê os recados. Quem responde as pessoas é o Atendente (situacoes.js).
+  if (situacoes) {
+    const comZap = (j) => ({ ...j, conectado: whatsapp.estado.situacao === 'conectado' })
+    const decodificar = (h) => { try { return Buffer.from(h || '', 'base64').toString('utf8').trim() } catch { return '' } }
+    const falha = (res, j) => res.status(j.ok ? 200 : 400).json(j)
+    r.get('/situacao', (req, res) => res.json(comZap(situacoes.estado())))
+    r.post('/situacao', (req, res) => {
+      const j = situacoes.definir(String(req.body?.id || '').trim(), { horas: Number(req.body?.horas) || 0 })
+      if (!j.ok) return falha(res, j)
+      const e = situacoes.estado()
+      const aviso = whatsapp.estado.situacao === 'conectado' ? '' : ' Atenção: o WhatsApp do Atendente não está conectado, então ninguém recebe resposta por ele.'
+      const audio = e.precisam_audio.includes(j.id) ? ' O áudio dessa situação ainda não foi gravado; até lá a resposta sai em texto.' : ''
+      res.json(comZap({ ...e, texto: j.texto + audio + aviso }))
+    })
+    r.post('/situacao/gatilho', (req, res) => falha(res, situacoes.gatilho(String(req.body?.tipo || ''), !!req.body?.ativa)))
+    r.get('/situacao/recados', (req, res) => res.json(situacoes.resumo({ marcar: req.query.marcar === '1' })))
+    r.post('/situacao/passa', (req, res) => falha(res, situacoes.passa(String(req.body?.nome || '').trim(), req.body?.passa !== false)))
+    r.post('/situacao/definicao', (req, res) => falha(res, situacoes.salvarDefinicao(req.body?.id ? String(req.body.id) : '', req.body || {})))
+    r.post('/situacao/remover', (req, res) => falha(res, situacoes.remover(String(req.body?.id || ''))))
+    r.post('/situacao/horarios', (req, res) => falha(res, situacoes.definirHorarios(req.body?.horarios)))
+    r.post('/situacao/configurar', (req, res) => falha(res, situacoes.configurar(req.body)))
+    // O áudio de uma situação, feito pela Ágata (WAV ou OGG). Cabeçalhos: X-Situacao (id) e X-Texto (o que ela falou,
+    // em base64); só vale se o texto for o mesmo que a situação tem agora.
+    r.post('/situacao/audio', express.raw({ type: () => true, limit: '3mb' }), (req, res) => {
+      try { falha(res, situacoes.guardarAudio(String(req.get('x-situacao') || ''), req.body, decodificar(req.get('x-texto')))) } catch (e) {
+        res.status(500).json({ ok: false, texto: 'Não consegui guardar o áudio: ' + (e.message || e) })
+      }
+    })
+  }
 
   app.use('/api/lancador', r)
 }

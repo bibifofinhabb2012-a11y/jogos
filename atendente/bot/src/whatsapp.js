@@ -24,6 +24,8 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
   const estado = { situacao: 'iniciando', qr: null, numero: null }
   let sock = null
   let assistente = null
+  let situacoes = null
+  const chamadas = new Map() // id da chamada -> { jid, video, atendida }
   let reconectando = false
   let falhas = 0
   let recebidas = 0 // quantas mensagens recebidas o bot viu desde que ligou (para o diagnóstico do áudio)
@@ -148,6 +150,36 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     sock.ev.on('contacts.upsert', registrarContatos)
     sock.ev.on('contacts.update', registrarContatos)
     sock.ev.on('messaging-history.set', ({ contacts }) => registrarContatos(contacts))
+    // Chamadas que chegam: se ninguém atendeu, as situações respondem e guardam o recado ("ligou e não foi atendido").
+    sock.ev.on('call', async (lista) => {
+      for (const c of lista || []) {
+        try { await tratarChamada(c) } catch (e) { log.error({ err: e }, 'falha ao tratar chamada') }
+      }
+    })
+  }
+
+  async function tratarChamada (c) {
+    if (!c?.id) return
+    if (c.status === 'offer') {
+      if (c.isGroup || c.groupJid) return
+      const remoto = c.callerPn || c.chatId || c.from
+      const jid = jidBom(remoto?.endsWith?.('@lid') && c.callerPn ? c.callerPn : remoto)
+      if (!jid || eu().includes(jid)) return
+      chamadas.set(c.id, { jid, video: !!c.isVideo, atendida: false, em: Date.now() })
+      if (chamadas.size > 200) chamadas.delete(chamadas.keys().next().value)
+      log.info({ jid, video: !!c.isVideo }, 'chamada recebida')
+      return
+    }
+    const x = chamadas.get(c.id)
+    if (!x) return
+    if (c.status === 'accept') { x.atendida = true; return }
+    if ((c.status === 'timeout' || c.status === 'reject' || c.status === 'terminate') && !x.atendida && !x.tratada) {
+      x.tratada = true
+      // outro aparelho seu pode ter atendido: espera um instante pelo "accept" antes de dizer que ficou sem resposta
+      await esperar(2500)
+      if (x.atendida || !situacoes) return
+      await situacoes.aoChamadaPerdida({ jid: x.jid, video: x.video })
+    }
   }
 
   async function aoMudarConexao ({ connection, lastDisconnect, qr }) {
@@ -215,9 +247,9 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     return await sock.sendMessage(jid, conteudo, { messageId: id })
   }
 
-  async function digitando (jid, texto) {
+  async function digitando (jid, texto, presenca = 'composing') {
     if (eu().includes(jid)) return
-    try { await sock.sendPresenceUpdate('composing', jid) } catch { /* sem importância */ }
+    try { await sock.sendPresenceUpdate(presenca, jid) } catch { /* sem importância */ }
     await esperar(Math.min(2000, 500 + texto.length * 10))
   }
 
@@ -238,12 +270,14 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     // Depois de enviar, confere baixando a própria mídia de volta do servidor do WhatsApp: se não baixar, o
     // problema é o envio/armazenamento (não chegou inteiro ao servidor); se baixar, a mídia está no servidor e o
     // "áudio indisponível" de quem recebe é do formato. Devolve { bytes, conferencia } para a Ágata falar.
-    async enviarAudio (jid, ogg, segundos) {
+    async enviarAudio (jid, ogg, segundos, { conferir = true } = {}) {
       const bytes = Buffer.isBuffer(ogg) ? ogg.length : (ogg?.length || 0)
       const conteudo = { audio: ogg, ptt: true, mimetype: 'audio/ogg; codecs=opus' }
       if (segundos) conteudo.seconds = segundos
+      if (!conferir) await digitando(jid, 'x'.repeat(120), 'recording') // "gravando áudio" por um instante, como pessoa
       const enviada = await mandar(jid, conteudo)
       log.info({ bytes }, 'áudio ptt enviado')
+      if (!conferir) return { bytes, conferencia: '' }
       let conferencia = ''
       try {
         const volta = await downloadMediaMessage(enviada, 'buffer', {}, { logger: log, reuploadRequest: sock.updateMediaMessage })
@@ -307,7 +341,12 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     if (tipo === 'conversation' || tipo === 'extendedTextMessage') msg.tipo = 'texto'
     else if (tipo === 'imageMessage') { msg.tipo = 'imagem'; msg.mimetype = conteudo.imageMessage.mimetype }
     else if (tipo === 'documentMessage') { msg.tipo = 'documento'; msg.mimetype = conteudo.documentMessage.mimetype }
-    else if (tipo === 'audioMessage') msg.tipo = 'audio'
+    else if (tipo === 'audioMessage') {
+      msg.tipo = 'audio'
+      msg.segundos = Number(conteudo.audioMessage.seconds) || 0
+      msg.mimetype = conteudo.audioMessage.mimetype || 'audio/ogg'
+      msg.baixar = () => downloadMediaMessage(m, 'buffer', {}, { logger: log, reuploadRequest: sock.updateMediaMessage })
+    }
     if (msg.tipo === 'imagem' || msg.tipo === 'documento') {
       msg.baixar = () => downloadMediaMessage(m, 'buffer', {}, { logger: log, reuploadRequest: sock.updateMediaMessage })
     }
@@ -319,6 +358,7 @@ export function criarWhatsapp ({ pastaSessao, banco, log }) {
     estado,
     conectar,
     usarAssistente (a) { assistente = a },
+    usarSituacoes (s) { situacoes = s },
     jidDoTelefone,
     resolverPorNome,
     diagnostico,

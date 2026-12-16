@@ -9,14 +9,17 @@ import { pagina, html, cru, campo, caixaMarcar } from './html.js'
 import { montarAcesso, hashSenha } from './acesso.js'
 import { criarFichas } from '../fichas.js'
 import { criarAgenda } from '../agenda.js'
+import { criarSituacoes } from '../situacoes.js'
+import { montarSituacoes } from './situacoes.js'
 import { montarAgenda } from './agenda.js'
 import { montarLancador } from './lancador.js'
 import { montarIA, revisarComIA } from './ia.js'
 import { criarIA } from '../ia.js'
 import { montarPerfil, montarEnvios, camposRoteiro, lerRoteiro, lerRoteiroDoForm, resumoRoteiro } from './extras.js'
 
-export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = criarFichas({ banco }), agenda = null, pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
+export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = criarFichas({ banco }), agenda = null, situacoes = null, pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
   agenda ??= criarAgenda({ banco, envio: whatsapp.envio, log })
+  situacoes ??= criarSituacoes({ banco, envio: whatsapp.envio, ia, pastaArquivos, log })
   const app = express()
   app.set('trust proxy', 1)
   app.disable('x-powered-by')
@@ -33,7 +36,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = cri
   })
 
   // o Lançador entra com o código dele, antes do login do painel
-  montarLancador({ app, banco, assistente, whatsapp, envios, fichas, agenda, pastaDados, ia })
+  montarLancador({ app, banco, assistente, whatsapp, envios, fichas, agenda, situacoes, pastaDados, ia })
   montarAcesso({ app, banco, whatsapp, enderecoPublico })
 
   // ---------- avisos depois de salvar (lidos em voz alta na página seguinte) ----------
@@ -66,6 +69,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = cri
       <ul class="painel" aria-labelledby="resumo">
         <li class="${zapClasse}"><a href="/whatsapp"><span class="rotulo">WhatsApp do assistente</span><span class="valor">${zap}</span></a></li>
         ${SITUACOES.novo ? html`<li class="${novos ? 'meio' : 'bom'}"><a href="/pedidos?situacao=novo"><span class="rotulo">${SITUACOES.novo}</span><span class="valor">${novos}</span></a></li>` : ''}
+        <li class="${situacoes.estado().situacao === 'normal' ? '' : 'meio'}"><a href="/situacoes"><span class="rotulo">Situação agora</span><span class="valor">${situacoes.estado().nome}${situacoes.estado().nao_lidos ? `, ${situacoes.estado().nao_lidos} recados novos` : ''}</span></a></li>
         <li><a href="/agenda"><span class="rotulo">Horários hoje</span><span class="valor">${agenda.agendaDoDia('hoje').agendamentos.length}</span></a></li>
         <li><a href="/perfil"><span class="rotulo">Perfil</span><span class="valor">${banco.ajuste('perfil_nome') || 'nenhum ainda'}</span></a></li>
         <li class="${listas.length ? 'bom' : ''}"><a href="/envios"><span class="rotulo">Envios ligados</span><span class="valor">${listas.length}</span></a></li>
@@ -630,6 +634,7 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = cri
   montarEnvios({ app, banco, envios, mostrar, voltar, log, ia })
   montarIA({ app, banco, ia, mostrar, voltar, log })
   montarAgenda({ app, banco, agenda, fichas, whatsapp, mostrar, voltar })
+  montarSituacoes({ app, banco, situacoes, mostrar, voltar })
 
   app.use((req, res) => res.status(404).send(pagina({ titulo: 'Página não encontrada', usuario: req.usuario, corpo: '<p><a href="/">Voltar ao início</a></p>' })))
   app.use((err, req, res, next) => {

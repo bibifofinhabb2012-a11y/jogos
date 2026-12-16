@@ -7,6 +7,7 @@ import { criarEnvios } from './envios.js'
 import { criarFichas } from './fichas.js'
 import { criarAgenda } from './agenda.js'
 import { criarIA } from './ia.js'
+import { criarSituacoes } from './situacoes.js'
 import { criarAssistente } from './assistente.js'
 import { criarWhatsapp } from './whatsapp.js'
 import { criarPainel } from './painel/app.js'
@@ -33,12 +34,14 @@ const linkPainel = async (telefone) => {
 }
 const agenda = criarAgenda({ banco, envio: whatsapp.envio, log })
 const ia = criarIA({ banco, log })
-const assistente = criarAssistente({ banco, envio: whatsapp.envio, pastaArquivos, linkPainel, agenda, ia, log })
+const situacoes = criarSituacoes({ banco, envio: whatsapp.envio, ia, pastaArquivos, log })
+const assistente = criarAssistente({ banco, envio: whatsapp.envio, pastaArquivos, linkPainel, agenda, situacoes, ia, log })
 whatsapp.usarAssistente(assistente)
+whatsapp.usarSituacoes(situacoes)
 const fichas = criarFichas({ banco, agenda })
-const envios = criarEnvios({ banco, envio: whatsapp.envio, aoVerificar: async () => { fichas.verificarResumo(); await agenda.verificarLembretes() }, log })
+const envios = criarEnvios({ banco, envio: whatsapp.envio, aoVerificar: async () => { fichas.verificarResumo(); situacoes.verificar(); await agenda.verificarLembretes() }, log })
 
-const painel = criarPainel({ banco, assistente, whatsapp, envios, fichas, agenda, ia, pastaArquivos, pastaDados: PASTA_DADOS, enderecoPublico: ENDERECO_PUBLICO, log })
+const painel = criarPainel({ banco, assistente, whatsapp, envios, fichas, agenda, situacoes, ia, pastaArquivos, pastaDados: PASTA_DADOS, enderecoPublico: ENDERECO_PUBLICO, log })
 painel.listen(PORTA, HOST, () => log.info(`Painel em ${ENDERECO_PUBLICO} (porta ${PORTA})`))
 
 await whatsapp.conectar()

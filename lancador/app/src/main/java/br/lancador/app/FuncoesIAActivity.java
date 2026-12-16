@@ -17,7 +17,8 @@ public class FuncoesIAActivity extends TelaBase {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         fixarTitulo(Persona.nome(this));
-        botaoBarra("Voltar às telas", () -> voltarDeslizando(1));
+        if (ferramentas()) botaoBarra("Voltar", this::finish);
+        else botaoBarra("Voltar às telas", () -> voltarDeslizando(1));
         h.postDelayed(this::focarTitulo, 200);
         Sons.tocar(this, "abrir");
     }
@@ -25,13 +26,18 @@ public class FuncoesIAActivity extends TelaBase {
     @Override protected void onResume() { super.onResume(); desenhar(); }
 
     @Override protected boolean querGestos() { return true; }
-    @Override protected boolean deslizou(int dx, int dy) { if (dx > 0) { voltarDeslizando(1); return true; } return false; }
+    @Override protected boolean deslizou(int dx, int dy) { if (dx > 0) { if (ferramentas()) finish(); else voltarDeslizando(1); return true; } return false; }
 
-    /** 2.2: a tela da assistente, em grupos: Conversar, Ver, Ouvir, Organizar, Lugares. */
+    private boolean ferramentas() { return getIntent().getBooleanExtra("ferramentas", false); }
+
+    private void abrirConfig(String secao) { startActivity(new Intent(this, ConfigActivity.class).putExtra("secao", secao)); }
+
+    /** 2.35: a tela da assistente é o centro dela: conversar, cuidado, situação, o que faz por você e ajustes. O resto fica em Ferramentas. */
     private void desenhar() {
         limpar();
         String n = Persona.nome(this);
         boolean chave = IA.temTexto(this);
+        if (ferramentas()) { desenharFerramentas(n); return; }
         fixarTitulo(n);
         titulo.setContentDescription(n + (chave ? ", com " + IA.resumoServicos(this) : ", falta a chave da IA"));
         if (Avatar.mostrarPainel(this)) {
@@ -52,8 +58,57 @@ public class FuncoesIAActivity extends TelaBase {
         linha(Persona.falarCom(this), Persona.falarCom(this) + ": um pedido ou uma pergunta, falando", () -> startActivity(new Intent(this, ComandoActivity.class)), null);
         linha("Conversa ao vivo", "Conversa ao vivo: por voz, contínua; a voz vem dos ajustes de " + n, () -> startActivity(new Intent(this, Persona.telaConversa(this))), null);
         linha("Perguntar escrevendo", null, () -> { if (temChave()) pedirTexto("Sua pergunta", "", q -> Respostas.perguntar(this, "Resposta da IA", null, IA.PERGUNTAR, q, null)); }, null);
-        cabecalho("Ver");
+
+        // situação do dia: um pacote de pausa e de quem responde
+        cabecalho("Situação agora");
+        String sit = Modos.atual(this);
+        for (String[] m : Modos.LISTA) {
+            final String id = m[0];
+            opcao(m[1] + ". " + m[2], id.equals(sit), () -> { falar(Modos.aplicar(this, id)); desenhar(); });
+        }
+        boolean pausada = Perguntador.pausado(this);
+        entrada("Pausar o que " + n + " fala ou pergunta sozinha", pausada ? "pausada " + Painel.ate(this) : "sem pausa", () -> {
+            new android.app.AlertDialog.Builder(this).setTitle("Pausar tudo que fala ou pergunta sozinha")
+                    .setItems(Perguntador.PAUSAS, (d, k) -> { Perguntador.pausar(this, k); falar(k == 0 ? n + " religada." : n + " pausada " + Painel.ate(this) + "."); desenhar(); })
+                    .setNegativeButton("Cancelar", null).show();
+        });
+
+        // cuidado com as mensagens: os perfis dos Recursos
+        cabecalho("Cuidado com as mensagens");
+        int pk = Recursos.perfilAtual(this);
+        for (int k = 0; k < Recursos.PERFIS.length; k++) {
+            final int j = k;
+            String o = k == 0 ? "só o essencial e o silêncio; avisa pouco" : k == 1 ? "os cuidados principais, sem usar a IA a mais" : "tudo ligado";
+            opcao(Recursos.PERFIS[k] + ". " + o, pk == k, () -> { int q = Recursos.aplicarPerfil(this, j); falar("Perfil " + Recursos.PERFIS[j] + ". " + q + " recursos ligados."); desenhar(); });
+        }
+        if (pk < 0) texto("Perfil personalizado: você mexeu em algum recurso depois de escolher o perfil.");
+
+        // o que ela faz por você, direto aqui
+        for (String bloco : Painel.blocos()) {
+            cabecalho(bloco);
+            for (String[] it : Painel.ITENS) {
+                if (!it[1].equals(bloco)) continue;
+                final Leve.Item i = Painel.achar(it[0]);
+                if (i == null) continue;
+                java.util.List<Object[]> acoes = new java.util.ArrayList<>();
+                if (!it[3].isEmpty()) { final String det = it[3]; acoes.add(new Object[]{"Detalhes", (Runnable) () -> abrirConfig(det)}); }
+                interruptor(i.nome, it[2] + Painel.contagem(this, it[0]), i.ligado(this), v -> { i.ligar(this, v); MainActivity.recarregar = true; }, acoes);
+            }
+        }
+
+        cabecalho("Mais");
+        entrada("Ferramentas", "câmera, fotos, áudios, rotinas, tarefas, memória, lugares", () -> startActivity(new Intent(this, FuncoesIAActivity.class).putExtra("ferramentas", true)));
+        int q = Recursos.listaPassou(this).size();
+        entrada("O que " + n + " deixou passar", q == 0 ? "vazia" : q + " mensagens", () -> abrirConfig("passou"));
+        entrada("Ajustes de " + n, "nome, voz, IA, sons, avatar, recursos, respostas automáticas, bancos", () -> abrirConfig("ia"));
+    }
+
+    /** 2.35: tudo o que ela faz quando a pessoa pede, fora da tela principal. */
+    private void desenharFerramentas(String n) {
+        fixarTitulo("Ferramentas de " + n);
+        cabecalho("Câmera ao vivo");
         for (String[] m : CameraActivity.MODOS) linha(m[1], null, () -> startActivity(new Intent(this, CameraActivity.class).putExtra("modo", m[0])), null);
+        cabecalho("Ver");
         linha("Descrever uma foto da galeria", null, () -> escolherImagem(P_FOTO_DESCREVER), null);
         linha("Tirar uma foto e descrever", null, this::tirarFoto, null);
         linha("Ler o texto de uma foto", null, () -> escolherImagem(P_FOTO_LER), null);

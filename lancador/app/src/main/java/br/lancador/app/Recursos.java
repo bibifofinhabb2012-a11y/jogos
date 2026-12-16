@@ -54,7 +54,9 @@ class Recursos {
         return false;
     }
     static boolean ligado(Context c, String id) { return prefs(c).getBoolean(id, nasceLigado(id)); }
-    static void ligar(Context c, String id, boolean v) { prefs(c).edit().putBoolean(id, v).apply(); }
+    static void ligar(Context c, String id, boolean v) { prefs(c).edit().putBoolean(id, v).remove("perfil_k").apply(); }
+    /** Perfil aplicado por último (0 a 2), ou -1 se algum recurso foi mexido depois. */
+    static int perfilAtual(Context c) { return prefs(c).getInt("perfil_k", -1); }
 
     static int quantosLigados(Context c) {
         int n = 0;
@@ -68,6 +70,7 @@ class Recursos {
         for (String s : k == 0 ? QUIETA : k == 1 ? EQUILIBRADA : new String[0]) on.add(s);
         SharedPreferences.Editor e = prefs(c).edit();
         for (String[] r : LISTA) e.putBoolean(r[0], k == 2 || on.contains(r[0]));
+        e.putInt("perfil_k", k);
         e.apply();
         return quantosLigados(c);
     }

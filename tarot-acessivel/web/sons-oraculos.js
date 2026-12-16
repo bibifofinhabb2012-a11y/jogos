@@ -171,6 +171,10 @@ const SOM_RECEITAS = {
 };
 
 // ---------------------------------------------------------------- tocar
+// Sons gravados opcionais (pasta sons/oraculos). Só entram os que existirem; os outros ficam com o som feito pelo app.
+const SOM_GRAVADOS = ['moedas', 'dados', 'ossos', 'varetas', 'pedras'];
+const SOM_TEM = {};
+SOM_GRAVADOS.forEach((n) => { fetch('sons/oraculos/' + n + '.mp3').then((r) => { if (r.ok) SOM_TEM[n] = true; }).catch(() => {}); });
 const somBufferMeu = {};
 async function somTocarArquivo(url, vol) {
   const ac = ctxAudio(); if (!ac) return false;
@@ -197,6 +201,9 @@ function somOraculo(id, momento, o) {
     const m = CFG.sonsMeus && CFG.sonsMeus[id];
     if (m && m.url) { if (ouvir || momento === def.principal) somTocarArquivo(m.url, 0.9); return true; }
   }
+  // som gravado de verdade em sons/oraculos/<receita>.mp3, se existir; senão, o sintetizado
+  const nomeGravado = o.receita || (def.receitas && def.receitas[ouvir ? def.principal : momento]);
+  if (SOM_TEM[nomeGravado] && c.efeito !== 'nenhum') { somTocarArquivo('sons/oraculos/' + nomeGravado + '.mp3', 0.9); return true; }
   // "padrão" nos oráculos que já tinham som: o som de antes continua (moedas do I Ching, tons do sim e não)
   if (c.efeito === 'padrao' && def.padrao && momento === def.principal) return false;
   const nome = o.receita || (def.receitas && def.receitas[ouvir ? def.principal : momento]);

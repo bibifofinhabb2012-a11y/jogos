@@ -113,7 +113,8 @@ Falta: link ao vivo por consulta (exige mudar o servidor `mesa/` e a página do 
 
 ### Fase 13: sons por oráculo (FEITA no código em 16/12/2026, na versão 1.38, falta aparelho e ouvido)
 S1 módulo e ajustes, S2 arquivo opcional, S3 ambiente por oráculo com pausa, S4 meu som por oráculo. Tudo sintetizado pelo app.
-Falta: sons gravados (dados, ossos, varetas, pedras, páginas, moedas) escolhidos do Freesound (CC0, busca no Actions, audição da pessoa) em `web/sons/oraculos/<nome>.mp3` (a receita sintetizada fica de reserva); ajustar volumes e receitas depois de ouvir; ambiente gravado de verdade; ambiente por consulta (hoje é por oráculo).
+O app já usa, se existirem, `web/sons/oraculos/moedas.mp3`, `dados.mp3`, `ossos.mp3`, `varetas.mp3` e `pedras.mp3` (síntese de reserva). Busca feita em 16/12/2026 na branch `sons-candidatos` (grupos moedas-bronze, dados, ossos, varetas, pedras2). Falta: a pessoa ouvir e escolher, e registrar autor e licença nos créditos.
+Falta também: ajustar volumes e receitas depois de ouvir; ambiente gravado de verdade; ambiente por consulta (hoje é por oráculo).
 
 ## A confirmar (propostas ainda sem resposta)
 - Bloqueio por senha ou digital nas consultas: detalhado na Fase 9 (9a), falta a pessoa confirmar as opções.

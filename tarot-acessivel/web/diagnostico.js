@@ -5,6 +5,40 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.38': [
+    ['Tela inicial reorganizada (novo)', [
+      ['A tela inicial tem poucos botões: Nova consulta, Tiragem rápida, Consulentes e arquivos, Oráculos por grupo, Biblioteca, Perfil, Ajustes e Como usar.', 'testado no navegador, sem TalkBack'],
+      ['Oráculos por grupo abre as telas de sempre (I Ching, mapa, sinastria, cálculos, cabala, mais oráculos, praticar) sob títulos de grupo. Biblioteca traz tiragens guardadas, baralhos, computador como baralho e diagnóstico.', 'testado no navegador; títulos no TalkBack não testados']
+    ]],
+    ['Consulentes (novo)', [
+      ['Quem já tinha nome nas tiragens aparece sozinho em Consulentes e arquivos, sem apagar nada.', 'testado no navegador com um histórico de exemplo'],
+      ['Ficha com nome, nascimento, hora, cidade e anotações só suas. Salva sozinha ao digitar.', 'testado no navegador'],
+      ['Apagar o consulente mantém as tiragens em Tiragens guardadas, sem ligação com a pessoa.', 'testado no navegador']
+    ]],
+    ['Consulta com vários oráculos (novo)', [
+      ['Nova consulta: escolher o consulente ou criar um, pergunta, tema e marcar os oráculos por grupo. A fala diz quantos estão marcados.', 'testado no navegador; caixas de seleção no TalkBack não testadas'],
+      ['Predefinições: guardar os oráculos marcados com um nome, usar de novo e apagar.', 'testado no navegador'],
+      ['Mesa da consulta: lista dos oráculos marcados, com Abrir em cada um. No fim de cada oráculo, Guardar este resultado na consulta e Voltar à consulta.', 'testado no navegador'],
+      ['Tiragem de cartas aberta pela consulta já vem com nome e pergunta, e fica ligada a ela. Voltar na mesa leva à consulta.', 'testado no navegador'],
+      ['Consulente com nascimento: o mapa astral abre com a data e a hora preenchidas.', 'testado no navegador'],
+      ['Encerrar a consulta volta ao início e some o botão de voltar à consulta.', 'testado no navegador']
+    ]],
+    ['Arquivo do consulente (novo)', [
+      ['Cada resultado tem a caixa Entregar, desmarcada de início. Anotações são só suas até marcar.', 'testado no navegador'],
+      ['Arquivo completo em PDF (guardar ou mandar), para você. Arquivo para entregar em PDF ou texto, só com o que está marcado. Vale para uma consulta e para a pessoa toda.', 'montagem do PDF testada no navegador; guardar e mandar no aparelho não testados'],
+      ['O link ao vivo continua só nas tiragens de cartas, criado na mesa como antes. Os outros oráculos nunca vão ao vivo.', 'servidor da mesa não mudou']
+    ]],
+    ['Sons dos oráculos (novo)', [
+      ['Ajustes, Sons dos oráculos e ambiente: ligar ou desligar, volume dos sons e do ambiente, e uma caixa por oráculo com som e ambiente. Tudo gerado pelo app, sem arquivo.', 'testado no navegador, sem som real ouvido'],
+      ['I Ching: moedas (as de antes) e tigela ao fechar o hexagrama. Dados: batidas de madeira. Ossos, varetas, pedras, páginas e sacudir nos Mais oráculos. Cabala: uma nota por Sephirah. Mapa: três notas, Sol, Lua e Ascendente. Sinastria: duas notas, consonantes se predominar o fluxo e tensas se predominar a tensão. Consulta: sino ao abrir e encerrar.', 'sons não ouvidos por mim; avalie se agradam e se não cobrem a fala do TalkBack'],
+      ['Ouvir o som de cada oráculo e Ouvir o ambiente por 7 segundos nos próprios Ajustes.', 'testado no navegador'],
+      ['Som de ambiente por oráculo: tigelas, chuva, vento, lareira, floresta, ondas, sinos ou o seu arquivo. Entra e sai com fade de 2 segundos, volume inicial 15 por cento, desligado de fábrica. No topo da tela do oráculo, o botão Pausar o som de ambiente.', 'testado no navegador; o TalkBack baixar ou não o ambiente enquanto fala precisa de teste no aparelho'],
+      ['O ambiente para ao ir para o segundo plano, com a tela apagada e ao entrar numa chamada.', 'segundo plano testado só no navegador; tela apagada e chamada não testadas'],
+      ['Meu som por oráculo e meu ambiente: escolher um arquivo (MP3, M4A) ou gravar até 10 segundos, apagar a qualquer hora. Fica guardado no perfil.', 'código Java novo, não testado no aparelho'],
+      ['Dados e ossos agora têm sons gravados (duas variações de cada, sorteadas a cada jogada). Moedas, varetas e pedras são feitos pelo app. A moeda do I Ching virou três cordas de guzheng dedilhadas, na escala pentatônica chinesa, no lugar do som antigo.', 'arquivos tocam no navegador; no aparelho não testado'],
+      ['Cartas, runas e baralhos continuam só com o som das cartas.', 'testado no navegador']
+    ]]
+  ],
   '1.37': [
     ['Mapa astral melhorado (novo)', [
       ['Casas de Placidus por padrão. O seletor Sistema de casas escolhe entre Placidus, iguais, signo inteiro e Porfírio.', 'testado no navegador; conferido com o app Horos'],

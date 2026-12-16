@@ -65,7 +65,7 @@ const A = window.Android || (() => {
 // ---------------------------------------------------------------- Perfis de oraculista
 // Cada perfil tem os seus ajustes, aparência, som, tiragens guardadas e materiais. O primeiro (p1) usa as chaves antigas,
 // então quem já usava o app não perde nada; os outros guardam em "chave@id".
-const CHAVES_DO_PERFIL = new Set(['tarot.cfg', 'tarot.historico', 'tarot.leitura', 'tarot.materiais']);
+const CHAVES_DO_PERFIL = new Set(['tarot.cfg', 'tarot.historico', 'tarot.leitura', 'tarot.materiais', 'tarot.consulentes', 'tarot.consultas', 'tarot.consultaAtiva', 'tarot.predefinicoes']);
 let perfis = (() => { try { return JSON.parse(localStorage.getItem('anima.perfis')); } catch (e) { return null; } })();
 if (!Array.isArray(perfis) || !perfis.length) { perfis = [{ id: 'p1', nome: '', criado: Date.now() }]; localStorage.setItem('anima.perfis', JSON.stringify(perfis)); }
 let perfilId = localStorage.getItem('anima.perfil') || perfis[0].id;

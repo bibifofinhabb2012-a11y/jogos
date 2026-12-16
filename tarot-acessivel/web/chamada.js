@@ -211,6 +211,7 @@ async function ligarChamada() {
   if (CH.leitura !== l || !CH.ws) { fecharSocket(); CH.leitura = l; CH.vendo = new Set(); abrirSocketDaChamada(); }
   CH.ativa = true; CH.pessoas = {}; CH.fila = {};
   if (A.chamadaAtiva) A.chamadaAtiva(true);
+  if (window.somAmbParar) somAmbParar(0.3); // o ambiente não toca por cima da chamada
   // quem já está com a mesa aberta recebe o aviso agora
   CH.vendo.forEach(convidar);
   mostrarChamadaNoApp();

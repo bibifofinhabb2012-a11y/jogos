@@ -20,7 +20,7 @@ function cbSephirah(i) {
     const outro = c[5] === i ? c[6] : c[5];
     partes.push('Para ' + cbNomeSeph(outro) + ': letra ' + c[1] + ', carta ' + cbNomeArc(c) + '.');
   });
-  return { titulo: 'Sephirah ' + s[0], partes };
+  return { titulo: 'Sephirah ' + s[0], partes, notas: [i] };
 }
 
 function cbCaminho(k) {
@@ -31,7 +31,8 @@ function cbCaminho(k) {
       'Caminho ' + c[0] + ', entre ' + cbNomeSeph(c[5]) + ' e ' + cbNomeSeph(c[6]) + '.',
       'Letra hebraica ' + c[1] + ', valor ' + c[2] + '. Carta: ' + cbNomeArc(c) + '. Correspondência: ' + c[4] + '.',
       c[7]
-    ]
+    ],
+    notas: [c[5], c[6]]
   };
 }
 
@@ -68,9 +69,16 @@ function cbLugarCarta(i, nomes) {
   return { sephirah: k[0], texto: nome + ', carta da corte, corresponde a ' + k[1] + ' do nome divino e fica em ' + s[0] + ', ' + s[1] + ', no naipe de ' + naipe + '.' };
 }
 
+function cbNotasDaCarta(i, nomes) {
+  const l = cbLugarCarta(i, nomes);
+  if (l.arcano && l.c) return [l.c[5], l.c[6]];
+  const v = (i - 22) % 14;
+  return [v < 10 ? v : 1 + (v - 10) * 2];
+}
+
 function cbCarta(i) {
   const nomes = nomesTarot78();
-  return { titulo: 'Carta na árvore: ' + nomes[i], partes: [cbLugarCarta(i, nomes).texto, 'Correspondência da Golden Dawn; outras escolas trocam algumas cartas.'] };
+  return { titulo: 'Carta na árvore: ' + nomes[i], partes: [cbLugarCarta(i, nomes).texto, 'Correspondência da Golden Dawn; outras escolas trocam algumas cartas.'], notas: cbNotasDaCarta(i, nomes) };
 }
 
 function cbTiragem() {
@@ -82,7 +90,7 @@ function cbTiragem() {
     partes.push((k + 1) + '. ' + s[0] + ', ' + s[1] + ': ' + CB_PERGUNTAS[k] + '. Carta: ' + nomes[i] + '.');
   }
   partes.push('É um jogo de reflexão, não uma previsão.');
-  return { titulo: 'Tiragem da Árvore da Vida', partes };
+  return { titulo: 'Tiragem da Árvore da Vida', partes, notas: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
 }
 
 function cbMostrar(r) {

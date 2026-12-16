@@ -26,6 +26,7 @@ Base: `http://127.0.0.1:38150/api/lancador`. Cabeçalho `Authorization: Bearer <
 |---|---|
 | `GET /saude` | sem código; `{ok, conectado}`; o Lançador usa para deixar o Atendimento dele quieto |
 | `GET /estado` | estado do atendimento |
+| `POST /api/app/gatilho` | do próprio app (`Detector.java`), não do Lançador: `{tipo, ativa}` com `Bearer` do `GATILHO_APP` (sorteado a cada ligada). Regra: o Atendente nunca depende do Lançador; o Lançador é só um jeito a mais de escolher a situação, gravar áudio e detectar chamada |
 | `GET /situacao` | situação atual, lista, `precisam_audio`, `conectado` |
 | `POST /situacao` | `{id, horas}` escolhe a situação |
 | `POST /situacao/gatilho` | `{tipo: chamada\|nao_perturbe, ativa}`; chamada vale 90 s, o Lançador repete a cada 30 s |

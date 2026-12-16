@@ -8,7 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { avisoApp, preencher, normalizarComando, diaSemanaLocal, horaLocal, telefoneDoJid } from './util.js'
-import { ehWav, ehOgg, wavParaOggOpus, segundosDoWav } from './opus.js'
+import { ehWav, ehOgg, ehOggOpus, wavParaOggOpus, segundosDoWav, segundosDoOgg } from './opus.js'
 
 const MINUTO = 60 * 1000
 const HORA = 60 * MINUTO
@@ -103,7 +103,8 @@ export function criarSituacoes ({ banco, envio, ia = null, pastaArquivos = '', a
     if (String(textoDito || '').trim() !== textoFinal(id)) return { ok: false, texto: 'O texto da situação mudou depois que o áudio foi feito. Peça o áudio de novo.' }
     let ogg = corpo
     let segundos = 0
-    if (ehWav(corpo)) { segundos = segundosDoWav(corpo); ogg = wavParaOggOpus(corpo) } else if (!ehOgg(corpo)) return { ok: false, texto: 'O áudio veio num formato que não reconheço.' }
+    if (ehWav(corpo)) { segundos = segundosDoWav(corpo); ogg = wavParaOggOpus(corpo) } else if (ehOggOpus(corpo)) segundos = segundosDoOgg(corpo) || 0
+    else return { ok: false, texto: 'O áudio veio num formato que não serve. Use WAV ou OGG com Opus (o painel converte qualquer áudio sozinho).' }
     const arquivo = `situacao-${id}.ogg`
     fs.mkdirSync(pastaArquivos, { recursive: true })
     fs.writeFileSync(path.join(pastaArquivos, arquivo), ogg)
@@ -238,6 +239,8 @@ export function criarSituacoes ({ banco, envio, ia = null, pastaArquivos = '', a
     assistente: (v) => (typeof v === 'string' && v.length <= 40 ? ['situacao_assistente', v.trim()] : null),
     chamada_perdida: (v) => ['situacao_chamada_perdida', v === true || v === '1' || v === 'on' ? '1' : '0'],
     texto_chamada_normal: (v) => (typeof v === 'string' && v.length <= 500 ? ['situacao_texto_chamada_normal', v.trim()] : null),
+    tts: (v) => ['situacao_tts', v === true || v === '1' || v === 'on' ? '1' : '0'],
+    voz: (v) => (typeof v === 'string' && /^[A-Za-z]{2,20}$/.test(v) ? ['situacao_voz', v] : null),
     transcrever: (v) => ['situacao_transcrever', v === true || v === '1' || v === 'on' ? '1' : '0'],
     nao_perturbe: (v) => (v === '' || (existe(v) && definicao(v).acao !== 'passar') ? ['situacao_nao_perturbe', v] : null)
   }
@@ -251,6 +254,29 @@ export function criarSituacoes ({ banco, envio, ia = null, pastaArquivos = '', a
       feitos.push(k)
     }
     return feitos.length ? { ok: true, texto: 'Guardei.' } : { ok: false, texto: 'Nada para guardar.' }
+  }
+
+  function apagarAudio (id) {
+    const a = arquivoAudio(id)
+    if (!a) return { ok: false, texto: 'Essa situação não tem áudio.' }
+    try { fs.unlinkSync(a.caminho) } catch { /* já não existia */ }
+    const todos = audios()
+    delete todos[id]
+    banco.salvarAjuste('situacao_audios', JSON.stringify(todos))
+    return { ok: true, texto: `Apaguei o áudio da situação ${definicao(id).nome}. Ela responde em texto até haver outro.` }
+  }
+
+  // Voz do Gemini, só se a pessoa ligou (o texto da situação vai ao Google).
+  async function gerarVoz (id) {
+    if (!existe(id) || definicao(id).acao !== 'responder') return { ok: false, texto: 'Essa situação não responde com áudio.' }
+    if (aj('situacao_tts') !== '1') return { ok: false, texto: 'A voz do Gemini está desligada. Ligue em Ajustes, sabendo que o texto da situação vai ao Google.' }
+    if (!ia?.falar) return { ok: false, texto: 'Este Atendente não tem a voz do Gemini.' }
+    const texto = textoFinal(id)
+    if (!texto) return { ok: false, texto: 'A situação está sem texto.' }
+    try {
+      const wav = await ia.falar(texto, aj('situacao_voz') || 'Kore')
+      return guardarAudio(id, wav, texto)
+    } catch (e) { return { ok: false, texto: 'Não consegui gerar a voz: ' + (e.message || e) } }
   }
 
   // ---------- o que a pessoa mandou ----------
@@ -451,6 +477,8 @@ export function criarSituacoes ({ banco, envio, ia = null, pastaArquivos = '', a
         chamada_perdida: aj('situacao_chamada_perdida') === '1',
         texto_chamada_normal: aj('situacao_texto_chamada_normal'),
         transcrever: aj('situacao_transcrever') === '1',
+        tts: aj('situacao_tts') === '1',
+        voz: aj('situacao_voz') || 'Kore',
         nao_perturbe: aj('situacao_nao_perturbe')
       }
     }
@@ -477,6 +505,6 @@ export function criarSituacoes ({ banco, envio, ia = null, pastaArquivos = '', a
 
   return {
     estado, efetiva, definir, gatilho, aoReceber, aoChamadaPerdida, contatoQuePassa, resumo, passa, verificar,
-    salvarDefinicao, remover, configurar, definirHorarios, guardarAudio, definicao, textoFinal, audioValido, ids
+    salvarDefinicao, remover, configurar, definirHorarios, guardarAudio, apagarAudio, gerarVoz, caminhoAudio: (id) => (audioValido(id) ? arquivoAudio(id).caminho : null), definicao, textoFinal, audioValido, ids
   }
 }

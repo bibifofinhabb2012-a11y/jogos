@@ -17,7 +17,7 @@ import { montarIA, revisarComIA } from './ia.js'
 import { criarIA } from '../ia.js'
 import { montarPerfil, montarEnvios, camposRoteiro, lerRoteiro, lerRoteiroDoForm, resumoRoteiro } from './extras.js'
 
-export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = criarFichas({ banco }), agenda = null, situacoes = null, pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
+export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = criarFichas({ banco }), agenda = null, situacoes = null, tokenApp = process.env.GATILHO_APP || '', pastaArquivos, pastaDados, enderecoPublico, log, ia = criarIA({ banco, log }) }) {
   agenda ??= criarAgenda({ banco, envio: whatsapp.envio, log })
   situacoes ??= criarSituacoes({ banco, envio: whatsapp.envio, ia, pastaArquivos, log })
   const app = express()
@@ -37,6 +37,13 @@ export function criarPainel ({ banco, assistente, whatsapp, envios, fichas = cri
 
   // o Lançador entra com o código dele, antes do login do painel
   montarLancador({ app, banco, assistente, whatsapp, envios, fichas, agenda, situacoes, pastaDados, ia })
+  // o próprio app Android (Detector.java) avisa chamada do WhatsApp e Não perturbe, sem precisar do Lançador;
+  // o código é sorteado a cada vez que o programa liga e só o app conhece
+  app.post('/api/app/gatilho', express.json({ limit: '2kb' }), (req, res) => {
+    if (!tokenApp || req.get('authorization') !== `Bearer ${tokenApp}`) return res.status(401).json({ ok: false, texto: 'Sem permissão.' })
+    const j = situacoes.gatilho(String(req.body?.tipo || ''), !!req.body?.ativa)
+    res.status(j.ok ? 200 : 400).json(j)
+  })
   montarAcesso({ app, banco, whatsapp, enderecoPublico })
 
   // ---------- avisos depois de salvar (lidos em voz alta na página seguinte) ----------

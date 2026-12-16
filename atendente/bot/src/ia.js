@@ -303,10 +303,32 @@ export function criarIA ({ banco, fetch: buscar = globalThis.fetch, log = consol
     return saida
   }
 
+  // Voz do Gemini (TTS): devolve um WAV 24 kHz mono. O texto vai ao Google; quem chama só usa se a pessoa ligou isso.
+  async function falar (texto, voz = 'Kore') {
+    const chave = chaveGemini()
+    if (!chave || servico() === 'groq' || servico() === 'nenhum') throw new Error('A voz do Gemini precisa do Gemini ligado, com a chave, em IA.')
+    const corpo = {
+      contents: [{ parts: [{ text: String(texto) }] }],
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: String(voz || 'Kore') } } } }
+    }
+    const r = await pedirJson('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent', corpo, { 'x-goog-api-key': chave }, 60000)
+    if (r.status === 429) throw passageiro(429, 'o Gemini pediu para esperar (limite do plano grátis)')
+    if (r.status !== 200) throw passageiro(r.status, `o Gemini não gerou a voz (${r.status}): ${msgDe(r)}`)
+    const b64 = (r.j?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data || p.inline_data?.data)
+    const dados = b64?.inlineData?.data || b64?.inline_data?.data
+    if (!dados) throw new Error('o Gemini respondeu sem áudio')
+    const pcm = Buffer.from(dados, 'base64')
+    const cab = Buffer.alloc(44)
+    cab.write('RIFF', 0); cab.writeUInt32LE(36 + pcm.length, 4); cab.write('WAVEfmt ', 8); cab.writeUInt32LE(16, 16)
+    cab.writeUInt16LE(1, 20); cab.writeUInt16LE(1, 22); cab.writeUInt32LE(24000, 24); cab.writeUInt32LE(48000, 28)
+    cab.writeUInt16LE(2, 32); cab.writeUInt16LE(16, 34); cab.write('data', 36); cab.writeUInt32LE(pcm.length, 40)
+    return Buffer.concat([cab, pcm])
+  }
+
   async function testar () {
     const r = await perguntar('Responda só com a frase pedida, sem mais nada.', 'Diga: A IA está funcionando.')
     return r.trim()
   }
 
-  return { configurada, nome, servico, perguntar, lerComprovante, transcrever, revisar, sugerir, criarPerfil, testar, lerJson }
+  return { configurada, nome, servico, perguntar, lerComprovante, transcrever, falar, revisar, sugerir, criarPerfil, testar, lerJson }
 }

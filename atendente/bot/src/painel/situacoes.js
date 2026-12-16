@@ -1,6 +1,8 @@
 // Página do painel para as situações (em chamada, reunião, fora, dormindo, automático): escolher a situação,
 // editar o que a assistente responde, ver e marcar os recados, horários e ajustes.
 // Mesmo padrão das outras telas: HTML do servidor, sem JavaScript, para o TalkBack ler como está.
+import fs from 'node:fs'
+import express from 'express'
 import { html, cru, campo, caixaMarcar } from './html.js'
 
 const DIAS = [['0', 'Domingo'], ['1', 'Segunda'], ['2', 'Terça'], ['3', 'Quarta'], ['4', 'Quinta'], ['5', 'Sexta'], ['6', 'Sábado']]
@@ -16,7 +18,7 @@ export function montarSituacoes ({ app, banco, situacoes, mostrar, voltar }) {
     const contatosPassam = banco.contatos().filter(c => c.ignorado)
     mostrar(req, res, 'Situações', html`
       <p id="estado" role="status">${e.texto}</p>
-      <p class="ajuda">Uma situação diz o que o Atendente faz quando alguém escreve ou liga e você não pode ou não quer atender. Quem escreve recebe a resposta uma vez só, o recado fica guardado e você ouve o resumo quando voltar. A Ágata, no Lançador, também liga e desliga as situações por voz e grava o áudio de cada uma.</p>
+      <p class="ajuda">Uma situação diz o que o Atendente faz quando alguém escreve ou liga e você não pode ou não quer atender. Quem escreve recebe a resposta uma vez só, o recado fica guardado e você ouve o resumo quando voltar. Tudo aqui funciona sem o Lançador. Se você usa a Ágata, ela também liga e desliga as situações por voz e pode gravar o áudio de cada uma.</p>
 
       <h2>Mudar agora</h2>
       <form method="post" action="/situacoes/usar" class="cartao">
@@ -48,6 +50,17 @@ export function montarSituacoes ({ app, banco, situacoes, mostrar, voltar }) {
           <textarea id="volta-${s.id}" name="volta" style="min-height:3em">${situacoes.definicao(s.id).volta}</textarea>
           <button type="submit">Salvar ${s.nome}</button>`}
       </form>
+      ${s.acao !== 'responder' ? '' : html`<div class="cartao" data-audio="${s.id}">
+        <h4>Áudio de ${s.nome}</h4>
+        <p class="ajuda">O áudio precisa dizer o mesmo que o texto acima. Pode ser qualquer voz: de outra pessoa, de outro app de voz ou a sua. Se mudar o texto, suba o áudio de novo; até lá a resposta sai em texto.</p>
+        ${s.tem_audio ? html`<p>Tem áudio guardado. <audio controls preload="none" src="/situacoes/audio/${s.id}" aria-label="Ouvir o áudio de ${s.nome}"></audio></p>
+          <form method="post" action="/situacoes/audio/apagar"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="secundario">Apagar o áudio de ${s.nome}</button></form>` : html`<p>Sem áudio. Sai em texto.</p>`}
+        <label for="arq-${s.id}">Subir um arquivo de áudio (qualquer formato que o celular toque, até 30 segundos)</label>
+        <input type="file" id="arq-${s.id}" accept="audio/*" data-subir="${s.id}">
+        <button type="button" data-gravar="${s.id}">Gravar agora</button>
+        <p role="status" data-estado="${s.id}"></p>
+        ${e.config.tts ? html`<form method="post" action="/situacoes/audio/voz"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="secundario">Gerar com a voz do Gemini</button></form>` : ''}
+      </div>`}
       ${s.padrao && s.id !== 'normal' && s.acao === 'responder' ? html`<form method="post" action="/situacoes/remover"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="secundario">Voltar ${s.nome} ao texto de fábrica</button></form>` : ''}
       ${s.padrao ? '' : html`<form method="post" action="/situacoes/remover"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="secundario">Apagar ${s.nome}</button></form>`}`)}
 
@@ -58,6 +71,69 @@ export function montarSituacoes ({ app, banco, situacoes, mostrar, voltar }) {
         <textarea id="texto-nova" name="texto" required style="min-height:6em"></textarea>
         <button type="submit">Criar situação</button>
       </form>
+
+      <script>
+      (function () {
+        var MAX = 30, TAXA = 24000
+        function dizer (id, t) { var e = document.querySelector('[data-estado="' + id + '"]'); if (e) e.textContent = t }
+        function wav (amostras) {
+          var n = amostras.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b)
+          function t (o, x) { for (var i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)) }
+          t(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+          v.setUint32(24, TAXA, true); v.setUint32(28, TAXA * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, n * 2, true)
+          for (var i = 0; i < n; i++) { var x = Math.max(-1, Math.min(1, amostras[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true) }
+          return b
+        }
+        function converter (dados) {
+          var Ctx = window.AudioContext || window.webkitAudioContext
+          return new Promise(function (ok, erro) {
+            var c = new Ctx()
+            c.decodeAudioData(dados, function (buf) {
+              try { c.close() } catch (e) {}
+              if (buf.duration > MAX + 0.5) return erro(new Error('O áudio tem ' + Math.round(buf.duration) + ' segundos. O máximo é ' + MAX + '.'))
+              var off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.max(1, Math.ceil(buf.duration * TAXA)), TAXA)
+              var f = off.createBufferSource(); f.buffer = buf; f.connect(off.destination); f.start()
+              off.startRendering().then(function (r) { ok(wav(r.getChannelData(0))) }, erro)
+            }, function () { erro(new Error('O navegador não entendeu esse arquivo de áudio.')) })
+          })
+        }
+        function mandar (id, dados) {
+          dizer(id, 'Convertendo e guardando...')
+          converter(dados).then(function (w) {
+            return fetch('/situacoes/audio/subir', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'X-Situacao': id }, body: w, credentials: 'same-origin' })
+          }).then(function (r) { return r.json() }).then(function (j) {
+            dizer(id, j.texto + (j.ok ? ' Atualizando a tela.' : ''))
+            if (j.ok) setTimeout(function () { location.reload() }, 1800)
+          }).catch(function (e) { dizer(id, 'Não deu: ' + (e && e.message ? e.message : e)) })
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('[data-subir]'), function (inp) {
+          inp.addEventListener('change', function () {
+            var f = inp.files && inp.files[0]; if (!f) return
+            var r = new FileReader()
+            r.onload = function () { mandar(inp.getAttribute('data-subir'), r.result) }
+            r.onerror = function () { dizer(inp.getAttribute('data-subir'), 'Não consegui ler o arquivo.') }
+            r.readAsArrayBuffer(f)
+          })
+        })
+        Array.prototype.forEach.call(document.querySelectorAll('[data-gravar]'), function (bt) {
+          var id = bt.getAttribute('data-gravar'), rec = null, pedacos = []
+          bt.addEventListener('click', function () {
+            if (rec) { rec.stop(); return }
+            if (!navigator.mediaDevices || !window.MediaRecorder) return dizer(id, 'Este navegador ou este endereço não deixa gravar aqui. Grave em outro app e suba o arquivo.')
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(function (fluxo) {
+              pedacos = []; rec = new MediaRecorder(fluxo)
+              rec.ondataavailable = function (e) { if (e.data && e.data.size) pedacos.push(e.data) }
+              rec.onstop = function () {
+                fluxo.getTracks().forEach(function (t) { t.stop() }); rec = null; bt.textContent = 'Gravar agora'
+                new Blob(pedacos).arrayBuffer().then(function (d) { mandar(id, d) })
+              }
+              rec.start(); bt.textContent = 'Parar e guardar'; dizer(id, 'Gravando. Toque de novo para parar. Máximo ' + MAX + ' segundos.')
+              setTimeout(function () { if (rec) rec.stop() }, MAX * 1000)
+            }).catch(function () { dizer(id, 'Sem permissão para o microfone, ou o navegador não deixa neste endereço. Grave em outro app e suba o arquivo.') })
+          })
+        })
+      })()
+      </script>
 
       <h2>Horários</h2>
       <p class="ajuda">Quando o horário chega, a situação liga sozinha. Vale a que você escolher à mão, e depois a de chamada.</p>
@@ -102,10 +178,28 @@ export function montarSituacoes ({ app, banco, situacoes, mostrar, voltar }) {
         ${caixaMarcar({ nome: 'chamada_perdida', rotulo: 'Responder quem ligou e eu não atendi, numa situação que responde', marcado: e.config.chamada_perdida })}
         ${campo({ nome: 'texto_chamada_normal', rotulo: 'Resposta para chamada perdida quando estou na situação Normal (opcional)', valor: e.config.texto_chamada_normal, ajuda: 'Vazio = não responde. Exemplo: "Vi que você ligou. Já te retorno."' })}
         ${caixaMarcar({ nome: 'transcrever', rotulo: 'Transcrever áudios deixados como recado com IA', marcado: e.config.transcrever, ajuda: 'Desligado por padrão: o áudio da pessoa sai do celular e vai ao Google (Gemini) ou ao Groq, conforme a IA em IA. Ligue só se aceitar isso.' })}
+        ${caixaMarcar({ nome: 'tts', rotulo: 'Permitir gerar o áudio com a voz do Gemini', marcado: e.config.tts, ajuda: 'Desligado por padrão: o texto da situação vai ao Google para virar voz. Precisa da chave do Gemini em IA. Subir ou gravar um áudio não manda nada para fora.' })}
+        ${campo({ nome: 'voz', rotulo: 'Voz do Gemini', valor: e.config.voz, ajuda: 'Nome da voz. Feminina: Kore, Zephyr, Aoede ou Leda. Masculina: Puck ou Charon.' })}
         <button type="submit">Salvar ajustes</button>
       </form>`, '/situacoes')
   })
 
+  // áudio de qualquer origem: o navegador converte para WAV e manda cru (cabeçalho próprio: outro site não consegue enviar)
+  app.post('/situacoes/audio/subir', express.raw({ type: () => true, limit: '3mb' }), (req, res) => {
+    const id = String(req.get('x-situacao') || '')
+    if (!situacoes.estado().situacoes.some(x => x.id === id)) return res.status(400).json({ ok: false, texto: 'Não achei essa situação.' })
+    try {
+      const j = situacoes.guardarAudio(id, req.body, id ? situacoes.textoFinal(id) : '')
+      res.status(j.ok ? 200 : 400).json(j)
+    } catch (e) { res.status(500).json({ ok: false, texto: 'Não consegui guardar o áudio: ' + (e.message || e) }) }
+  })
+  app.get('/situacoes/audio/:id', (req, res) => {
+    const caminho = situacoes.caminhoAudio(String(req.params.id))
+    if (!caminho || !fs.existsSync(caminho)) return res.status(404).type('text').send('Sem áudio.')
+    res.type('audio/ogg').send(fs.readFileSync(caminho))
+  })
+  app.post('/situacoes/audio/apagar', (req, res) => volta(res, situacoes.apagarAudio(String(req.body.id || ''))))
+  app.post('/situacoes/audio/voz', async (req, res) => volta(res, await situacoes.gerarVoz(String(req.body.id || ''))))
   app.post('/situacoes/usar', (req, res) => volta(res, situacoes.definir(String(req.body.id || ''), { horas: Number(req.body.horas) || 0 })))
   app.post('/situacoes/lidos', (req, res) => { situacoes.resumo({ marcar: true }); voltar(res, '/situacoes', 'Recados marcados como lidos.') })
   app.post('/situacoes/salvar', (req, res) => volta(res, situacoes.salvarDefinicao(req.body.id ? String(req.body.id) : '', { nome: req.body.nome, texto: req.body.texto, volta: req.body.volta })))
@@ -124,7 +218,7 @@ export function montarSituacoes ({ app, banco, situacoes, mostrar, voltar }) {
     const b = req.body
     volta(res, situacoes.configurar({
       dono: b.dono ?? '', assistente: b.assistente ?? '', intervalo_horas: b.intervalo_horas, urgentes: b.urgentes ?? '', formato: b.formato,
-      nao_perturbe: b.nao_perturbe ?? '', chamada_perdida: b.chamada_perdida === 'on', texto_chamada_normal: b.texto_chamada_normal ?? '', transcrever: b.transcrever === 'on'
+      nao_perturbe: b.nao_perturbe ?? '', chamada_perdida: b.chamada_perdida === 'on', texto_chamada_normal: b.texto_chamada_normal ?? '', transcrever: b.transcrever === 'on', tts: b.tts === 'on', voz: b.voz || 'Kore'
     }))
   })
 }

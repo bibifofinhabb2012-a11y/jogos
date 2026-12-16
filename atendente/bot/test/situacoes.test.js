@@ -13,7 +13,7 @@ const HORA = 3600 * 1000
 const T0 = Date.UTC(2026, 11, 12, 18, 0, 0)
 const log = { error: () => {}, info: () => {}, warn: () => {} }
 const JID = '5551977776666@s.whatsapp.net'
-const OGG = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(400, 1)])
+const OGG = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(20, 1), Buffer.from('OpusHead'), Buffer.alloc(400, 1)])
 
 function montar ({ agora = T0, ia = null } = {}) {
   const banco = abrirBanco(':memory:')
@@ -367,4 +367,63 @@ test('perfil leva textos, horários e regras das situações; perfil sem o bloco
   b.s.salvarDefinicao('fora', { texto: 'Fora daqui.' })
   aplicarPerfil(b.banco, velho)
   assert.equal(b.s.textoFinal('fora'), 'Fora daqui.', 'perfil antigo não apaga o que você configurou')
+})
+
+function wavDe (segundos, taxa = 24000) {
+  const n = Math.round(segundos * taxa)
+  const pcm = Buffer.alloc(n * 2)
+  for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.round(Math.sin(i / 20) * 8000), i * 2)
+  const cab = Buffer.alloc(44)
+  cab.write('RIFF', 0); cab.writeUInt32LE(36 + pcm.length, 4); cab.write('WAVEfmt ', 8); cab.writeUInt32LE(16, 16)
+  cab.writeUInt16LE(1, 20); cab.writeUInt16LE(1, 22); cab.writeUInt32LE(taxa, 24); cab.writeUInt32LE(taxa * 2, 28)
+  cab.writeUInt16LE(2, 32); cab.writeUInt16LE(16, 34); cab.write('data', 36); cab.writeUInt32LE(pcm.length, 40)
+  return Buffer.concat([cab, pcm])
+}
+
+test('áudio de fora (WAV ou OGG/Opus) vale; formato que não serve é recusado; apagar volta ao texto', async () => {
+  const { s, enviado, msg } = montar()
+  s.definir('dormindo')
+  const texto = s.textoFinal('dormindo')
+  assert.equal(s.guardarAudio('dormindo', Buffer.from('ID3 isto é mp3'.padEnd(300, 'x')), texto).ok, false)
+  assert.equal(s.guardarAudio('dormindo', Buffer.concat([Buffer.from('OggS'), Buffer.alloc(300, 1)]), texto).ok, false, 'OGG que não é Opus não serve')
+  assert.equal(s.guardarAudio('dormindo', wavDe(3), texto).ok, true)
+  assert.equal(s.audioValido('dormindo'), true)
+  assert.ok(s.caminhoAudio('dormindo'))
+  await s.aoReceber(msg('oi'))
+  assert.equal(enviado[0].tipo, 'audio')
+  assert.equal(s.apagarAudio('dormindo').ok, true)
+  assert.equal(s.caminhoAudio('dormindo'), null)
+  assert.equal(s.apagarAudio('dormindo').ok, false)
+})
+
+test('voz do Gemini: desligada por padrão, e só gera depois de ligar', async () => {
+  let chamadas = 0
+  const ia = { falar: async (texto, voz) => { chamadas++; return wavDe(2) } }
+  const { s } = montar({ ia })
+  assert.match((await s.gerarVoz('dormindo')).texto, /desligada/)
+  assert.equal(chamadas, 0, 'nada sai do celular sem ligar')
+  s.configurar({ tts: true, voz: 'Kore' })
+  assert.equal((await s.gerarVoz('dormindo')).ok, true)
+  assert.equal(chamadas, 1)
+  assert.equal(s.audioValido('dormindo'), true)
+  assert.equal((await s.gerarVoz('normal')).ok, false)
+  const m2 = montar({ ia: { falar: async () => { throw new Error('sem internet') } } })
+  m2.s.configurar({ tts: true })
+  assert.match((await m2.s.gerarVoz('fora')).texto, /Não consegui gerar a voz: sem internet/)
+})
+
+test('sem o Lançador: tudo (situação, horário, áudio, recado) funciona só com o painel e o WhatsApp', async () => {
+  // nenhuma rota /api/lancador é usada aqui: só as funções que o painel e o WhatsApp chamam
+  const { banco, s, enviado, msg, avancar } = montar()
+  s.configurar({ dono: 'Wiliam', assistente: 'Ágata' })
+  assert.equal(s.definirHorarios([{ situacao: 'dormindo', de: '15:00', ate: '16:00', dias: '6' }]).ok, true)
+  assert.equal(s.estado().situacao, 'dormindo')
+  assert.equal(s.guardarAudio('dormindo', wavDe(2), s.textoFinal('dormindo')).ok, true)
+  assert.equal(await s.aoReceber(msg('oi')), 'tratada')
+  assert.equal(enviado[0].tipo, 'audio')
+  assert.equal(banco.recadosNaoLidos().length, 1)
+  assert.match(s.resumo({ marcar: true }).texto, /1 recado/)
+  avancar(2 * HORA)
+  s.verificar()
+  assert.equal(s.estado().situacao, 'normal')
 })

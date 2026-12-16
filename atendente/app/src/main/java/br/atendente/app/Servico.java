@@ -43,6 +43,8 @@ public class Servico extends Service {
     static volatile String estado = "desligado";
     static volatile String detalhe = "";
     static volatile Runnable aoMudar;
+    /** Código que só o app conhece, sorteado a cada vez que o programa liga (o Detector avisa chamada e Não perturbe com ele). */
+    static volatile String tokenApp;
 
     private volatile Process processo;
     private Thread vigia;
@@ -165,6 +167,8 @@ public class Servico extends Service {
                 mudar("ligando", "");
                 ProcessBuilder pb = Node.comando(this, "src/index.js");
                 pb.environment().put("LOG", "info");
+                tokenApp = java.util.UUID.randomUUID().toString();
+                pb.environment().put("GATILHO_APP", tokenApp);
                 pb.environment().put("AVISOS_APP", "1"); // linhas "@@aviso {json}" viram notificação (Lancador.avisar)
                 processo = pb.start();
                 escrever("— Atendimento ligado em " + agora() + " (Node " + Node.versaoDoNode(this) + ", programa " + Node.versaoPrograma(this) + ") —");
@@ -179,6 +183,7 @@ public class Servico extends Service {
                 }
                 int saida = processo.waitFor();
                 processo = null;
+                tokenApp = null;
                 if (!querLigado) break;
                 escrever("— O programa parou (saída " + saida + ") em " + agora() + " —");
                 mudar("caiu", "Saída " + saida + ".");

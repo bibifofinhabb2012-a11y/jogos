@@ -133,8 +133,10 @@ public class MainActivity extends Activity implements Atualizar.Ouvinte {
     private void telaPermissoes() {
         boolean notif = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         boolean bat = semEconomia();
+        boolean det = Detector.permitido(this);
         String txt = "Notificações: " + (notif ? "permitidas." : "não permitidas. Sem elas você não vê o aviso de que o atendimento está ligado.")
-                + "\nBateria: " + (bat ? "sem restrição. O Android não desliga o atendimento." : "com economia. O Android pode desligar o atendimento com a tela apagada.");
+                + "\nBateria: " + (bat ? "sem restrição. O Android não desliga o atendimento." : "com economia. O Android pode desligar o atendimento com a tela apagada.")
+                + "\nChamada do WhatsApp e Não perturbe: " + (det ? "detectados. As situações entram sozinhas." : "não detectados. Sem isso, a situação Em chamada só liga se você escolher ou se o Lançador avisar. Só lê a categoria da notificação, nunca as mensagens.");
         AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle("Permissões").setMessage(txt).setNegativeButton("Fechar", null);
         if (!notif) d.setPositiveButton("Permitir notificações", (x, y) -> {
             if (Build.VERSION.SDK_INT >= 33 && (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) || !Node.prefs(this).getBoolean("pediuNotificacao", false))) {
@@ -145,6 +147,9 @@ public class MainActivity extends Activity implements Atualizar.Ouvinte {
             }
         });
         else if (!bat) d.setPositiveButton("Tirar da economia de bateria", (x, y) -> pedirBateria());
+        if (!det) d.setNeutralButton("Detectar chamadas", (x, y) -> {
+            try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception e) { /* nada */ }
+        });
         d.show();
     }
 

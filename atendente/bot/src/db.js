@@ -223,6 +223,8 @@ export const AJUSTES_PADRAO = {
   situacao_assistente: '',      // nome da assistente ("Ágata"); o Lançador manda
   situacao_chamada_perdida: '1',  // numa situação que responde, quem ligou e você não atendeu recebe a resposta
   situacao_texto_chamada_normal: '',  // vazio = não responde chamada perdida quando você está normal
+  situacao_tts: '0',            // gerar o áudio das situações com a voz do Gemini (o texto vai ao Google)
+  situacao_voz: 'Kore',         // voz do Gemini para isso
   situacao_transcrever: '0'     // transcrever áudios do recado com IA (o áudio vai ao Google ou ao Groq)
 }
 

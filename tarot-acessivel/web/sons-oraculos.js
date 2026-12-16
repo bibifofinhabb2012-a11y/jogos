@@ -65,6 +65,27 @@ function somNota(ac, d, t, f, dur, v) {
     o.connect(g); g.connect(d); o.start(t); o.stop(t + dur / r + 0.05);
   });
 }
+// Escala pentatônica chinesa em ré (ré, mi, fá sustenido, lá, si) por duas oitavas
+const SOM_CHINESA = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 987.77];
+/** Uma corda dedilhada (guzheng): modelo de Karplus-Strong, com o ataque que sobe um pouquinho de tom, como a mão que pressiona a corda. */
+function somCorda(ac, d, t, f, v, pan, dobrar) {
+  const sr = ac.sampleRate, dur = 2.4, n = Math.floor(sr * dur), tam = Math.max(2, Math.round(sr / f));
+  const buf = ac.createBuffer(1, n, sr), x = buf.getChannelData(0), atraso = new Float32Array(tam);
+  for (let i = 0; i < tam; i++) atraso[i] = (Math.random() * 2 - 1) * (i < tam * 0.3 ? 0.55 : 1);
+  let p = 0, ant = 0;
+  for (let i = 0; i < n; i++) {
+    const a = atraso[p], b = atraso[(p + 1) % tam];
+    const novo = (a + b) * 0.5 * 0.9965;
+    x[i] = a; atraso[p] = novo; p = (p + 1) % tam; ant = a;
+  }
+  const o = ac.createBufferSource(); o.buffer = buf;
+  if (dobrar) { o.playbackRate.setValueAtTime(0.985, t); o.playbackRate.exponentialRampToValueAtTime(1, t + 0.12); }
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(5200, t); lp.frequency.exponentialRampToValueAtTime(1800, t + 1.2);
+  const g = ac.createGain(); g.gain.setValueAtTime(v * 1.9, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur - 0.05);
+  o.connect(lp); lp.connect(g);
+  if (ac.createStereoPanner && pan) { const pp = ac.createStereoPanner(); pp.pan.value = pan; g.connect(pp); pp.connect(d); } else g.connect(d);
+  o.start(t); o.stop(t + dur);
+}
 /** Uma moeda de bronze batendo na mesa: batida seca, "toc" grave do corpo e o tilintar do metal, que é de parciais fora de harmonia
  *  (como em uma placa), com os agudos sumindo mais depressa. Bronze é mais quente e morre mais rápido que prata. */
 function somMoedaBronze(ac, d, t, f, v, pan, curto) {
@@ -115,8 +136,7 @@ const SOM_RECEITAS = {
   sinoSuave: (ac, d) => { tocarSino(ac, 'sino-eletronico', 0.15, d); return 1; },
   toque: (ac, d) => { const t = ac.currentTime; somNota(ac, d, t, 880, 0.35, 0.2); return 0.4; },
   nota: (ac, d, o) => { const t = ac.currentTime, i = o && o.notas && o.notas.length ? o.notas[0] : 4; somNota(ac, d, t, SOM_ESCALA_PENTA[i % 10] * 2, 1.1, 0.25); return 1.2; },
-  moedas: (ac, d) => {
-    // três moedas de bronze caindo na mesa, cada uma com duas quicadas, e o rolar final de quem assenta
+  moedasBronze: (ac, d) => {
     const t0 = ac.currentTime;
     [[0, -0.35, 1], [0.085, 0.3, 0.85], [0.17, 0, 0.95]].forEach(([atraso, pan, v]) => {
       const t = t0 + atraso + Math.random() * 0.015, f = somAleat(1250, 1750);
@@ -124,9 +144,15 @@ const SOM_RECEITAS = {
       somMoedaBronze(ac, d, t + 0.075 + Math.random() * 0.02, f * somAleat(0.97, 1.03), 0.14 * v, pan);
       somMoedaBronze(ac, d, t + 0.135 + Math.random() * 0.02, f * somAleat(0.96, 1.04), 0.06 * v, pan);
     });
-    let t = t0 + 0.3, gap = 0.055;
-    for (let k = 0; k < 7; k++) { somMoedaBronze(ac, d, t, somAleat(1300, 1500), 0.07 * Math.pow(0.75, k), 0, 0.4); t += gap; gap *= 0.78; }
     return 0.9;
+  },
+  // as três moedas viram três cordas de um guzheng (escala pentatônica chinesa), dedilhadas uma depois da outra
+  moedas: (ac, d) => {
+    const t0 = ac.currentTime, base = somAleat(0, 1) < 0.5 ? 0 : 1;
+    const grau = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => SOM_CHINESA[(k + base * 2) % 10]);
+    const n = [grau[Math.floor(Math.random() * 10)], grau[Math.floor(Math.random() * 10)], grau[Math.floor(Math.random() * 10)]].sort((a, b) => a - b);
+    n.forEach((f, k) => somCorda(ac, d, t0 + k * 0.075, f, 0.3 - k * 0.04, [-0.3, 0, 0.3][k], k === 2));
+    return 1.8;
   },
   dados: (ac, d) => {
     const t0 = ac.currentTime; let t = t0, gap = 0.045;

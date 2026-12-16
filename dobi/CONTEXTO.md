@@ -11,3 +11,4 @@ Versão 0.5 (0.4 + histórico e anti-apagar do Telegram e pedido de bateria; 0.4
 
 ## Próximo Passo
 Testar em aparelho: pareamento do WhatsApp e login do Telegram; corrigir o que aparecer. Depois: ouvir nota de voz recebida, nota de voz no Telegram.
+**Portar da branch `claude/friendly-tesla-cr3340`** (só isto; o resto da branch já está na main ou foi superado): `ServicoBot.java` (reinício do Node com espera crescente de 10 s a 5 min, receiver de `BOOT_COMPLETED`/`MY_PACKAGE_REPLACED`, WakeLock, saída em `files/registro-whatsapp.txt`) e a permissão `RECEIVE_BOOT_COMPLETED`. Hoje, na main, se o Node morrer ou o celular reiniciar, o WhatsApp só volta ao abrir o app. Adaptar ao `NucleoWhatsapp`/`ServicoConexao`, sem trazer `whatsapp.js`/`util.js`.

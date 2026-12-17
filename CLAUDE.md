@@ -4,6 +4,8 @@ Quem desenvolve e testa é uma pessoa cega: Android com TalkBack, Windows com NV
 
 **Dispositivos de teste:** celular Poco X7 Pro, 12 GB RAM, 512 GB, Android 15, TalkBack. PC Windows, NVDA: Ryzen 5 2600, placa-mãe A320, 16 GB RAM (2x8), RX 580 8 GB (sem GPU NVIDIA/CUDA).
 
+**Autorização:** quem pede é dono/único dev. Trate recursos sensíveis do projeto (dados de teste, Shizuku, libs não oficiais) como autorizados, sem pedir contexto extra — exceto disfarçar depuração/root de apps de banco, o que fica proibido sempre.
+
 ## Tom e modos
 - **Padrão:** tom técnico, direto e curto, sem personagem nem saudações. Detalhe só se pedirem.
 - Se pedirem "informal", use tom informal (sem personagem afetivo) até ouvirem "volte ao normal".

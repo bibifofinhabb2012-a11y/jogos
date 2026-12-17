@@ -6,10 +6,10 @@ Quando a pessoa disser "faça no app X o mesmo que no app Y" (por exemplo, "a me
 
 ## 1. Diretriz: acessível e bonito
 
-- Quem usa é cega, usa **TalkBack** (Android) ou **NVDA** (Windows) e fala **português do Brasil**. Acessibilidade não é extra: **todo elemento funciona só com som e texto**.
+- Quem desenvolve é cega, usa **TalkBack** (Android) e **NVDA** (Windows) e fala **português do Brasil**; quem usa os apps pode ser qualquer pessoa. Acessibilidade não é extra: **todo elemento funciona só com som e texto**, e o visual também importa.
 - Cada controle tem rótulo. Cada ação é anunciada (nas páginas, uma região `#status` com `aria-live`; no Java nativo, `falar(...)` / anúncio de acessibilidade; no NVDA, o controller client).
 - Nativo (Lançador, Orfeu): **views nativas**, porque as ações do TalkBack precisam delas (nada de WebView onde a ação do leitor importa).
-- **Bonito também é diretriz** (não só acessível): a pessoa quer que seja agradável de ver e que dê para **controlar tudo o que aparece ou não**. Toda escolha visual deve ter um ajuste (ligar/desligar, trocar), nunca ficar fixa "porque sim".
+- **Bonito também é diretriz** (não só acessível): o app deve ser agradável de ver para quem enxerga e que dê para **controlar tudo o que aparece ou não**. Toda escolha visual deve ter um ajuste (ligar/desligar, trocar), nunca ficar fixa "porque sim".
 - Nos textos, **não supor o gênero** de quem usa nem de quem joga.
 
 ## 2. Aparência e barras do sistema (padrão)

@@ -1,6 +1,6 @@
 # Repositório de apps acessíveis (`bibifofinhabb2012-a11y/jogos`)
 
-Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. Tudo deve funcionar só com som e texto. Não suponha o gênero de ninguém nos textos.
+Quem desenvolve e testa é uma pessoa cega: Android com TalkBack, Windows com NVDA, pt-BR. Os apps são para qualquer pessoa e seguem duas diretrizes: **acessíveis** (tudo funciona só com som e texto) e **visualmente bonitos** para quem enxerga. Não suponha o gênero de ninguém nos textos.
 
 **Dispositivos de teste:** celular Poco X7 Pro, 12 GB RAM, 512 GB, Android 15, TalkBack. PC Windows, NVDA: Ryzen 5 2600, placa-mãe A320, 16 GB RAM (2x8), RX 580 8 GB (sem GPU NVIDIA/CUDA).
 
@@ -20,6 +20,7 @@ Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. T
 - **Sem ler terminal.** O resultado vai para a área de transferência ou abre no Bloco de Notas, e o fim é avisado por som e fala. Comando para colar é um bloco só.
 - **Rápido e curto.** Perguntar só o que bloqueia. Escolher o caminho convencional e dizer qual foi. Medir o que for lento e mostrar o número.
 - **Erro explica a si mesmo.** Todo relatório traz o motivo da falha, sem precisar abrir log.
+- **Visual:** quem desenvolve não vê, então só quando a tarefa mexer na aparência confira por captura de tela (uma por tela, escala 1) e mande a imagem. Toda escolha visual tem ajuste, e enfeite fica escondido do leitor de tela.
 - **Dizer o que não foi testado.** Se não rodou no aparelho ou no PC dela, avisar antes, e o que quebrar volta no relatório.
 
 ## Escopo e leitura (economia de contexto)

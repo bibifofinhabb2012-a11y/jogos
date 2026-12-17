@@ -526,7 +526,7 @@ public class Ajudante extends AccessibilityService {
         if (t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             Agente.telaMudou();
             String pkg = e.getPackageName() == null ? "" : e.getPackageName().toString();
-            if (!pkg.equals(getPackageName()) && Banco.pausaAutomatica(this) && Banco.eBanco(this, pkg)) pausarPorBanco(this);
+            if (!pkg.equals(getPackageName()) && Banco.pausaAutomatica(this) && Banco.eBanco(this, pkg)) { Banco.avisarRisco(this); pausarPorBanco(this); }
         }
         if (t == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) Agente.telaMudou();
         if (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { if (!faz(this, "whatsapp")) return; try { Atendimento.digitando(this, e); } catch (Throwable x) { /* nada */ } return; }

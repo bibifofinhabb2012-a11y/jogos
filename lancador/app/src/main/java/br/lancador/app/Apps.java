@@ -148,6 +148,7 @@ class Apps {
         if (a == null) return false;
         // 2.31: banco: desliga o Ajudante ANTES de abrir (o banco checa ao abrir; depois é tarde)
         if (!a.trabalho && Banco.pausaAutomatica(ctx) && Banco.eBanco(ctx, a.cn.getPackageName()) && Ajudante.ativo != null) {
+            Banco.avisarRisco(ctx);
             Ajudante.pausarPorBanco(ctx, false);
             final long ini = System.currentTimeMillis();
             final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());

@@ -34,46 +34,68 @@ class Hls {
 
     static final String UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
 
-    /** Baixa para `saida` e devolve "mp4" (arquivo direto ou fMP4) ou "ts". */
-    static String baixar(String pagina, String cookie, File saida, Ouvinte o) throws Exception {
-        o.estagio("Lendo a página do vídeo");
+    /** O endereço de mídia que o player e o download usam. tipo: "mp4" (arquivo direto) ou "hls" (lista de pedaços). */
+    static class Fonte { String url, tipo; }
+
+    /**
+     * Procura na página o endereço do vídeo. menor=true pega a menor qualidade (só áudio, ou download);
+     * false pega uma qualidade média, boa para ver na tela do celular.
+     */
+    static Fonte achar(String pagina, String cookie, boolean menor, Ouvinte o) throws Exception {
+        if (o != null) o.estagio("Lendo a página do vídeo");
         String html = new String(get(pagina, cookie, pagina, 8_000_000), "UTF-8");
         String norm = html.replace("\\/", "/").replace("&amp;", "&").replace("\\u0026", "&").replace("\\u002F", "/");
-
-        Matcher mp4 = Pattern.compile("setVideoUrlLow\\('([^']+)'").matcher(norm);
-        if (mp4.find()) {
-            o.estagio("Baixando o arquivo");
-            direto(mp4.group(1), cookie, pagina, saida, o);
-            return "mp4";
-        }
+        Fonte f = new Fonte();
+        Matcher alta = menor ? null : Pattern.compile("setVideoUrlHigh\\('([^']+)'").matcher(norm);
+        Matcher baixa = Pattern.compile("setVideoUrlLow\\('([^']+)'").matcher(norm);
+        if (alta != null && alta.find()) { f.url = alta.group(1); f.tipo = "mp4"; return f; }
+        if (baixa.find()) { f.url = baixa.group(1); f.tipo = "mp4"; return f; }
         Set<String> candidatos = new LinkedHashSet<>();
         Matcher h = Pattern.compile("https?://[^\"'\\s<>\\\\]+?\\.m3u8[^\"'\\s<>\\\\]*").matcher(norm);
         while (h.find() && candidatos.size() < 8) candidatos.add(h.group());
         if (candidatos.isEmpty())
             throw new Exception("Não achei o endereço do vídeo na página. O site pode ter mudado, ou este vídeo exige login.");
-        String lista = escolher(candidatos, cookie, pagina);
+        String lista = escolher(candidatos, cookie, pagina, menor);
         if (lista == null) throw new Exception("As listas de vídeo da página não abriram (podem ter expirado).");
+        f.url = lista; f.tipo = "hls";
+        return f;
+    }
+
+    /** Baixa a menor qualidade para `saida` e devolve "mp4" (arquivo direto ou fMP4) ou "ts". */
+    static String baixar(String pagina, String cookie, File saida, Ouvinte o) throws Exception {
+        Fonte f = achar(pagina, cookie, true, o);
+        if (f.tipo.equals("mp4")) {
+            o.estagio("Baixando o arquivo");
+            direto(f.url, cookie, pagina, saida, o);
+            return "mp4";
+        }
         o.estagio("Baixando os pedaços");
-        return pedacos(lista, cookie, pagina, saida, o);
+        return pedacos(f.url, cookie, pagina, saida, o);
     }
 
     // ------------------------------------------------------------ escolher a menor qualidade
-    static String modelo(String c) {
+    /** Preenche o modelo de endereço (xHamster): alvo 0 = menor altura; senão, a altura mais perto do alvo. */
+    static String modelo(String c, int alvo) {
         if (!c.contains("_TPL_")) return c;
         Matcher m = Pattern.compile("multi=([^/]+)/").matcher(c);
         if (!m.find()) return c;
-        String melhor = null; int menor = Integer.MAX_VALUE;
+        String melhor = null; int dist = Integer.MAX_VALUE;
         for (String t : m.group(1).split(",")) {
             Matcher q = Pattern.compile("\\d+x(\\d+):([^:]+):").matcher(t);
-            if (q.find()) { int alt = Integer.parseInt(q.group(1)); if (alt < menor) { menor = alt; melhor = q.group(2); } }
+            if (!q.find()) continue;
+            int alt = Integer.parseInt(q.group(1));
+            int d = alvo == 0 ? alt : Math.abs(alt - alvo);
+            if (d < dist) { dist = d; melhor = q.group(2); }
         }
         return melhor == null ? c : c.replace("_TPL_", melhor);
     }
 
-    static String escolher(Set<String> candidatos, String cookie, String ref) {
-        String melhor = null; long menor = Long.MAX_VALUE;
+    /** Escolhe a lista de mídia: a de menor banda, ou (menor=false) a de maior banda até 2,5 Mbps. */
+    static String escolher(Set<String> candidatos, String cookie, String ref, boolean menor) {
+        String melhor = null; long bwMelhor = menor ? Long.MAX_VALUE : -1;
+        String menorUrl = null; long menorBw = Long.MAX_VALUE;
         for (String c0 : candidatos) {
-            String c = modelo(c0);
+            String c = modelo(c0, menor ? 0 : 480);
             String txt;
             try { txt = new String(get(c, cookie, ref, 2_000_000), "UTF-8"); } catch (Exception e) { continue; }
             if (txt.contains("#EXT-X-STREAM-INF")) {
@@ -84,11 +106,14 @@ class Hls {
                     Matcher b = Pattern.compile("BANDWIDTH=(\\d+)").matcher(ls[i]);
                     if (b.find()) bw = Long.parseLong(b.group(1));
                     int j = i + 1; while (j < ls.length && (ls[j].isEmpty() || ls[j].startsWith("#"))) j++;
-                    if (j < ls.length && bw < menor) { menor = bw; melhor = resolver(c, ls[j].trim()); }
+                    if (j >= ls.length) continue;
+                    String u = resolver(c, ls[j].trim());
+                    if (bw < menorBw) { menorBw = bw; menorUrl = u; }
+                    if (menor ? bw < bwMelhor : (bw <= 2_500_000L && bw > bwMelhor)) { bwMelhor = bw; melhor = u; }
                 }
-            } else if (txt.contains("#EXTINF") && melhor == null) melhor = c;
+            } else if (txt.contains("#EXTINF") && melhor == null) { melhor = c; if (menorUrl == null) menorUrl = c; }
         }
-        return melhor;
+        return melhor != null ? melhor : menorUrl;
     }
 
     // ------------------------------------------------------------ baixar os pedaços

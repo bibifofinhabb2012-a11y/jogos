@@ -2,17 +2,26 @@
 
 ## Resumo (memória rápida)
 - **O que é:** app Android acessível para buscar e ouvir/ver vídeos de Pornhub, XVideos e xHamster. Telas: busca (com botão de site), resultados, player, baixados, favoritos, ajustes.
-- **Como funciona:** duas WebViews escondidas (`Site` lê resultados com `web/extrair.js`; o player usa `web/controle.js` sobre o `<video>` da página). A interface é toda nativa.
+- **Como funciona:** uma WebView escondida lê os resultados (`Site`, `web/extrair-<site>.js`). O player é nativo (`Tocador`, ExoPlayer): `Hls.achar` lê a página do vídeo, acha o mp4 ou a lista HLS e o app toca esse endereço, em só áudio (menor qualidade, faixa de vídeo desligada) ou com vídeo (qualidade média, SurfaceView). A interface é toda nativa.
+- **Por que não a página do site:** no 0.2 o `<video>` do site não carregava a mídia na WebView (duração 0) e `play()` era interrompido. O download já resolvia o endereço certo, então o 0.3 usa o mesmo.
 - **Privacidade:** sem conta, sem envio; histórico e favoritos só em `SharedPreferences`; notificação discreta ("Brinca") por padrão; chacoalhar ou "Silenciar já" pausa e vai para o fundo.
 - **Bloqueio:** só os hosts do site em uso (`web/site.json`) carregam; o resto é barrado e listado no relatório. Ajuste "Bloquear anúncios" desliga isso se algum vídeo não tocar.
 - **Idade:** confirmação própria na primeira abertura; o cookie de maioridade do site é posto pelo app (`Nav.marcarMaioridade`) e o JS clica no aviso se aparecer.
-- **Versão atual:** 0.2 (0.1 compilada). APK `downloads/brinca.apk`, assinado por `VOZ_FRASE`.
+- **Versão atual:** 0.3 (0.2 compilada e testada no Poco: busca e download ok; player pela página não tocava). APK `downloads/brinca.apk`, assinado por `VOZ_FRASE`.
 
 ## Sites e seletores (conferidos no site real em 17/12/2026)
 - **Pornhub:** `li.pcVideoListItem`, `.duration`; visualizações não vêm na lista. Vídeo: só HLS (240p a 1080p, som junto, sem faixa só de áudio), mp4 vem vazio sem login. Tem um `<video>` de anúncio (`pre_videos`) que o `controle.js` ignora.
 - **XVideos:** `div.thumb-block[data-eid]`, página começa em 0 (`p=`). Vídeo: `setVideoUrlLow('...mp4')` (mp4 direto) e `setVideoHLS`.
 - **xHamster:** os blocos só são desenhados ao rolar, então `extrair-xh.js` lê `window.initials.searchResult.videoThumbProps`. Vídeo: m3u8 com `_TPL_` e `multi=...` (escolhe a menor altura), pedaços fMP4 com `EXT-X-MAP`.
 - **Download (`Hls.java`):** acha o mp4 ou os m3u8 na página, escolhe a menor banda, baixa em ordem (AES-128 suportado), `Audio.extrair` copia a faixa AAC para .m4a sem recodificar, `Audio.salvar` põe em Música/Brinca (MediaStore no Android 10+).
+
+## Para conferir no aparelho (0.3)
+- O ExoPlayer tocar o HLS .ts do Pornhub, o mp4 do XVideos e o fMP4 com AV1 do xHamster (com a faixa de vídeo desligada) e funcionar com a tela apagada.
+- Referer: o Pornhub entrega os pedaços só com Referer? (o download funcionou com ele).
+- No modo com vídeo, a imagem aparecer na SurfaceView; ao mudar de só áudio para vídeo no meio, continua na qualidade baixa até abrir de novo.
+
+## Do 0.2 (conferido pelo relatório)
+- Busca em 2,8 s com 30 resultados; download de 13,5 MB em 7,3 s e .m4a de 7,8 MB gravado em Música/Brinca pelo MediaStore: ok no Android 17.
 
 ## Para conferir no aparelho (0.2)
 - `MediaExtractor` abrir o .ts do Pornhub e o fMP4 com AV1 do xHamster e achar a faixa de áudio; `MediaMuxer` gravar o m4a (testado só com ffmpeg: a cópia da faixa funciona).

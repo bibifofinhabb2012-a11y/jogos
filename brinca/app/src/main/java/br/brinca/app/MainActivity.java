@@ -27,6 +27,7 @@ import android.speech.RecognizerIntent;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -80,10 +81,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     // player
     private List<Item> fila = new ArrayList<>();
     private int indice;
-    private WebView playerWeb;
+    private Tocador tocador;
+    private SurfaceView tela_;
+    private int geracaoPlayer;
     private TextView estadoPlayer;
     private Button botaoTocar, botaoVel, botaoModo, botaoSono, botaoFav;
-    private MediaPlayer mp;
     private boolean local;
     private List<Audio.Baixado> baixados = new ArrayList<>();
     private boolean tocando, semVideo = true;
@@ -581,12 +583,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     // ---------------------------------------------------------------- player
-    private class Ponte {
-        @JavascriptInterface public void estado(String j) { h.post(() -> chegouEstado(j)); }
-        @JavascriptInterface public void acabou() { h.post(MainActivity.this::acabouVideo); }
-        @JavascriptInterface public void log(String t) { Reg.a("página: " + t); }
-    }
-
     private void abrirPlayer(List<Item> lista, int k, boolean audio) {
         fila = new ArrayList<>(lista); indice = k; soAudio = audio;
         tocarIndice(k);
@@ -654,14 +650,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(botao("Silenciar já", this::silenciarJa));
         c.addView(botao("Voltar à lista", () -> onBackPressed()));
         if (!atual.local()) {
-            // a janela do vídeo vem por último; no modo só áudio fica minúscula e invisível
-            if (playerWeb == null) playerWeb = Nav.criar(this, new Ponte(), (w, url) -> h.post(() -> {
-                w.evaluateJavascript(Nav.lerAsset(this, "comum.js"), v -> w.evaluateJavascript(Nav.lerAsset(this, "controle.js"), null));
-            }));
-            if (playerWeb.getParent() != null) ((ViewGroup) playerWeb.getParent()).removeView(playerWeb);
-            c.addView(playerWeb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
+            // a imagem do vídeo vem por último; no modo só áudio fica escondida
+            tela_ = new SurfaceView(this);
+            tela_.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            c.addView(tela_, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(230)));
             ajustarJanelaVideo();
-        }
+        } else tela_ = null;
         atualizarTextoPlayer();
         focar(botaoTocar);
     }
@@ -683,110 +677,109 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void ajustarJanelaVideo() {
-        if (playerWeb == null) return;
-        ViewGroup.LayoutParams lp = playerWeb.getLayoutParams();
-        if (lp == null) return;
-        lp.height = soAudio ? dp(2) : dp(230);
-        playerWeb.setLayoutParams(lp);
-        playerWeb.setAlpha(soAudio ? 0f : 1f);
+        if (tela_ != null) tela_.setVisibility(soAudio ? View.GONE : View.VISIBLE);
+        if (tocador != null) { tocador.soAudio(soAudio); tocador.tela(soAudio ? null : tela_); }
     }
 
     private String formatarTaxa(float t) { return (t == (int) t ? String.valueOf((int) t) : String.valueOf(t)).replace('.', ',') + "x"; }
 
-    /** Manda um comando ao que estiver tocando: a página do site ou o arquivo baixado. */
+    /** Manda um comando ao player. */
     private void ctl(String cmd, double x) {
-        if (local) {
-            if (mp == null) return;
-            try {
-                switch (cmd) {
-                    case "play": mp.start(); break;
-                    case "pause": mp.pause(); break;
-                    case "seek": mp.seekTo((int) Math.max(0, Math.min(mp.getDuration(), mp.getCurrentPosition() + x * 1000))); break;
-                    case "to": mp.seekTo((int) (x * 1000)); break;
-                    case "rate": { boolean tocava = mp.isPlaying(); mp.setPlaybackParams(new PlaybackParams().setSpeed((float) x)); if (!tocava) mp.pause(); break; }
-                    case "mute": mp.setVolume(x > 0 ? 0f : 1f, x > 0 ? 0f : 1f); break;
-                    default: break;
-                }
-            } catch (Exception e) { Reg.a("player local " + cmd + ": " + e); }
-        } else js("window.__b&&__b.cmd('" + cmd + "'," + x + ")");
+        if (tocador == null) return;
+        switch (cmd) {
+            case "play": tocador.tocar(); break;
+            case "pause": tocador.pausar(); break;
+            case "seek": tocador.pular(x); break;
+            case "to": tocador.irPara(x); break;
+            case "rate": tocador.taxa((float) x); break;
+            case "mute": tocador.mudo(x > 0); break;
+            default: break;
+        }
     }
 
     private void pararFontes() {
         h.removeCallbacks(tique);
-        if (mp != null) { try { mp.release(); } catch (Exception e) { /* nada */ } mp = null; }
-        if (playerWeb != null) playerWeb.loadUrl("about:blank");
+        h.removeCallbacks(vigia);
+        geracaoPlayer++;
+        if (tocador != null) { tocador.liberar(); tocador = null; }
     }
 
     private void tocarIndice(int k) {
         if (k < 0 || k >= fila.size()) return;
-        indice = k; semVideo = true; tocando = false; tPos = 0; tDur = 0; semSinal = 0;
-        Item it = fila.get(k);
+        indice = k; semVideo = true; tocando = false; tPos = 0; tDur = 0;
+        final Item it = fila.get(k);
         tituloPlayer = it.t;
         pararFontes();
         local = it.local();
         desenharPlayer();
         falar("Abrindo " + it.t);
         Reproducao.iniciar(this);
+        final int g = geracaoPlayer;
+        tocador = new Tocador(this, new Tocador.Ouvinte() {
+            @Override public void pronto(double dur) {
+                if (g != geracaoPlayer) return;
+                semVideo = false;
+                Reg.a("pronto, duração " + (int) dur + " s");
+                if (Math.abs(taxa - 1f) > 0.01f) ctl("rate", taxa);
+                falar("Tocando. " + (dur > 0 ? Item.tempo((int) dur) : ""));
+            }
+            @Override public void acabou() { if (g == geracaoPlayer) acabouVideo(); }
+            @Override public void erro(String m) {
+                if (g != geracaoPlayer) return;
+                Reg.a("erro do player: " + m);
+                falar("Não consegui tocar. " + m);
+                if (estadoPlayer != null) estadoPlayer.setText("Erro: " + m);
+            }
+        });
+        h.postDelayed(vigia, 25000);
         if (local) {
             Reg.a("abrindo baixado " + it.t);
-            try {
-                mp = new MediaPlayer();
-                mp.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).setUsage(AudioAttributes.USAGE_MEDIA).build());
-                mp.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
-                mp.setDataSource(this, Uri.parse(it.u));
-                mp.setOnPreparedListener(m -> {
-                    semVideo = false;
-                    m.start();
-                    if (Math.abs(taxa - 1f) > 0.01f) ctl("rate", taxa);
-                    falar("Tocando. " + Item.tempo(m.getDuration() / 1000));
-                    h.post(tique);
-                });
-                mp.setOnCompletionListener(m -> acabouVideo());
-                mp.setOnErrorListener((m, what, extra) -> { Reg.a("player local erro " + what + "/" + extra); falar("Não consegui tocar este arquivo."); return true; });
-                mp.prepareAsync();
-            } catch (Exception e) { Reg.a("player local: " + e); falar("Não consegui abrir este arquivo. " + e.getMessage()); }
+            iniciarTocador(it.u, null);
             return;
         }
         Nav.usar(it.siteId());
-        Nav.marcarMaioridade();
-        Reg.a("abrindo vídeo " + it.k + " em " + Nav.atual.nome + " (" + (soAudio ? "só áudio" : "com vídeo") + ")");
-        playerWeb.loadUrl(it.url());
-        h.removeCallbacks(vigia);
-        h.postDelayed(vigia, 1000);
+        final String cookie = Nav.atual.cookieTexto(), pagina = it.url();
+        final boolean so = soAudio;
+        Reg.a("abrindo " + it.k + " em " + Nav.atual.nome + " (" + (so ? "só áudio" : "com vídeo") + ")");
+        new Thread(() -> {
+            try {
+                final Hls.Fonte f = Hls.achar(pagina, cookie, so, null);
+                h.post(() -> {
+                    if (g != geracaoPlayer || tocador == null) return;
+                    Reg.a("fonte " + f.tipo + " em " + android.net.Uri.parse(f.url).getHost());
+                    iniciarTocador(f.url, pagina);
+                });
+            } catch (Exception e) {
+                final String m = e.getMessage() == null ? e.toString() : e.getMessage();
+                h.post(() -> {
+                    if (g != geracaoPlayer) return;
+                    Reg.a("sem fonte de vídeo: " + m);
+                    falar("Não consegui abrir o vídeo. " + m);
+                    if (estadoPlayer != null) estadoPlayer.setText("Erro: " + m);
+                });
+            }
+        }, "fonte").start();
+    }
+
+    private void iniciarTocador(String url, String referer) {
+        if (tocador == null) return;
+        tocador.tela(soAudio ? null : tela_);
+        tocador.abrir(url, referer, soAudio);
+        h.removeCallbacks(tique);
+        h.post(tique);
     }
 
     private final Runnable tique = new Runnable() {
         @Override public void run() {
-            if (!local || mp == null) return;
-            try { aplicarEstado(mp.isPlaying(), mp.getCurrentPosition() / 1000.0, mp.getDuration() / 1000.0); } catch (Exception e) { return; }
+            if (tocador == null) return;
+            if (!semVideo) aplicarEstado(tocador.tocando(), tocador.posicao(), tocador.duracao());
             h.postDelayed(this, 1000);
         }
     };
 
-    private void js(String codigo) { if (playerWeb != null) playerWeb.evaluateJavascript(codigo, null); }
-
-    private void chegouEstado(String j) {
-        if (local || tela != T_PLAYER) return;
-        try {
-            JSONObject o = new JSONObject(j);
-            semSinal = 0;
-            if (o.optBoolean("sem", true)) { semVideo = true; ultimoTexto = o.optString("trecho"); return; }
-            String tit = o.optString("titulo");
-            if (!tit.isEmpty() && tituloPlayer.isEmpty()) tituloPlayer = tit;
-            aplicarEstado(o.optBoolean("tocando"), o.optDouble("t"), o.optDouble("d"));
-        } catch (Exception e) { Reg.a("estado ilegível: " + e); }
-    }
-
     private void aplicarEstado(boolean toc, double pos, double dur) {
-        boolean primeira = semVideo;
-        semVideo = false;
         boolean antes = tocando;
         tocando = toc; tPos = pos; tDur = dur;
-        if (primeira && !local) {
-            Reg.a("vídeo pronto, duração " + (int) tDur + " s");
-            js("window.__b&&(__b.cmd('rate'," + taxa + "),__b.cmd('play'))");
-            falar("Tocando. " + (tDur > 0 ? Item.tempo((int) tDur) : ""));
-        }
         if (antes != tocando && botaoTocar != null) botaoTocar.setText(tocando ? "Pausar" : "Tocar");
         atualizarTextoPlayer();
         long agora = System.currentTimeMillis();
@@ -796,20 +789,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
-    /** Se a página não mostra vídeo depois de um tempo, o relatório diz o que havia. */
+    /** Se nada tocou em 25 segundos, o relatório diz o estágio. */
     private final Runnable vigia = new Runnable() {
-        int n;
         @Override public void run() {
-            if (tela != T_PLAYER || local) { n = 0; return; }
-            if (semVideo) {
-                n++;
-                if (n == 20) { // 20 segundos
-                    Reg.a("sem vídeo na página após 20 s. Começo do texto: " + ultimoTexto);
-                    falar("O vídeo não apareceu na página. Pode ser aviso do site ou mudança no layout. Use Copiar relatório nos ajustes.");
-                    n = 0; return;
-                }
-                h.postDelayed(this, 1000);
-            } else n = 0;
+            if (tela != T_PLAYER || !semVideo) return;
+            Reg.a("ainda carregando após 25 s");
+            falar("Está demorando para carregar. Se não começar, use Copiar relatório nos ajustes.");
         }
     };
 
@@ -874,7 +859,6 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void fecharPlayer() {
         h.removeCallbacks(vigia);
-        if (playerWeb != null && playerWeb.getParent() != null) ((ViewGroup) playerWeb.getParent()).removeView(playerWeb);
         pararFontes();
         Reproducao.parar(this);
         tocando = false; semVideo = true; fimSono = 0; local = false;

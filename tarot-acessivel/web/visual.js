@@ -7,7 +7,7 @@
 'use strict';
 
 /** Telas cujos botões de menu viram "título + descrição". */
-const VIS_MENUS = ['tela-inicio', 'tela-catalogo', 'tela-biblioteca', 'tela-mais', 'tela-oraculos', 'tela-calculos', 'tela-ajustes', 'tela-consulentes'];
+const VIS_MENUS = ['tela-inicio', 'tela-catalogo', 'tela-consultar', 'tela-config', 'tela-mais', 'tela-oraculos', 'tela-calculos', 'tela-ajustes', 'tela-consulentes'];
 const VIS_TITULO = /^([^:.]{3,48}): (.{10,})$/;
 const VIS_PONTO = /^([^:.]{3,48})\. (.{10,})$/;
 

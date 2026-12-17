@@ -293,3 +293,10 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 - Testes: capturas antes e depois de início, Oráculos por grupo, Mais oráculos e Ajustes; nomes falados dos botões iguais aos de antes; ligar e desligar `menuLinhas`; Mapa astral, Cabala (tiragem e esfera), I Ching e Sinastria (PDF) sem erro; `testar_mapa.js`, `testar_sinastria.js`, `testar_sinastria_temas.js`. Não rodei o axe nem testei em aparelho ou com TalkBack.
 - Não mexi: Mesa, Consulentes e Início por grupos além do CSS comum (cartões, blocos e traço). Ficaram para quando a pessoa pedir.
 
+## Versão 1.41 — telas enxutas (17/12/2026, preparada, não compilada)
+- Início com 3 botões fixos: Consultar (`b-consultar` abre `tela-consultar`), Arquivo e baralhos (`tela-consulentes` agora traz `b-historico` e `b-baralhos`) e Perfil e ajustes (`b-config`, `tela-config`: Perfil, Ajustes, celular como baralho, Diagnóstico, Como usar). `b-nova` ficou escondido (atalho Control N do PC).
+- Consultar: `b-um-oraculo` (catálogo curto, `tela-catalogo`, botões sem descrição longa) e `b-consulta-com` (Nova consulta). Tiragem rápida e Biblioteca deixaram de existir como botões.
+- Nova consulta: Passo 1 quem (sem "Sem consulente"; escolher ou criar), pergunta e tema em `details`; Passo 2 grupos em `details` com contagem no título; predefinições em `details`.
+- `tela-arquivo` (`ar-*`) substitui os 10 botões de arquivo da ficha e da consulta (`cn-arquivo`, `cc-arquivo`, `csAbrirArquivo` em `consulentes.js`).
+- Removido: `praticar.js`, `tela-quiz`, bloco `e-praticar`, texto Praticar do Como usar, `modoPraticar`.
+- Testes: navegador (390 px), todos os botões abrem a tela certa, nenhum erro de JavaScript. TalkBack e PDF no aparelho não testados.

@@ -5,6 +5,16 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.41': [
+    ['Telas mais simples (novo)', [
+      ['A tela inicial tem Consultar, Arquivo e baralhos e Perfil e ajustes. Atualizar e Voltar para a consulta ou tiragem em andamento só aparecem quando valem.', 'testado no navegador, sem TalkBack'],
+      ['Consultar tem dois caminhos: Um oráculo agora (lista por grupo, sem ficha) e Consulta com consulente.', 'testado no navegador, sem TalkBack'],
+      ['Nova consulta: Passo 1, escolher ou criar o consulente (pergunta e tema ficam recolhidos). Passo 2, grupos de oráculos recolhidos, cada um diz quantos marcou. Predefinições recolhidas.', 'testado no navegador; leitura dos grupos recolhíveis no TalkBack não testada'],
+      ['Arquivo e baralhos reúne os consulentes, as tiragens guardadas e os baralhos. Perfil e ajustes reúne Perfil, Ajustes, celular como baralho, Diagnóstico e Como usar.', 'testado no navegador'],
+      ['Na ficha do consulente e na consulta, um botão Arquivo abre a tela com as cinco opções (completo ou para entregar, PDF ou texto, guardar ou mandar).', 'testado no navegador; PDF no aparelho não testado'],
+      ['Praticar (estudo e quiz) saiu do app.', 'conferido no navegador']
+    ]]
+  ],
   '1.40': [
     ['Visual novo (novo)', [
       ['Nos menus (início, Oráculos por grupo, Biblioteca, Mais oráculos, Ajustes) cada botão mostra o título em cima e a descrição embaixo. O TalkBack deve ler o texto inteiro, como antes, uma vez só.', 'nomes falados conferidos no navegador; TalkBack não testado'],

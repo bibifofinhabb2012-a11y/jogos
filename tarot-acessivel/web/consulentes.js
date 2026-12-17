@@ -153,7 +153,7 @@ function csGravarItem(x, campos) {
 const csTiragensAvulsas = (cid) => historico.filter((h) => h.consulenteId === cid && !h.consultaId);
 const csConsultasDe = (cid) => consultas.filter((q) => q.consulenteId === cid).sort((a, b) => b.data - a.data);
 
-// ---------------------------------------------------------------- Início, Oráculos por grupo, Biblioteca
+// ---------------------------------------------------------------- Início, Consultar, Um oráculo agora, Perfil e ajustes
 const prepararInicioAntesConsulentes = PREPARAR.inicio;
 PREPARAR.inicio = () => {
   if (prepararInicioAntesConsulentes) prepararInicioAntesConsulentes();
@@ -161,13 +161,14 @@ PREPARAR.inicio = () => {
   $('b-consulta-aberta').hidden = !q;
   if (q) $('b-consulta-aberta').textContent = 'Voltar para a consulta em andamento' + (csNomeDe(q) ? ': ' + csNomeDe(q) : '');
 };
-$('b-catalogo').onclick = () => ir('catalogo');
-$('b-biblioteca').onclick = () => ir('biblioteca');
-$('cat-cartas').onclick = () => { modoPraticar = false; csRapida = true; ir('escolha'); };
+$('b-um-oraculo').onclick = () => ir('catalogo');
+$('b-consulta-com').onclick = () => csAbrirNova(null);
+$('b-config').onclick = () => ir('config');
+$('cat-cartas').onclick = () => { csRapida = true; ir('escolha'); };
 $('b-nova').addEventListener('click', () => { csRapida = true; });
 $('b-consulentes').onclick = () => ir('consulentes');
 $('b-consulta-aberta').onclick = () => { pilha.length = 0; pilha.push('inicio'); ir('consulta', true); };
-$('b-consultar').onclick = () => csAbrirNova(null);
+$('b-consultar').onclick = () => ir('consultar');
 
 // ---------------------------------------------------------------- Lista de consulentes
 function csUltimaAtividade(c) {
@@ -273,12 +274,15 @@ function csDesenharGrupos() {
   const grupos = [];
   CS_ORACULOS.forEach((o) => { if (!grupos.includes(o.grupo)) grupos.push(o.grupo); });
   grupos.forEach((g) => {
-    const fs = document.createElement('fieldset'), lg = document.createElement('legend');
-    lg.textContent = g; fs.appendChild(lg);
-    CS_ORACULOS.filter((o) => o.grupo === g).forEach((o) => {
+    const fs = document.createElement('details'), lg = document.createElement('summary');
+    const doGrupo = CS_ORACULOS.filter((o) => o.grupo === g);
+    const rotulo = () => { const n = doGrupo.filter((o) => csMarcados.has(o.id)).length; lg.textContent = g + (n ? ', ' + n + (n === 1 ? ' marcado' : ' marcados') : ''); };
+    rotulo(); fs.open = doGrupo.some((o) => csMarcados.has(o.id));
+    fs.appendChild(lg);
+    doGrupo.forEach((o) => {
       const l = document.createElement('label'), k = document.createElement('input');
       l.className = 'marca'; k.type = 'checkbox'; k.checked = csMarcados.has(o.id);
-      k.onchange = () => { if (k.checked) csMarcados.add(o.id); else csMarcados.delete(o.id); csContagem(); };
+      k.onchange = () => { if (k.checked) csMarcados.add(o.id); else csMarcados.delete(o.id); rotulo(); csContagem(); };
       l.appendChild(k); l.appendChild(document.createTextNode(' ' + o.nome));
       fs.appendChild(l);
     });
@@ -304,13 +308,13 @@ PREPARAR['consulta-nova'] = () => {
   if (!mudar) {
     const s = $('cnv-consulente'); s.innerHTML = '';
     const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); };
-    add('', 'Sem consulente (consulta avulsa)');
+    if (consulentes.length) add('', 'Escolha o consulente...');
     consulentes.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).forEach((c) => add(c.id, c.nome));
     add('+', 'Novo consulente...');
-    s.value = csConsulentePre || '';
-    if (s.value !== (csConsulentePre || '')) s.value = '';
+    s.value = csConsulentePre || (consulentes.length ? '' : '+');
+    if (s.value !== (csConsulentePre || (consulentes.length ? '' : '+'))) s.selectedIndex = 0;
     $('cnv-novo-caixa').hidden = s.value !== '+';
-    $('cnv-nome').value = ''; $('cnv-pergunta').value = ''; $('cnv-tema').value = '';
+    $('cnv-nome').value = ''; $('cnv-pergunta').value = ''; $('cnv-tema').value = ''; $('cnv-detalhes').open = false;
   }
   csDesenharGrupos(); csListarPredefinicoes();
 };
@@ -347,6 +351,7 @@ $('cnv-abrir').onclick = () => {
     return;
   }
   let cid = $('cnv-consulente').value;
+  if (!cid) { falar('Escolha o consulente ou crie um novo.', true); $('cnv-consulente').focus(); return; }
   if (cid === '+') {
     const nome = $('cnv-nome').value.trim();
     if (!nome) { falar('Escreva o nome do novo consulente.', true); $('cnv-nome').focus(); return; }
@@ -400,7 +405,6 @@ function csAbrirOraculo(q, o) {
   csDefinirAtiva(q.id);
   pilha.length = 0; pilha.push('inicio', 'consulta');
   csRapida = false;
-  if (o.id === 'cartas') modoPraticar = false;
   ir(o.tela, true);
   const c = csConsulente(q.consulenteId);
   if (c) falar('Consulta de ' + c.nome + '. No fim da tela há o botão Guardar na consulta.');
@@ -423,7 +427,7 @@ $('cc-mudar').onclick = () => {
 $('cc-encerrar').onclick = () => {
   csGravarNotaConsulta();
   csDefinirAtiva(null);
-  falar('Consulta encerrada. Ela continua guardada em Consulentes e arquivos.');
+  falar('Consulta encerrada. Ela continua guardada em Arquivo e baralhos.');
   pilha.length = 0; ir('inicio', true);
 };
 $('cc-apagar').onclick = async () => {
@@ -617,16 +621,22 @@ function csArquivo(c, q, modo, acao) {
 }
 const csDaFicha = () => csConsulente(csVendoC);
 const csDaConsulta = () => consultas.find((x) => x.id === csVendoQ);
-$('cn-arq-completo-g').onclick = () => csArquivo(csDaFicha(), null, 'completo', 'guardar');
-$('cn-arq-completo-m').onclick = () => csArquivo(csDaFicha(), null, 'completo', 'mandar');
-$('cn-arq-entrega-g').onclick = () => csArquivo(csDaFicha(), null, 'entrega', 'guardar');
-$('cn-arq-entrega-m').onclick = () => csArquivo(csDaFicha(), null, 'entrega', 'mandar');
-$('cn-arq-texto').onclick = () => csArquivo(csDaFicha(), null, 'entrega', 'texto');
-$('cc-arq-completo-g').onclick = () => { const q = csDaConsulta(); csArquivo(q && csConsulente(q.consulenteId), q, 'completo', 'guardar'); };
-$('cc-arq-completo-m').onclick = () => { const q = csDaConsulta(); csArquivo(q && csConsulente(q.consulenteId), q, 'completo', 'mandar'); };
-$('cc-arq-entrega-g').onclick = () => { const q = csDaConsulta(); csArquivo(q && csConsulente(q.consulenteId), q, 'entrega', 'guardar'); };
-$('cc-arq-entrega-m').onclick = () => { const q = csDaConsulta(); csArquivo(q && csConsulente(q.consulenteId), q, 'entrega', 'mandar'); };
-$('cc-arq-texto').onclick = () => { const q = csDaConsulta(); csArquivo(q && csConsulente(q.consulenteId), q, 'entrega', 'texto'); };
+// Arquivo (1.41): uma tela só para a ficha e para a consulta
+let csArqCtx = null;
+function csAbrirArquivo(ficha) {
+  if (ficha) { csArqCtx = { c: csDaFicha(), q: null }; }
+  else { const q = csDaConsulta(); csArqCtx = { c: q && csConsulente(q.consulenteId), q }; }
+  ir('arquivo');
+}
+PREPARAR.arquivo = () => { $('ar-titulo').textContent = csArqCtx && csArqCtx.q ? 'Arquivo desta consulta' : 'Arquivo da pessoa'; };
+$('cn-arquivo').onclick = () => csAbrirArquivo(true);
+$('cc-arquivo').onclick = () => csAbrirArquivo(false);
+const csArq = (modo, acao) => () => { if (csArqCtx) csArquivo(csArqCtx.c, csArqCtx.q, modo, acao); };
+$('ar-completo-g').onclick = csArq('completo', 'guardar');
+$('ar-completo-m').onclick = csArq('completo', 'mandar');
+$('ar-entrega-g').onclick = csArq('entrega', 'guardar');
+$('ar-entrega-m').onclick = csArq('entrega', 'mandar');
+$('ar-texto').onclick = csArq('entrega', 'texto');
 
 // depois da sincronia com o computador, recarrega do armazenamento
 window.csRecarregar = () => {

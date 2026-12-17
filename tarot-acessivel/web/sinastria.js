@@ -189,7 +189,6 @@ $('sn-calcular').onclick = () => {
   if (a === b) { falar('Escolha dois mapas diferentes.', true); $('sn-b').focus(); return; }
   sntCalcular(lista[a], lista[b], true);
 };
-$('sn-ouvir').onclick = () => { if (sntUltimo) falar(sntUltimo.partes.join(' ')); };
 $('sn-mandar').onclick = () => { if (sntUltimo) A.mandarTexto(sntUltimo.titulo + '\n' + sntUltimo.partes.join('\n')); };
 $('sn-ler').onclick = () => {
   if (!sntUltimo) return;
@@ -201,7 +200,6 @@ $('sn-ler').onclick = () => {
   falar(partes.slice(0, 3).join(' ') + ' A leitura completa está na tela, por itens.');
   setTimeout(() => $('sn-leitura-titulo').focus(), 120);
 };
-$('sn-ouvir-leitura').onclick = () => { if (sntUltimo && sntUltimo.leitura) falar(sntUltimo.leitura.join(' ')); };
 $('sn-mandar-leitura').onclick = () => { if (sntUltimo && sntUltimo.leitura) A.mandarTexto(sntUltimo.titulo + '\n' + sntUltimo.partes.join('\n') + '\n\nLeitura\n' + sntUltimo.leitura.join('\n')); };
 const sntNomeImg = (qual) => 'Ânima - ' + sntUltimo.titulo + ' - ' + qual;
 /** Monta a imagem pedida e manda ou guarda. */
@@ -217,7 +215,6 @@ $('sn-mandar-roda').onclick = () => sntImagem('roda', 'mandar');
 $('sn-guardar-roda').onclick = () => sntImagem('roda', 'guardar');
 $('sn-mandar-capa').onclick = () => sntImagem('capa', 'mandar');
 $('sn-guardar-capa').onclick = () => sntImagem('capa', 'guardar');
-$('sn-ouvir-resumo').onclick = () => { if (sntUltimo) falar(sntUltimo.resumo + ' ' + sntUltimo.temas.map(stmFalar).join(' ')); };
 $('sn-todos').onclick = () => { const abrir = $('sn-todos').getAttribute('aria-expanded') !== 'true'; $('sn-todos').setAttribute('aria-expanded', String(abrir)); $('sn-todos-corpo').hidden = !abrir; };
 
 // ---------------------------------------------------------------- PDF (usa maisFazerPdf e maisPaginar, de mais-comum.js)

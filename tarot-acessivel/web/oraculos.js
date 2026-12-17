@@ -111,5 +111,4 @@ $('or-sacudir').onchange = () => {
   CFG.orSacudir = $('or-sacudir').checked; salvarCfg();
   if ($('or-sacudir').checked) { orSensorLigar(); falar('Sacudir o celular consulta o pêndulo.'); } else { pararSensor(); falar('Sacudir desligado: use o botão.'); }
 };
-$('or-ouvir').onclick = () => { if (orUltimo) falar(orUltimo.titulo + '. ' + orUltimo.partes.join(' ')); };
 $('or-mandar').onclick = () => { if (orUltimo) A.mandarTexto(orUltimo.titulo + '\n' + orUltimo.partes.join('\n')); };

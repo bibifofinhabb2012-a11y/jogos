@@ -129,7 +129,6 @@ $('cb-b-nome').onclick = () => cbMostrar(cbNome($('cb-nome').value));
 $('cb-nome').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); cbMostrar(cbNome($('cb-nome').value)); } });
 $('cb-b-carta').onclick = () => cbMostrar(cbCarta(+$('cb-carta').value));
 $('cb-b-tiragem').onclick = () => cbMostrar(cbTiragem());
-$('cb-ouvir').onclick = () => { if (cbUltimo) falar(cbUltimo.partes.join(' ')); };
 $('cb-mandar').onclick = () => { if (cbUltimo) A.mandarTexto(cbUltimo.titulo + '\n' + cbUltimo.partes.join('\n')); };
 const cabNome = () => 'Ânima - ' + (cbUltimo ? cbUltimo.titulo : 'Árvore da Vida');
 $('cb-mandar-img').onclick = async () => { if (!cbUltimo) return; try { falar('Montando a imagem.'); A.mandarImagem(await cabImagem(), '', cabNome()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };

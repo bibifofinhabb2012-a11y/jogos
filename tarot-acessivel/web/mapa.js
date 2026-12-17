@@ -247,7 +247,6 @@ $('mp-ler').onclick = () => {
   falar(partes.slice(0, 2).join(' ') + ' A leitura completa está na tela, por itens.');
   setTimeout(() => $('mp-leitura-titulo').focus(), 120);
 };
-$('mp-ouvir-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) falar(mptUltimo.leitura.join(' ')); };
 $('mp-mandar-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n') + '\n\nLeitura\n' + mptUltimo.leitura.join('\n')); };
 const mptRoda = async () => {
   const cv = document.createElement('canvas');
@@ -257,6 +256,5 @@ const mptRoda = async () => {
 const mptNomeRoda = () => 'Ânima - ' + mptUltimo.titulo + ' - roda';
 $('mp-mandar-roda').onclick = async () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.mandarImagem(await mptRoda(), '', mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
 $('mp-guardar-roda').onclick = async () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.guardarImagem(await mptRoda(), mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
-$('mp-ouvir').onclick = () => { if (mptUltimo) falar(mptUltimo.partes.join(' ')); };
 $('mp-mandar').onclick = () => { if (mptUltimo) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n')); };
 $('mp-apagar').onclick = () => { guardar(MPT_CHAVE, []); mptListarSalvos(); falar('Apaguei os mapas guardados neste aparelho.'); };

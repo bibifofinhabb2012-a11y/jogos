@@ -94,7 +94,7 @@ function icAtualizar() {
 PREPARAR.iching = () => {
   $('ic-sacudir').checked = CFG.icSacudir !== false;
   icSoLeitura = null;
-  $('ic-anteriores-lista').hidden = true; $('ic-anteriores').textContent = 'Consultas anteriores (' + icConsultas().length + ')';
+  $('ic-anteriores-lista').hidden = true; $('ic-anteriores').textContent = 'Resultados antigos (' + icConsultas().length + ')';
   $('ic-anteriores').hidden = !icConsultas().length;
   icAtualizar();
   icLigarSensor();
@@ -202,4 +202,3 @@ function icTextoCompartilhar() {
 const icNomeArquivo = () => 'I Ching - ' + new Date().toISOString().slice(0, 10);
 $('ic-mandar').onclick = () => { A.mandarImagem($('ic-canvas').toDataURL('image/jpeg', 0.9), icTextoCompartilhar(), icNomeArquivo()); };
 $('ic-guardar').onclick = () => { A.guardarImagem($('ic-canvas').toDataURL('image/jpeg', 0.9), icNomeArquivo()); };
-$('ic-ouvir').onclick = () => { falar(icResultado(icSoLeitura ? icSoLeitura.linhas : icLinhas).partes.join(' ')); };

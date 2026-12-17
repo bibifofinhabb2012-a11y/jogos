@@ -94,7 +94,7 @@ public class Baixador extends Service {
                 @Override public boolean cancelado() { return cancelar; }
             };
             long t0 = System.currentTimeMillis();
-            String tipo = Hls.baixar(url, site == null ? "" : site.cookieTexto(), tmp, o);
+            String tipo = Hls.baixar(url, site == null ? "" : site.cookieTexto(), tmp, o, site == null ? null : site.mp4Baixa, site == null ? null : site.mp4Alta);
             long t1 = System.currentTimeMillis();
             atualizar("Extraindo o som", -1);
             Audio.extrair(tmp, m4a);

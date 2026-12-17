@@ -9,6 +9,15 @@
 - **Idade:** confirmação própria na primeira abertura; o cookie de maioridade do site é posto pelo app (`Nav.marcarMaioridade`) e o JS clica no aviso se aparecer.
 - **Versão atual:** 0.3.1 (0.3 testada no Poco: três sites tocam, tela apagada ok; achado: Silenciar já deixava mudo). APK `downloads/brinca.apk`, assinado por `VOZ_FRASE`.
 
+## Seletores atualizáveis (0.4)
+- Os arquivos `web/site.json`, `comum.js` e `extrair-*.js` (e o padrão do mp4 direto, no `site.json`) são copiados por `ferramentas/publicar-web.py` para `downloads/brinca-web/` com `versao.json` (versão e SHA-256). `Remoto.java` baixa ao abrir (e em Ajustes) se a versão de lá for maior que a do app e a guardada, confere o SHA, guarda em `files/web/` e `Nav.recarregar` relê. App novo (versionCode diferente) descarta o guardado. Ajustes tem "Voltar aos seletores de fábrica".
+- Não está nos seletores (é Java): o jeito de escolher a qualidade e baixar os pedaços (`Hls.java`).
+- Cuidado: `downloads/` fica fora do filtro do fluxo, então publicar seletores não compila APK.
+
+## Aviso do alto-falante e gestos (0.4)
+- `temFone()` olha as saídas de áudio (cabo, USB, Bluetooth, aparelho auditivo, BLE). Pergunta ao abrir o player e ao tocar depois de pausa; botões da notificação e do fone não perguntam. O "sim" vale até aparecer um fone.
+- Gestos: `areaGestos()` no player (toque duplo, deslizar, segurar). Com TalkBack a área age por ações e toque duplo; os gestos de deslizar do próprio TalkBack não chegam à área.
+
 ## Atualização automática
 - `Atualizar.java` (igual ao Figurinhas). No 0.3 e antes só existia o botão manual em Ajustes; a verificação ao abrir foi acrescentada no 0.3.1 (`MainActivity.procurarAtualizacao`, `decidirInstalacao`, botão na busca).
 - Instala sozinho só se o Android 12+ aceitar sem perguntar (o app foi instalado por ele mesmo, não pelo Chrome) e nada estiver tocando. A primeira atualização depois de baixar o APK pelo navegador sempre pede confirmação (e a permissão "instalar apps desta fonte"); as seguintes são silenciosas.

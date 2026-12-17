@@ -1,0 +1,7 @@
+{
+  "base": "https://www.pornhub.com",
+  "busca": "/video/search?search=%s&page=%d",
+  "video": "/view_video.php?viewkey=%s",
+  "hosts": ["pornhub.com", "phncdn.com", "phprcdn.com"],
+  "cookies": ["accessAgeDisclaimerPH=1", "accessAgeDisclaimerUK=1", "cookiesBannerSeen=1", "hasVisited=1"]
+}

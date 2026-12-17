@@ -133,6 +133,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     @Override protected void onResume() {
         super.onResume();
+        if (silenciado && tela == T_PLAYER) falarDepois("Silenciado. Toque em Tocar para continuar.", 800);
         ref = this; Atualizar.telaAberta = this; Atualizar.ouvinte = ouvinteAtualizacao;
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         Sensor ac = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -485,6 +486,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         interruptor(c, "Começar só com áudio", "soAudio", true);
         interruptor(c, "Tocar o próximo ao terminar", "proximoAuto", true);
         interruptor(c, "Chacoalhar para silenciar", "chacoalhar", true);
+        interruptor(c, "Silenciar também sai do app", "sairAoSilenciar", true);
         interruptor(c, "Notificação discreta", "notifNeutra", true);
         interruptor(c, "Lembrar buscas recentes", "guardarBuscas", true);
         interruptor(c, "Bloquear anúncios", "bloquear", true);
@@ -818,6 +820,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void alternar() {
         if (semVideo) { falar("Ainda carregando."); return; }
+        if (!tocando) { ctl("mute", 0); silenciado = false; }   // depois de "Silenciar já", Tocar volta com som
         ctl(tocando ? "pause" : "play", 0);
         tocando = !tocando;
         if (botaoTocar != null) botaoTocar.setText(tocando ? "Pausar" : "Tocar");
@@ -849,12 +852,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void silenciarJa() {
-        ctl("pause", 0); ctl("mute", 1);
+        ctl("pause", 0);
         tocando = false; silenciado = true;
+        Reg.a("silenciado (botão ou chacoalhada)");
         Reproducao.atualizar(false, tituloPlayer, (long) (tPos * 1000), (long) (tDur * 1000));
         if (botaoTocar != null) botaoTocar.setText("Tocar");
         falar("Silenciado");
-        moveTaskToBack(true);
+        if (Dados.sairAoSilenciar(this)) moveTaskToBack(true);
     }
 
     private void fecharPlayer() {

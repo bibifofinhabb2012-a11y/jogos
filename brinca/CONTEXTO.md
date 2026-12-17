@@ -7,7 +7,7 @@
 - **Detalhe:** `ANOTACOES.md`. Corrigir seletor de site: editar `web/`, rodar `python3 brinca/ferramentas/publicar-web.py`, commit e push de `downloads/brinca-web/` na main (não compila APK; os apps pegam ao abrir).
 
 ## Estado Atual
-Versão 0.4 na branch de trabalho (sem build); a 0.3.1 foi compilada (atualização automática ao abrir, Silenciar já corrigido, Fechar e apagar a busca) e a 0.3 foi testada no Poco: os três sites tocam. Novo na 0.4: aviso antes de tocar no alto-falante, gestos no player, seletores atualizáveis sem recompilar (`Remoto.java`, `downloads/brinca-web/`). Bug achado: "Silenciar já" zerava o volume e o botão Tocar não o devolvia (voltava a tocar mudo); corrigido na 0.3.1 (chacoalhar continua saindo do app, por escolha dela). Novo: atualização automática ao abrir (antes só havia o botão manual em Ajustes, por isso nada atualizava sozinho); botão "Fechar o app e apagar a busca" (mata o processo, apaga buscas, cookies e cache; mantém favoritos e baixados).
+Versão 0.4 compilada e publicada na main (versionCode 5; `downloads/brinca.apk` e `downloads/brinca.json` já nela), a 0.3.1 e a 0.3 também já foram compiladas antes. A 0.3 foi testada no Poco: os três sites tocam. Na 0.3.1: atualização automática ao abrir, "Silenciar já" corrigido (zerava o volume e o botão Tocar não devolvia), botão "Fechar o app e apagar a busca". Na 0.4: aviso antes de tocar no alto-falante sem fone, gestos no player, seletores atualizáveis sem recompilar (`Remoto.java`, `downloads/brinca-web/`).
 
 ## Próximo Passo
-Compilar a 0.3.1 sob ordem. Depois: baixar em paralelo, seletores atualizáveis sem recompilar, continuar de onde parou, playlists, aviso antes de tocar sem fone.
+Testar a 0.4 no Poco (aviso do alto-falante, gestos, seletores atualizáveis). Depois: baixar em paralelo, continuar de onde parou, playlists.

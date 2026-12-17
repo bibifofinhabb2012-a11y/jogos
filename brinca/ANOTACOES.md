@@ -9,6 +9,10 @@
 - **Idade:** confirmação própria na primeira abertura; o cookie de maioridade do site é posto pelo app (`Nav.marcarMaioridade`) e o JS clica no aviso se aparecer.
 - **Versão atual:** 0.3.1 (0.3 testada no Poco: três sites tocam, tela apagada ok; achado: Silenciar já deixava mudo). APK `downloads/brinca.apk`, assinado por `VOZ_FRASE`.
 
+## Atualização automática
+- `Atualizar.java` (igual ao Figurinhas). No 0.3 e antes só existia o botão manual em Ajustes; a verificação ao abrir foi acrescentada no 0.3.1 (`MainActivity.procurarAtualizacao`, `decidirInstalacao`, botão na busca).
+- Instala sozinho só se o Android 12+ aceitar sem perguntar (o app foi instalado por ele mesmo, não pelo Chrome) e nada estiver tocando. A primeira atualização depois de baixar o APK pelo navegador sempre pede confirmação (e a permissão "instalar apps desta fonte"); as seguintes são silenciosas.
+
 ## Sites e seletores (conferidos no site real em 17/12/2026)
 - **Pornhub:** `li.pcVideoListItem`, `.duration`; visualizações não vêm na lista. Vídeo: só HLS (240p a 1080p, som junto, sem faixa só de áudio), mp4 vem vazio sem login. Tem um `<video>` de anúncio (`pre_videos`) que o `controle.js` ignora.
 - **XVideos:** `div.thumb-block[data-eid]`, página começa em 0 (`p=`). Vídeo: `setVideoUrlLow('...mp4')` (mp4 direto) e `setVideoHLS`.

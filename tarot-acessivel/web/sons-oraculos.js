@@ -516,15 +516,9 @@ maisExibir = function (r, indiceSalvo) {
     somOraculo('mais', 'acao', { receita: rec || 'sacudir', notas: rec === 'chakra' && r.dados && r.dados.i != null ? [r.dados.i] : undefined });
   }
 };
-// Consulta: sino ao abrir e ao encerrar, toque suave ao guardar um resultado
-$('cnv-abrir').addEventListener('click', () => { if (csModoNova !== 'mudar' && csMarcados.size) somOraculo('consulta', 'resultado'); });
+// Consulta: sino ao abrir e ao encerrar; o toque suave ao guardar um resultado vem de csAutoGuardar (consulta-mesa.js)
+$('cnv-abrir').addEventListener('click', () => { if (csModoNova !== 'mudar' && $('cnv-consulente').value) somOraculo('consulta', 'resultado'); });
 $('cc-encerrar').addEventListener('click', () => somOraculo('consulta', 'resultado', { receita: 'sino' }));
-const csGuardarResultadoAntes = csGuardarResultado;
-csGuardarResultado = function (id) {
-  const q = csAtiva(), n = q ? q.itens.length : 0;
-  csGuardarResultadoAntes(id);
-  if (q && q.itens.length > n) somOraculo('consulta', 'acao');
-};
 
 // ---------------------------------------------------------------- tela de ajustes: Sons dos oráculos
 function somOptions(sel, itens, valor) {

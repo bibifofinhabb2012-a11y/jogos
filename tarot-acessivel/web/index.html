@@ -83,6 +83,8 @@
   .lista-conversa li.minha { align-self: flex-end; border-bottom-right-radius: 0.2rem; background: color-mix(in srgb, var(--borda) 30%, var(--cartao)); }
   .lista-conversa .quem { display: block; font-size: 0.78rem; opacity: 0.8; font-weight: 700; }
   #chat-caixa textarea { width: 100%; }
+  .resultado-item { background: var(--cartao); border-radius: 0.6rem; padding: 0.4rem 0.9rem; margin: 0.6rem 0; }
+  .resultado-item summary { min-height: 2.8rem; display: flex; align-items: center; cursor: pointer; font-weight: bold; }
   .barra-consulta { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
   .barra-som { margin: 0.5rem 0; }
   fieldset { border: 1px solid var(--borda); border-radius: 0.6rem; margin: 0.6rem 0; padding: 0.4rem 0.8rem; }
@@ -181,31 +183,26 @@
     <h1 tabindex="-1">Ânima</h1>
   </div>
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
-  <p id="inicio-baralho" class="ajuda"></p>
   <button class="principal" id="b-consultar" data-icone="mesa">Consultar</button>
+  <p class="ajuda">Para uma pessoa: ficha, perguntas e arquivo para mandar.</p>
+  <button id="b-jogar" data-icone="cartas">Jogar agora</button>
+  <p class="ajuda">Só para você, direto no oráculo. O que sair fica em Para mim.</p>
+  <button id="b-repetir" data-icone="cartas" hidden>Repetir</button>
   <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
-  <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
+  <button id="b-continuar" data-icone="mesa" hidden>Voltar ao oráculo em andamento</button>
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
-  <button id="b-consulentes" data-icone="perfil">Consulentes e baralhos</button>
+  <button id="b-consulentes" data-icone="perfil">Consulentes</button>
   <button id="b-config" data-icone="engrenagem">Perfil e ajustes</button>
-  <button id="b-nova" hidden>Tiragem de cartas</button>
-</section>
-
-<!-- ===================== Consultar (1.41) ===================== -->
-<section class="tela" id="tela-consultar" hidden>
-  <h2 tabindex="-1">Consultar</h2>
-  <button class="principal" id="b-um-oraculo" data-icone="cartas">Um oráculo agora</button>
-  <p class="ajuda">Escolha o oráculo e comece, sem ficha de consulente.</p>
-  <button id="b-consulta-com" data-icone="mesa">Consulta com consulente</button>
-  <p class="ajuda">Escolha a pessoa e vários oráculos. O que sair fica guardado na consulta.</p>
-  <button class="voltar">Voltar</button>
+  <button id="b-nova" hidden>Cartas</button>
 </section>
 
 <!-- ===================== Um oráculo agora ===================== -->
 <section class="tela" id="tela-catalogo" hidden>
-  <h2 tabindex="-1">Um oráculo agora</h2>
+  <h2 tabindex="-1">Jogar agora</h2>
+  <p class="ajuda">Escolha um oráculo. O resultado fica guardado sozinho em Para mim.</p>
+  <button id="b-ver-eu" data-icone="livro">Ver Para mim</button>
   <h3>Cartas e baralhos</h3>
-  <button id="cat-cartas" data-icone="cartas">Tiragem de cartas</button>
+  <button id="cat-cartas" data-icone="cartas">Cartas</button>
   <h3>Moedas</h3>
   <button id="b-iching" data-icone="cartas">I Ching</button>
   <h3>Astrologia</h3>
@@ -216,7 +213,7 @@
   <h3>Tradições e outros oráculos</h3>
   <button id="b-cabala" data-icone="livro">Cabala</button>
   <button id="b-mais" data-icone="cartas">Mais oráculos</button>
-  <p class="ajuda">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos. Mais oráculos: chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji.</p>
+  <p class="ajuda">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos. Mais oráculos: oráculos rápidos, chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji.</p>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -233,14 +230,14 @@
 
 <!-- ===================== Consulentes (1.38) ===================== -->
 <section class="tela" id="tela-consulentes" hidden>
-  <h2 tabindex="-1">Consulentes e baralhos</h2>
-  <p class="ajuda">Cada consulente tem as suas consultas, e cada consulta junta os oráculos usados. Dali sai o arquivo da pessoa, como um caderno.</p>
+  <h2 tabindex="-1">Consulentes</h2>
+  <p class="ajuda">Cada consulente tem as suas consultas. Delas sai o arquivo da pessoa, para mandar.</p>
   <button class="principal" id="cs-novo" data-icone="perfil">Novo consulente</button>
-  <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Eles aparecem aqui sozinhos quando você escreve o nome numa tiragem.</p>
+  <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Toque em Novo consulente, ou em Consultar na tela inicial.</p>
+  <button id="cs-eu" data-icone="livro">Para mim</button>
   <ul class="lista" id="cs-lista"></ul>
-  <h3>Tiragens e baralhos</h3>
-  <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
-  <button id="b-baralhos" data-icone="baralho">Baralhos</button>
+  <h3>Cartas e materiais</h3>
+  <button id="b-historico" data-icone="livro">Tiragens de cartas guardadas e materiais em PDF</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -254,7 +251,7 @@
   <input type="text" id="cn-hora" autocomplete="off">
   <label for="cn-lugar">Cidade de nascimento (opcional, só para você lembrar)</label>
   <input type="text" id="cn-lugar" autocomplete="off">
-  <label for="cn-notas">Anotações sobre a pessoa (só suas, nunca vão no arquivo para entregar)</label>
+  <label for="cn-notas">Anotações sobre a pessoa (só suas, nunca vão no arquivo)</label>
   <textarea id="cn-notas" rows="4"></textarea>
   <p id="cn-salvo" class="ajuda" role="status"></p>
   <button class="principal" id="cn-nova-consulta" data-icone="mesa">Nova consulta com esta pessoa</button>
@@ -264,8 +261,9 @@
   <h3 id="cn-soltas-titulo">Tiragens avulsas</h3>
   <ul class="lista" id="cn-soltas"></ul>
   <h3>Arquivo da pessoa</h3>
-  <p class="ajuda">Reúne todas as consultas e tiragens. O arquivo completo é seu, com todas as anotações. O arquivo para entregar leva só o que você marcou como entregável.</p>
-  <button id="cn-arquivo">Arquivo: completo ou para entregar</button>
+  <p class="ajuda">Reúne as consultas da mais nova para a mais antiga, com resultados, imagens e recados. Suas anotações nunca vão nele.</p>
+  <button class="principal" id="cn-mandar-arquivo">Mandar o arquivo</button>
+  <button id="cn-arquivo">Outras opções do arquivo</button>
   <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
   <button class="voltar">Voltar</button>
 </section>
@@ -273,23 +271,18 @@
 <section class="tela" id="tela-consulta-nova" hidden>
   <h2 tabindex="-1" id="cnv-titulo">Nova consulta</h2>
   <div id="cnv-quem">
-    <h3>Passo 1: quem</h3>
+    <h3>Quem é o consulente</h3>
     <label for="cnv-consulente">Consulente</label>
     <select id="cnv-consulente"></select>
     <div id="cnv-novo-caixa" hidden>
       <label for="cnv-nome">Nome do novo consulente</label>
       <input type="text" id="cnv-nome" autocomplete="off">
     </div>
-    <details id="cnv-detalhes"><summary>Pergunta e tema (opcional)</summary>
-    <label for="cnv-pergunta">Pergunta ou assunto da consulta</label>
-    <textarea id="cnv-pergunta" rows="2"></textarea>
-    <label for="cnv-tema">Tema</label>
-    <select id="cnv-tema"><option value="">Sem tema</option><option>Amor</option><option>Trabalho</option><option>Decisão</option><option>Mês</option><option>Saúde e bem-estar</option><option>Espiritualidade</option><option>Outro</option></select>
-    </details>
   </div>
-  <h3>Passo 2: oráculos desta consulta</h3>
+  <h3 id="cnv-oraculos-titulo">Quais oráculos</h3>
   <p class="ajuda" id="cnv-contagem" role="status">Nenhum oráculo marcado.</p>
-  <div id="cnv-grupos"></div>
+  <div id="cnv-lista"></div>
+  <p class="ajuda">Dá para mudar durante a consulta, em Adicionar outro oráculo.</p>
   <details id="cnv-pre-det"><summary>Predefinições</summary>
   <label for="cnv-pre">Combinações guardadas</label>
   <select id="cnv-pre"></select>
@@ -297,58 +290,59 @@
   <button id="cnv-pre-salvar">Guardar os oráculos marcados como predefinição</button>
   <button id="cnv-pre-apagar" class="perigo">Apagar a predefinição escolhida</button>
   </details>
-  <button class="principal" id="cnv-abrir" data-icone="mesa">Abrir a mesa da consulta</button>
+  <button class="principal" id="cnv-abrir" data-icone="mesa">Começar a consulta</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <section class="tela" id="tela-consulta" hidden>
   <h2 tabindex="-1" id="cc-titulo">Consulta</h2>
   <p id="cc-dados" class="ajuda"></p>
-  <h3>Oráculos marcados</h3>
+  <div id="cc-lembrete-caixa" class="barra-consulta" hidden>
+    <h3>Lembrete da última vez</h3>
+    <p id="cc-lembrete"></p>
+    <button id="cc-lembrete-ok">Apagar o lembrete</button>
+  </div>
+  <h3>Oráculos</h3>
   <ul class="lista" id="cc-roteiro"></ul>
-  <h3>Resultados desta consulta</h3>
-  <p id="cc-vazio" class="ajuda">Nada guardado ainda. Faça um oráculo e use Guardar na consulta.</p>
-  <ul class="lista" id="cc-itens"></ul>
-  <h3>Anotação da consulta</h3>
-  <label for="cc-nota">Anotação (só sua, a menos que marque entregar)</label>
-  <textarea id="cc-nota" rows="4"></textarea>
-  <label class="marca"><input type="checkbox" id="cc-nota-entregar"> Entregar esta anotação ao consulente</label>
-    <button id="cc-arquivo">Arquivo: completo ou para entregar</button>
-  <button id="cc-mudar">Mudar os oráculos marcados</button>
+  <button id="cc-mudar" data-icone="cartas">Adicionar outro oráculo</button>
+  <h3>Resultados</h3>
+  <p id="cc-vazio" class="ajuda">Nada ainda. Abra um oráculo acima: o resultado entra aqui sozinho.</p>
+  <div id="cc-itens"></div>
+  <h3>Anotações e recados</h3>
+  <label for="cc-nota">Anotação desta consulta (só sua, nunca vai no arquivo)</label>
+  <textarea id="cc-nota" rows="3"></textarea>
+  <div id="cc-recado-caixa">
+    <label for="cc-recado" id="cc-recado-rot">Recado sobre esta consulta (vai no arquivo)</label>
+    <textarea id="cc-recado" rows="3"></textarea>
+    <label for="cc-proxima">Para a próxima consulta (só seu, aparece como lembrete)</label>
+    <textarea id="cc-proxima" rows="2"></textarea>
+  </div>
+  <h3>Ações</h3>
+  <button class="principal" id="cc-mandar-arquivo">Mandar o arquivo</button>
+  <button id="cc-arquivo">Outras opções do arquivo</button>
   <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
-  <button id="cc-apagar" class="perigo">Apagar esta consulta</button>
+  <button id="cc-apagar" class="perigo">Apagar</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <section class="tela" id="tela-arquivo" hidden>
   <h2 tabindex="-1" id="ar-titulo">Arquivo</h2>
-  <p class="ajuda">Escolha para quem é e o formato. Depois guarde ou mande.</p>
-  <label for="ar-versao">Para quem é</label>
-  <select id="ar-versao"><option value="completo">Para mim: completo, com todas as anotações</option><option value="entrega">Para entregar: só o que marquei como entregável</option></select>
+  <p class="ajuda">O arquivo leva os resultados, as perguntas e os recados. Suas anotações nunca vão nele. As consultas saem da mais nova para a mais antiga.</p>
+  <label for="ar-escopo">O que incluir</label>
+  <select id="ar-escopo"><option value="tudo">Tudo da pessoa</option><option value="consulta">Só esta consulta</option></select>
   <label for="ar-formato">Formato</label>
-  <select id="ar-formato"><option value="pdf">PDF</option></select>
+  <select id="ar-formato"><option value="pdf">PDF</option><option value="texto">Texto para colar numa mensagem</option></select>
   <p id="ar-aviso" class="ajuda" role="status"></p>
-  <button class="principal" id="ar-guardar">Guardar na pasta Download</button>
-  <button id="ar-mandar">Mandar</button>
-  <button class="voltar">Voltar</button>
-</section>
-
-<section class="tela" id="tela-consulta-item" hidden>
-  <h2 tabindex="-1" id="ci-titulo">Resultado</h2>
-  <p id="ci-tipo" class="ajuda"></p>
-  <div id="ci-texto"></div>
-  <button id="ci-mandar">Mandar o texto</button>
-  <button id="ci-mesa" hidden>Abrir a tiragem na mesa</button>
-  <label for="ci-nota">Anotação sobre este resultado</label>
-  <textarea id="ci-nota" rows="3"></textarea>
-  <label class="marca"><input type="checkbox" id="ci-entregar"> Entregar este resultado e a anotação ao consulente</label>
-  <button id="ci-apagar" class="perigo">Tirar este resultado da consulta</button>
+  <button class="principal" id="ar-mandar">Mandar</button>
+  <button id="ar-guardar">Guardar na pasta Download</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <!-- ===================== Escolher a tiragem ===================== -->
 <section class="tela" id="tela-escolha" hidden>
-  <h2 tabindex="-1">Nova tiragem</h2>
+  <h2 tabindex="-1">Cartas: nova tiragem</h2>
+  <p id="inicio-baralho" class="ajuda"></p>
+  <button id="b-baralhos" data-icone="baralho">Meus baralhos: ver, fotografar e adicionar</button>
   <label for="e-baralho">Baralho</label>
   <select id="e-baralho"></select>
   <label for="e-tiragem" id="e-tiragem-rotulo">Tiragem</label>
@@ -1726,6 +1720,7 @@
 <script src="anotacoes.js"></script>
 <script src="consulta.js"></script>
 <script src="consulentes.js"></script>
+<script src="consulta-mesa.js"></script>
 <script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>

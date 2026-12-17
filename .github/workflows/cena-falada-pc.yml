@@ -85,7 +85,7 @@ jobs:
           [ -n "$arq" ] || arq=ffmpeg-master-latest-win64-gpl.zip
           echo "FFmpeg: $arq"
           curl -sSfL -o ff.zip "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$arq"
-          mkdir ff && cd ff && unzip -q ../ff.zip
+          mkdir ff && cd ff && powershell -NoProfile -Command "Expand-Archive -Force ../ff.zip ."
           cp */bin/ffmpeg.exe */bin/ffprobe.exe ../cena-falada/pc/
           ls -la ../cena-falada/pc/*.exe
 

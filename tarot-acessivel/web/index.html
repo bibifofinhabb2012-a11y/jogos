@@ -163,6 +163,7 @@
   dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }
   dialog::backdrop { background: #000a; }
 </style>
+<link rel="stylesheet" href="visual.css">
 </head>
 <body>
 <div id="ceu" aria-hidden="true"></div>
@@ -1328,6 +1329,10 @@
   <label for="ap-botoes">Estilo dos botões</label>
   <select id="ap-botoes"><option value="brilho">Com brilho e degradê</option><option value="liso">Lisos, de uma cor só</option><option value="contorno">Só o contorno</option></select>
   <label class="marca"><input type="checkbox" id="ap-icones"> Desenhos pequenos nos botões</label>
+  <label class="marca"><input type="checkbox" id="ap-ornamentos"> Traço dourado sob os títulos das telas</label>
+  <label class="marca"><input type="checkbox" id="ap-menu-linhas"> Menus com título e descrição em linhas separadas</label>
+  <label for="ap-densidade">Espaço entre os itens</label>
+  <select id="ap-densidade"><option value="conforto">Confortável</option><option value="compacto">Compacto: mais itens por tela</option></select>
   <label for="ap-fundo">Fundo das telas</label>
   <select id="ap-fundo"><option value="estrelas">Estrelas que piscam</option><option value="paradas">Estrelas paradas</option><option value="liso">Liso</option></select>
   <label for="ap-animacoes">Animações</label>
@@ -1594,6 +1599,9 @@
   <div id="cb-resultado" hidden>
     <h3 id="cb-res-titulo" tabindex="-1"></h3>
     <div id="cb-res-texto"></div>
+    <img id="cb-arvore" alt="" aria-hidden="true" hidden style="display:block;max-width:100%;height:auto;margin:12px auto;border-radius:10px">
+    <button id="cb-mandar-img">Mandar o desenho da árvore</button>
+    <button id="cb-guardar-img">Guardar o desenho da árvore na galeria</button>
     <button id="cb-ouvir">Ouvir de novo</button>
     <button id="cb-mandar">Mandar o texto</button>
   </div>
@@ -1700,6 +1708,7 @@
 <script src="app.js"></script>
 <script src="material.js"></script>
 <script src="anima.js"></script>
+<script src="visual.js"></script>
 <script src="praticar.js"></script>
 <script src="iching-dados.js"></script>
 <script src="iching-linhas.js"></script>
@@ -1707,6 +1716,7 @@
 <script src="calculos-dados.js"></script>
 <script src="calculos.js"></script>
 <script src="vendor/astronomy.browser.min.js"></script>
+<script src="roda-comum.js"></script>
 <script src="mapa-asteroides.js"></script>
 <script src="mapa-motor.js"></script>
 <script src="mapa-dados.js"></script>
@@ -1718,6 +1728,7 @@
 <script src="sinastria-temas.js"></script>
 <script src="sinastria.js"></script>
 <script src="cabala-dados.js"></script>
+<script src="cabala-arvore.js"></script>
 <script src="cabala.js"></script>
 <script src="oraculos-dados.js"></script>
 <script src="oraculos.js"></script>

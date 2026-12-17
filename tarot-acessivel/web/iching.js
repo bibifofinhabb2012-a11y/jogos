@@ -166,8 +166,9 @@ function icDesenhar(linhas, r) {
   const cv = $('ic-canvas'), dois = !!r.novo, W = dois ? 960 : 520, H = 700;
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#1d1530'; ctx.fillRect(0, 0, W, H);
+  if (typeof snrFundo === 'function') snrFundo(ctx, W, H, true); else { ctx.fillStyle = '#1d1530'; ctx.fillRect(0, 0, W, H); }
   ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3; ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.strokeStyle = 'rgba(212,175,55,0.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(24, 24, W - 48, H - 48);
   const hexa = (cx, bits, marcas, titulo) => {
     const larg = 300, alt = 46, passo = 76, topo = 120;
     for (let i = 0; i < 6; i++) {
@@ -183,14 +184,14 @@ function icDesenhar(linhas, r) {
         ctx.stroke();
       }
     }
-    ctx.fillStyle = '#d4af37'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(titulo[0], cx, 70); ctx.font = '30px sans-serif'; ctx.fillText(titulo[1], cx, topo + 6 * passo + 40);
+    ctx.fillStyle = '#d4af37'; ctx.font = '700 40px Cinzel, serif'; ctx.textAlign = 'center';
+    ctx.fillText(titulo[0], cx, 70); ctx.font = '32px "Cormorant Garamond", serif'; ctx.fillStyle = '#f6eedc'; ctx.fillText(titulo[1], cx, topo + 6 * passo + 40);
   };
   const bits = linhas.map((l) => (icYang(l.soma) ? 1 : 0)), marcas = linhas.map((l) => icMuda(l.soma));
   hexa(dois ? 250 : W / 2 - 20, bits, marcas, [String(r.h[0]), r.h[3]]);
   if (dois) {
     const bits2 = linhas.map((l) => (icMuda(l.soma) ? 1 - (icYang(l.soma) ? 1 : 0) : (icYang(l.soma) ? 1 : 0)));
-    ctx.fillStyle = '#d4af37'; ctx.font = 'bold 60px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('→', W / 2, H / 2);
+    ctx.fillStyle = '#d4af37'; ctx.font = '700 60px Cinzel, serif'; ctx.textAlign = 'center'; ctx.fillText('→', W / 2, H / 2);
     hexa(710, bits2, null, [String(r.novo[0]), r.novo[3]]);
   }
 }

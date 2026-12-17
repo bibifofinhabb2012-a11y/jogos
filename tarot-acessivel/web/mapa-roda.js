@@ -31,79 +31,80 @@ function mprEspalhar(pts, minimo) {
   return o;
 }
 
-function mprDesenhar(cv, r, titulo, subtitulo) {
-  const W = 1000, itens = r.planetas.concat(r.extras || []);
-  const linhas = Math.ceil((itens.length + (r.asc ? 2 : 0)) / 2);
-  const H = 190 + 940 + 60 + linhas * 46 + 80;
+/** Descrição curta da roda para o leitor de tela. */
+function mprDescricao(r, titulo) {
+  return 'Roda do mapa astral de ' + titulo.replace(/^Mapa astral( de)? ?/, '') + ': Sol em ' + r.planetas[0].signoNome + ', Lua em ' + r.planetas[1].signoNome + (r.asc ? ', Ascendente em ' + r.asc.signoNome : '') + '. Os detalhes estão no texto.';
+}
+
+/** Roda do mapa (1200 de largura) no estilo da Sinastria: signos com símbolos, casas em romanos, planetas com grau e aspectos coloridos no miolo; embaixo, a tabela. Assíncrona. */
+async function mprDesenhar(cv, r, titulo, subtitulo) {
+  if (typeof snrFontes === 'function') await snrFontes();
+  const W = 1200, itens = r.planetas.concat(r.extras || []);
+  const lista = [];
+  if (r.asc) lista.push(['asc', r.asc], ['mc', r.mc]);
+  itens.forEach((p) => lista.push([p.id, p]));
+  const meio = Math.ceil(lista.length / 2), H = 1400 + meio * 50 + 130;
   cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#241a3d'); g.addColorStop(1, '#140e24');
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.strokeStyle = '#d4af37'; c.lineWidth = 4; c.strokeRect(18, 18, W - 36, H - 36);
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#d4af37'; c.font = 'bold 46px sans-serif'; c.fillText(titulo, W / 2, 85);
-  c.fillStyle = '#f6eedc'; let tam = 27; c.font = tam + 'px sans-serif'; while (c.measureText(subtitulo).width > W - 80 && tam > 14) { tam--; c.font = tam + 'px sans-serif'; }
-  c.fillText(subtitulo, W / 2, 138);
-
-  const cx = W / 2, cy = 190 + 470, R0 = 425, R1 = 362, R2 = 312, R3 = 185; // signos, régua, planetas, miolo (aspectos)
-  const temCasas = !!r.asc;
-  const base = temCasas ? r.asc.lon : 0;
-  const ang = (lon) => (180 + (lon - base)) * Math.PI / 180; // Ascendente (ou Áries) à esquerda, sentido anti-horário
-  const pt = (lon, raio) => [cx + raio * Math.cos(ang(lon)), cy - raio * Math.sin(ang(lon))];
-  // anéis dos signos
+  snrFundo(c, W, H, false);
+  let tam = 50; c.font = '700 ' + tam + 'px Cinzel'; while (c.measureText(titulo).width > W - 120 && tam > 24) { tam--; c.font = '700 ' + tam + 'px Cinzel'; }
+  snrTexto(c, titulo, W / 2, 75, '700 ' + tam + 'px Cinzel', SNR_OURO);
+  tam = 26; c.font = tam + 'px "Cormorant Garamond"'; while (c.measureText(subtitulo).width > W - 120 && tam > 14) { tam--; c.font = tam + 'px "Cormorant Garamond"'; }
+  snrTexto(c, subtitulo, W / 2, 130, tam + 'px "Cormorant Garamond"', '#e9e2ff');
+  const cx = W / 2, cy = 780, temCasas = !!r.asc, base = temCasas ? r.asc.lon : 0;
+  const ang = (lon) => (180 + (lon - base)) * Math.PI / 180;
+  const P = (lon, raio) => [cx + raio * Math.cos(ang(lon)), cy - raio * Math.sin(ang(lon))];
+  const RS0 = 540, RS1 = 478, RP = 410, RH1 = 340, RH0 = 300, RI = 262;
   for (let s = 0; s < 12; s++) {
-    c.beginPath(); c.arc(cx, cy, R0, -ang(s * 30), -ang(s * 30 + 30), true); c.arc(cx, cy, R1, -ang(s * 30 + 30), -ang(s * 30), false); c.closePath();
-    c.fillStyle = MPR_ELEMENTO[s % 4] + '33'; c.fill(); c.strokeStyle = '#d4af3799'; c.lineWidth = 1.5; c.stroke();
-    const [tx, ty] = pt(s * 30 + 15, (R0 + R1) / 2);
-    c.fillStyle = '#f6eedc'; c.font = 'bold 21px sans-serif'; c.fillText(MPR_ABREV[s].slice(0, 3), tx, ty);
+    c.beginPath(); c.arc(cx, cy, RS0, -ang(s * 30), -ang(s * 30 + 30), true); c.arc(cx, cy, RS1, -ang(s * 30 + 30), -ang(s * 30), false); c.closePath();
+    c.fillStyle = MPR_ELEMENTO[s % 4] + '30'; c.fill();
   }
-  c.strokeStyle = '#d4af37'; c.lineWidth = 2.5; c.beginPath(); c.arc(cx, cy, R1, 0, 7); c.stroke();
-  for (let d = 0; d < 360; d += 5) { const [a, b] = pt(d, R1), [e, f] = pt(d, R1 - (d % 10 === 0 ? 14 : 8)); c.strokeStyle = '#d4af3788'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); }
-  c.beginPath(); c.arc(cx, cy, R3, 0, 7); c.strokeStyle = '#d4af3777'; c.lineWidth = 1.5; c.stroke();
-  // casas
+  [RS0, RS1, RH1, RH0, RI].forEach((rr, i) => { c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.strokeStyle = i === 4 ? '#d4af3766' : SNR_OURO; c.lineWidth = i === 0 ? 3 : 1.6; c.stroke(); });
+  for (let s = 0; s < 12; s++) {
+    const [x0, y0] = P(s * 30, RS1), [x1, y1] = P(s * 30, RS0);
+    c.strokeStyle = SNR_OURO; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    const [gx, gy] = P(s * 30 + 15, (RS0 + RS1) / 2 + 8); snrTexto(c, SNR_SIGNOS[s], gx, gy, '40px AnimaAstro', '#f1dc8a');
+    const [tx, ty] = P(s * 30 + 15, (RS0 + RS1) / 2 - 22); snrTexto(c, SNR_NOMES[s].toUpperCase().slice(0, 4), tx, ty, '600 13px Cinzel', '#b99a3a');
+  }
+  for (let d = 0; d < 360; d += 5) { const [a, b] = P(d, RS1), [e, f] = P(d, RS1 - (d % 10 === 0 ? 12 : 7)); c.strokeStyle = '#d4af3777'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); }
   if (temCasas) {
     r.casas.forEach((k, i) => {
-      const eixo = i % 3 === 0;
-      const [a, b] = pt(k.lon, R1), [e, f] = pt(k.lon, R3);
-      c.strokeStyle = eixo ? '#d4af37' : '#d4af3766'; c.lineWidth = eixo ? 3 : 1.2; c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke();
-      const prox = r.casas[(i + 1) % 12].lon, meio = k.lon + (((prox - k.lon) % 360 + 360) % 360) / 2;
-      const [nx, ny] = pt(meio, R3 + 24);
-      c.fillStyle = '#b9a8e8'; c.font = 'bold 22px sans-serif'; c.fillText(String(i + 1), nx, ny);
+      const eixo = i % 3 === 0, [a, b] = P(k.lon, RH0), [e, f] = P(k.lon, RS1);
+      c.strokeStyle = eixo ? SNR_OURO : '#d4af3755'; c.lineWidth = eixo ? 3 : 1.2; c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke();
+      const prox = r.casas[(i + 1) % 12].lon, m = k.lon + (((prox - k.lon) % 360 + 360) % 360) / 2, [nx, ny] = P(m, (RH1 + RH0) / 2);
+      snrTexto(c, SNR_ROMANOS[i], nx, ny, '600 22px Cinzel', '#e6c75a');
     });
-    [['As', r.asc.lon], ['Mc', r.mc.lon], ['Ds', (r.asc.lon + 180) % 360], ['Ic', (r.mc.lon + 180) % 360]].forEach(([n, lon]) => {
-      const [x, y] = pt(lon, R0 + 26); c.fillStyle = '#d4af37'; c.font = 'bold 22px sans-serif'; c.fillText(n, x, y);
-    });
+    [['AS', r.asc.lon], ['MC', r.mc.lon], ['DS', (r.asc.lon + 180) % 360], ['IC', (r.mc.lon + 180) % 360]].forEach(([n, lon]) => { const [x, y] = P(lon, RS0 + 28); snrTexto(c, n, x, y, '700 22px Cinzel', SNR_OURO); });
   }
-  // aspectos no miolo
-  const todos = r.planetas.concat(r.asc ? [r.asc, r.mc] : []);
-  const porId = {}; todos.forEach((p) => { porId[p.id] = p; });
+  const todos = r.planetas.concat(r.asc ? [r.asc, r.mc] : []), porId = {}; todos.forEach((p) => { porId[p.id] = p; });
   (r.aspectos || []).forEach((a) => {
-    const [x1, y1] = pt(porId[a.a].lon, R3), [x2, y2] = pt(porId[a.b].lon, R3);
-    c.strokeStyle = (MPR_ASPECTO[a.nome] || '#fff') + 'bb'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    if (!porId[a.a] || !porId[a.b]) return;
+    const [x1, y1] = P(porId[a.a].lon, RI), [x2, y2] = P(porId[a.b].lon, RI);
+    c.strokeStyle = (MPR_ASPECTO[a.nome] || '#fff') + 'cc'; c.lineWidth = 2; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
   });
-  // planetas e pontos
-  const o = mprEspalhar(itens, 8.6);
-  o.forEach(({ p, ang: al }) => {
-    const [x0, y0] = pt(p.lon, R1), [x1, y1] = pt(p.lon, R1 - 12);
-    c.strokeStyle = '#f6eedc'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-    const [x, y] = pt(al, R2);
-    const principal = ['sol', 'lua', 'mercurio', 'venus', 'marte', 'jupiter', 'saturno', 'urano', 'netuno', 'plutao'].indexOf(p.id) >= 0;
-    c.beginPath(); c.arc(x, y, 21, 0, 7); c.fillStyle = principal ? '#3b2d63' : '#2a2046'; c.fill(); c.strokeStyle = principal ? '#d4af37' : '#8f82b8'; c.lineWidth = 2; c.stroke();
-    c.fillStyle = '#f6eedc'; c.font = 'bold 18px sans-serif'; c.fillText(MPR_SIGLAS[p.id] || p.nome.slice(0, 2), x, y + 1);
-    if (p.retrogrado && p.id !== 'no' && p.id !== 'nosul') { c.fillStyle = '#ffb1a0'; c.font = 'bold 15px sans-serif'; c.fillText('R', x + 25, y - 14); }
+  const naRoda = r.planetas.concat(temCasas ? [r.asc, r.mc] : []);
+  mprEspalhar(naRoda, 10).forEach(({ p, ang: al }) => {
+    const [xe, ye] = P(p.lon, RS1), [xi, yi] = P(al, RP + 38);
+    c.strokeStyle = '#f6eedc66'; c.lineWidth = 1; c.beginPath(); c.moveTo(xe, ye); c.lineTo(xi, yi); c.stroke();
+    const [x, y] = P(al, RP), ponto = p.id === 'asc' || p.id === 'mc';
+    snrTexto(c, SNR_GLIFOS[p.id] || '', x, y - 9, (ponto ? '700 22px' : '38px') + ' AnimaAstro', '#f6eedc');
+    snrTexto(c, p.grau + '° ' + SNR_NOMES[p.signo].slice(0, 3) + (p.retrogrado && p.id !== 'no' ? ' R' : ''), x, y + 24, '600 15px AnimaAstro', '#f1dc8a');
+  });
+  // legenda dos aspectos
+  const leg = [['conjunção', 'conjunção'], ['sextil', 'sextil'], ['trígono', 'trígono'], ['quadratura', 'quadratura'], ['oposição', 'oposição']];
+  leg.forEach(([n, t], i) => {
+    const x = 90 + i * 215, y = 1380;
+    c.strokeStyle = MPR_ASPECTO[n]; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40, y); c.stroke();
+    snrTexto(c, t, x + 52, y, '20px "Cormorant Garamond"', '#e9e2ff', 'left');
   });
   // tabela
-  const lista = [];
-  if (r.asc) lista.push(['Asc', r.asc], ['Mc', r.mc]);
-  itens.forEach((p) => lista.push([MPR_SIGLAS[p.id], p]));
-  const y0 = 190 + 940 + 30, meio = Math.ceil(lista.length / 2);
-  c.textAlign = 'left'; c.font = '25px sans-serif';
-  lista.forEach(([sg, p], i) => {
-    const col = i < meio ? 0 : 1, linha = col ? i - meio : i, x = 50 + col * 480, y = y0 + linha * 46;
-    c.fillStyle = '#d4af37'; c.fillText(sg, x, y);
-    c.fillStyle = '#f6eedc';
-    c.fillText(p.nome + ' ' + p.signoNome.slice(0, 3) + ' ' + p.grau + '°' + String(p.min).padStart(2, '0') + (p.casa && r.temHora && p.id !== 'asc' && p.id !== 'mc' ? ' c' + p.casa : '') + (p.retrogrado && p.id !== 'no' && p.id !== 'nosul' ? ' R' : ''), x + 60, y);
+  const y0 = 1450;
+  lista.forEach(([id, p], i) => {
+    const col = i < meio ? 0 : 1, linha = col ? i - meio : i, x = 70 + col * 560, y = y0 + linha * 50;
+    snrTexto(c, SNR_GLIFOS[id] || '·', x + 20, y, (id === 'asc' || id === 'mc' ? '700 20px' : '30px') + ' AnimaAstro', SNR_OURO);
+    const t = p.nome + ', ' + p.signoNome + ' ' + p.grau + '°' + String(p.min).padStart(2, '0') + (p.casa && r.temHora && id !== 'asc' && id !== 'mc' ? ', casa ' + p.casa : '') + (p.retrogrado && id !== 'no' && id !== 'nosul' ? ', retrógrado' : '');
+    let f = 24; c.font = f + 'px "Cormorant Garamond"'; while (c.measureText(t).width > 470 && f > 14) { f--; c.font = f + 'px "Cormorant Garamond"'; }
+    snrTexto(c, t, x + 58, y, f + 'px "Cormorant Garamond"', '#f6eedc', 'left');
   });
-  c.textAlign = 'center'; c.fillStyle = '#8f82b8'; c.font = '22px sans-serif';
-  c.fillText('Ânima', W / 2, H - 50);
+  snrTexto(c, 'Ânima', W / 2, H - 45, '600 24px Cinzel', '#8f82b8');
 }

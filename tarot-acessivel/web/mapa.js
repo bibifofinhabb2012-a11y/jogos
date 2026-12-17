@@ -183,7 +183,7 @@ function mptCalcular(salvar) {
   partes.forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
   $('mp-resultado').hidden = false;
   $('mp-mandar-roda').hidden = $('mp-guardar-roda').hidden = typeof mprDesenhar !== 'function';
-  try { if (typeof mprDesenhar === 'function') { $('mp-roda').src = mptRoda(); $('mp-roda').hidden = false; } } catch (err) { $('mp-roda').hidden = true; }
+  if (typeof mprDesenhar === 'function') mptRoda().then((url) => { $('mp-roda').src = url; $('mp-roda').alt = mprDescricao(mptUltimo.mapa, mptUltimo.titulo); $('mp-roda').hidden = false; }).catch(() => { $('mp-roda').hidden = true; });
   if (salvar) mptGuardar(e);
   falar(partes.slice(0, 2).join(' ') + ' O mapa está na tela, por itens.');
   setTimeout(() => $('mp-res-titulo').focus(), 120);
@@ -249,14 +249,14 @@ $('mp-ler').onclick = () => {
 };
 $('mp-ouvir-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) falar(mptUltimo.leitura.join(' ')); };
 $('mp-mandar-leitura').onclick = () => { if (mptUltimo && mptUltimo.leitura) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n') + '\n\nLeitura\n' + mptUltimo.leitura.join('\n')); };
-const mptRoda = () => {
+const mptRoda = async () => {
   const cv = document.createElement('canvas');
-  mprDesenhar(cv, mptUltimo.mapa, mptUltimo.titulo, mptUltimo.partes[0].replace(/ Fuso:.*$/, ''));
+  await mprDesenhar(cv, mptUltimo.mapa, mptUltimo.titulo, mptUltimo.partes[0].replace(/ Fuso:.*$/, ''));
   return cv.toDataURL('image/jpeg', 0.9);
 };
 const mptNomeRoda = () => 'Ânima - ' + mptUltimo.titulo + ' - roda';
-$('mp-mandar-roda').onclick = () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.mandarImagem(mptRoda(), '', mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
-$('mp-guardar-roda').onclick = () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.guardarImagem(mptRoda(), mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
+$('mp-mandar-roda').onclick = async () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.mandarImagem(await mptRoda(), '', mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
+$('mp-guardar-roda').onclick = async () => { if (!mptUltimo) return; try { falar('Montando a imagem.'); A.guardarImagem(await mptRoda(), mptNomeRoda()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
 $('mp-ouvir').onclick = () => { if (mptUltimo) falar(mptUltimo.partes.join(' ')); };
 $('mp-mandar').onclick = () => { if (mptUltimo) A.mandarTexto(mptUltimo.titulo + '\n' + mptUltimo.partes.join('\n')); };
 $('mp-apagar').onclick = () => { guardar(MPT_CHAVE, []); mptListarSalvos(); falar('Apaguei os mapas guardados neste aparelho.'); };

@@ -5,6 +5,18 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.40': [
+    ['Visual novo (novo)', [
+      ['Nos menus (início, Oráculos por grupo, Biblioteca, Mais oráculos, Ajustes) cada botão mostra o título em cima e a descrição embaixo. O TalkBack deve ler o texto inteiro, como antes, uma vez só.', 'nomes falados conferidos no navegador; TalkBack não testado'],
+      ['Um traço dourado aparece sob o título de cada tela. Em Aparência e artes há três ajustes novos: traço sob os títulos, menus com título e descrição em linhas separadas e espaço entre os itens (confortável ou compacto). O modo simples tira o traço.', 'testado no navegador'],
+      ['Resultados de Cabala, Cálculos, I Ching, Mapa astral e Mais oráculos aparecem em blocos de leitura, um por frase.', 'testado no navegador']
+    ]],
+    ['Imagens novas (novo)', [
+      ['A roda do Mapa astral tem o estilo da Sinastria: signos com símbolos, casas em números romanos, aspectos coloridos e tabela embaixo. Mandar e guardar a roda continuam.', 'testado no Chromium; na WebView do celular não testado'],
+      ['Cabala: depois de cada resultado aparece o desenho da Árvore da Vida, com as esferas do resultado em destaque. Há botões para mandar e guardar o desenho.', 'testado no Chromium; na WebView do celular não testado'],
+      ['A imagem do I Ching usa o fundo estrelado e as letras do app.', 'testado no Chromium']
+    ]]
+  ],
   '1.39': [
     ['Sinastria por temas (novo)', [
       ['Depois de Calcular a sinastria aparecem a capa, um resumo e sete cartões: Sintonia de comunicação, Química de romance, Segurança emocional, Compromisso (casas), Aspectos de suporte, Desafios e crescimento, Onde se opõem e se completam. Cada um tem um nível em palavras (sem porcentagem) e um botão "Detalhes".', 'testado no navegador, sem TalkBack'],

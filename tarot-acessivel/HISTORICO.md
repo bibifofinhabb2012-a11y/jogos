@@ -283,3 +283,13 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 - Testes: `node ferramentas/testar_sinastria_temas.js` (novo), `testar_sinastria.js`, `testar_mapa.js`. Na página: Playwright com `localStorage['tarot.mapas']` de dois mapas e a ponte de mentira, conferindo cartões, imagens, PDF (texto e folhas). Não testado: WebView do celular, TalkBack, abrir o PDF no celular.
 - Não entrou: inserir a sinastria num material em PDF (o PDF próprio faz o papel), mapa de Davison, GPS no mapa.
 
+## Versão 1.40 — visual comum, roda do mapa nova e árvore da vida (17/12/2026, preparada, não compilada)
+- Auditoria: capturas das 48 telas alcançáveis (390 px). O app já era coerente (roxo, dourado, Cinzel); os problemas eram botões de menu com título e descrição misturados, resultados em texto corrido e imagens de estilos diferentes.
+- `web/visual.css` + `web/visual.js` (novos), três ajustes por perfil em Aparência e artes: `CFG.ornamentos` (traço dourado sob o `h2` de cada tela, por CSS; some no modo simples), `CFG.menuLinhas` (padrão ligado; `visDividirBotao` separa o texto do botão em `.bt-titulo` e `.bt-sub` nas telas de `VIS_MENUS`; o botão ganha `aria-label` com o texto original e o desenho fica `aria-hidden`; um MutationObserver refaz quando o código troca o texto) e `CFG.densidade` (`conforto`/`compacto`). Resultados (`#cb-res-texto`, `#cl-res-texto`, `#ic-res-texto`, `#mp-res-texto`, `#ms-res-texto`, `#or-res-texto` etc.) viram blocos de leitura por CSS. `aplicarAparencia` do anima.js é embrulhada por `visual.js`.
+- `web/roda-comum.js` (novo): símbolos, cores, `snrFontes`, `snrTexto`, `snrFundo` tirados de `sinastria-roda.js`, para Sinastria, Mapa astral e Cabala.
+- `web/mapa-roda.js`: `mprDesenhar` agora é assíncrona e no estilo da Sinastria (signos com símbolos, casas em romanos, aspectos coloridos, legenda e tabela). `mapa.js` espera a imagem (`mptRoda` assíncrona).
+- `web/cabala-arvore.js` (novo): `cabArvore(canvas, destaque)` desenha a Árvore da Vida (posições em `CAB_POS`, caminhos de `CB_CAMINHOS`); `cabala.js` mostra o desenho depois de cada resultado, com as esferas de `notas` em destaque, e `cb-mandar-img`/`cb-guardar-img`.
+- `web/iching.js`: a imagem do hexagrama usa `snrFundo` e as letras do app.
+- Testes: capturas antes e depois de início, Oráculos por grupo, Mais oráculos e Ajustes; nomes falados dos botões iguais aos de antes; ligar e desligar `menuLinhas`; Mapa astral, Cabala (tiragem e esfera), I Ching e Sinastria (PDF) sem erro; `testar_mapa.js`, `testar_sinastria.js`, `testar_sinastria_temas.js`. Não rodei o axe nem testei em aparelho ou com TalkBack.
+- Não mexi: Mesa, Consulentes e Início por grupos além do CSS comum (cartões, blocos e traço). Ficaram para quando a pessoa pedir.
+

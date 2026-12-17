@@ -146,6 +146,21 @@ class Apps {
     boolean abrir(String comp, Rect origem) {
         App a = app(comp);
         if (a == null) return false;
+        // 2.31: banco: desliga o Ajudante ANTES de abrir (o banco checa ao abrir; depois é tarde)
+        if (!a.trabalho && Banco.pausaAutomatica(ctx) && Banco.eBanco(ctx, a.cn.getPackageName()) && Ajudante.ativo != null) {
+            Ajudante.pausarPorBanco(ctx, false);
+            final long ini = System.currentTimeMillis();
+            final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.post(new Runnable() { @Override public void run() {
+                if (Ajudante.ativo == null || System.currentTimeMillis() - ini > 3000) abrirDireto(a, origem);
+                else h.postDelayed(this, 150);
+            } });
+            return true;
+        }
+        return abrirDireto(a, origem);
+    }
+
+    private boolean abrirDireto(App a, Rect origem) {
         try {
             // 2.7: app do trabalho com o perfil pausado: pede para voltar (o Android pode pedir o PIN do trabalho)
             if (a.trabalho) {

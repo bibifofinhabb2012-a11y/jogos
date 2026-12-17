@@ -41,6 +41,19 @@ final class Perguntador {
     private static final Map<String, Runnable> esperando = new HashMap<>();
     private static final Map<String, Long> ultimaVez = new HashMap<>();
 
+    /** 2.31: pausa com prazo. Até quando o Perguntador fica calado (0 = sem pausa; Long.MAX_VALUE = até religar). */
+    static final String[] PAUSAS = {"Sem pausa", "1 hora", "Até amanhã de manhã", "Até eu religar"};
+    static long pausaAte(Context c) { return Persona.prefs(c).getLong("pausa_ate", 0); }
+    static boolean pausado(Context c) { long t = pausaAte(c); return t != 0 && System.currentTimeMillis() < t; }
+    static int pausaIndice(Context c) { long t = pausaAte(c); return t == 0 || !pausado(c) ? 0 : t == Long.MAX_VALUE ? 3 : t - System.currentTimeMillis() < 3600_000L + 60_000 ? 1 : 2; }
+    static void pausar(Context c, int k) {
+        long t = 0;
+        if (k == 1) t = System.currentTimeMillis() + 3600_000L;
+        else if (k == 2) { java.util.Calendar g = java.util.Calendar.getInstance(); g.add(java.util.Calendar.DAY_OF_YEAR, g.get(java.util.Calendar.HOUR_OF_DAY) < 8 ? 0 : 1); g.set(java.util.Calendar.HOUR_OF_DAY, 8); g.set(java.util.Calendar.MINUTE, 0); g.set(java.util.Calendar.SECOND, 0); t = g.getTimeInMillis(); }
+        else if (k == 3) t = Long.MAX_VALUE;
+        Persona.prefs(c).edit().putLong("pausa_ate", t).apply();
+    }
+
     static String modo(Context c) { return Persona.prefs(c).getString("perguntar", "nunca"); }
 
     static Notification.Action acaoDeResposta(StatusBarNotification s) {
@@ -53,7 +66,7 @@ final class Perguntador {
     /** O Perguntador vai cuidar desta notificação (então o Anuncios não fala de novo). */
     static boolean vaiCuidar(Context c, StatusBarNotification s) {
         String m = modo(c);
-        if (m.equals("nunca") || acaoDeResposta(s) == null || IA.chave(c).isEmpty() && !IaLocal.temModelo(c)) return false;
+        if (pausado(c) || m.equals("nunca") || acaoDeResposta(s) == null || IA.chave(c).isEmpty() && !IaLocal.temModelo(c)) return false;
         return !m.equals("importantes") || Anuncios.eImportante(c, ChegouActivity.textos(s)[0]);
     }
 
@@ -71,7 +84,7 @@ final class Perguntador {
             if (r != null) H.removeCallbacks(r);
             Runnable novo = () -> { synchronized (esperando) { esperando.remove(chave); } perguntar(app, chave); };
             esperando.put(chave, novo);
-            H.postDelayed(novo, 4000);
+            H.postDelayed(novo, Recursos.ligado(c, "rajada") ? 10000 : 4000); // 2.30: rajada espera mais
         }
     }
 
@@ -85,6 +98,14 @@ final class Perguntador {
             + "fala: o que você diz à pessoa, com o seu jeito, em uma ou duas frases curtas, contando quem mandou e o essencial; se precisa for true, termine perguntando "
             + "se ela quer responder (varie o jeito de perguntar). respostas: três respostas curtas que a PESSOA mandaria, no tom da conversa dela "
             + "(não no seu), diferentes entre si; vazias se precisa for false.";
+
+    /** 2.30: o que a IA recebe a mais, conforme os Recursos da Ágata ligados. */
+    private static String extras(Context c) {
+        String x = "";
+        if (Recursos.ligado(c, "certeza")) x += " Inclua também \"certeza\": número de 0 a 100, o quanto você tem certeza de que a mensagem pede resposta.";
+        if (Recursos.ligado(c, "resumo")) x += " Se chegaram várias mensagens novas seguidas, a fala resume todas numa frase só.";
+        return x;
+    }
 
     private static void perguntar(Context c, String chave) {
         StatusBarNotification s = achar(chave);
@@ -100,6 +121,22 @@ final class Perguntador {
             if (antes != null && System.currentTimeMillis() - antes < 20000) return;
             ultimaVez.put(tt[0] + s.getPackageName(), System.currentTimeMillis());
         }
+        // 2.30: Recursos da Ágata. Quem decide ficar calada anota em "o que ela deixou passar".
+        final String conv = Recursos.conversa(s), sig = Recursos.assinatura(s), todo = Recursos.tudo(s);
+        final boolean prioridade = Recursos.ligado(c, "conteudo") && Recursos.prioritario(todo);
+        if (Recursos.ligado(c, "lembrar") && Recursos.jaPerguntou(conv, sig)) return;
+        if (Recursos.ligado(c, "propria") && Recursos.ultimaEhPropria(s)) { Recursos.marcarPerguntada(conv, sig); return; }
+        if (!prioridade && Recursos.ligado(c, "atalhos") && (Recursos.atalhoSemIA(s) || Atendimento.eGrupo(s))) {
+            Recursos.marcarPerguntada(conv, sig);
+            Recursos.passou(c, s, Atendimento.eGrupo(s) ? "mensagem de grupo" : "só emoji, figurinha ou ok");
+            return;
+        }
+        if (!prioridade && Recursos.ligado(c, "freios") && !Recursos.freioPermite(conv)) { Recursos.passou(c, s, "avisei há pouco desta conversa"); return; }
+        Recursos.marcarPerguntada(conv, sig);
+        Recursos.registrarAviso(conv);
+        if (Recursos.ligado(c, "alerta") && Recursos.contatoNovo(c, conv) && (Recursos.dinheiro(todo) || Recursos.senhaOuCodigo(todo)))
+            H.post(() -> Voz.dizer(c, "Atenção. Contato novo falando de dinheiro ou código. Pode ser golpe. Não passe código nem faça pagamento por mensagem.", true));
+        else Recursos.contatoNovo(c, conv);
         new Thread(() -> {
             try {
                 String app = nomeDoApp(c, s.getPackageName());
@@ -108,15 +145,19 @@ final class Perguntador {
                 List<Object> partes = new ArrayList<>();
                 String mem = Memoria.paraIA(c);
                 partes.add("App: " + app + "\nDe: " + tt[0] + "\nMensagens (a última é a nova):\n" + conversa + (mem.isEmpty() ? "" : "\n\nMemória da pessoa:\n" + mem));
-                JSONObject o = ModoIA.json(IA.perguntar(c, partes, Persona.instrucao(c) + "\n\n" + INSTR));
-                boolean precisa = o.optBoolean("precisa") || modo(c).equals("sempre") || modo(c).equals("importantes");
+                JSONObject o = ModoIA.json(IA.perguntar(c, partes, Persona.instrucao(c) + "\n\n" + INSTR + extras(c)));
+                boolean forcada = modo(c).equals("sempre") || modo(c).equals("importantes");
+                boolean precisa = o.optBoolean("precisa") || forcada;
+                if (!forcada && Recursos.ligado(c, "certeza") && o.optInt("certeza", 100) < 70) precisa = false;
+                if (prioridade) precisa = true;
                 String fala = o.optString("fala").trim();
                 if (fala.isEmpty()) fala = tt[0] + " mandou mensagem. Quer responder?";
                 List<String> rs = new ArrayList<>();
                 JSONArray a = o.optJSONArray("respostas");
                 if (a != null) for (int k = 0; k < a.length() && rs.size() < 3; k++) if (!a.optString(k).trim().isEmpty()) rs.add(a.optString(k).trim());
                 String f = fala;
-                H.post(() -> mostrar(c, s, f, precisa, rs));
+                final boolean pre = precisa;
+                H.post(() -> mostrar(c, s, f, pre, rs));
             } catch (Exception e) { /* calado: a notificação continua lá */ }
         }).start();
     }
@@ -130,12 +171,23 @@ final class Perguntador {
         PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
         boolean telaLigada = pm != null && pm.isInteractive();
         boolean fone = Fala.comFone(c);
-        if (!precisa) { if (telaLigada || fone) Voz.dizer(c, fala); return; }
-        if (telaLigada || fone) Voz.dizer(c, fala);
+        boolean calmo = Recursos.ligado(c, "momento") && Recursos.momentoCalmo(c); // 2.30: Não perturbe ou silencioso
+        if (!precisa) {
+            // 2.30: antes falava em toda mensagem, mesmo a que não pedia resposta
+            if (Recursos.ligado(c, "silencio")) {
+                if ((fone || Anuncios.eImportante(c, ChegouActivity.textos(s)[0])) && !calmo) Voz.dizer(c, fala);
+                else Recursos.passou(c, s, "não pedia resposta");
+                return;
+            }
+            if ((telaLigada || fone) && !calmo) Voz.dizer(c, fala);
+            return;
+        }
+        Painel.contar(c, "perguntou");
+        if ((telaLigada || fone) && !calmo) Voz.dizer(c, fala);
         Intent i = new Intent(c, ResponderActivity.class).putExtra("chave", s.getKey()).putExtra("fala", fala)
                 .putStringArrayListExtra("respostas", new ArrayList<>(rs)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Ajudante aj = Ajudante.ativo;
-        if (telaLigada && aj != null) {
+        if (telaLigada && aj != null && !calmo) {
             try { aj.startActivity(i); return; } catch (Exception e) { /* cai na notificação */ }
         }
         notificar(c, s, fala, rs, i);
@@ -152,11 +204,13 @@ final class Perguntador {
                 .setContentIntent(PendingIntent.getActivity(c, id, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         android.graphics.Bitmap cara = Avatar.paraNotificacao(c, Avatar.FELIZ); // mensagem chegou: cara simpática
         if (cara != null) b.setLargeIcon(cara);
-        for (int k = 0; k < Math.min(2, rs.size()); k++) {
+        // 2.30: dinheiro, endereço ou senha: sem botão que manda com um toque; a resposta passa pela janela
+        boolean delicado = Recursos.ligado(c, "sozinha") && Recursos.delicado(Recursos.tudo(s));
+        for (int k = 0; k < (delicado ? 0 : Math.min(2, rs.size())); k++) {
             Intent q = new Intent(c, Acao.class).setAction("responder:" + id + ":" + k).putExtra("chave", s.getKey()).putExtra("texto", rs.get(k)).putExtra("id", id);
             b.addAction(new Notification.Action.Builder(null, rs.get(k), PendingIntent.getBroadcast(c, id * 4 + k, q, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         }
-        if (podeAudio(c) && !rs.isEmpty()) {
+        if (podeAudio(c) && !rs.isEmpty() && !delicado) {
             Intent qa = new Intent(c, Acao.class).setAction("audio:" + id).putExtra("chave", s.getKey()).putExtra("texto", rs.get(0)).putExtra("audio", true).putExtra("id", id);
             b.addAction(new Notification.Action.Builder(null, "Áudio: " + rs.get(0), PendingIntent.getBroadcast(c, id * 4 + 3, qa, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         }
@@ -175,7 +229,7 @@ final class Perguntador {
         Bundle r = new Bundle();
         for (RemoteInput q : ri) r.putCharSequence(q.getResultKey(), texto);
         RemoteInput.addResultsToIntent(ri, i, r);
-        try { ac.actionIntent.send(c, 0, i); return true; } catch (Exception e) { return false; }
+        try { ac.actionIntent.send(c, 0, i); Recursos.marcarRespondida(s); return true; } catch (Exception e) { return false; }
     }
 
     /** A assistente pode mandar a resposta como áudio (na voz dela) pelo Atendente? */

@@ -65,7 +65,7 @@ const A = window.Android || (() => {
 // ---------------------------------------------------------------- Perfis de oraculista
 // Cada perfil tem os seus ajustes, aparência, som, tiragens guardadas e materiais. O primeiro (p1) usa as chaves antigas,
 // então quem já usava o app não perde nada; os outros guardam em "chave@id".
-const CHAVES_DO_PERFIL = new Set(['tarot.cfg', 'tarot.historico', 'tarot.leitura', 'tarot.materiais']);
+const CHAVES_DO_PERFIL = new Set(['tarot.cfg', 'tarot.historico', 'tarot.leitura', 'tarot.materiais', 'tarot.consulentes', 'tarot.consultas', 'tarot.consultaAtiva', 'tarot.predefinicoes']);
 let perfis = (() => { try { return JSON.parse(localStorage.getItem('anima.perfis')); } catch (e) { return null; } })();
 if (!Array.isArray(perfis) || !perfis.length) { perfis = [{ id: 'p1', nome: '', criado: Date.now() }]; localStorage.setItem('anima.perfis', JSON.stringify(perfis)); }
 let perfilId = localStorage.getItem('anima.perfil') || perfis[0].id;
@@ -81,7 +81,7 @@ const guardar = (chave, v) => localStorage.setItem(chaveReal(chave), JSON.string
 const CFG = Object.assign({
   fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', marcaDagua: 'discreta', tamanho: '320',
   sensib: '2', som: true, somCartas: 'gravado', volumeCartas: 100, vibrar: true, vibracao: 70,
-  gestoEmbaralhar: 'lado', gestoCortar: 'batidas2', gestoTirar: 'virar', legenda: true, invertidas: false,
+  gestoEmbaralhar: 'lado', gestoCortar: 'batidas2', gestoTirar: 'virar', legenda: true, invertidas: false, estiloRunas: 'curto',
   semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
   baralho: 'rws', tiragem: 'livre', livreQtd: 6, livrePorLinha: 6,
   menores: '1', porPosicao: '1', qtdMontes: '3', porMonte: '3', marca: 'cristais', sortearCristais: false, nomeCristal: true, formato: '45',
@@ -131,17 +131,21 @@ function perguntar(texto, opcoes) {
     $('dlg-campo-caixa').hidden = !opcoes.campo;
     $('dlg-rotulo').textContent = opcoes.rotulo || 'Texto';
     $('dlg-campo').value = opcoes.valor || '';
+    const campoId = opcoes.longo ? 'dlg-area' : 'dlg-campo';
+    $('dlg-campo').hidden = !!opcoes.longo; $('dlg-area').hidden = !opcoes.longo;
+    $('dlg-area').value = opcoes.valor || '';
+    $('dlg-rotulo').htmlFor = campoId;
     $('dlg-sim').textContent = opcoes.sim || 'Confirmar';
     $('dlg-nao').textContent = opcoes.nao || 'Cancelar';
     d.returnValue = '';
     d.onclose = () => {
       dialogoAberto = null;
       if (d.returnValue !== 'sim') resolver(null);
-      else resolver(opcoes.campo ? $('dlg-campo').value.trim() : true);
+      else resolver(opcoes.campo ? $(campoId).value.trim() : true);
     };
     dialogoAberto = d;
     d.showModal();
-    setTimeout(() => (opcoes.campo ? $('dlg-campo') : $('dlg-texto')).focus(), 50);
+    setTimeout(() => (opcoes.campo ? $(campoId) : $('dlg-texto')).focus(), 50);
     if (!opcoes.campo) { $('dlg-texto').tabIndex = -1; }
   });
 }
@@ -152,6 +156,8 @@ let telaAtual = 'inicio';
 const pilha = [];
 function ir(nome, semPilha) {
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
+  if (telaAtual === 'iching' && nome !== 'iching') pararSensor();
+  if (telaAtual === 'oraculos' && nome !== 'oraculos') pararSensor();
   if (telaAtual === 'embaralhar' && nome !== 'embaralhar') { pararSensor(); if (monte && baralhoDoMonte) salvarMonte(baralhoDoMonte, monte); }
   if (telaAtual === 'mesa' && nome !== 'mesa') { pararSensor(); if (window.aoSairDaMesa) window.aoSairDaMesa(); }
   if (!semPilha && telaAtual !== nome) pilha.push(telaAtual);
@@ -511,6 +517,7 @@ PREPARAR.escolha = () => {
   $('e-qtd').value = CFG.livreQtd; $('e-porlinha').value = CFG.livrePorLinha;
   $('e-todas').checked = CFG.livreTodas !== false;
   $('e-invertidas').checked = !!CFG.invertidas;
+  $('e-estilo-runas').value = CFG.estiloRunas || 'curto';
   $('e-cliente').value = '';
   $('e-por-posicao').value = CFG.porPosicao;
   $('e-menores').value = CFG.menores; $('e-qtd-montes').value = CFG.qtdMontes; $('e-por-monte').value = CFG.porMonte;
@@ -521,6 +528,7 @@ PREPARAR.escolha = () => {
 function atualizarEscolha() {
   const t = todasTiragens().find((x) => x.id === $('e-tiragem').value) || TIRAGENS[1];
   $('e-livre').hidden = !t.livre;
+  $('e-estilo-runas-caixa').hidden = !ehRunas($('e-baralho').value);
   $('e-qtd-caixa').hidden = $('e-todas').checked;
   $('e-guardar-livre').hidden = $('e-todas').checked;
   $('e-apagar-minha').hidden = !t.minha;
@@ -566,6 +574,7 @@ $('e-sortear').onchange = () => { CFG.sortearCristais = $('e-sortear').checked; 
 $('e-nome-cristal').onchange = () => { CFG.nomeCristal = $('e-nome-cristal').checked; salvarCfg(); };
 $('e-formato').onchange = () => { CFG.formato = $('e-formato').value; salvarCfg(); };
 $('e-invertidas').onchange = () => { CFG.invertidas = $('e-invertidas').checked; salvarCfg(); };
+$('e-estilo-runas').onchange = () => { CFG.estiloRunas = $('e-estilo-runas').value; salvarCfg(); };
 $('e-guardar-livre').onclick = async () => {
   const qtd = Math.max(1, Math.min(200, Math.round(Number($('e-qtd').value) || 1)));
   const porLinha = Math.max(1, Math.min(12, Math.round(Number($('e-porlinha').value) || qtd)));
@@ -736,6 +745,8 @@ function embaralharUmaVez(forca, intervalo) {
 }
 let sacudindoDesde = 0, ultimaSacudida = 0, idasSacudindo = 0, ultimoGestoMesa = 0;
 window.sacudida = (forca, intervalo) => {
+  if (telaAtual === 'oraculos') { if (window.orSacudida) window.orSacudida(forca); return; }
+  if (telaAtual === 'iching') { if (window.icSacudida) window.icSacudida(forca); return; }
   if (telaAtual === 'embaralhar') { embaralharUmaVez(Number(forca) || 5, intervalo); return; }
   // na mesa: balançar sem parar por 4 segundos pergunta se recomeça a tiragem
   if (telaAtual !== 'mesa' || mesaSoLeitura || dialogoAberto || CFG.gestos === false) { sacudindoDesde = 0; return; }
@@ -948,6 +959,8 @@ function textoPosicao(l, i) {
   const papel = p && p.segundo ? '' : papelDaPosicao(l, i);
   let t = prefixoPosicao(l, i) + (papel ? ', ' + papel : '') + ': ' + nomeCartaNaMesa(l.cartas[i]);
   if (p && p.sobre != null) t += ' (deitada, cruzando a ' + (p.sobre + 1) + ')';
+  const c = l.cartas[i], sig = c ? significadoDaCarta(c.b || l.baralhoId, c.id, !!c.inv, CFG.estiloRunas) : '';
+  if (sig) t += '. ' + sig;
   return t;
 }
 
@@ -1068,7 +1081,7 @@ function tirar(k) {
   if (pos < 0) return null;
   const id = monte.ordem.splice(el[k], 1)[0];
   const carta = acharCarta(b, id);
-  const inv = l.invertidas && monte.inv.has(id);
+  const inv = l.invertidas && monte.inv.has(id) && !naoInverteCarta(b.id, id);
   l.cartas[pos] = { id, nome: carta ? carta.nome : '?', inv };
   l.ordemTirada = (l.ordemTirada || []).concat([pos]);
   salvarMonteSemMesa();
@@ -1254,7 +1267,7 @@ function tirarClar(id) {
   const m2 = monteSemAsDaMesa(b2, l);
   if (!m2.ordem.length) { falar('Não sobrou carta em ' + b2.nome + '.', true); return null; }
   const cid = m2.ordem.shift(), carta = acharCarta(b2, cid);
-  const inv = l.invertidas && m2.inv.has(cid);
+  const inv = l.invertidas && m2.inv.has(cid) && !naoInverteCarta(b2.id, cid);
   salvarMonte(b2, m2);
   const ps = l.tiragem.pos;
   const doMesmo = [];

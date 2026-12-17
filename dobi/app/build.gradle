@@ -10,14 +10,8 @@ android {
         applicationId 'br.dobi.app'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '0.3'
-
-        // Só arm64-v8a: é o que o TDLib é compilado no fluxo e o Node do Termux (WhatsApp) só existe para arm64.
-        // Cobre praticamente todo celular moderno. (Dá para acrescentar armeabi-v7a depois, só para o Telegram.)
-        ndk {
-            abiFilters 'arm64-v8a'
-        }
+        versionCode 5
+        versionName '0.5'
     }
 
     // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py, a mesma dos apps novos).
@@ -47,22 +41,22 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    // O Node.js do WhatsApp (libnode.so) precisa ser EXTRAÍDO para o disco para rodar como processo:
-    // extractNativeLibs=true (no manifesto) + empacotamento antigo das libs.
+    // o node (libnode.so) e as bibliotecas dele precisam ficar como arquivos de verdade na pasta de bibliotecas
+    // (o Android só deixa rodar programas de lá), sem cortar nada; a libtdjni.so (TDLib) vai junto
     packaging {
         jniLibs {
-            useLegacyPackaging = true
+            useLegacyPackaging true
+            keepDebugSymbols += '**/*.so'
         }
     }
-
-    // As bibliotecas nativas entram no fluxo (dobi-apk.yml):
-    //  - Telegram: libtdjni.so (TDLib, compilado) + as classes org.drinkless.tdlib (fonte gerada) em app/src/main/java;
-    //  - WhatsApp: libnode.so e as libs do Node do Termux (node_android.py), com o programa em assets/programa.zip.
-    // Sem elas (ex.: compilando aqui na máquina), o app roda só na demonstração.
+    // o programa do WhatsApp (programa.zip) já vem compactado
+    androidResources {
+        noCompress += ['zip']
+    }
 }
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
-    // usado pelas classes geradas do TDLib (TdApi.java: @Nullable, @IntDef)
-    implementation 'androidx.annotation:annotation:1.9.1'
+    // o TdApi.java gerado do TDLib usa @IntDef
+    implementation 'androidx.annotation:annotation:1.4.0'
 }

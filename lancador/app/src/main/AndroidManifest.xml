@@ -184,6 +184,9 @@
         <activity android:name=".PermissoesActivity" android:exported="false" android:label="Permissões"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
+        <activity android:name=".RespostasActivity" android:exported="false" android:label="Respostas automáticas"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />
         <activity android:name=".AtendimentoActivity" android:exported="false" android:label="Atendimento"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" />

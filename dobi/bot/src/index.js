@@ -1,33 +1,16 @@
-// O bot do WhatsApp do Dobi: liga a conexão Baileys ao servidor HTTP local que o app conversa.
-// Roda no Node do Termux dentro do celular (ServicoBot.java), na porta que vem em PORTA (só 127.0.0.1).
-//
-// AVISO: a conexão com o WhatsApp é NÃO OFICIAL (Baileys) e PODE FAZER O WHATSAPP BLOQUEAR O NÚMERO.
-// O app avisa a pessoa antes de parear. Precisa do WhatsApp oficial instalado para conectar o aparelho.
-import { EventEmitter } from 'node:events'
 import path from 'node:path'
 import pino from 'pino'
-import { criarWhatsapp } from './whatsapp.js'
+import { criarLoja } from './loja.js'
+import { criarPonte } from './ponte.js'
 import { criarServidor } from './servidor.js'
 
-const PORTA = Number(process.env.PORTA || 38170)
-const HOST = process.env.HOST || '127.0.0.1'
-const DADOS = process.env.PASTA_DADOS || path.join(process.cwd(), 'dados')
-
+const pasta = process.env.PASTA_DADOS || './dados'
+const porta = Number(process.env.PORTA) || 38160
 const log = pino({ level: process.env.LOG || 'info' })
-const bus = new EventEmitter()
-bus.setMaxListeners(50)
-
-const cliente = criarWhatsapp({
-  pastaSessao: path.join(DADOS, 'wa-sessao'),
-  log,
-  emitir: (tipo, dados = {}) => bus.emit('evento', { tipo, ...dados })
-})
-
-const server = criarServidor({ cliente, bus, log })
-server.listen(PORTA, HOST, () => log.info({ porta: PORTA }, 'Dobi WhatsApp de pé'))
-
-cliente.iniciar().catch((e) => log.error({ err: e }, 'falha ao iniciar o WhatsApp'))
-
-for (const sinal of ['SIGINT', 'SIGTERM']) {
-  process.on(sinal, () => { try { server.close() } catch { /* nada */ } process.exit(0) })
-}
+const loja = criarLoja({ arquivo: path.join(pasta, 'loja.json') })
+const ponte = criarPonte({ pastaSessao: path.join(pasta, 'whatsapp-sessao'), loja, log })
+const app = criarServidor({ ponte, loja, token: process.env.DOBI_TOKEN || '' })
+app.listen(porta, '127.0.0.1', () => log.info({ porta }, 'ponte do WhatsApp no ar'))
+ponte.conectar().catch(e => log.error({ err: e }, 'falha ao iniciar o WhatsApp'))
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { loja.gravar(); process.exit(0) })
+process.on('unhandledRejection', e => log.error({ err: e }, 'erro não tratado'))

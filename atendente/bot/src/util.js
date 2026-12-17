@@ -60,6 +60,69 @@ export function diaLocal (ts) {
   return `${o.year}-${o.month}-${o.day}`
 }
 
+// Hora local (dia e hora no fuso do atendimento) -> instante em milissegundos.
+export function tsLocal (a, m, d, hh = 0, mm = 0) {
+  const alvo = Date.UTC(a, m - 1, d, hh, mm)
+  let t = alvo
+  for (let i = 0; i < 2; i++) {
+    const o = partesData(t)
+    t += alvo - Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute)
+  }
+  return t
+}
+
+const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
+// "segunda-feira, 14 de dezembro, às 15:00" (para falar).
+export function quandoFalado (ts) {
+  const o = partesData(ts)
+  const dia = diaSemanaLocal(ts)
+  return `${DIAS_SEMANA[dia]}, ${Number(o.day)} de ${MESES[Number(o.month) - 1]}, às ${o.hour}:${o.minute}`
+}
+
+// Entende "14/12 15:00", "14/12/2026 às 15h30", "amanhã 9h", "hoje às 16:00", "segunda 14h", "2026-12-14 15:00".
+// Devolve o instante ou null. Sem data só com hora, vale hoje se ainda não passou, senão amanhã.
+export function lerQuando (texto, agora = Date.now()) {
+  const bruto = String(texto || '').replace(/(\d)h(\d)/g, '$1:$2')
+  let s = ' ' + normalizarComando(bruto) + ' '
+  const hoje = diaLocal(agora).split('-').map(Number)
+  const somar = (n) => { const d = new Date(Date.UTC(hoje[0], hoje[1] - 1, hoje[2] + n)); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()] }
+  let data = null
+  let m
+  if ((m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(bruto))) { data = [+m[1], +m[2], +m[3]]; s = ' ' + normalizarComando(bruto.replace(m[0], ' ')) + ' ' }
+  else if ((m = /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(bruto))) {
+    let ano = m[3] ? +m[3] : hoje[0]
+    if (ano < 100) ano += 2000
+    data = [ano, +m[2], +m[1]]
+    s = ' ' + normalizarComando(bruto.replace(m[0], ' ')) + ' '
+    if (!m[3] && tsLocal(data[0], data[1], data[2], 23, 59) < agora) data[0]++
+  } else if (/ depois de amanha /.test(s)) { data = somar(2); s = s.replace(' depois de amanha ', ' ') }
+  else if (/ amanha /.test(s)) { data = somar(1); s = s.replace(' amanha ', ' ') }
+  else if (/ hoje /.test(s)) { data = somar(0); s = s.replace(' hoje ', ' ') }
+  else {
+    const nomes = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado']
+    const k = nomes.findIndex(n => s.includes(' ' + n))
+    if (k >= 0) {
+      const hojeDow = new Date(Date.UTC(hoje[0], hoje[1] - 1, hoje[2])).getUTCDay()
+      data = somar(((k - hojeDow + 6) % 7) + 1)
+      s = s.replace(new RegExp(' ' + nomes[k] + '( feira)? '), ' ')
+    }
+  }
+  const h = /(\d{1,2})(?: (\d{2}))?(?= |$)/.exec(s.replace(/(\d{1,2}) ?(?:h|horas?)(?= |$)/g, '$1 '))
+  if (!h) return null
+  const hh = +h[1]
+  const mm = h[2] ? +h[2] : 0
+  if (hh > 23 || mm > 59) return null
+  if (!data) {
+    // só hora: palavras como "ontem" ou "semana que vem" não são entendidas, melhor recusar do que marcar errado
+    const sobra = s.replace(/(\d{1,2})(?: (\d{2}))?(?= |$)/, ' ').replace(/ (as|a|ao|para|de|da|no|na|dia|hora|horas|h|em|ate) /g, ' ').trim()
+    if (/[a-z]/.test(sobra)) return null
+    const t = tsLocal(hoje[0], hoje[1], hoje[2], hh, mm)
+    data = t > agora ? hoje : somar(1)
+  }
+  if (data[1] < 1 || data[1] > 12 || data[2] < 1 || data[2] > 31) return null
+  return tsLocal(data[0], data[1], data[2], hh, mm)
+}
+
 export function dataHoraCurta (ts) {
   const o = partesData(ts)
   return `${o.day}/${o.month}/${o.year} às ${o.hour}:${o.minute}`

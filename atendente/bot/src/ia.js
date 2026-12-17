@@ -231,10 +231,104 @@ export function criarIA ({ banco, fetch: buscar = globalThis.fetch, log = consol
     return p
   }
 
+  // ---------- ler um comprovante de Pix (imagem ou PDF) ----------
+  // Só o Gemini lê imagem. A imagem vai para o Google: por isso só roda se você ligar "ler comprovante com IA".
+  // Devolve { comprovante, valor (centavos), data (AAAA-MM-DD), pagador, recebedor } ou lança erro.
+  async function lerComprovante (conteudo, mimetype) {
+    const chave = chaveGemini()
+    if (!chave || servico() === 'groq' || servico() === 'nenhum') throw new Error('Ler comprovante precisa do Gemini ligado.')
+    const permitidos = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf']
+    if (!permitidos.includes(mimetype)) throw new Error('Formato de comprovante que a IA não lê.')
+    const instrucao = 'Você lê comprovantes de transferência ou pagamento Pix brasileiros. Responda SÓ com JSON: ' +
+      '{"comprovante": true|false (é mesmo um comprovante de pagamento?), "valor": número em reais ou null, "data": "AAAA-MM-DD" ou null, ' +
+      '"pagador": nome de quem pagou ou null, "recebedor": nome de quem recebeu ou null}. Não invente: o que não estiver legível vai como null.'
+    const corpo = {
+      system_instruction: { parts: [{ text: instrucao }] },
+      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mimetype, data: Buffer.from(conteudo).toString('base64') } }, { text: 'Leia este comprovante.' }] }],
+      generationConfig: { responseMimeType: 'application/json' }
+    }
+    const fila = [a('ia_modelo_gemini') || MODELOS_GEMINI[0][0], ...MODELOS_GEMINI.map(([m]) => m)].filter((m, i, l) => l.indexOf(m) === i).slice(0, 2)
+    let ultimo = null
+    for (const modelo of fila) {
+      const r = await pedirJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, corpo, { 'x-goog-api-key': chave }, 30000)
+      if (r.status === 200) {
+        const saida = (r.j?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('')
+        const j = lerJson(saida)
+        const valor = Number(String(j.valor ?? '').replace(',', '.'))
+        return {
+          comprovante: j.comprovante !== false,
+          valor: Number.isFinite(valor) && valor > 0 ? Math.round(valor * 100) : null,
+          data: /^\d{4}-\d{2}-\d{2}$/.test(j.data || '') ? j.data : null,
+          pagador: typeof j.pagador === 'string' ? j.pagador.slice(0, 80) : null,
+          recebedor: typeof j.recebedor === 'string' ? j.recebedor.slice(0, 80) : null
+        }
+      }
+      ultimo = passageiro(r.status, `o Gemini respondeu ${r.status}`)
+    }
+    throw ultimo || new Error('O Gemini não respondeu.')
+  }
+
+  // Transcreve um áudio recebido (nota de voz do WhatsApp). Usa o Groq (Whisper) se houver chave; senão o Gemini.
+  // O áudio SAI do celular para o serviço escolhido: quem chama isso (situacoes.js) só chama com a opção ligada.
+  async function transcrever (audio, mimetype = 'audio/ogg') {
+    const bytes = Buffer.from(audio)
+    if (!bytes.length || bytes.length > 4 * 1024 * 1024) throw new Error('O áudio é grande demais para transcrever.')
+    const chaveG = chaveGroq()
+    if (chaveG && servico() !== 'gemini' && servico() !== 'nenhum') {
+      const form = new FormData()
+      form.append('model', 'whisper-large-v3-turbo')
+      form.append('language', 'pt')
+      form.append('response_format', 'json')
+      form.append('file', new Blob([bytes], { type: mimetype }), 'recado.ogg')
+      const ctl = new AbortController()
+      const t = setTimeout(() => ctl.abort(), 40000)
+      try {
+        const r = await buscar('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { authorization: `Bearer ${chaveG}` }, body: form, signal: ctl.signal })
+        const j = await r.json().catch(() => ({}))
+        if (r.ok && typeof j.text === 'string' && j.text.trim()) return j.text.trim()
+        if (!chaveGemini() || servico() === 'groq') throw new Error(`o Groq não transcreveu (${r.status})`)
+      } finally { clearTimeout(t) }
+    }
+    const chave = chaveGemini()
+    if (!chave || servico() === 'nenhum') throw new Error('Falta a chave do Gemini ou do Groq para transcrever.')
+    const corpo = {
+      system_instruction: { parts: [{ text: 'Você transcreve áudios de WhatsApp em português do Brasil. Responda SÓ com o que foi dito, sem comentários. Se não entender nada, responda vazio.' }] },
+      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mimetype.split(';')[0], data: bytes.toString('base64') } }, { text: 'Transcreva.' }] }]
+    }
+    const modelo = a('ia_modelo_gemini') || MODELOS_GEMINI[0][0]
+    const r = await pedirJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, corpo, { 'x-goog-api-key': chave }, 40000)
+    if (r.status !== 200) throw passageiro(r.status, `o Gemini respondeu ${r.status}`)
+    const saida = (r.j?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('').trim()
+    if (!saida) throw new Error('não entendi o áudio')
+    return saida
+  }
+
+  // Voz do Gemini (TTS): devolve um WAV 24 kHz mono. O texto vai ao Google; quem chama só usa se a pessoa ligou isso.
+  async function falar (texto, voz = 'Kore') {
+    const chave = chaveGemini()
+    if (!chave || servico() === 'groq' || servico() === 'nenhum') throw new Error('A voz do Gemini precisa do Gemini ligado, com a chave, em IA.')
+    const corpo = {
+      contents: [{ parts: [{ text: String(texto) }] }],
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: String(voz || 'Kore') } } } }
+    }
+    const r = await pedirJson('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent', corpo, { 'x-goog-api-key': chave }, 60000)
+    if (r.status === 429) throw passageiro(429, 'o Gemini pediu para esperar (limite do plano grátis)')
+    if (r.status !== 200) throw passageiro(r.status, `o Gemini não gerou a voz (${r.status}): ${msgDe(r)}`)
+    const b64 = (r.j?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data || p.inline_data?.data)
+    const dados = b64?.inlineData?.data || b64?.inline_data?.data
+    if (!dados) throw new Error('o Gemini respondeu sem áudio')
+    const pcm = Buffer.from(dados, 'base64')
+    const cab = Buffer.alloc(44)
+    cab.write('RIFF', 0); cab.writeUInt32LE(36 + pcm.length, 4); cab.write('WAVEfmt ', 8); cab.writeUInt32LE(16, 16)
+    cab.writeUInt16LE(1, 20); cab.writeUInt16LE(1, 22); cab.writeUInt32LE(24000, 24); cab.writeUInt32LE(48000, 28)
+    cab.writeUInt16LE(2, 32); cab.writeUInt16LE(16, 34); cab.write('data', 36); cab.writeUInt32LE(pcm.length, 40)
+    return Buffer.concat([cab, pcm])
+  }
+
   async function testar () {
     const r = await perguntar('Responda só com a frase pedida, sem mais nada.', 'Diga: A IA está funcionando.')
     return r.trim()
   }
 
-  return { configurada, nome, servico, perguntar, revisar, sugerir, criarPerfil, testar, lerJson }
+  return { configurada, nome, servico, perguntar, lerComprovante, transcrever, falar, revisar, sugerir, criarPerfil, testar, lerJson }
 }

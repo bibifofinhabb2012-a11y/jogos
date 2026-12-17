@@ -54,7 +54,7 @@ final class Ajuda {
 
     static final String INSTR = "Você responde dúvidas sobre o Lançador Acessível, um lançador de Android para quem usa leitor de tela, "
             + "em português do Brasil. Use só o manual abaixo. Responda curto e direto, dizendo o caminho exato (por exemplo: "
-            + "Configurações, IA e assistente, O que faz sozinha). Se o manual não disser, diga que não sabe e sugira onde procurar. "
+            + "Configurações, IA e assistente, Respostas automáticas). Se o manual não disser, diga que não sabe e sugira onde procurar. "
             + "Não use markdown nem listas com símbolos. Não suponha o gênero de quem pergunta.\n\nMANUAL:\n";
 
     /** Pergunta à IA com o manual como base. Chamar fora da linha principal. */

@@ -1,0 +1,40 @@
+name: Ágata PC - biblioteca do Phonon
+
+# Compila a ptts_ffi.dll para um processador comum (x86-64-v3: AVX2 e FMA, sem AVX-512).
+# A do Orfeu fecha com "instrução ilegal" (0xc000001d) no Ryzen 5 2600 da usuária.
+# Resultado: release agata-pc, arquivo ptts_ffi.dll (o instalador da Ágata baixa de lá).
+
+on:
+  workflow_dispatch:
+    inputs:
+      cpu:
+        description: "Nível do processador (x86-64-v3 ou x86-64-v2, mais compatível)"
+        default: "x86-64-v3"
+
+permissions:
+  contents: write
+
+env:
+  PHONON_COMMIT: c1a88c1a00ca6c8ab4bbf9fd103c179a60d1748b
+
+jobs:
+  dll:
+    runs-on: windows-latest
+    steps:
+      - name: Phonon (Rust)
+        shell: bash
+        env:
+          RUSTFLAGS: "-C target-cpu=${{ github.event.inputs.cpu || 'x86-64-v3' }}"
+        run: |
+          git clone -q https://github.com/gradium-ai/xn-ptts.git "$RUNNER_TEMP/ptts"
+          cd "$RUNNER_TEMP/ptts" && git checkout -q "$PHONON_COMMIT"
+          cargo build --release --locked -p ptts-ffi
+          ls -la target/release/*.dll
+          cp target/release/ptts_ffi.dll "$GITHUB_WORKSPACE/ptts_ffi.dll"
+      - name: Publicar na release agata-pc
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view agata-pc --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create agata-pc --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ágata para PC" --notes "Arquivos da Ágata para Windows (biblioteca do Phonon)."
+          gh release upload agata-pc ptts_ffi.dll --repo "$GITHUB_REPOSITORY" --clobber

@@ -35,7 +35,7 @@ jobs:
               if curl -sSfL -A "Mozilla/5.0" -o nv.zip "$u"; then echo "NVDA $v: $u"; break 2; fi
             done
           done
-          unzip -o -q nv.zip -d nv
+          powershell -NoProfile -Command "Expand-Archive -Force nv.zip nv"
           f=$(find nv -ipath '*x64*' -iname 'nvdaControllerClient*.dll' | head -1)
           [ -n "$f" ] || f=$(find nv -iname 'nvdaControllerClient64.dll' | head -1)
           cp "$f" nvdaControllerClient.dll

@@ -256,7 +256,7 @@ public class PermissoesActivity extends TelaBase {
             Privilegio.rodar("appops set " + pk + " SCHEDULE_EXACT_ALARM allow");
             Privilegio.rodar("appops set " + pk + " REQUEST_INSTALL_PACKAGES allow");
             Handler m = new Handler(Looper.getMainLooper());
-            if (comAjudante) m.post(() -> Ajudante.ligar(c, () -> { if (depois != null) m.post(depois); }));
+            if (comAjudante && !Ajudante.pausando) m.post(() -> Ajudante.ligar(c, () -> { if (depois != null) m.post(depois); }));
             else if (depois != null) m.post(depois);
         }).start();
     }
@@ -272,12 +272,9 @@ public class PermissoesActivity extends TelaBase {
      * por abertura do app. Avisa a pessoa (nada é escondido). Sem Shizuku pronto, não faz nada.
      */
     static void autoLiberar(Context c) {
-        if (jaAutoLiberou || !autoLigado(c) || !Privilegio.pronto() || faltando(c) == 0) return;
+        if (jaAutoLiberou || Ajudante.pausando || !autoLigado(c) || !Privilegio.pronto() || faltando(c) == 0) return;
         jaAutoLiberou = true;
-        // 2.27: antes falava com a voz da Ágata ("Shizuku pronto. Liberando..."), e como isso dispara ao voltar para a
-        // tela inicial (por exemplo depois de mexer no Atendente), soava como a assistente falando sozinha. Agora é um
-        // anúncio neutro do leitor de tela (com o TalkBack ligado), sem a voz dela, e sem o "Shizuku pronto" solto.
-        Leitura.dizer(c, "Liberando pelo Shizuku as permissões que faltavam ao Lançador.");
+        Fala.falar(c, "Shizuku pronto. Liberando sozinho as permissões do Lançador.");
         liberarComShizuku(c, true, null);
     }
 }

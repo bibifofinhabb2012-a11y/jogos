@@ -107,6 +107,60 @@ CREATE TABLE IF NOT EXISTS contatos (
   ultimo_texto TEXT,     -- texto da última mensagem recebida (para casar pela mensagem que chegou)
   visto_em INTEGER
 );
+-- Anotações da ficha de cada cliente (só você vê; nada disso vai para o cliente).
+CREATE TABLE IF NOT EXISTS anotacoes (
+  id INTEGER PRIMARY KEY,
+  cliente_jid TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  criado_em INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS anotacoes_cliente ON anotacoes (cliente_jid);
+-- Agenda: horários marcados com clientes.
+CREATE TABLE IF NOT EXISTS agendamentos (
+  id INTEGER PRIMARY KEY,
+  cliente_jid TEXT NOT NULL,
+  nome TEXT NOT NULL,
+  servico TEXT,
+  inicio INTEGER NOT NULL,          -- instante do horário
+  duracao INTEGER NOT NULL DEFAULT 60,  -- minutos
+  situacao TEXT NOT NULL DEFAULT 'marcado',  -- marcado, confirmado, cancelado
+  lembrete_enviado INTEGER,         -- quando o lembrete saiu (vazio = ainda não)
+  cancelado_por TEXT,               -- cliente ou voce
+  criado_em INTEGER NOT NULL,
+  atualizado_em INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS agendamentos_inicio ON agendamentos (inicio);
+-- Lista de espera: quem quer um horário caso vague um.
+CREATE TABLE IF NOT EXISTS espera (
+  id INTEGER PRIMARY KEY,
+  cliente_jid TEXT NOT NULL,
+  nome TEXT NOT NULL,
+  dia TEXT,                          -- "2026-12-14" (só esse dia) ou vazio (qualquer dia)
+  servico TEXT,
+  situacao TEXT NOT NULL DEFAULT 'aguardando',  -- aguardando, oferecido, atendido, desistiu
+  vaga_id INTEGER,                   -- o agendamento cancelado cujo horário foi oferecido
+  oferecido_em INTEGER,
+  criado_em INTEGER NOT NULL
+);
+-- Situações (em chamada, dormindo...): o que as pessoas deixaram dito enquanto você não podia atender.
+CREATE TABLE IF NOT EXISTS recados (
+  id INTEGER PRIMARY KEY,
+  jid TEXT NOT NULL,
+  nome TEXT,
+  tipo TEXT NOT NULL,              -- texto, audio, imagem, chamada, outro
+  texto TEXT NOT NULL,
+  situacao TEXT,
+  urgente INTEGER NOT NULL DEFAULT 0,
+  criado_em INTEGER NOT NULL,
+  lido_em INTEGER
+);
+CREATE INDEX IF NOT EXISTS recados_jid ON recados (jid, criado_em);
+-- Quando a situação respondeu a cada pessoa pela última vez (para não repetir).
+CREATE TABLE IF NOT EXISTS situacao_resp (
+  jid TEXT PRIMARY KEY,
+  em INTEGER NOT NULL,
+  volta_em INTEGER
+);
 `
 
 export const SITUACOES = {
@@ -146,7 +200,32 @@ export const AJUSTES_PADRAO = {
   cmd_valor: 'valor',
   cmd_hoje: 'pedidos de hoje',
   cmd_ajuda: 'ajuda',
-  cmd_painel: 'painel'
+  cmd_painel: 'painel',
+  // Resumo do dia falado: horário (HH:MM) em que o resumo vira aviso no celular; vazio = desligado.
+  resumo_horario: '',
+  resumo_ultimo_dia: '',
+  // Fichas: depois de quantos dias sem mensagem o cliente entra na lista de quem sumiu.
+  sumiu_dias: '30',
+  // Agenda: quantas horas antes o lembrete sai (0 = sem lembrete); ler comprovante com IA (manda a imagem ao Gemini).
+  lembrete_horas: '24',
+  ia_ler_comprovante: '0',
+  // Situações (em chamada, dormindo...): ver situacoes.js. Os JSON começam vazios e usam os padrões do programa.
+  situacao_manual: '',          // { id, ate } escolhida à mão (por voz ou painel)
+  situacao_defs: '{}',          // textos e nomes que você mudou, por situação
+  situacao_horarios: '[]',      // [{ situacao, de, ate, dias }]
+  situacao_audios: '{}',        // áudio guardado por situação { id: { arquivo, texto } }
+  situacao_nao_perturbe: '',    // situação que o modo Não perturbe do celular liga (vazio = nenhuma)
+  situacao_ultima: 'normal',
+  situacao_intervalo_horas: '6',
+  situacao_urgentes: 'urgente, urgência, emergência, socorro, é grave',
+  situacao_formato: 'audio_ou_texto',  // audio_ou_texto, texto, audio_e_texto
+  situacao_dono: '',            // como a assistente chama quem ela atende ("Wiliam"); vazio = não diz o nome
+  situacao_assistente: '',      // nome da assistente ("Ágata"); o Lançador manda
+  situacao_chamada_perdida: '1',  // numa situação que responde, quem ligou e você não atendeu recebe a resposta
+  situacao_texto_chamada_normal: '',  // vazio = não responde chamada perdida quando você está normal
+  situacao_tts: '0',            // gerar o áudio das situações com a voz do Gemini (o texto vai ao Google)
+  situacao_voz: 'Kore',         // voz do Gemini para isso
+  situacao_transcrever: '0'     // transcrever áudios do recado com IA (o áudio vai ao Google ou ao Groq)
 }
 
 function semear (db) {
@@ -262,6 +341,67 @@ function criarConsultas (db) {
     marcarIgnorado: (jid, sim) => q('UPDATE clientes SET ignorado = ? WHERE jid = ?').run(sim ? 1 : 0, jid),
     contatos: () => q(`SELECT c.*, (SELECT COUNT(*) FROM pedidos p WHERE p.cliente_jid = c.jid) AS pedidos
                        FROM clientes c ORDER BY c.ignorado DESC, c.visto_em DESC LIMIT 300`).all(),
+    clientePorNome (nome) {
+      const sem = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+      const alvo = sem(nome)
+      if (!alvo) return []
+      const todos = q(`SELECT c.jid, c.nome_whatsapp, c.visto_em,
+          (SELECT p.nome FROM pedidos p WHERE p.cliente_jid = c.jid ORDER BY p.id DESC LIMIT 1) AS nome_pedido
+        FROM clientes c WHERE c.ignorado = 0`).all()
+      const bate = (c) => [c.nome_whatsapp, c.nome_pedido].some(n => sem(n).includes(alvo))
+      return todos.filter(bate).sort((a, b) => (b.visto_em || 0) - (a.visto_em || 0))
+    },
+    pedidosDoCliente: (jid) => q('SELECT * FROM pedidos WHERE cliente_jid = ? ORDER BY id DESC LIMIT 50').all(jid),
+    anotacoes: (jid) => q('SELECT * FROM anotacoes WHERE cliente_jid = ? ORDER BY id DESC').all(jid),
+
+    // Recados das situações
+    criarRecado: (r, agora) => Number(q('INSERT INTO recados (jid, nome, tipo, texto, situacao, urgente, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(r.jid, r.nome || null, r.tipo, r.texto, r.situacao || null, r.urgente ? 1 : 0, agora).lastInsertRowid),
+    recadosNaoLidos: () => q('SELECT * FROM recados WHERE lido_em IS NULL ORDER BY id').all(),
+    recadosRecentes: (limite = 30) => q('SELECT * FROM recados ORDER BY id DESC LIMIT ?').all(limite),
+    recadosDesde: (jid, desde) => q('SELECT * FROM recados WHERE jid = ? AND criado_em >= ? ORDER BY id').all(jid, desde),
+    marcarRecadosLidos: (agora) => Number(q('UPDATE recados SET lido_em = ? WHERE lido_em IS NULL').run(agora).changes),
+    apagarRecadosAntes: (antes) => q('DELETE FROM recados WHERE criado_em < ?').run(antes),
+    respostaDaSituacao: (jid) => q('SELECT * FROM situacao_resp WHERE jid = ?').get(jid),
+    gravarRespostaDaSituacao: (jid, em, voltaEm = null) => q(`INSERT INTO situacao_resp (jid, em, volta_em) VALUES (?, ?, ?)
+      ON CONFLICT(jid) DO UPDATE SET em = excluded.em, volta_em = excluded.volta_em`).run(jid, em, voltaEm),
+    gravarVoltaDaSituacao: (jid, em) => q('UPDATE situacao_resp SET volta_em = ? WHERE jid = ?').run(em, jid),
+    apagarRespostaDaSituacao: (jid) => q('DELETE FROM situacao_resp WHERE jid = ?').run(jid),
+    criarAnotacao: (jid, texto, agora) => Number(q('INSERT INTO anotacoes (cliente_jid, texto, criado_em) VALUES (?, ?, ?)').run(jid, texto, agora).lastInsertRowid),
+    excluirAnotacao: (id) => q('DELETE FROM anotacoes WHERE id = ?').run(id).changes,
+    // Clientes que já pediram e não escrevem desde antes de `ate`.
+    clientesSumidos: (ate) => q(`SELECT c.jid, c.nome_whatsapp, c.visto_em,
+        (SELECT COUNT(*) FROM pedidos p WHERE p.cliente_jid = c.jid AND p.situacao IN ('com_mago', 'concluido')) AS pedidos,
+        (SELECT p.servico FROM pedidos p WHERE p.cliente_jid = c.jid AND p.situacao IN ('com_mago', 'concluido') ORDER BY p.id DESC LIMIT 1) AS ultimo_servico
+      FROM clientes c WHERE c.ignorado = 0 AND c.visto_em < ?
+        AND EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_jid = c.jid AND p.situacao IN ('com_mago', 'concluido'))
+      ORDER BY c.visto_em DESC LIMIT 50`).all(ate),
+    pedidosAtualizadosDesde: (ts) => q('SELECT * FROM pedidos WHERE atualizado_em >= ? ORDER BY id').all(ts),
+    // Agenda
+    agendamento: (id) => q('SELECT * FROM agendamentos WHERE id = ?').get(id),
+    criarAgendamento: (a, agora) => Number(q(`INSERT INTO agendamentos (cliente_jid, nome, servico, inicio, duracao, situacao, lembrete_enviado, criado_em, atualizado_em)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(a.cliente_jid, a.nome, a.servico || null, a.inicio, a.duracao || 60, a.situacao || 'marcado', a.lembrete_enviado ?? null, agora, agora).lastInsertRowid),
+    atualizarAgendamento (id, campos, agora) {
+      const ks = Object.keys(campos)
+      q(`UPDATE agendamentos SET ${ks.map(k => `${k} = ?`).join(', ')}, atualizado_em = ? WHERE id = ?`).run(...ks.map(k => campos[k]), agora, id)
+    },
+    agendamentosEntre: (de, ate, comCancelados = false) => q(`SELECT * FROM agendamentos WHERE inicio >= ? AND inicio < ?
+      ${comCancelados ? '' : "AND situacao != 'cancelado'"} ORDER BY inicio`).all(de, ate),
+    agendamentosAFrente: (de) => q("SELECT * FROM agendamentos WHERE inicio >= ? AND situacao != 'cancelado' ORDER BY inicio LIMIT 100").all(de),
+    agendamentosDoCliente: (jid, de) => q("SELECT * FROM agendamentos WHERE cliente_jid = ? AND inicio >= ? AND situacao != 'cancelado' ORDER BY inicio").all(jid, de),
+    canceladosAFrente: (de) => q("SELECT * FROM agendamentos WHERE inicio >= ? AND situacao = 'cancelado' ORDER BY inicio LIMIT 50").all(de),
+    // Marcados que ainda não receberam lembrete e começam entre agora e `ate`.
+    agendamentosParaLembrar: (agora, ate) => q("SELECT * FROM agendamentos WHERE situacao = 'marcado' AND lembrete_enviado IS NULL AND inicio > ? AND inicio <= ? ORDER BY inicio").all(agora, ate),
+    lembreteAberto: (jid, agora) => q("SELECT * FROM agendamentos WHERE cliente_jid = ? AND situacao = 'marcado' AND lembrete_enviado IS NOT NULL AND inicio > ? ORDER BY lembrete_enviado DESC LIMIT 1").get(jid, agora),
+    // Lista de espera
+    espera: (id) => q('SELECT * FROM espera WHERE id = ?').get(id),
+    esperas: (situacoes = ['aguardando', 'oferecido']) => q(`SELECT * FROM espera WHERE situacao IN (${situacoes.map(() => '?').join(',')}) ORDER BY id`).all(...situacoes),
+    criarEspera: (e, agora) => Number(q('INSERT INTO espera (cliente_jid, nome, dia, servico, criado_em) VALUES (?, ?, ?, ?, ?)').run(e.cliente_jid, e.nome, e.dia || null, e.servico || null, agora).lastInsertRowid),
+    atualizarEspera (id, campos) {
+      const ks = Object.keys(campos)
+      q(`UPDATE espera SET ${ks.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...ks.map(k => campos[k]), id)
+    },
+    ofertaAberta: (jid) => q("SELECT * FROM espera WHERE cliente_jid = ? AND situacao = 'oferecido' ORDER BY oferecido_em DESC LIMIT 1").get(jid),
     jaPagou: (jid) => q(`SELECT COUNT(*) AS n FROM pedidos WHERE cliente_jid = ? AND situacao IN ('com_mago', 'concluido')`).get(jid).n > 0,
 
     // Pedidos

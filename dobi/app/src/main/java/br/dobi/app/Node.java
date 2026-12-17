@@ -1,7 +1,6 @@
 package br.dobi.app;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.system.Os;
 
 import java.io.File;
@@ -20,28 +19,22 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * O Node.js dentro do app, para o bot do WhatsApp (dobi/bot). Reaproveita o jeito do Atendente:
- * o programa node vem do Termux (ferramentas/node_android.py) e fica na pasta de bibliotecas como libnode.so
- * (a única pasta de onde o Android deixa um app rodar um programa). As libs que o node procura por um nome que
- * não termina em .so ganharam .so no fim; aqui o app cria, na pasta nodelib, atalhos com o nome certo.
- * O bot (com as peças do npm) vem em assets/programa.zip e é aberto em files/programa.
- * Os dados (conexão do WhatsApp) ficam em files/dados e não são apagados nas atualizações.
- *
- * AVISO: o WhatsApp por Baileys é NÃO OFICIAL e pode derrubar o número. O app avisa antes de parear.
+ * O Node.js dentro do app, para a ponte do WhatsApp (dobi/bot). Mesmo esquema do Atendente:
+ * o node (do Termux, ferramentas/node_android.py) fica na pasta de bibliotecas como libnode.so, e as bibliotecas dele
+ * que não terminam em .so ganham um atalho em files/nodelib. O programa vem em assets/programa.zip (aberto em files/programa).
+ * Os dados (sessão do WhatsApp, conversas) ficam em files/dados e sobrevivem às atualizações.
  */
 final class Node {
     private Node() {}
 
-    static final int PORTA = 38170; // diferente do Atendente (38150), para os dois coexistirem
+    static final int PORTA = 38160;
     static final String ENDERECO = "http://127.0.0.1:" + PORTA;
 
     static File programa(Context c) { return new File(c.getFilesDir(), "programa"); }
     static File dados(Context c) { return new File(c.getFilesDir(), "dados"); }
     static File links(Context c) { return new File(c.getFilesDir(), "nodelib"); }
-    static File registro(Context c) { return new File(c.getFilesDir(), "registro-whatsapp.txt"); }
     static File certificados(Context c) { return new File(c.getFilesDir(), "cacert.pem"); }
     static String pastaLibs(Context c) { return c.getApplicationInfo().nativeLibraryDir; }
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("dobi", Context.MODE_PRIVATE); }
 
     static String asset(Context c, String nome) {
         try (InputStream in = c.getAssets().open(nome)) {
@@ -57,17 +50,17 @@ final class Node {
         return o.toByteArray();
     }
 
-    static String versaoDoNode(Context c) { return asset(c, "node.txt"); }
-
-    /** true se o Node.js (libnode.so) veio dentro do app (só no APK do fluxo, nunca compilando aqui na máquina). */
-    static boolean disponivel(Context c) { return new File(pastaLibs(c), "libnode.so").exists(); }
+    /** O app traz o node dentro? (sem ele, o WhatsApp não funciona e o Dobi avisa.) */
+    static boolean temNode(Context c) { return new File(pastaLibs(c), "libnode.so").exists(); }
 
     /** Abre o programa e cria os atalhos das bibliotecas, se esta versão do app ainda não fez isso. */
     static synchronized void preparar(Context c) throws Exception {
         long codigo = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).getLongVersionCode();
-        String versao = codigo + "|" + asset(c, "programa.txt") + "|" + versaoDoNode(c) + "|" + pastaLibs(c);
+        String versao = codigo + "|" + asset(c, "programa.txt") + "|" + asset(c, "node.txt") + "|" + pastaLibs(c);
         File prog = programa(c);
-        if (versao.equals(prefs(c).getString("preparadoWhatsapp", "")) && new File(prog, "src/index.js").exists() && links(c).isDirectory()) return;
+        android.content.SharedPreferences p = c.getSharedPreferences("dobi_node", Context.MODE_PRIVATE);
+        if (versao.equals(p.getString("preparado", "")) && new File(prog, "src/index.js").exists() && links(c).isDirectory()) return;
+        if (!temNode(c)) throw new Exception("o Node.js não veio dentro do app.");
 
         apagar(prog);
         File tmp = new File(c.getFilesDir(), "programa.tmp");
@@ -94,11 +87,10 @@ final class Node {
         File l = links(c);
         apagar(l);
         l.mkdirs();
-        Pattern p = Pattern.compile("^(lib.+\\.so\\.[0-9.]+)\\.so$");
+        Pattern pad = Pattern.compile("^(lib.+\\.so\\.[0-9.]+)\\.so$");
         File[] fs = new File(pastaLibs(c)).listFiles();
-        if (fs == null || !new File(pastaLibs(c), "libnode.so").exists()) throw new Exception("o Node.js não veio dentro do app.");
-        for (File f : fs) {
-            Matcher m = p.matcher(f.getName());
+        if (fs != null) for (File f : fs) {
+            Matcher m = pad.matcher(f.getName());
             if (m.matches()) {
                 File destino = new File(l, m.group(1));
                 try { java.nio.file.Files.deleteIfExists(destino.toPath()); } catch (Exception e) { destino.delete(); }
@@ -106,15 +98,14 @@ final class Node {
             }
         }
         dados(c).mkdirs();
-        prefs(c).edit().putString("preparadoWhatsapp", versao).apply();
+        p.edit().putString("preparado", versao).apply();
     }
 
     static void apagar(File f) {
         if (f == null) return;
         java.nio.file.Path path = f.toPath();
         boolean link = java.nio.file.Files.isSymbolicLink(path);
-        // f.exists() segue o symlink: um atalho pendurado (alvo sumiu depois de atualizar) daria "não existe"
-        // e não seria apagado, e o próximo symlink falharia com EEXIST.
+        // f.exists() segue o atalho: um atalho pendurado pareceria "não existe" e o próximo symlink daria EEXIST
         if (!link && !f.exists()) return;
         if (!link && f.isDirectory()) {
             File[] fs = f.listFiles();
@@ -124,11 +115,10 @@ final class Node {
     }
 
     /** O comando node com o ambiente certo, rodando na pasta do programa. */
-    static ProcessBuilder comando(Context c, String... args) {
+    static ProcessBuilder comando(Context c, String token) {
         List<String> l = new ArrayList<>();
         l.add(new File(pastaLibs(c), "libnode.so").getAbsolutePath());
-        l.add("--disable-warning=ExperimentalWarning");
-        l.addAll(Arrays.asList(args));
+        l.addAll(Arrays.asList("--disable-warning=ExperimentalWarning", "src/index.js"));
         ProcessBuilder pb = new ProcessBuilder(l);
         pb.directory(programa(c));
         pb.redirectErrorStream(true);
@@ -138,10 +128,10 @@ final class Node {
         env.put("TMPDIR", c.getCacheDir().getAbsolutePath());
         env.put("PASTA_DADOS", dados(c).getAbsolutePath());
         env.put("PORTA", String.valueOf(PORTA));
-        env.put("HOST", "127.0.0.1");
+        env.put("DOBI_TOKEN", token);
         env.put("SSL_CERT_FILE", certificados(c).getAbsolutePath());
         env.put("NODE_EXTRA_CA_CERTS", certificados(c).getAbsolutePath());
-        env.put("TZ", TimeZone.getDefault().getID());
+        env.put("TZ", TimeZone.getDefault().getID()); // o Android não tem /etc/localtime
         env.put("LANG", "pt_BR.UTF-8");
         return pb;
     }

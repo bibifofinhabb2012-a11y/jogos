@@ -38,7 +38,7 @@ function minutos (hhmm) {
  * @param {ReturnType<import('./db.js').abrirBanco>} o.banco
  * @param {{enviarTexto, enviarTextoMago}} o.envio
  */
-export function criarEnvios ({ banco, envio, agora = () => Date.now(), log = console, pausa = () => 3000 + Math.random() * 5000 }) {
+export function criarEnvios ({ banco, envio, aoVerificar = () => {}, agora = () => Date.now(), log = console, pausa = () => 3000 + Math.random() * 5000 }) {
   let rodando = false
   const esperar = (ms) => new Promise(r => setTimeout(r, ms))
 
@@ -120,6 +120,7 @@ export function criarEnvios ({ banco, envio, agora = () => Date.now(), log = con
     if (rodando) return
     rodando = true
     try {
+      try { await aoVerificar() } catch (e) { log.error({ err: e }, 'falha no resumo do dia ou nos lembretes') }
       const t = agora()
       const hoje = diaLocal(t)
       const dia = diaSemanaLocal(t)

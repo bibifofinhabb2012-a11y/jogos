@@ -7,6 +7,7 @@
 <style>
   /* as cores e letras mudam pelo perfil (Aparência): anima.js troca estas variáveis */
   @font-face { font-family: 'Cinzel'; src: url(fontes/Cinzel.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'AnimaAstro'; src: url(fontes/AnimaAstro.woff2) format('woff2'); font-display: swap; }
   @font-face { font-family: 'Cormorant Garamond'; src: url(fontes/CormorantGaramond.woff2) format('woff2'); font-display: swap; }
   @font-face { font-family: 'Marcellus'; src: url(fontes/Marcellus.woff2) format('woff2'); font-display: swap; }
   @font-face { font-family: 'Playfair Display'; src: url(fontes/PlayfairDisplay.woff2) format('woff2'); font-display: swap; }
@@ -82,6 +83,10 @@
   .lista-conversa li.minha { align-self: flex-end; border-bottom-right-radius: 0.2rem; background: color-mix(in srgb, var(--borda) 30%, var(--cartao)); }
   .lista-conversa .quem { display: block; font-size: 0.78rem; opacity: 0.8; font-weight: 700; }
   #chat-caixa textarea { width: 100%; }
+  .barra-consulta { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
+  .barra-som { margin: 0.5rem 0; }
+  fieldset { border: 1px solid var(--borda); border-radius: 0.6rem; margin: 0.6rem 0; padding: 0.4rem 0.8rem; }
+  legend { font-weight: bold; padding: 0 0.4rem; }
   .caixa { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
   ol.lista, ul.lista { padding-left: 0; list-style: none; margin: 0.4rem 0; }
   ol.lista li, ul.lista li { margin: 0; }
@@ -148,11 +153,17 @@
   button.topico::after { content: '+' / ''; font-size: 1.4em; line-height: 1; margin-left: 0.6rem; }
   button.topico[aria-expanded="true"]::after { content: '−' / ''; }
   .topico-corpo { padding: 0.2rem 0.4rem 0.8rem; }
+  .sn-cartao { margin: 0.7rem 0; padding: 0.4rem 0.9rem 0.5rem; border: 1px solid var(--borda); border-radius: 12px; background: var(--cartao); }
+  .sn-cartao-titulo { margin: 0.4rem 0 0.2rem; font-size: 1.1rem; }
+  .sn-nivel { display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.6rem; border: 1.5px solid currentColor; border-radius: 99px; font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
+  .sn-bom { color: #8fd19a; } .sn-misto { color: #e2c75a; } .sn-tenso { color: #e8907a; } .sn-quieto { color: #b9b2cf; }
+  .sn-ajuda { border-left: 3px solid var(--borda); padding-left: 0.6rem; }
   #avisos { z-index: 5; position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
   #avisos:empty { display: none; }
   dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }
   dialog::backdrop { background: #000a; }
 </style>
+<link rel="stylesheet" href="visual.css">
 </head>
 <body>
 <div id="ceu" aria-hidden="true"></div>
@@ -175,16 +186,151 @@
   </div>
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
   <p id="inicio-baralho" class="ajuda"></p>
-  <button class="principal" id="b-nova" data-icone="cartas">Nova tiragem</button>
+  <button class="principal" id="b-consultar" data-icone="mesa">Nova consulta: consulente, oráculos e mesa</button>
+  <button id="b-nova" data-icone="cartas">Tiragem rápida de cartas, sem consulente</button>
   <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
-  <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
-  <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
-  <button id="b-baralhos" data-icone="baralho">Baralhos</button>
-  <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
+  <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
+  <button id="b-consulentes" data-icone="perfil">Consulentes e arquivos</button>
+  <button id="b-catalogo" data-icone="livro">Oráculos por grupo: I Ching, mapa astral, cálculos, cabala e mais</button>
+  <button id="b-biblioteca" data-icone="baralho">Biblioteca: tiragens guardadas, baralhos e ferramentas</button>
   <button id="b-perfil" data-icone="perfil">Perfil</button>
   <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
+</section>
+
+<!-- ===================== Oráculos por grupo ===================== -->
+<section class="tela" id="tela-catalogo" hidden>
+  <h2 tabindex="-1">Oráculos por grupo</h2>
+  <h3>Cartas e baralhos</h3>
+  <button id="cat-cartas" data-icone="cartas">Tiragem de cartas (tarot, runas, lenormand e baralhos próprios)</button>
+  <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
+  <h3>Moedas</h3>
+  <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
+  <h3>Astrologia</h3>
+  <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
+  <button id="b-sinastria" data-icone="livro">Sinastria: comparar dois mapas astrais</button>
+  <h3>Números e datas</h3>
+  <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
+  <h3>Tradições e oráculos rápidos</h3>
+  <button id="b-cabala" data-icone="livro">Cabala: árvore da vida, Sephirot, caminhos e tiragem</button>
+  <button id="b-mais" data-icone="cartas">Mais oráculos: oráculos rápidos, chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Biblioteca e ferramentas ===================== -->
+<section class="tela" id="tela-biblioteca" hidden>
+  <h2 tabindex="-1">Biblioteca e ferramentas</h2>
+  <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
+  <button id="b-baralhos" data-icone="baralho">Baralhos</button>
+  <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
+  <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Consulentes (1.38) ===================== -->
+<section class="tela" id="tela-consulentes" hidden>
+  <h2 tabindex="-1">Consulentes e arquivos</h2>
+  <p class="ajuda">Cada consulente tem as suas consultas, e cada consulta junta os oráculos usados. Dali sai o arquivo da pessoa, como um caderno.</p>
+  <button class="principal" id="cs-novo" data-icone="perfil">Novo consulente</button>
+  <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Eles aparecem aqui sozinhos quando você escreve o nome numa tiragem.</p>
+  <ul class="lista" id="cs-lista"></ul>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-consulente" hidden>
+  <h2 tabindex="-1" id="cn-titulo">Consulente</h2>
+  <label for="cn-nome">Nome</label>
+  <input type="text" id="cn-nome" autocomplete="off">
+  <label for="cn-nasc">Data de nascimento (opcional, por exemplo 25/03/1990)</label>
+  <input type="text" id="cn-nasc" autocomplete="off" inputmode="numeric">
+  <label for="cn-hora">Hora de nascimento (opcional, por exemplo 14:30)</label>
+  <input type="text" id="cn-hora" autocomplete="off">
+  <label for="cn-lugar">Cidade de nascimento (opcional, só para você lembrar)</label>
+  <input type="text" id="cn-lugar" autocomplete="off">
+  <label for="cn-notas">Anotações sobre a pessoa (só suas, nunca vão no arquivo para entregar)</label>
+  <textarea id="cn-notas" rows="4"></textarea>
+  <p id="cn-salvo" class="ajuda" role="status"></p>
+  <button class="principal" id="cn-nova-consulta" data-icone="mesa">Nova consulta com esta pessoa</button>
+  <h3>Consultas</h3>
+  <p id="cn-vazio" class="ajuda">Nenhuma consulta ainda.</p>
+  <ul class="lista" id="cn-consultas"></ul>
+  <h3 id="cn-soltas-titulo">Tiragens avulsas</h3>
+  <ul class="lista" id="cn-soltas"></ul>
+  <h3>Arquivo da pessoa</h3>
+  <p class="ajuda">Reúne todas as consultas e tiragens. O arquivo completo é seu, com todas as anotações. O arquivo para entregar leva só o que você marcou como entregável.</p>
+  <button id="cn-arq-completo-g">Arquivo completo em PDF: guardar</button>
+  <button id="cn-arq-completo-m">Arquivo completo em PDF: mandar</button>
+  <button id="cn-arq-entrega-g">Arquivo para entregar em PDF: guardar</button>
+  <button id="cn-arq-entrega-m">Arquivo para entregar em PDF: mandar</button>
+  <button id="cn-arq-texto">Arquivo para entregar em texto: mandar</button>
+  <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-consulta-nova" hidden>
+  <h2 tabindex="-1" id="cnv-titulo">Nova consulta</h2>
+  <div id="cnv-quem">
+    <label for="cnv-consulente">Consulente</label>
+    <select id="cnv-consulente"></select>
+    <div id="cnv-novo-caixa" hidden>
+      <label for="cnv-nome">Nome do novo consulente</label>
+      <input type="text" id="cnv-nome" autocomplete="off">
+    </div>
+    <label for="cnv-pergunta">Pergunta ou assunto da consulta (opcional)</label>
+    <textarea id="cnv-pergunta" rows="2"></textarea>
+    <label for="cnv-tema">Tema</label>
+    <select id="cnv-tema"><option value="">Sem tema</option><option>Amor</option><option>Trabalho</option><option>Decisão</option><option>Mês</option><option>Saúde e bem-estar</option><option>Espiritualidade</option><option>Outro</option></select>
+  </div>
+  <h3>Oráculos desta consulta</h3>
+  <p class="ajuda" id="cnv-contagem" role="status">Nenhum oráculo marcado.</p>
+  <div id="cnv-grupos"></div>
+  <h3>Predefinições</h3>
+  <label for="cnv-pre">Combinações guardadas</label>
+  <select id="cnv-pre"></select>
+  <button id="cnv-pre-usar">Marcar os oráculos da predefinição</button>
+  <button id="cnv-pre-salvar">Guardar os oráculos marcados como predefinição</button>
+  <button id="cnv-pre-apagar" class="perigo">Apagar a predefinição escolhida</button>
+  <button class="principal" id="cnv-abrir" data-icone="mesa">Abrir a mesa da consulta</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-consulta" hidden>
+  <h2 tabindex="-1" id="cc-titulo">Consulta</h2>
+  <p id="cc-dados" class="ajuda"></p>
+  <h3>Oráculos marcados</h3>
+  <ul class="lista" id="cc-roteiro"></ul>
+  <h3>Resultados desta consulta</h3>
+  <p id="cc-vazio" class="ajuda">Nada guardado ainda. Faça um oráculo e use Guardar na consulta.</p>
+  <ul class="lista" id="cc-itens"></ul>
+  <h3>Anotação da consulta</h3>
+  <label for="cc-nota">Anotação (só sua, a menos que marque entregar)</label>
+  <textarea id="cc-nota" rows="4"></textarea>
+  <label class="marca"><input type="checkbox" id="cc-nota-entregar"> Entregar esta anotação ao consulente</label>
+  <h3>Arquivo desta consulta</h3>
+  <button id="cc-arq-completo-g">Completo em PDF: guardar</button>
+  <button id="cc-arq-completo-m">Completo em PDF: mandar</button>
+  <button id="cc-arq-entrega-g">Para entregar em PDF: guardar</button>
+  <button id="cc-arq-entrega-m">Para entregar em PDF: mandar</button>
+  <button id="cc-arq-texto">Para entregar em texto: mandar</button>
+  <button id="cc-mudar">Mudar os oráculos marcados</button>
+  <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
+  <button id="cc-apagar" class="perigo">Apagar esta consulta</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-consulta-item" hidden>
+  <h2 tabindex="-1" id="ci-titulo">Resultado</h2>
+  <p id="ci-tipo" class="ajuda"></p>
+  <div id="ci-texto"></div>
+  <button id="ci-ouvir">Ouvir</button>
+  <button id="ci-mandar">Mandar o texto</button>
+  <button id="ci-mesa" hidden>Abrir a tiragem na mesa</button>
+  <label for="ci-nota">Anotação sobre este resultado</label>
+  <textarea id="ci-nota" rows="3"></textarea>
+  <label class="marca"><input type="checkbox" id="ci-entregar"> Entregar este resultado e a anotação ao consulente</label>
+  <button id="ci-apagar" class="perigo">Tirar este resultado da consulta</button>
+  <button class="voltar">Voltar</button>
 </section>
 
 <!-- ===================== Escolher a tiragem ===================== -->
@@ -256,7 +402,15 @@
   <label for="e-pergunta">Pergunta do consulente (opcional; aparece na mesa, no link e no material)</label>
   <textarea id="e-pergunta" rows="3"></textarea>
   </div>
-  <label class="marca" id="e-invertidas-caixa"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas</label>
+  <label class="marca" id="e-invertidas-caixa"><input type="checkbox" id="e-invertidas"> Permitir cartas invertidas (nas runas, nove não invertem)</label>
+  <div id="e-estilo-runas-caixa" hidden>
+    <label for="e-estilo-runas">Texto de cada runa</label>
+    <select id="e-estilo-runas">
+      <option value="curto">Curto: a ideia central em uma linha</option>
+      <option value="poetico">Poético: três a cinco segundos de fala</option>
+      <option value="nenhum">Só o nome da runa</option>
+    </select>
+  </div>
   <button class="principal" id="e-ir">Embaralhar</button>
   <button id="e-apagar-minha" class="perigo" hidden>Apagar esta tiragem da lista</button>
   <button class="voltar">Voltar</button>
@@ -881,6 +1035,7 @@
     <li><button data-ir="aj-imagem">Imagem da tiragem</button></li>
     <li><button id="cf-mesa" data-icone="engrenagem">Mesa: o que aparece e teclas de volume</button></li>
     <li><button data-ir="aj-sons">Sons e vibração</button></li>
+    <li><button data-ir="aj-sons-oraculos">Sons dos oráculos e ambiente</button></li>
     <li><button data-ir="aj-gestos">Gestos</button></li>
     <li><button data-ir="aj-ia">IA para ler as cartas (Gemini)</button></li>
     <li><button data-ir="aj-pagamentos">Pagamentos</button></li>
@@ -984,6 +1139,19 @@
   <button id="am-ouvir-mesa" data-icone="som">Ouvir o som da mesa</button>
   <label class="marca"><input type="checkbox" id="am-som-chamada"> Tocar o som de chamando enquanto ninguém atende a chamada</label>
   <label class="marca"><input type="checkbox" id="am-som-entrou"> Tocar um aviso quando alguém entra na chamada ou manda mensagem</label>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-sons-oraculos" hidden>
+  <h2 tabindex="-1" id="aj-sons-oraculos-titulo">Sons dos oráculos e ambiente</h2>
+  <p>Cada oráculo pode ter o seu som e o seu som de ambiente, que toca baixinho enquanto a tela do oráculo está aberta. Cartas, runas e baralhos usam o som das cartas, em Sons e vibração. O ambiente vem desligado em todos.</p>
+  <label class="marca"><input type="checkbox" id="sn-ligado"> Sons dos oráculos ligados</label>
+  <label class="marca"><input type="checkbox" id="sn-entrada"> Tocar um som suave ao abrir a tela de cada oráculo</label>
+  <label for="sn-vol-ef">Volume dos sons dos oráculos</label>
+  <input type="range" id="sn-vol-ef" min="5" max="100" step="5">
+  <label for="sn-vol-amb">Volume do som de ambiente</label>
+  <input type="range" id="sn-vol-amb" min="5" max="60" step="5">
+  <div id="sn-lista"></div>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1161,6 +1329,10 @@
   <label for="ap-botoes">Estilo dos botões</label>
   <select id="ap-botoes"><option value="brilho">Com brilho e degradê</option><option value="liso">Lisos, de uma cor só</option><option value="contorno">Só o contorno</option></select>
   <label class="marca"><input type="checkbox" id="ap-icones"> Desenhos pequenos nos botões</label>
+  <label class="marca"><input type="checkbox" id="ap-ornamentos"> Traço dourado sob os títulos das telas</label>
+  <label class="marca"><input type="checkbox" id="ap-menu-linhas"> Menus com título e descrição em linhas separadas</label>
+  <label for="ap-densidade">Espaço entre os itens</label>
+  <select id="ap-densidade"><option value="conforto">Confortável</option><option value="compacto">Compacto: mais itens por tela</option></select>
   <label for="ap-fundo">Fundo das telas</label>
   <select id="ap-fundo"><option value="estrelas">Estrelas que piscam</option><option value="paradas">Estrelas paradas</option><option value="liso">Liso</option></select>
   <label for="ap-animacoes">Animações</label>
@@ -1239,12 +1411,18 @@
   <h3>Bateria e tela limpa</h3>
   <p>Em Ajustes, Bateria e atualização, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
+  <h3>Runas e I Ching</h3>
+  <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
+  <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São jogos de reflexão, não previsões, e todos os textos são próprios do Ânima.</p>
+  <p>I Ching: na tela inicial, I Ching. Jogue três moedas seis vezes, no botão ou sacudindo o celular. Cada jogada dá uma linha, de baixo para cima, e o app fala qual foi. No fim ele diz o hexagrama, o texto, as linhas que mudam e o hexagrama para onde ele muda. As consultas ficam guardadas em Consultas anteriores. Os textos dos 64 hexagramas e das runas são curtos e próprios do Ânima.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
-  <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts.</p>
+  <p>Imagens das runas: feitas por código com o desenho das letras da fonte GNU FreeMono (licença GPL com exceção de fonte), sobre fundo desenhado pelo Ânima. Os desenhos do I Ching também são feitos por código.</p>
+  <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts. Os símbolos dos signos e dos planetas nas imagens da sinastria vêm de um recorte da fonte DejaVu Sans (Bitstream Vera e DejaVu, licença livre que permite copiar e usar; o texto está em fontes/LICENCA-dejavu.txt).</p>
   <p>Sons da abertura: "Singing bowl from Nepal - Key A", de sonocrea, licença Creative Commons Atribuição 4.0 (freesound.org/people/sonocrea/sounds/848194). "Tingsha Cymbal", de steffcaffrey, domínio público (CC0) (freesound.org/people/steffcaffrey/sounds/435074). As duas tigelas eletrônicas são feitas pelo próprio app.</p>
   <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido em Ajustes, Sons e vibração, é criado na hora.</p>
+  <p>Sons dos oráculos: dados, "Rolling Dice_ wooden surface", de ARodLRU2018 (freesound.org/people/ARodLRU2018/sounds/662320), e "Dice 5", de CAT-FOX_ALEX (freesound.org/people/CAT-FOX_ALEX/sounds/869921). Ossos, "Wood_Bones_Break_Quick_Dry - 01", de LamaMakesMusic (freesound.org/people/LamaMakesMusic/sounds/403645), e "Cracking bone while sleeping", de Sadiquecat (freesound.org/people/Sadiquecat/sounds/774962). Todos domínio público (CC0), cortados e com o volume ajustado. Moedas, varetas, pedras, páginas e os ambientes são feitos pelo app.</p>
   <div id="como-creditos-artes"></div>
   <p id="como-versao" class="ajuda"></p>
   <button class="voltar">Voltar</button>
@@ -1258,6 +1436,7 @@
     <div id="dlg-campo-caixa" hidden>
       <label for="dlg-campo" id="dlg-rotulo">Texto</label>
       <input type="text" id="dlg-campo" autocomplete="off">
+      <textarea id="dlg-area" rows="7" hidden></textarea>
     </div>
     <button value="sim" class="principal" id="dlg-sim">Confirmar</button>
     <button value="nao" id="dlg-nao">Cancelar</button>
@@ -1267,14 +1446,305 @@
 <div id="avisos" aria-hidden="true"></div>
 <div id="fala" class="so-leitor" aria-live="polite" aria-atomic="true"></div>
 <div id="alerta" class="so-leitor" aria-live="assertive" aria-atomic="true"></div>
+<!-- ===================== I Ching ===================== -->
+<section class="tela" id="tela-iching" hidden>
+  <h2 tabindex="-1">I Ching</h2>
+  <p class="ajuda">Pense na pergunta. Jogue as moedas seis vezes, no botão ou sacudindo o celular: cada jogada dá uma linha, de baixo para cima. No fim o app diz o hexagrama, o que ele conta e quais linhas mudam.</p>
+  <div id="ic-pergunta-caixa">
+    <label for="ic-pergunta">Pergunta (opcional)</label>
+    <input type="text" id="ic-pergunta" autocomplete="off">
+  </div>
+  <label class="marca" id="ic-sacudir-caixa"><input type="checkbox" id="ic-sacudir"> Sacudir o celular joga as moedas</label>
+  <button class="principal" id="ic-jogar">Jogar as moedas: linha 1 de 6</button>
+  <h3 id="ic-linhas-titulo" hidden>Linhas jogadas, de baixo para cima</h3>
+  <ol id="ic-linhas" class="lista"></ol>
+  <div id="ic-resultado" hidden>
+    <h3 id="ic-res-titulo" tabindex="-1"></h3>
+    <p id="ic-res-pergunta" class="ajuda" hidden></p>
+    <div id="ic-res-texto"></div>
+    <button id="ic-ouvir">Ouvir de novo</button>
+    <button id="ic-mandar">Mandar a imagem e o texto</button>
+    <button id="ic-guardar">Guardar a imagem na galeria</button>
+    <canvas id="ic-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
+  </div>
+  <button id="ic-nova" hidden>Nova consulta</button>
+  <button id="ic-anteriores" hidden>Consultas anteriores</button>
+  <ul id="ic-anteriores-lista" class="lista" hidden></ul>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Cálculos ===================== -->
+<section class="tela" id="tela-calculos" hidden>
+  <h2 tabindex="-1">Cálculos e oráculos sem sorteio</h2>
+  <p class="ajuda">Respostas calculadas pela data ou pelo nome. Escolha um e preencha o que ele pedir. São jogos de reflexão, não previsões.</p>
+  <h3>Escolha</h3>
+  <ul id="cl-menu" class="lista"></ul>
+  <div id="cl-painel" hidden>
+    <p class="ajuda" id="cl-desc"></p>
+    <div id="cl-c-nome"><label for="cl-nome" id="cl-l-nome">Nome completo</label><input type="text" id="cl-nome" autocomplete="off"></div>
+    <div id="cl-c-nasc"><label for="cl-nasc" id="cl-l-nasc">Data de nascimento</label><input type="text" inputmode="numeric" id="cl-nasc" autocomplete="off" placeholder="25/03/1990"></div>
+    <div id="cl-c-ref"><label for="cl-ref" id="cl-l-ref">Data de referência</label><input type="text" inputmode="numeric" id="cl-ref" autocomplete="off" placeholder="vazio = hoje"></div>
+    <div id="cl-c-busca"><label for="cl-busca" id="cl-l-busca">Palavra do sonho</label><input type="text" id="cl-busca" autocomplete="off"></div>
+    <button class="principal" id="cl-calcular">Calcular</button>
+  </div>
+  <div id="cl-resultado" hidden>
+    <h3 id="cl-res-titulo" tabindex="-1"></h3>
+    <div id="cl-res-texto"></div>
+    <button id="cl-ouvir">Ouvir de novo</button>
+    <button id="cl-mandar">Mandar o texto</button>
+  </div>
+  <button id="cl-esquecer">Apagar o nome e a data guardados neste aparelho</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-mapa" hidden>
+  <h2 tabindex="-1">Mapa astral</h2>
+  <p class="ajuda">Calcula as posições dos planetas, o Ascendente, o Meio do Céu e as casas pela data, hora e lugar de nascimento. Zodíaco tropical. Casas de Placidus, ou outro sistema à sua escolha. É um jogo de reflexão, não uma previsão.</p>
+  <div id="mp-c-nome"><label for="mp-nome">Nome, para guardar o mapa (opcional)</label><input type="text" id="mp-nome" autocomplete="off"></div>
+  <div id="mp-c-data"><label for="mp-data">Data de nascimento (por exemplo 25/03/1990)</label><input type="text" inputmode="numeric" id="mp-data" autocomplete="off" placeholder="25/03/1990"></div>
+  <div id="mp-c-hora"><label for="mp-hora">Hora de nascimento, de 0 a 23 horas (por exemplo 14:30)</label><input type="text" inputmode="numeric" id="mp-hora" autocomplete="off" placeholder="14:30"></div>
+  <label class="marca"><input type="checkbox" id="mp-semhora"> Não sei a hora de nascimento</label>
+  <div id="mp-c-lugar"><label for="mp-lugar">Lugar de nascimento</label><select id="mp-lugar"></select></div>
+  <div id="mp-c-lat" hidden><label for="mp-lat">Latitude em graus decimais. Sul tem sinal de menos (por exemplo -23.55)</label><input type="text" inputmode="text" id="mp-lat" autocomplete="off"></div>
+  <div id="mp-c-lon" hidden><label for="mp-lon">Longitude em graus decimais. Oeste tem sinal de menos (por exemplo -46.63)</label><input type="text" inputmode="text" id="mp-lon" autocomplete="off"></div>
+  <div id="mp-c-fusoauto"><label for="mp-fusoauto">Fuso horário</label><select id="mp-fusoauto"><option value="auto">Automático pelo lugar, com o horário de verão da época</option><option value="manual">Digitar o fuso</option></select></div>
+  <div id="mp-c-fuso" hidden><label for="mp-fuso">Fuso em horas em relação a Greenwich, já com horário de verão se valia (por exemplo -3)</label><input type="text" inputmode="text" id="mp-fuso" autocomplete="off" value="-3"></div>
+  <div id="mp-c-casas"><label for="mp-casas">Sistema de casas</label><select id="mp-casas"><option value="placidus">Placidus (o mais usado)</option><option value="iguais">Casas iguais, a partir do Ascendente</option><option value="inteiras">Signo inteiro</option><option value="porfirio">Porfírio</option></select></div>
+  <button class="principal" id="mp-calcular">Calcular o mapa</button>
+  <div id="mp-resultado" hidden>
+    <h3 id="mp-res-titulo" tabindex="-1"></h3>
+    <div id="mp-res-texto"></div>
+    <button id="mp-ouvir">Ouvir de novo</button>
+    <button id="mp-mandar">Mandar o texto</button>
+    <button id="mp-mandar-roda">Mandar a imagem da roda</button>
+    <button id="mp-guardar-roda">Guardar a imagem da roda na galeria</button>
+    <img id="mp-roda" alt="" aria-hidden="true" hidden style="display:block;max-width:100%;height:auto;margin:12px auto">
+    <button id="mp-ler">Ler o mapa, com os significados</button>
+  </div>
+  <div id="mp-leitura" hidden>
+    <h3 id="mp-leitura-titulo" tabindex="-1">Leitura do mapa</h3>
+    <div id="mp-leitura-texto"></div>
+    <button id="mp-ouvir-leitura">Ouvir a leitura de novo</button>
+    <button id="mp-mandar-leitura">Mandar o mapa e a leitura</button>
+  </div>
+  <h3 id="mp-salvos-titulo" hidden>Mapas guardados</h3>
+  <ul id="mp-salvos" class="lista" hidden></ul>
+  <button id="mp-apagar" hidden>Apagar os mapas guardados neste aparelho</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-sinastria" hidden>
+  <h2 tabindex="-1">Sinastria</h2>
+  <p class="ajuda">Compara os mapas astrais de duas pessoas: contatos entre os planetas, casas cruzadas, elementos e mapa composto. Usa os mapas guardados em Mapa astral. É um jogo de reflexão, não uma previsão: não dá nota nem porcentagem de compatibilidade.</p>
+  <div id="sn-aviso" hidden>
+    <p>Para fazer a sinastria, calcule dois mapas em Mapa astral. Cada mapa calculado fica guardado sozinho neste aparelho.</p>
+    <button id="sn-ir-mapa">Ir para o Mapa astral</button>
+  </div>
+  <div id="sn-form">
+    <div><label for="sn-a">Pessoa 1</label><select id="sn-a"></select></div>
+    <div><label for="sn-b">Pessoa 2</label><select id="sn-b"></select></div>
+    <button class="principal" id="sn-calcular">Calcular a sinastria</button>
+  </div>
+  <div id="sn-resultado" hidden>
+    <h3 id="sn-res-titulo" tabindex="-1"></h3>
+    <img id="sn-capa" alt="" hidden style="display:block;max-width:100%;height:auto;margin:8px auto;border-radius:10px">
+    <p id="sn-res-resumo"></p>
+    <button id="sn-ouvir-resumo">Ouvir o resumo da relação</button>
+    <div id="sn-temas"></div>
+    <img id="sn-roda" alt="" hidden style="display:block;max-width:100%;height:auto;margin:12px auto;border-radius:10px">
+    <button id="sn-mandar-capa">Mandar a capa</button>
+    <button id="sn-guardar-capa">Guardar a capa na galeria</button>
+    <button id="sn-mandar-roda">Mandar a imagem da roda dupla</button>
+    <button id="sn-guardar-roda">Guardar a imagem da roda dupla na galeria</button>
+    <h3 class="topico-titulo"><button class="topico" id="sn-todos" aria-expanded="false" aria-controls="sn-todos-corpo">Todos os contatos, casas e mapa composto</button></h3>
+    <div id="sn-todos-corpo" class="topico-corpo" hidden>
+      <div id="sn-res-texto"></div>
+      <button id="sn-ouvir">Ouvir de novo</button>
+      <button id="sn-mandar">Mandar o texto</button>
+      <button id="sn-ler">Ler os contatos, com os significados</button>
+    </div>
+    <h3>PDF da sinastria</h3>
+    <p class="ajuda">Junta a capa, a imagem da roda dupla e todas as explicações num PDF, com o texto legível por leitor de tela.</p>
+    <button class="principal" id="sn-pdf-guardar">Gerar o PDF e guardar em Download</button>
+    <button id="sn-pdf-mandar">Gerar o PDF e mandar</button>
+  </div>
+  <div id="sn-leitura" hidden>
+    <h3 id="sn-leitura-titulo" tabindex="-1">Leitura da sinastria</h3>
+    <div id="sn-leitura-texto"></div>
+    <button id="sn-ouvir-leitura">Ouvir a leitura de novo</button>
+    <button id="sn-mandar-leitura">Mandar a sinastria e a leitura</button>
+  </div>
+  <h3 id="sn-salvos-titulo" hidden>Sinastrias guardadas</h3>
+  <ul id="sn-salvos" class="lista" hidden></ul>
+  <button id="sn-apagar" hidden>Apagar as sinastrias guardadas neste aparelho</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-cabala" hidden>
+  <h2 tabindex="-1">Cabala: árvore da vida</h2>
+  <p class="ajuda">A árvore tem 10 esferas, as Sephirot, ligadas por 22 caminhos. Cada caminho leva uma letra hebraica e uma carta dos arcanos maiores, pela correspondência da Golden Dawn. Tudo é falado em lista, sem desenho. É um jogo de reflexão, não uma previsão.</p>
+  <h3>Esferas</h3>
+  <label for="cb-seph">Sephirah</label><select id="cb-seph"></select>
+  <button id="cb-b-seph">Ouvir a Sephirah</button>
+  <h3>Caminhos</h3>
+  <label for="cb-cam">Caminho</label><select id="cb-cam"></select>
+  <button id="cb-b-cam">Ouvir o caminho</button>
+  <h3>Numerologia do nome</h3>
+  <div><label for="cb-nome">Nome, palavra ou frase</label><input type="text" id="cb-nome" autocomplete="off"></div>
+  <button id="cb-b-nome">Calcular pelas letras hebraicas</button>
+  <h3>Cartas</h3>
+  <label for="cb-carta">Carta</label><select id="cb-carta"></select>
+  <button id="cb-b-carta">Onde a carta fica na árvore</button>
+  <button class="principal" id="cb-b-tiragem">Tirar dez cartas na árvore</button>
+  <div id="cb-resultado" hidden>
+    <h3 id="cb-res-titulo" tabindex="-1"></h3>
+    <div id="cb-res-texto"></div>
+    <img id="cb-arvore" alt="" aria-hidden="true" hidden style="display:block;max-width:100%;height:auto;margin:12px auto;border-radius:10px">
+    <button id="cb-mandar-img">Mandar o desenho da árvore</button>
+    <button id="cb-guardar-img">Guardar o desenho da árvore na galeria</button>
+    <button id="cb-ouvir">Ouvir de novo</button>
+    <button id="cb-mandar">Mandar o texto</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-oraculos" hidden>
+  <h2 tabindex="-1">Oráculos rápidos</h2>
+  <p class="ajuda">Respostas curtas para reflexão, não previsões. A carta do dia fica a mesma até a meia-noite.</p>
+  <button class="principal" id="or-carta">Carta do dia</button>
+  <button id="or-carta-nova">Tirar outra carta do dia</button>
+  <div><label for="or-pergunta">Pergunta, para sim ou não e pêndulo (opcional)</label><input type="text" id="or-pergunta" autocomplete="off"></div>
+  <label class="marca"><input type="checkbox" id="or-talvez"> Aceitar também a resposta talvez no sim ou não</label>
+  <button id="or-simnao">Sim ou não, com a moeda</button>
+  <button id="or-pendulo">Consultar o pêndulo</button>
+  <div id="or-sacudir-caixa"><label class="marca"><input type="checkbox" id="or-sacudir" checked> Sacudir o celular consulta o pêndulo</label></div>
+  <button id="or-ogham1">Ogham: uma letra</button>
+  <button id="or-ogham3">Ogham: três letras, passado, presente e futuro</button>
+  <div id="or-resultado" hidden>
+    <h3 id="or-res-titulo" tabindex="-1"></h3>
+    <div id="or-res-texto"></div>
+    <button id="or-ouvir">Ouvir de novo</button>
+    <button id="or-mandar">Mandar o texto</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-mais" hidden>
+  <h2 tabindex="-1" id="ms-titulo">Mais oráculos</h2>
+  <div id="ms-lista">
+    <p class="ajuda">Escolha um oráculo. Em cada um você pode ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente guardar.</p>
+    <button id="ms-rapidos">Oráculos rápidos. Carta do dia, sim ou não, pêndulo e Ogham.</button>
+    <div id="ms-botoes"></div>
+    <button id="ms-caderno-abrir">Caderno do consulente: reunir consultas guardadas num PDF.</button>
+  </div>
+  <div id="ms-oraculo" hidden>
+    <p class="ajuda" id="ms-resumo"></p>
+    <div><label for="ms-pergunta">Pergunta (opcional)</label><input type="text" id="ms-pergunta" autocomplete="off"></div>
+    <div id="ms-campo-caixa" hidden><label for="ms-campo" id="ms-campo-rotulo">Palavra</label><input type="text" id="ms-campo" autocomplete="off"></div>
+    <div id="ms-seletor-caixa" hidden><label for="ms-seletor" id="ms-seletor-rotulo">Opção</label><select id="ms-seletor"></select></div>
+    <div id="ms-acoes"></div>
+    <div id="ms-resultado" hidden>
+      <h3 id="ms-res-titulo" tabindex="-1"></h3>
+      <div id="ms-res-texto"></div>
+      <canvas id="ms-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
+      <button id="ms-ouvir">Ouvir de novo</button>
+      <button id="ms-guardar-lista">Guardar na minha lista</button>
+      <button id="ms-apagar" hidden>Apagar esta consulta da minha lista</button>
+      <button id="ms-mandar-texto">Mandar o texto</button>
+      <button id="ms-mandar-img">Mandar a imagem</button>
+      <button id="ms-guardar-img">Guardar a imagem na galeria</button>
+      <button id="ms-guardar-pdf">Guardar a consulta em PDF</button>
+      <button id="ms-mandar-pdf">Mandar a consulta em PDF</button>
+    </div>
+    <button id="ms-minhas">Minhas consultas deste oráculo</button>
+    <ul id="ms-minhas-lista" class="lista" hidden></ul>
+    <button id="ms-livreto-guardar">Guardar o livreto deste oráculo em PDF</button>
+    <button id="ms-livreto-mandar">Mandar o livreto deste oráculo em PDF</button>
+    <button class="ms-voltar-lista">Voltar à lista de oráculos</button>
+  </div>
+  <div id="ms-caderno" hidden>
+    <p class="ajuda">Marque as consultas que vão para o PDF. Elas saem da mais antiga para a mais nova, com capa, índice e espaço para anotações.</p>
+    <p id="ms-cad-vazio" class="ajuda" hidden>Você ainda não guardou nenhuma consulta. Em cada oráculo, use Guardar na minha lista.</p>
+    <div id="ms-cad-acoes">
+      <div><label for="ms-cad-nome">Nome do consulente (opcional)</label><input type="text" id="ms-cad-nome" autocomplete="off"></div>
+      <button id="ms-cad-todas">Marcar todas</button>
+      <button id="ms-cad-nenhuma">Desmarcar todas</button>
+      <ul id="ms-cad-lista" class="lista"></ul>
+      <button class="principal" id="ms-cad-guardar">Guardar o caderno em PDF</button>
+      <button id="ms-cad-mandar">Mandar o caderno em PDF</button>
+    </div>
+    <button class="ms-voltar-lista">Voltar à lista de oráculos</button>
+  </div>
+  <button class="voltar" id="ms-voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-diagnostico" hidden>
+  <h2 tabindex="-1">Diagnóstico</h2>
+  <p class="ajuda" id="dg-intro"></p>
+  <div id="dg-lista"></div>
+  <h3>Fim</h3>
+  <button id="dg-obs">Escrever observações gerais</button>
+  <p id="dg-obs-texto" class="ajuda" hidden></p>
+  <button class="principal" id="dg-gerar">Gerar relatório</button>
+  <div id="dg-saida" hidden>
+    <h3 id="dg-saida-titulo" tabindex="-1">Relatório</h3>
+    <label for="dg-relatorio">Texto do relatório</label>
+    <textarea id="dg-relatorio" rows="10" readonly></textarea>
+    <button class="principal" id="dg-mandar">Mandar o relatório</button>
+    <button id="dg-copiar">Copiar o relatório</button>
+  </div>
+  <button id="dg-salvos-botao">Relatórios salvos</button>
+  <ul id="dg-salvos" class="lista" hidden></ul>
+  <button id="dg-limpar">Limpar as marcações desta versão</button>
+  <button class="voltar">Voltar</button>
+</section>
+
 <canvas id="tela-desenho" hidden></canvas>
 
 <script src="dados.js"></script>
+<script src="runas-dados.js"></script>
+<script src="runas.js"></script>
 <script src="sinos.js"></script>
 <script src="app.js"></script>
 <script src="material.js"></script>
 <script src="anima.js"></script>
+<script src="visual.js"></script>
 <script src="praticar.js"></script>
+<script src="iching-dados.js"></script>
+<script src="iching-linhas.js"></script>
+<script src="iching.js"></script>
+<script src="calculos-dados.js"></script>
+<script src="calculos.js"></script>
+<script src="vendor/astronomy.browser.min.js"></script>
+<script src="roda-comum.js"></script>
+<script src="mapa-asteroides.js"></script>
+<script src="mapa-motor.js"></script>
+<script src="mapa-dados.js"></script>
+<script src="mapa-roda.js"></script>
+<script src="mapa.js"></script>
+<script src="sinastria-motor.js"></script>
+<script src="sinastria-dados.js"></script>
+<script src="sinastria-roda.js"></script>
+<script src="sinastria-temas.js"></script>
+<script src="sinastria.js"></script>
+<script src="cabala-dados.js"></script>
+<script src="cabala-arvore.js"></script>
+<script src="cabala.js"></script>
+<script src="oraculos-dados.js"></script>
+<script src="oraculos.js"></script>
+<script src="chakras-dados.js"></script>
+<script src="animais-dados.js"></script>
+<script src="afirmacao-dados.js"></script>
+<script src="litomancia-dados.js"></script>
+<script src="livro-dados.js"></script>
+<script src="palavra-dados.js"></script>
+<script src="astragalo-dados.js"></script>
+<script src="varetas-dados.js"></script>
+<script src="omikuji-dados.js"></script>
+<script src="mais-comum.js"></script>
+<script src="mais-lista.js"></script>
+<script src="mais-oraculos.js"></script>
+<script src="diagnostico.js"></script>
 <script src="montagem.js"></script>
 <script src="gestos.js"></script>
 <script src="chamada.js"></script>
@@ -1284,6 +1754,8 @@
 <script src="copia.js"></script>
 <script src="anotacoes.js"></script>
 <script src="consulta.js"></script>
+<script src="consulentes.js"></script>
+<script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>

@@ -108,6 +108,8 @@ class Ponte {
     @JavascriptInterface public void escolherArte(String perfil, String nome) { tela.perfis.escolherImagem(perfil, nome); }
     @JavascriptInterface public void escolherSom(String perfil) { tela.perfis.escolherSom(perfil); }
     @JavascriptInterface public void gravarSom(String perfil) { tela.perfis.gravarComecar(perfil); }
+    @JavascriptInterface public void escolherSomDe(String perfil, String nome) { tela.perfis.escolherSomDe(perfil, nome); }
+    @JavascriptInterface public void gravarSomDe(String perfil, String nome) { tela.perfis.gravarComecarDe(perfil, nome); }
     @JavascriptInterface public void pararGravacao() { tela.runOnUiThread(() -> tela.perfis.gravarParar()); }
     @JavascriptInterface public void apagarArquivoPerfil(String perfil, String nome) { tela.perfis.apagarArquivo(perfil, nome); }
     @JavascriptInterface public void apagarPerfil(String id) { tela.perfis.apagarPerfil(id); }
@@ -187,7 +189,7 @@ class Ponte {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
             i.putExtra(Intent.EXTRA_TEXT, texto);
-            try { tela.startActivity(Intent.createChooser(i, "Mandar o link da mesa")); }
+            try { tela.startActivity(Intent.createChooser(i, "Mandar")); }
             catch (Exception e) { tela.js("window.falar && window.falar('Nenhum app para mandar o link.', true)"); }
         });
     }

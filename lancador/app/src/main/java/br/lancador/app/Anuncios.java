@@ -82,11 +82,11 @@ final class Anuncios {
         boolean vip = eImportante(c, tt[0]);
         if (vip) vibrarImportante(c);
         // 1.6: com o "quer responder?", quem conta é a assistente
-        if (!Perguntador.vaiCuidar(c, s) && ((comFone(c) && Fala.comFone(c) && (!soImportantes(c) || vip)) || (vip && prefs(c).getBoolean("importantes_sempre", true)))) {
+        if (!Perguntador.pausado(c) && !Perguntador.vaiCuidar(c, s) && ((comFone(c) && Fala.comFone(c) && (!soImportantes(c) || vip)) || (vip && prefs(c).getBoolean("importantes_sempre", true)))) {
             String f = (vip ? "Importante. " : "") + app + ". " + (tt[0].isEmpty() ? "" : tt[0] + ": ") + (ultima.length() > 220 ? ultima.substring(0, 220) + "…" : ultima);
             Fala.falar(c, f);
         }
-        if (golpe(c) && !IA.chave(c).isEmpty() && SUSPEITO.matcher(tt[0] + " " + tt[2]).find()) verificarGolpe(c, app, tt[0], tt[2]);
+        if (!Perguntador.pausado(c) && golpe(c) && !IA.chave(c).isEmpty() && SUSPEITO.matcher(tt[0] + " " + tt[2]).find()) verificarGolpe(c, app, tt[0], tt[2]);
     }
 
     private static void vibrarImportante(Context c) {

@@ -14,284 +14,274 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Núcleo do WhatsApp DE VERDADE: conversa com o bot Baileys (dobi/bot) que roda no Node dentro do celular
- * (ServicoBot + Node). A conexão com o WhatsApp é NÃO OFICIAL e PODE DERRUBAR O NÚMERO — o app avisa antes de parear.
+ * Núcleo do WhatsApp (fase 2). AVISO: o WhatsApp NÃO tem API oficial para conta pessoal. Isto usa a biblioteca NÃO OFICIAL
+ * Baileys, que FERE OS TERMOS do WhatsApp e PODE FAZER O NÚMERO SER BLOQUEADO. Quem usa assumiu o risco.
  *
- * O bot abre um servidor só em 127.0.0.1 (Node.ENDERECO). Aqui:
- *  - iniciar: liga o ServicoBot, espera o servidor subir e escuta os eventos (SSE);
- *  - telefone: pede o pareamento por CÓDIGO (a pessoa digita o código no WhatsApp oficial);
- *  - conversas/mensagens/enviar: pelas rotas do bot.
- * Os ids das conversas do WhatsApp são JIDs (texto), mas a interface Nucleo usa long: mapeamos jid<->long aqui.
+ * Como funciona: o app roda a ponte (dobi/bot, em Node.js, ver Node.java) na própria máquina e conversa com ela por HTTP
+ * em 127.0.0.1 (porta 38160, com um token que só o app e a ponte sabem). Aqui só há um cliente dessa API.
+ * A entrada é por código de pareamento (sem câmera): o app mostra um código de 8 letras e a pessoa digita no WhatsApp oficial,
+ * em Aparelhos conectados > Conectar com número de telefone.
  */
 final class NucleoWhatsapp implements Nucleo {
-    private final Handler ui = new Handler(Looper.getMainLooper());
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private Context ctx;
-    private Retorno r;
-    private Estado estado = Estado.INICIANDO; // deixa o Mensageiros usar este núcleo (não cai no demo)
-    private volatile boolean parado = false;
-    private Thread sse;
+    private static Process processo;
+    private static String token;
 
-    private final Map<String, Long> idPorJid = new LinkedHashMap<>();
-    private final Map<Long, String> jidPorId = new LinkedHashMap<>();
-    private final AtomicLong prox = new AtomicLong(1);
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private volatile Retorno r;
+    private volatile Estado estado = Estado.INICIANDO;
+    private volatile boolean rodando;
+    private Context app;
+    private String ultimoAviso = "";
+
+    NucleoWhatsapp() {}
 
     @Override public String nome() { return "WhatsApp"; }
     @Override public Estado estado() { return estado; }
 
     @Override public void iniciar(Context c, Retorno retorno) {
-        this.ctx = c.getApplicationContext();
+        this.app = c.getApplicationContext();
         this.r = retorno;
-        parado = false;
-        if (!Node.disponivel(ctx)) {
-            mudar(Estado.SEM_BIBLIOTECA, "O WhatsApp não veio neste APK (o Node.js não foi embutido). Use o Telegram ou a demonstração.");
+        this.rodando = true;
+        mudar(Estado.INICIANDO, "Iniciando o WhatsApp. Pode levar alguns segundos.");
+        new Thread(this::laco, "dobi-whatsapp").start();
+    }
+
+    // ---------------------------------------------------------------- a ponte (processo node)
+
+    private static synchronized void ligarPonte(Context c) throws Exception {
+        if (processo != null && processo.isAlive()) return;
+        Node.preparar(c);
+        if (token == null) {
+            byte[] b = new byte[16];
+            new SecureRandom().nextBytes(b);
+            StringBuilder s = new StringBuilder();
+            for (byte x : b) s.append(String.format("%02x", x));
+            token = s.toString();
+        }
+        processo = Node.comando(c, token).start();
+        final Process p = processo;
+        Thread t = new Thread(() -> { // esvazia a saída para o node não travar
+            try (BufferedReader l = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                while (l.readLine() != null) { /* o registro da ponte não é guardado */ }
+            } catch (Exception ignorado) { }
+        }, "dobi-node-saida");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void laco() {
+        try {
+            if (!Node.temNode(app)) {
+                mudar(Estado.ERRO, "Esta versão do Dobi não trouxe o motor do WhatsApp (Node.js). Use o Telegram ou instale uma versão completa.");
+                return;
+            }
+            ligarPonte(app);
+        } catch (Throwable e) {
+            mudar(Estado.ERRO, "Não consegui iniciar o WhatsApp: " + e.getMessage());
             return;
         }
-        ServicoBot.ligar(ctx);
-        mudar(Estado.INICIANDO, "Ligando o WhatsApp… (a conexão é não oficial e pode bloquear o número)");
-        io.execute(this::aguardarEEscutar);
-    }
-
-    private void aguardarEEscutar() {
-        // espera o servidor do bot subir (a 1ª vez descompacta o programa e liga o node: alguns segundos)
-        boolean up = false;
-        for (int i = 0; i < 90 && !parado; i++) {
-            if (http("GET", "/saude", null) != null) { up = true; break; }
-            dormir(1000);
+        long seq = -1;
+        int semResposta = 0;
+        while (rodando) {
+            try {
+                JSONObject s = pegar("/estado", 5000);
+                semResposta = 0;
+                Estado novo = traduzir(s.optString("situacao"));
+                String codigo = s.optString("codigo", "");
+                String detalhe = null;
+                if (novo == Estado.MOSTRA_CODIGO) detalhe = codigo;
+                else if ("desconectado".equals(s.optString("situacao"))) detalhe = "O WhatsApp desconectou este aparelho. Conecte de novo.";
+                else if (novo == Estado.ESPERA_TELEFONE) detalhe = "Digite o número do WhatsApp para conectar.";
+                else if (novo == Estado.PRONTO) detalhe = "WhatsApp conectado.";
+                if (novo != null && (novo != estado || (detalhe != null && !detalhe.equals(ultimoAviso)))) {
+                    ultimoAviso = detalhe == null ? "" : detalhe;
+                    mudar(novo, detalhe);
+                }
+                if (estado == Estado.PRONTO) {
+                    if (seq < 0) seq = pegar("/eventos?desde=0&espera=0", 5000).optLong("seq", 0);
+                    JSONObject ev = pegar("/eventos?desde=" + seq + "&espera=20", 35000);
+                    seq = ev.optLong("seq", seq);
+                    JSONArray lista = ev.optJSONArray("eventos");
+                    for (int i = 0; lista != null && i < lista.length(); i++) tratarEvento(lista.getJSONObject(i));
+                } else {
+                    seq = -1;
+                    Thread.sleep(1500);
+                }
+            } catch (InterruptedException e) {
+                return;
+            } catch (Exception e) {
+                // a ponte ainda está subindo, ou caiu: espera e tenta; depois de um tempo, desiste com aviso claro
+                if (++semResposta > 40) { mudar(Estado.ERRO, "A ponte do WhatsApp não respondeu. Feche e abra o Dobi."); return; }
+                try { Thread.sleep(1500); } catch (InterruptedException i) { return; }
+            }
         }
-        if (parado) return;
-        if (!up) { mudar(Estado.ERRO, "Não consegui ligar o WhatsApp. Veja se o Node veio no app."); return; }
-        String est = http("GET", "/estado", null);
-        if (est != null) tratarEstado(est);
-        escutarEventos();
     }
 
-    // ---------------------------------------------------------------- comandos da interface
+    private Estado traduzir(String situacao) {
+        switch (situacao) {
+            case "conectado": return Estado.PRONTO;
+            case "aguardando_pareamento": return Estado.MOSTRA_CODIGO;
+            case "sem_conta":
+            case "desconectado": return Estado.ESPERA_TELEFONE;
+            case "reconectando": return estado == Estado.PRONTO ? null : Estado.INICIANDO; // queda curta: não troca de tela
+            default: return Estado.INICIANDO;
+        }
+    }
+
+    private void tratarEvento(JSONObject e) throws Exception {
+        if (!"mensagem".equals(e.optString("tipo"))) return;
+        Conversa c = conversaDe(e.getJSONObject("conversa"));
+        Mensagem m = mensagemDe(e.getJSONObject("mensagem"));
+        // só avisa o que é novo de verdade (o histórico que chega ao conectar não vira uma enxurrada de avisos)
+        if (!m.minha && System.currentTimeMillis() - m.quando < 120000) ui.post(() -> { if (r != null) r.mensagemNova(c, m); });
+        else if (!m.minha) { /* antiga: só fica na conversa */ }
+        // a mensagem apagada é re-enviada pelo "mensagem" apenas quando muda; a tela se atualiza ao reabrir a conversa
+    }
+
+    // ---------------------------------------------------------------- ações da pessoa
 
     @Override public void telefone(String numero) {
-        final String n = numero;
-        io.execute(() -> {
+        new Thread(() -> {
             try {
-                String resp = http("POST", "/telefone", new JSONObject().put("numero", n).toString());
-                if (resp != null) tratarEstado(resp); // o SSE também avisa, mas isto dá resposta rápida
-                else mudar(Estado.ERRO, "Não consegui pedir o código. Tente de novo.");
-            } catch (Exception e) { mudar(Estado.ERRO, String.valueOf(e.getMessage())); }
-        });
+                JSONObject corpo = new JSONObject().put("telefone", numero);
+                JSONObject resp = enviar("/parear", corpo.toString(), 40000);
+                ultimoAviso = resp.optString("codigo");
+                mudar(Estado.MOSTRA_CODIGO, resp.optString("codigo"));
+            } catch (Exception e) {
+                avisar("Não consegui pedir o código: " + e.getMessage());
+            }
+        }, "dobi-parear").start();
     }
 
-    // o WhatsApp não digita código aqui (o código é mostrado e digitado no WhatsApp oficial)
-    @Override public void codigo(String codigo) {}
-    @Override public void senha(String senha) {}
+    @Override public void codigo(String codigo) { /* o WhatsApp não pede código aqui: quem digita é a pessoa, no WhatsApp oficial */ }
+    @Override public void senha(String senha) { }
 
     @Override public void pedirConversas() {
-        io.execute(() -> {
-            String resp = http("GET", "/conversas", null);
-            if (resp != null) tratarConversas(resp);
-        });
+        new Thread(() -> {
+            try {
+                JSONArray a = pegar("/conversas", 10000).getJSONArray("conversas");
+                final List<Conversa> l = new ArrayList<>();
+                for (int i = 0; i < a.length(); i++) l.add(conversaDe(a.getJSONObject(i)));
+                ui.post(() -> { if (r != null) r.conversas(l); });
+            } catch (Exception e) { avisar("Não consegui carregar as conversas: " + e.getMessage()); }
+        }, "dobi-conversas").start();
     }
 
     @Override public void pedirMensagens(long conversaId) {
-        final String jid = jidPorId.get(conversaId);
-        if (jid == null) { ui.post(() -> { if (r != null) r.mensagens(conversaId, new ArrayList<Mensagem>()); }); return; }
-        io.execute(() -> {
-            String resp = http("GET", "/mensagens?jid=" + enc(jid), null);
-            List<Mensagem> ms = new ArrayList<>();
+        new Thread(() -> {
             try {
-                if (resp != null) {
-                    JSONArray a = new JSONObject(resp).optJSONArray("mensagens");
-                    if (a != null) for (int i = 0; i < a.length(); i++) ms.add(paraMensagem(a.getJSONObject(i)));
-                }
-            } catch (Exception e) { /* lista vazia */ }
-            ui.post(() -> { if (r != null) r.mensagens(conversaId, ms); });
-        });
+                JSONArray a = pegar("/mensagens/" + conversaId, 10000).getJSONArray("mensagens");
+                final List<Mensagem> l = new ArrayList<>();
+                for (int i = 0; i < a.length(); i++) l.add(mensagemDe(a.getJSONObject(i)));
+                ui.post(() -> { if (r != null) r.mensagens(conversaId, l); });
+            } catch (Exception e) { avisar("Não consegui carregar as mensagens: " + e.getMessage()); }
+        }, "dobi-mensagens").start();
     }
 
     @Override public void enviarTexto(long conversaId, String texto) {
-        final String jid = jidPorId.get(conversaId);
-        if (jid == null) return;
-        io.execute(() -> {
-            try { http("POST", "/enviar", new JSONObject().put("jid", jid).put("texto", texto).toString()); }
-            catch (Exception e) { mudar(Estado.ERRO, "Não consegui enviar: " + e.getMessage()); }
-        });
+        new Thread(() -> {
+            try {
+                enviar("/enviar", new JSONObject().put("conversa", conversaId).put("texto", texto).toString(), 30000);
+                pedirMensagens(conversaId);
+            } catch (Exception e) { avisar("Não consegui enviar: " + e.getMessage()); }
+        }, "dobi-enviar").start();
+    }
+
+    @Override public boolean enviaAudio() { return true; }
+
+    @Override public void enviarAudio(long conversaId, byte[] wav, int segundos) {
+        new Thread(() -> {
+            try {
+                HttpURLConnection h = (HttpURLConnection) new URL(Node.ENDERECO + "/audio/" + conversaId).openConnection();
+                try {
+                    h.setRequestMethod("POST");
+                    h.setConnectTimeout(3000);
+                    h.setReadTimeout(60000);
+                    h.setRequestProperty("X-Token", token == null ? "" : token);
+                    h.setRequestProperty("Content-Type", "audio/wav");
+                    h.setDoOutput(true);
+                    h.setFixedLengthStreamingMode(wav.length);
+                    try (OutputStream o = h.getOutputStream()) { o.write(wav); }
+                    int codigo = h.getResponseCode();
+                    if (codigo >= 400) {
+                        InputStream e = h.getErrorStream();
+                        String t = e == null ? "" : new String(e.readAllBytes(), StandardCharsets.UTF_8);
+                        String msg = t.isEmpty() ? "erro " + codigo : new JSONObject(t).optString("erro", "erro " + codigo);
+                        throw new Exception(msg);
+                    }
+                } finally { h.disconnect(); }
+                avisar("Nota de voz enviada.");
+                pedirMensagens(conversaId);
+            } catch (Exception e) { avisar("Não consegui enviar a nota de voz: " + e.getMessage()); }
+        }, "dobi-audio").start();
     }
 
     @Override public void encerrar() {
-        parado = true;
-        r = null;
-        if (sse != null) sse.interrupt();
-        io.shutdownNow();
-        if (ctx != null) ServicoBot.desligar(ctx);
+        rodando = false; // só para de ouvir; a ponte continua ligada (a sessão do WhatsApp não cai ao trocar de tela)
     }
 
-    // ---------------------------------------------------------------- eventos (SSE)
+    // ---------------------------------------------------------------- conversa com a ponte
 
-    private void escutarEventos() {
-        sse = new Thread(() -> {
-            while (!parado) {
-                HttpURLConnection con = null;
-                try {
-                    con = (HttpURLConnection) new URL(Node.ENDERECO + "/eventos").openConnection();
-                    con.setConnectTimeout(5000);
-                    con.setReadTimeout(0); // fica aberto
-                    try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
-                        StringBuilder dados = new StringBuilder();
-                        String linha;
-                        while (!parado && (linha = br.readLine()) != null) {
-                            if (linha.startsWith("data: ")) dados.append(linha.substring(6));
-                            else if (linha.isEmpty() && dados.length() > 0) {
-                                tratarEvento(dados.toString());
-                                dados.setLength(0);
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                    // caiu: tenta de novo depois de um instante
-                } finally { if (con != null) con.disconnect(); }
-                if (!parado) dormir(2000);
-            }
-        }, "dobi-wa-sse");
-        sse.start();
-    }
-
-    private void tratarEvento(String json) {
-        try {
-            JSONObject o = new JSONObject(json);
-            String tipo = o.optString("tipo");
-            switch (tipo) {
-                case "estado": tratarEstado(json); break;
-                case "conversas": tratarConversas(json); break;
-                case "mensagem": {
-                    JSONObject cj = o.optJSONObject("conversa");
-                    JSONObject mj = o.optJSONObject("mensagem");
-                    if (cj != null && mj != null) {
-                        final Conversa c = paraConversa(cj);
-                        final Mensagem m = paraMensagem(mj);
-                        ui.post(() -> { if (r != null) r.mensagemNova(c, m); });
-                    }
-                    break;
-                }
-                case "apagada": /* a 'mensagem' seguinte já traz apagada=true */ break;
-                default: break;
-            }
-        } catch (Exception e) { /* evento estranho: ignora */ }
-    }
-
-    private void tratarEstado(String json) {
-        try {
-            JSONObject o = new JSONObject(json);
-            String s = o.optString("estado");
-            switch (s) {
-                case "precisa_numero":
-                    mudar(Estado.ESPERA_TELEFONE, "Digite o seu número do WhatsApp com o código do país para parear.");
-                    break;
-                case "parear": {
-                    String cod = o.optString("codigo");
-                    mudar(Estado.PAREAR, "Código de pareamento: " + cod + ".\n\n"
-                            + "No WhatsApp oficial, toque em Aparelhos conectados, depois Conectar um aparelho, "
-                            + "depois Conectar com o número de telefone, e digite esse código. "
-                            + "Assim que conectar, o Dobi abre as suas conversas.");
-                    break;
-                }
-                case "conectado":
-                    mudar(Estado.PRONTO, "WhatsApp conectado.");
-                    pedirConversas();
-                    break;
-                case "desconectado":
-                    mudar(Estado.ESPERA_TELEFONE, "O WhatsApp desconectou este aparelho. Pareie de novo: digite o número.");
-                    break;
-                case "reconectando":
-                case "conectando":
-                case "iniciando":
-                default:
-                    mudar(Estado.INICIANDO, "Ligando o WhatsApp…");
-                    break;
-            }
-        } catch (Exception e) { /* ignora */ }
-    }
-
-    private void tratarConversas(String json) {
-        try {
-            JSONArray a = new JSONObject(json).optJSONArray("conversas");
-            final List<Conversa> lista = new ArrayList<>();
-            if (a != null) for (int i = 0; i < a.length(); i++) lista.add(paraConversa(a.getJSONObject(i)));
-            ui.post(() -> { if (r != null) r.conversas(lista); });
-        } catch (Exception e) { /* ignora */ }
-    }
-
-    // ---------------------------------------------------------------- conversões
-
-    private Conversa paraConversa(JSONObject o) {
-        String jid = o.optString("id");
-        long id = idDe(jid);
-        Conversa c = new Conversa(id, o.optString("nome", jid));
-        c.grupo = o.optBoolean("grupo", false);
-        c.ultima = o.optString("ultima", "");
-        c.naoLidas = o.optInt("naoLidas", 0);
+    private static Conversa conversaDe(JSONObject j) {
+        Conversa c = new Conversa(j.optLong("id"), j.optString("nome"));
+        c.ultima = j.optString("ultima");
+        c.naoLidas = j.optInt("naoLidas");
+        c.grupo = j.optBoolean("grupo");
         return c;
     }
 
-    private Mensagem paraMensagem(JSONObject o) {
-        long id = Math.abs(o.optString("id", "").hashCode());
-        Mensagem m = new Mensagem(id, o.optBoolean("minha", false), o.optString("texto", ""));
-        String autor = o.optString("autor", "");
-        if (!autor.isEmpty()) m.autor = autor;
-        long q = o.optLong("quando", 0);
-        if (q > 0) m.quando = q;
-        m.apagada = o.optBoolean("apagada", false);
+    private static Mensagem mensagemDe(JSONObject j) {
+        Mensagem m = new Mensagem(j.optLong("id"), j.optBoolean("minha"), j.optString("texto"));
+        m.autor = j.optString("autor");
+        m.quando = j.optLong("quando", System.currentTimeMillis());
+        m.apagada = j.optBoolean("apagada");
         return m;
     }
 
-    private synchronized long idDe(String jid) {
-        Long id = idPorJid.get(jid);
-        if (id == null) { id = prox.getAndIncrement(); idPorJid.put(jid, id); jidPorId.put(id, jid); }
-        return id;
-    }
+    private JSONObject pegar(String caminho, int leitura) throws Exception { return chamar("GET", caminho, null, leitura); }
+    private JSONObject enviar(String caminho, String corpo, int leitura) throws Exception { return chamar("POST", caminho, corpo, leitura); }
 
-    // ---------------------------------------------------------------- HTTP e avisos
-
-    /** GET/POST simples ao bot. Devolve o corpo (texto) ou null se falhou. */
-    private String http(String metodo, String caminho, String corpo) {
-        HttpURLConnection con = null;
+    private static JSONObject chamar(String metodo, String caminho, String corpo, int leitura) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(Node.ENDERECO + caminho).openConnection();
         try {
-            con = (HttpURLConnection) new URL(Node.ENDERECO + caminho).openConnection();
-            con.setConnectTimeout(5000);
-            con.setReadTimeout(20000);
-            con.setRequestMethod(metodo);
+            h.setRequestMethod(metodo);
+            h.setConnectTimeout(3000);
+            h.setReadTimeout(leitura);
+            h.setRequestProperty("X-Token", token == null ? "" : token);
             if (corpo != null) {
-                con.setDoOutput(true);
-                con.setRequestProperty("content-type", "application/json; charset=utf-8");
-                try (OutputStream os = con.getOutputStream()) { os.write(corpo.getBytes(StandardCharsets.UTF_8)); }
+                h.setDoOutput(true);
+                h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                try (OutputStream o = h.getOutputStream()) { o.write(corpo.getBytes(StandardCharsets.UTF_8)); }
             }
-            int cod = con.getResponseCode();
-            InputStream in = cod >= 200 && cod < 300 ? con.getInputStream() : con.getErrorStream();
-            if (in == null) return cod >= 200 && cod < 300 ? "" : null;
-            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
-            byte[] b = new byte[4096]; int n;
-            while ((n = in.read(b)) > 0) o.write(b, 0, n);
-            String texto = new String(o.toByteArray(), StandardCharsets.UTF_8);
-            return cod >= 200 && cod < 300 ? texto : null;
-        } catch (Exception e) {
-            return null;
-        } finally { if (con != null) con.disconnect(); }
+            int codigo = h.getResponseCode();
+            InputStream in = codigo >= 400 ? h.getErrorStream() : h.getInputStream();
+            String texto = "";
+            if (in != null) {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                texto = o.toString("UTF-8");
+            }
+            JSONObject j = texto.isEmpty() ? new JSONObject() : new JSONObject(texto);
+            if (codigo >= 400) throw new Exception(j.optString("erro", "erro " + codigo));
+            return j;
+        } finally {
+            h.disconnect();
+        }
     }
-
-    private static String enc(String s) {
-        try { return java.net.URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; }
-    }
-
-    private void dormir(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { /* parado */ } }
 
     private void mudar(Estado e, String detalhe) {
         estado = e;
-        ui.post(() -> { if (r != null) r.estado(estado, detalhe); });
+        ui.post(() -> { if (r != null) r.estado(e, detalhe); });
+    }
+
+    private void avisar(String texto) {
+        ui.post(() -> { if (r != null) r.aviso(texto); });
     }
 }

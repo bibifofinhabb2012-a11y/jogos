@@ -1,71 +1,55 @@
-// Servidor HTTP local (só 127.0.0.1) que o app Dobi (NucleoWhatsapp) conversa.
-// Separado da conexão Baileys de propósito, para dar para testar com um "cliente" de mentira (npm test).
-import http from 'node:http'
+// API HTTP local (só 127.0.0.1) que o app Java usa. Toda chamada leva o cabeçalho X-Token.
+import express from 'express'
+import { ehWav, wavParaOggOpus, segundosDoWav } from './opus.js'
 
-function corpo (req) {
-  return new Promise((resolve) => {
-    let b = ''
-    req.on('data', (d) => { b += d; if (b.length > 1 << 20) req.destroy() })
-    req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}) } catch { resolve({}) } })
-    req.on('error', () => resolve({}))
+export function criarServidor ({ ponte, loja, token }) {
+  const app = express()
+  app.disable('x-powered-by')
+  app.use((req, res, next) => {
+    if (token && req.get('x-token') !== token) return res.status(401).json({ erro: 'não autorizado' })
+    next()
   })
-}
+  app.use(express.json({ limit: '1mb' }))
+  const bruto = express.raw({ type: '*/*', limit: '16mb' })
+  const falha = (res, e, codigo = 400) => res.status(codigo).json({ erro: e?.message || String(e) })
 
-const json = (res, obj, status = 200) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
-  res.end(JSON.stringify(obj))
-}
-
-/**
- * cliente: { estado(), conversas(), mensagens(jid), definirNumero(n), enviar(jid,texto), sair() }
- * bus: EventEmitter que emite 'evento' com { tipo, ... } (estado, conversas, mensagem, apagada)
- */
-export function criarServidor ({ cliente, bus, log }) {
-  const server = http.createServer(async (req, res) => {
+  app.get('/estado', (req, res) => res.json({ ...ponte.estado }))
+  app.post('/parear', async (req, res) => {
+    try { res.json({ codigo: await ponte.parear(req.body?.telefone) }) } catch (e) { falha(res, e) }
+  })
+  app.post('/sair', async (req, res) => { await ponte.sair(); res.json({ ok: true }) })
+  app.get('/conversas', (req, res) => res.json({ conversas: loja.conversas() }))
+  app.get('/mensagens/:id', (req, res) => {
+    const id = Number(req.params.id)
+    const lista = loja.mensagens(id)
+    if (!lista) return res.status(404).json({ erro: 'conversa não encontrada' })
+    loja.lida(id)
+    res.json({ mensagens: lista })
+  })
+  app.post('/enviar', async (req, res) => {
+    const jid = loja.jidDeId(Number(req.body?.conversa))
+    const texto = String(req.body?.texto || '').trim()
+    if (!jid) return falha(res, new Error('conversa não encontrada'), 404)
+    if (!texto) return falha(res, new Error('texto vazio'))
+    try { await ponte.enviarTexto(jid, texto); res.json({ ok: true }) } catch (e) { falha(res, e, 502) }
+  })
+  app.post('/audio/:id', bruto, async (req, res) => {
+    const jid = loja.jidDeId(Number(req.params.id))
+    if (!jid) return falha(res, new Error('conversa não encontrada'), 404)
+    const corpo = req.body
+    if (!Buffer.isBuffer(corpo) || !ehWav(corpo)) return falha(res, new Error('mande um áudio WAV'))
     try {
-      const url = new URL(req.url, 'http://127.0.0.1')
-      const rota = url.pathname
-      if (req.method === 'GET' && rota === '/saude') { res.writeHead(200); return res.end('ok') }
-      if (req.method === 'GET' && rota === '/estado') return json(res, cliente.estado())
-      if (req.method === 'GET' && rota === '/conversas') return json(res, { conversas: cliente.conversas() })
-      if (req.method === 'GET' && rota === '/mensagens') return json(res, { mensagens: cliente.mensagens(url.searchParams.get('jid') || '') })
-      if (req.method === 'POST' && rota === '/telefone') {
-        const { numero } = await corpo(req)
-        if (!numero) return json(res, { ok: false, erro: 'faltou o número' }, 400)
-        const r = await cliente.definirNumero(numero)
-        return json(res, { ok: true, ...r })
-      }
-      if (req.method === 'POST' && rota === '/enviar') {
-        const { jid, texto } = await corpo(req)
-        if (!jid || !texto) return json(res, { ok: false, erro: 'faltou jid ou texto' }, 400)
-        try { return json(res, await cliente.enviar(jid, texto)) }
-        catch (e) { return json(res, { ok: false, erro: String(e.message || e) }, 503) }
-      }
-      if (req.method === 'POST' && rota === '/sair') { await cliente.sair(); return json(res, { ok: true }) }
-      if (req.method === 'GET' && rota === '/eventos') return fluxoEventos(req, res, cliente, bus)
-      res.writeHead(404); res.end('não encontrado')
-    } catch (e) {
-      log?.error?.({ err: e }, 'erro no servidor')
-      try { json(res, { ok: false, erro: String(e.message || e) }, 500) } catch { /* já respondeu */ }
-    }
+      await ponte.enviarAudio(jid, wavParaOggOpus(corpo), Math.max(1, Math.round(segundosDoWav(corpo))))
+      res.json({ ok: true })
+    } catch (e) { falha(res, e, 502) }
   })
-  return server
-}
-
-function fluxoEventos (req, res, cliente, bus) {
-  res.writeHead(200, {
-    'content-type': 'text/event-stream; charset=utf-8',
-    'cache-control': 'no-cache',
-    connection: 'keep-alive'
+  app.get('/midia/:chave', async (req, res) => {
+    try { res.type('application/octet-stream').send(await ponte.baixarMidia(req.params.chave)) } catch (e) { falha(res, e, 404) }
   })
-  const mandar = (tipo, dados) => { try { res.write(`data: ${JSON.stringify({ tipo, ...dados })}\n\n`) } catch { /* fechou */ } }
-  // estado inicial e a lista de conversas assim que conecta
-  mandar('estado', cliente.estado())
-  mandar('conversas', { conversas: cliente.conversas() })
-  const aoEvento = (ev) => mandar(ev.tipo, ev)
-  bus.on('evento', aoEvento)
-  const bati = setInterval(() => { try { res.write(': bati\n\n') } catch { /* nada */ } }, 25000)
-  const fim = () => { clearInterval(bati); bus.off('evento', aoEvento) }
-  req.on('close', fim)
-  req.on('error', fim)
+  app.get('/eventos', async (req, res) => {
+    const desde = Number(req.query.desde) || 0
+    const ms = Math.min(30000, Math.max(0, Number(req.query.espera) || 0))
+    res.json(await loja.eventos(desde, ms))
+  })
+  return app
 }

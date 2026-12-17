@@ -30,6 +30,7 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
 
 ### Lançador
 
+- **Relatar os bugs do Lançador** (anotada em 12/12/2026): a pessoa vai listar os bugs que encontrou; os comandos de voz das telas novas do Atendente (agenda, espera, fichas, resumo) esperam por isso.
 Ideias da pesquisa sobre o que os cegos mais precisam (anotadas em 10/12/2026). A ordem sugerida é começar pelas três primeiras.
 
 - **Etiquetas falantes (NFC e QR)** (anotada em 10/12/2026)
@@ -75,6 +76,35 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Logo para os apps Orfeu, Atendente, Linear Video, Ânima e Lançador** (anotada em 10/12/2026)
   - Cada app ganha o seu logo: o ícone na tela do celular, a abertura do app e o programa de Windows, onde houver.
   - Hoje o visual é bem minimalista.
+
+### Ideias novas de 12/12/2026 (conversa sobre melhorar os apps)
+
+#### Lançador
+- **Modos de lugar** (anotada em 12/12/2026): o Lançador muda sozinho conforme hora e lugar (casa, rua, trabalho): velocidade da fala, apps na doca, o que a Ágata avisa.
+- **Onde deixei?** (anotada em 12/12/2026): foto de onde pôs a carteira ou a chave; depois "onde deixei a chave?" e a Ágata responde com a descrição e a hora.
+- **Meus olhos (pessoa de confiança)** (anotada em 12/12/2026): um gesto manda foto com pergunta para uma pessoa escolhida no WhatsApp; a resposta volta falada, sem abrir a conversa.
+- **Guarda-roupa** (anotada em 12/12/2026): a Ágata cataloga roupas por foto (cor, estampa, ocasião) e sugere combinações.
+- **SOS de um gesto** (anotada em 12/12/2026): manda a localização dita em palavras aos contatos de emergência e liga para o primeiro; pede confirmação antes.
+
+#### Dobi
+- **Uma voz para cada contato** (anotada em 12/12/2026): com as vozes do Orfeu, cada pessoa fala com voz própria; ouvir a conversa vira audiolivro.
+- **O que eu perdi?** (anotada em 12/12/2026): resumo por assunto nos grupos barulhentos, com quem disse o quê e o que pede resposta.
+- **Notas de voz viram texto** (anotada em 12/12/2026): ler em vez de ouvir; áudio longo vem resumido.
+- **Responder depois** (anotada em 12/12/2026): um gesto adia a conversa; na hora marcada ela volta ao topo com aviso falado.
+- **Três jeitos de responder** (anotada em 12/12/2026): ao ditar, a Ágata oferece a mensagem em tons (carinhoso, direto, formal).
+
+#### Figurinhas
+- **Achar figurinha por sentimento** (anotada em 12/12/2026): busca por sentido nas descrições ("de saudade").
+- **Sugerir figurinha para responder** (anotada em 12/12/2026): a Ágata lê a mensagem recebida e sugere duas ou três da coleção.
+- **Figurinha por descrição** (anotada em 12/12/2026): IA de imagem cria a partir do texto; a Ágata confere e descreve antes de salvar.
+- **Álbum falado** (anotada em 12/12/2026): pacotes organizados por tema ou pessoa; folhear ouvindo as descrições.
+- **Recorte de pessoa querida** (anotada em 12/12/2026): tira o fundo da foto e guarda com nome e descrição.
+
+#### Vários apps (beleza e conforto)
+- **Temas com nome falado** (anotada em 12/12/2026): paletas ("Pôr do sol", "Floresta") que descrevem em palavras como ficaram; muda o clima de todos os apps.
+- **Modo baixa visão** (anotada em 12/12/2026): fonte maior, contraste forte, botões grandes.
+- **Animações que respeitam o leitor** (anotada em 12/12/2026): movimento suave que para quando o TalkBack fala ou o sistema pede menos movimento.
+- **Logo vivo que muda com a hora do dia** (anotada em 12/12/2026).
 
 ## Desenvolvimento
 
@@ -139,3 +169,4 @@ Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno
 - **Lançador: várias docas** (pedida em 10/12/2026): entrou na versão 2.6, com Adicionar doca, nomes e as ações Próxima doca e Doca anterior.
 - **Lançador: perfil de trabalho, arrastar do Android 14, ponto de acesso, resposta da IA em áudio e busca nas pastas pelo computador** (pedidas em 10/12/2026, das ideias das anotações): entraram na versão 2.7.
 - **Lançador: integração profunda com o Shizuku para não ser bloqueado pelos bancos** (pedida em 10/12/2026): entrou na versão 2.8. O Nubank passou a recusar o Lançador por causa do serviço de acessibilidade de terceiros (mesma assinatura dos golpes). Agora, ao abrir um app de banco, o Ajudante se desliga de verdade pelo Shizuku e volta sozinho ao sair; o TalkBack continua lendo no banco. Não há disfarce nem burla da detecção.
+- **Atendente: agenda, lembrete de consulta, lista de espera, resumo do dia, fichas de clientes e comprovante de Pix lido** (anotadas em 12/12/2026): entraram no bot 0.4.0, com telas no painel (Agenda, Lista de espera, Fichas, Resumo e lembretes). O lembrete sai 24 h antes (configurável) e a resposta 1 ou 2 confirma ou cancela. A lista de espera só oferece o horário depois da sua aprovação. "Quem sumiu" é só lista. O comprovante lido começa desligado, só informa o que leu e nunca marca como pago. Falta testar em aparelho e falar os comandos pelo Lançador.

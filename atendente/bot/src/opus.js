@@ -155,3 +155,17 @@ export function segundosDoWav (wav) {
     return Math.max(1, Math.round((pcm.length / 2) / taxa))
   } catch { return undefined }
 }
+
+// OGG/Opus pronto (subido de fora): é mesmo Opus? e quantos segundos tem (pela última página; 48 kHz, menos o pré-skip)?
+export function ehOggOpus (buf) {
+  return ehOgg(buf) && buf.subarray(0, 120).includes('OpusHead')
+}
+export function segundosDoOgg (ogg) {
+  try {
+    const i = ogg.lastIndexOf('OggS')
+    if (i < 0 || i + 14 > ogg.length) return undefined
+    const granulo = Number(ogg.readBigUInt64LE(i + 6))
+    const pre = ogg.readUInt16LE(ogg.indexOf('OpusHead') + 10)
+    return Math.max(1, Math.round((granulo - pre) / 48000))
+  } catch { return undefined }
+}

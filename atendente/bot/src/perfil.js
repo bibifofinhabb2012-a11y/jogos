@@ -15,6 +15,10 @@ export const PASTA_MODELOS = path.join(path.dirname(fileURLToPath(import.meta.ur
 const AJUSTES_DO_PERFIL = ['nome_atendente', 'pagamento', 'passos', 'palavra_sair', 'pausa_horas', 'limite_horas', 'retencao_dias',
   'modo_atendimento', 'cmd_pagou', 'cmd_assumir', 'cmd_liberar', 'cmd_valor', 'cmd_hoje', 'cmd_ajuda', 'cmd_painel']
 const AJUSTES_PIX = ['pix_tipo', 'pix_chave', 'pix_titular', 'pix_banco']
+// Situações (em chamada, dormindo...): vão no perfil só os textos, horários e regras. Nunca o áudio, o seu nome, o nome
+// da assistente, a situação de agora, os recados nem o interruptor de transcrição por IA. Perfil sem este bloco não
+// mexe nas situações de quem importa.
+const AJUSTES_SITUACOES = ['situacao_intervalo_horas', 'situacao_urgentes', 'situacao_formato', 'situacao_chamada_perdida', 'situacao_texto_chamada_normal', 'situacao_nao_perturbe']
 const CAMPOS_ITEM = ['tipo', 'nome', 'titulo', 'no_nome', 'preco', 'preco_primeira', 'sob_consulta', 'disponivel', 'esconder', 'resposta']
 const CAMPOS_LISTA = ['nome', 'por_signo', 'modo', 'horario', 'dias', 'modelo', 'ativa']
 
@@ -39,6 +43,12 @@ export function exportarPerfil (banco, { incluirPix = false, nome, descricao } =
   const textos = {}
   for (const k of Object.keys(TEXTOS_POR_CHAVE)) textos[k] = banco.texto(k)
 
+  const situacoes = {
+    defs: JSON.parse(a.situacao_defs || '{}'),
+    horarios: JSON.parse(a.situacao_horarios || '[]'),
+    ajustes: Object.fromEntries(AJUSTES_SITUACOES.map(k => [k, a[k] ?? AJUSTES_PADRAO[k]]))
+  }
+
   return {
     formato: FORMATO,
     versao: 1,
@@ -47,6 +57,7 @@ export function exportarPerfil (banco, { incluirPix = false, nome, descricao } =
     exportado_em: new Date().toISOString(),
     ajustes,
     textos,
+    situacoes,
     itens: arvore(null),
     listas: listas.map(l => {
       const o = {}
@@ -66,6 +77,7 @@ export function conferirPerfil (p) {
   if (p.textos != null && typeof p.textos !== 'object') erros.push('Mensagens inválidas.')
   if (p.itens != null && !Array.isArray(p.itens)) erros.push('Menu inválido.')
   if (p.listas != null && !Array.isArray(p.listas)) erros.push('Listas de envio inválidas.')
+  if (p.situacoes != null && (typeof p.situacoes !== 'object' || Array.isArray(p.situacoes))) erros.push('Situações inválidas.')
   let n = 0
   const ver = (itens, fundo) => {
     for (const it of itens || []) {
@@ -100,6 +112,19 @@ export function aplicarPerfil (banco, p) {
       banco.salvarAjuste(k, v)
     }
     for (const k of AJUSTES_PIX) if (p.ajustes?.[k]) banco.salvarAjuste(k, String(p.ajustes[k]))
+    if (p.situacoes) {
+      const sit = p.situacoes
+      const defs = {}
+      for (const [id, d] of Object.entries(sit.defs && typeof sit.defs === 'object' ? sit.defs : {}).slice(0, 30)) {
+        if (!/^[a-z0-9_]{1,24}$/.test(id) || !d || typeof d !== 'object') continue
+        defs[id] = {}
+        for (const c of ['nome', 'texto', 'volta']) if (typeof d[c] === 'string') defs[id][c] = d[c].slice(0, 900)
+        if (['responder', 'perfil', 'passar'].includes(d.acao) && id !== 'normal') defs[id].acao = d.acao
+      }
+      banco.salvarAjuste('situacao_defs', JSON.stringify(defs))
+      banco.salvarAjuste('situacao_horarios', JSON.stringify((Array.isArray(sit.horarios) ? sit.horarios : []).slice(0, 20).filter(h => h && typeof h.situacao === 'string' && /^\d{1,2}:\d{2}$/.test(h.de) && /^\d{1,2}:\d{2}$/.test(h.ate))))
+      for (const k of AJUSTES_SITUACOES) if (sit.ajustes && typeof sit.ajustes[k] === 'string') banco.salvarAjuste(k, sit.ajustes[k].slice(0, 500))
+    }
     banco.salvarAjuste('perfil_nome', String(p.nome || 'Perfil sem nome'))
 
     // mensagens: as do perfil; as que faltam voltam ao texto original

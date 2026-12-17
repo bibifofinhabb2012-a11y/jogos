@@ -43,11 +43,24 @@ As chaves ficam só neste celular e não vão na cópia de segurança.
 
 ## IA e assistente
 A assistente se chama Ágata, se você não der outro nome. É uma só: a mesma que conversa, descreve, resume e trabalha nos outros apps.
-Configurações, IA e assistente tem tudo num lugar: Serviços e chaves, Qual IA para quê, nome, jeito e voz, O que ela faz sozinha, ela nos outros apps e a IA local.
-O que ela faz sozinha, numa lista só: resumo ao desbloquear, perguntar se quer responder, sugerir respostas, avisar golpe, transcrever os áudios do WhatsApp, falar a transcrição, descrever os ícones e as fotos dos Arquivos, e de quanto em quanto tempo atualizar o resumo do que chegou.
+Configurações, IA e assistente tem quatro blocos. Quem é a assistente: nome, jeito e voz, avatar e sons. A IA por trás: Serviços e chaves, Qual IA para quê e a IA local. O que ela faz por você: nas suas mensagens, ícones e fotos, e nos outros apps. Quando você não pode atender: Respostas automáticas.
+Nas suas mensagens, ícones e fotos, numa lista só: resumo ao desbloquear, perguntar se quer responder, sugerir respostas, avisar golpe, transcrever os áudios do WhatsApp, falar a transcrição, descrever os ícones e as fotos dos Arquivos, e de quanto em quanto tempo atualizar o resumo do que chegou.
 Tudo começa desligado. As funções do celular todo (ícones, fotos dos arquivos) só rodam no Wi-Fi.
 A tela da assistente fica depois da última tela, com o nome dela. Grupos: Conversar, Ver, Ouvir, Organizar e Lugares.
-Sacudir para falar fica em Configurações, Gestos e botões.
+Sacudir para falar fica em Configurações, IA e assistente, nome, jeito e voz.
+
+## Respostas automáticas
+Uma tela só para saber quem responde as suas mensagens do WhatsApp sozinho. Escolher uma forma desliga as outras: ninguém responde, meu recado, a assistente atende clientes direto no Lançador, ou a assistente atende pelo Atendente.
+O recado vai uma vez por pessoa e só de novo depois de 6 horas. Grupos não recebem. Dá para limitar a um horário, por exemplo das 22h às 7h, e mandar em áudio com a voz da assistente quando o Atendente está ligado.
+Pelo Atendente, a assistente pode responder cada mensagem com IA ou deixar um recado, confirmar antes de enviar, atender só contatos salvos, entender áudios, ter horário e um limite por hora.
+Precisa do acesso às notificações e das notificações do WhatsApp ligadas. Fica em Configurações, IA e assistente, Respostas automáticas.
+## Recursos da Ágata
+Fica em Configurações, IA e assistente, Recursos da Ágata. É uma lista de interruptores que acalmam o "Quer responder?" e cuidam de assuntos delicados. Cada interruptor diz o que faz e se usa IA.
+Perfis prontos no começo: Quieta liga os de silêncio e de cuidado. Equilibrada liga só os essenciais. Tudo ligado liga todos. Depois você ajusta um por um.
+Acalmar o que avisa: lembrar de mensagem já perguntada; ignorar mensagem sua; silêncio quando não precisa responder; só perguntar com certeza alta; atalhos sem IA para emoji, figurinha, ok e grupos; freios, de um aviso por conversa a cada 5 minutos e 6 por hora; juntar rajada, esperando 10 segundos; resumir rajada em uma frase; respeitar o Não perturbe e o silencioso; prioridade por conteúdo, que sempre pergunta sobre dinheiro, saúde, urgência e código; e guardar o que ela deixou passar.
+Cuidados: nunca responder sozinha sobre dinheiro, endereço ou senha, e alerta em voz alta de contato novo falando de dinheiro ou código. Esses dois e o silêncio, e a prioridade por conteúdo, já vêm ligados. Os outros começam desligados.
+O que ela deixou passar fica em Respostas automáticas e na janela dos recursos: as 30 últimas mensagens em que ela ficou calada, com o motivo.
+Estes recursos não substituem a sua atenção, principalmente em assuntos de saúde e de dinheiro.
 
 ## Mensagens com IA
 Sugerir respostas: ao responder uma mensagem, três respostas prontas para escolher.
@@ -124,7 +137,7 @@ Falar as mensagens com fone, pessoas importantes e falar quem está ligando tamb
 No HyperOS (Poco, Xiaomi, Redmi), para os números não pararem: Configurações, Bateria sem restrições, e ligue Início automático na tela do app.
 
 ## Atendimento dos clientes
-Responde no WhatsApp com mensagens prontas e IA, e marca consultas. Fica na tela da assistente, Atendimento dos clientes.
+Responde no WhatsApp com mensagens prontas e IA, e marca consultas. Fica em Configurações, IA e assistente, Respostas automáticas, Atendimento dos clientes.
 Com o app Atendente ligado, o Atendimento do Lançador fica quieto e o Lançador fala os avisos do Atendente.
 
 ## Notas em braille

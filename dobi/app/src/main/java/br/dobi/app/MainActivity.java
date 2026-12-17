@@ -18,6 +18,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import android.app.Activity;
+import android.media.MediaPlayer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,13 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
 
     private List<Conversa> conversas = new ArrayList<>();
     private Conversa conversaAberta;
+
+    // nota de voz
+    private final Gravador gravador = new Gravador();
+    private byte[] notaWav;
+    private int notaSegundos;
+    private MediaPlayer tocador;
+    private final android.os.Handler relogio = new android.os.Handler(android.os.Looper.getMainLooper());
 
     private static final int DP = 1; // multiplicado por densidade em px()
 
@@ -85,6 +93,22 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
+        pedirBateria();
+    }
+
+    /** Pede, uma vez, para o Android não suspender o Dobi com a tela apagada (senão as mensagens atrasam). */
+    private void pedirBateria() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            android.content.SharedPreferences sp = getSharedPreferences("dobi", MODE_PRIVATE);
+            if (sp.getBoolean("bateriaPedida", false)) return;
+            sp.edit().putBoolean("bateriaPedida", true).apply();
+            fala("Vou abrir uma tela do Android. Permita o Dobi sem restrição de bateria, para as mensagens chegarem com a tela apagada.");
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    android.net.Uri.parse("package:" + getPackageName())));
+        } catch (Throwable e) { /* sem a tela de bateria, segue */ }
     }
 
     // ---------------------------------------------------------------- telas
@@ -140,18 +164,15 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
         conversaAberta = null;
         coluna.removeAllViews();
         boolean real = Mensageiros.real();
-        boolean wa = ehWhatsapp();
         cabecalho(real ? ("Entrar no " + redeNome()) : (redeNome() + " — demonstração"));
 
-        if (wa && real) {
-            texto("ATENÇÃO: o WhatsApp aqui é por uma conexão NÃO OFICIAL (o Dobi entra como um aparelho conectado, "
-                    + "igual ao WhatsApp Web). Isso FERE OS TERMOS do WhatsApp e PODE FAZER O WHATSAPP BLOQUEAR O SEU NÚMERO. "
-                    + "Você precisa do WhatsApp oficial instalado para parear. Se não quer correr esse risco, use o Telegram, "
-                    + "que tem conexão oficial e segura.");
-            texto("Para conectar: digite o seu número com o código do país. O Dobi vai mostrar um código de 8 letras e números "
-                    + "para você digitar no WhatsApp oficial (Aparelhos conectados, Conectar um aparelho, Conectar com o número de telefone).");
-        } else if (wa && !real) {
-            texto("O WhatsApp não veio neste APK (o Node.js não foi embutido). Use o Telegram, ou ligue a demonstração.");
+        if (ehWhatsapp() && !real) {
+            texto("Isto é só uma demonstração do WhatsApp, sem conexão de verdade. Use qualquer número e, no código, digite 12345.");
+        } else if (ehWhatsapp()) {
+            texto("AVISO: o WhatsApp não oferece conexão oficial para conta pessoal. O Dobi entra como um aparelho conectado, "
+                    + "por uma forma NÃO OFICIAL, que fere os termos do WhatsApp e pode fazer o seu número ser bloqueado. "
+                    + "Se você assumiu esse risco, siga. Você vai precisar do WhatsApp oficial instalado neste aparelho.");
+            texto("Digite o número do WhatsApp só com números, com o código do país e o DDD. Exemplo: 5511999999999.");
         } else if (!real) {
             texto("A conexão de verdade com o " + redeNome() + " ainda não está no app. "
                     + "Por enquanto, isto é uma demonstração para experimentar as telas com o leitor de tela. "
@@ -162,7 +183,7 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
 
         final EditText tel = campo("Número de telefone", InputType.TYPE_CLASS_PHONE);
         coluna.addView(tel);
-        botao(wa && real ? "Pedir código de pareamento" : "Enviar código", () -> {
+        botao(ehWhatsapp() && real ? "Pedir o código de conexão" : "Enviar código", () -> {
             String n = tel.getText().toString().trim();
             if (n.isEmpty()) { fala("Digite o número primeiro."); return; }
             nucleo.telefone(n);
@@ -170,14 +191,35 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
         botao("Trocar de mensageiro", this::telaEscolher);
     }
 
-    /** WhatsApp: mostra o código de pareamento para a pessoa digitar no WhatsApp oficial. */
-    private void telaParear(String detalhe) {
-        conversaAberta = null;
+    /** WhatsApp: mostra o código de 8 caracteres para digitar no WhatsApp oficial. */
+    private void telaPareamento(String codigo) {
         coluna.removeAllViews();
-        cabecalho("Conectar o WhatsApp");
-        texto(detalhe == null || detalhe.isEmpty() ? "Pedindo o código…" : detalhe);
-        texto("Assim que você digitar o código no WhatsApp oficial, o Dobi abre as suas conversas sozinho. "
-                + "Pode deixar esta tela aberta.");
+        cabecalho("Código de conexão");
+        String c = codigo == null ? "" : codigo.trim();
+        String bonito = c.length() == 8 ? c.substring(0, 4) + "-" + c.substring(4) : c;
+        StringBuilder falado = new StringBuilder();
+        for (char ch : c.toCharArray()) falado.append(ch).append(", ");
+        TextView t = new TextView(this);
+        t.setText(bonito);
+        t.setContentDescription("O código é: " + falado);
+        t.setTextColor(Visual.TEXTO);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+        t.setFocusable(true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(px(10), px(20), px(10), px(20));
+        coluna.addView(t);
+        texto("Agora abra o WhatsApp oficial. Toque nos três pontinhos, Aparelhos conectados, Conectar um aparelho, "
+                + "e escolha Conectar com número de telefone. Digite o código acima. Este aviso muda sozinho quando conectar.");
+        botao("Pedir outro código", this::telaConectar);
+        botao("Trocar de mensageiro", this::telaEscolher);
+        t.post(() -> t.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED));
+        t.requestFocus();
+    }
+
+    private void telaIniciando(String detalhe) {
+        coluna.removeAllViews();
+        cabecalho("Conectando");
+        texto(detalhe == null || detalhe.isEmpty() ? "Iniciando. Aguarde." : detalhe);
         botao("Trocar de mensageiro", this::telaEscolher);
     }
 
@@ -270,25 +312,112 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
             escrever.setText("");
             fala("Enviada.");
         });
-        botao("Gravar nota de voz", () ->
-                fala("Gravar nota de voz entra na próxima etapa."));
+        botao("Gravar nota de voz", () -> {
+            if (!nucleo.enviaAudio()) { fala("Enviar nota de voz ainda não funciona no Telegram. No WhatsApp, sim."); return; }
+            comecarNota();
+        });
 
         // rola para o fim (última mensagem)
         raiz.post(() -> raiz.fullScroll(View.FOCUS_DOWN));
     }
 
+    // ---------------------------------------------------------------- nota de voz
+
+    private void comecarNota() {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            fala("Preciso da permissão do microfone. Toque em permitir e depois em Gravar nota de voz de novo.");
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
+            return;
+        }
+        final long conversaId = conversaAberta == null ? 0 : conversaAberta.id;
+        coluna.removeAllViews();
+        cabecalho("Gravando");
+        final TextView tempo = new TextView(this);
+        tempo.setText("Gravando, 0 segundos");
+        tempo.setTextColor(Visual.TEXTO);
+        tempo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        tempo.setPadding(px(8), px(12), px(8), px(12));
+        coluna.addView(tempo);
+        botao("Parar de gravar", () -> gravador.parar());
+        fala("Gravando. Toque em Parar de gravar quando terminar.");
+        gravador.iniciar((wav, seg, erro) -> runOnUiThread(() -> {
+            relogio.removeCallbacksAndMessages(null);
+            if (erro != null) { fala(erro); if (conversaAberta != null) abrirConversa(conversaAberta); return; }
+            notaWav = wav;
+            notaSegundos = seg;
+            telaRevisarNota(conversaId);
+        }));
+        // o tempo vai no texto da tela, sem falar a cada segundo (só a cada 10, para não atropelar o leitor)
+        relogio.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!gravador.ativo()) return;
+                int s = gravador.segundos();
+                tempo.setText("Gravando, " + s + (s == 1 ? " segundo" : " segundos"));
+                if (s > 0 && s % 10 == 0) fala(s + " segundos");
+                relogio.postDelayed(this, 1000);
+            }
+        }, 1000);
+    }
+
+    private void telaRevisarNota(final long conversaId) {
+        coluna.removeAllViews();
+        cabecalho("Nota de voz gravada");
+        texto("Duração: " + notaSegundos + (notaSegundos == 1 ? " segundo." : " segundos.") + " Ouça antes de enviar, se quiser.");
+        botao("Ouvir", this::tocarNota);
+        botao("Enviar nota de voz", () -> {
+            pararTocador();
+            nucleo.enviarAudio(conversaId, notaWav, notaSegundos);
+            notaWav = null;
+            fala("Enviando a nota de voz.");
+            if (conversaAberta != null) abrirConversa(conversaAberta);
+        });
+        botao("Gravar de novo", () -> { pararTocador(); notaWav = null; comecarNota(); });
+        botao("Descartar", () -> { pararTocador(); notaWav = null; fala("Descartada."); if (conversaAberta != null) abrirConversa(conversaAberta); });
+    }
+
+    private void tocarNota() {
+        pararTocador();
+        if (notaWav == null) return;
+        try {
+            java.io.File f = new java.io.File(getCacheDir(), "nota.wav");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(notaWav); }
+            tocador = new MediaPlayer();
+            tocador.setDataSource(f.getAbsolutePath());
+            tocador.setOnCompletionListener(m -> fala("Fim do áudio."));
+            tocador.prepare();
+            tocador.start();
+        } catch (Exception e) { fala("Não consegui tocar: " + e.getMessage()); }
+    }
+
+    private void pararTocador() {
+        if (tocador != null) { try { tocador.release(); } catch (Throwable ignorado) { } tocador = null; }
+    }
+
+    @Override public void onRequestPermissionsResult(int codigo, String[] p, int[] r) {
+        super.onRequestPermissionsResult(codigo, p, r);
+        if (codigo == 2) fala(r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED
+                ? "Microfone liberado. Toque em Gravar nota de voz." : "Sem o microfone não dá para gravar.");
+    }
+
+    @Override protected void onDestroy() {
+        gravador.parar();
+        pararTocador();
+        super.onDestroy();
+    }
+
     // ---------------------------------------------------------------- Retorno do núcleo
 
     @Override public void estado(Nucleo.Estado e, String detalhe) {
-        if (detalhe != null && !detalhe.isEmpty()) fala(detalhe);
+        if (detalhe != null && !detalhe.isEmpty() && e != Nucleo.Estado.MOSTRA_CODIGO) fala(detalhe);
         switch (e) {
+            case INICIANDO: telaIniciando(detalhe); break;
+            case MOSTRA_CODIGO: telaPareamento(detalhe); break;
             case ESPERA_TELEFONE: telaConectar(); break;
             case ESPERA_CODIGO: telaCodigo(false); break;
             case ESPERA_SENHA: telaCodigo(true); break;
-            case PAREAR: telaParear(detalhe); break;
             case PRONTO:
                 pedirAvisos();
-                if (!ehWhatsapp()) ServicoConexao.ligar(this); // o WhatsApp já roda pelo ServicoBot
+                ServicoConexao.ligar(this);
                 nucleo.pedirConversas();
                 telaConversas();
                 break;
@@ -307,7 +436,10 @@ public final class MainActivity extends Activity implements Nucleo.Retorno {
         if (conversaAberta != null && conversaAberta.id == conversaId) mostrarMensagens(lista);
     }
 
+    @Override public void aviso(String texto) { fala(texto); }
+
     @Override public void mensagemNova(Conversa c, Mensagem m) {
+        if (conversaAberta != null && conversaAberta.id == c.id) nucleo.pedirMensagens(c.id);
         // avisa pela notificação (a Ágata lê) quando a conversa não está aberta na tela
         if (conversaAberta == null || conversaAberta.id != c.id) {
             Agata.avisarMensagem(this, c, m);

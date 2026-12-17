@@ -433,7 +433,7 @@ public class MainActivity extends ComponentActivity {
             else js("window.arteEscolhida && window.arteEscolhida(" + JSONObject.quote(perfis.escolhaNome) + ",'','cancelado')");
         } else if (pedido == ESCOLHER_SOM) {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) perfis.somChegou(dados.getData());
-            else js("window.somEscolhido && window.somEscolhido('','','cancelado')");
+            else js("window.somEscolhido && window.somEscolhido('','','cancelado'," + JSONObject.quote(perfis.escolhaNome) + ")");
         } else if (pedido == RESTAURAR) {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) copia.restaurar(dados.getData());
             else js("window.copiaRestaurada && window.copiaRestaurada(false,'cancelado')");

@@ -18,7 +18,7 @@ import { MODELOS_GEMINI, MODELOS_GROQ } from '../ia.js'
 
 const HORA = 3600 * 1000
 
-export function montarLancador ({ app, banco, assistente, whatsapp, envios, pastaDados, ia, agora = () => Date.now() }) {
+export function montarLancador ({ app, banco, assistente, whatsapp, envios, fichas, agenda, situacoes, pastaDados, ia, agora = () => Date.now() }) {
   const arquivo = path.join(pastaDados || 'dados', 'lancador.json')
   let cache = { mtime: -1, token: '' }
   function tokenGuardado () {
@@ -67,6 +67,7 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
     const partes = [`WhatsApp ${zap()}.`, `${deHoje === 1 ? '1 pedido' : `${deHoje} pedidos`} hoje.`]
     if (conferir) partes.push(`${conferir} para conferir.`)
     if (esperando) partes.push(`${esperando} esperando pagamento.`)
+    if (situacoes) { const e = situacoes.estado(); if (e.situacao !== 'normal' || e.nao_lidos) partes.push(e.texto) }
     const ligadas = listas.filter(l => l.ativa)
     if (ligadas.length) partes.push(`Envios ligados: ${ligadas.map(l => `${l.nome}, ${l.quando}`).join('; ')}.`)
     res.json({
@@ -82,6 +83,85 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
   })
 
   r.get('/hoje', (req, res) => res.json(assistente.acoes.pedidosDeHoje()))
+
+  // Resumo do dia para ouvir. POST { horario: "20:00" } liga o aviso diário nesse horário; { horario: "" } desliga.
+  r.get('/resumo', (req, res) => res.json({ ...fichas.resumoDoDia(), horario: banco.ajuste('resumo_horario') }))
+  r.post('/resumo', (req, res) => {
+    const h = String(req.body?.horario ?? '').trim()
+    if (h && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(h)) return res.status(400).json({ ok: false, texto: 'Horário inválido. Diga, por exemplo, 20:00.' })
+    banco.salvarAjuste('resumo_horario', h)
+    banco.salvarAjuste('resumo_ultimo_dia', '')
+    res.json({ ok: true, horario: h, texto: h ? `Pronto. Todo dia, depois das ${h}, você recebe o resumo do dia como aviso.` : 'Resumo diário desligado.' })
+  })
+
+  // Fichas de clientes. Só para você: nada daqui é mandado a cliente.
+  r.get('/ficha', (req, res) => {
+    const nome = String(req.query.nome || '').trim()
+    if (!nome) return res.status(400).json({ ok: false, texto: 'Diga o nome do cliente.' })
+    res.json(fichas.buscar(nome))
+  })
+  r.post('/anotacao', (req, res) => {
+    const { jid, nome, texto } = req.body || {}
+    let alvo = jid
+    if (!alvo) {
+      const b = fichas.buscar(String(nome || ''))
+      if (!b.ok) return res.json(b)
+      alvo = b.jid
+    }
+    const o = fichas.anotar(alvo, texto)
+    res.status(o.ok ? 200 : 400).json(o)
+  })
+  r.get('/sumidos', (req, res) => res.json(fichas.sumidos(req.query.dias)))
+
+  // Agenda. Marcar: { nome ou jid, quando: "14/12 15:00" ou "amanhã 9h", servico, duracao (minutos) }.
+  // O lembrete sai sozinho antes do horário (padrão 24 h) e o cliente confirma ou cancela respondendo 1 ou 2.
+  r.get('/agenda', (req, res) => res.json(agenda.agendaDoDia(String(req.query.dia || 'hoje'))))
+  r.get('/agenda/proximos', (req, res) => res.json(agenda.proximos(Number(req.query.dias) || 7)))
+  r.post('/agenda', (req, res) => {
+    const o = agenda.marcar(req.body || {})
+    res.status(o.ok || o.conflito ? 200 : 400).json(o)
+  })
+  r.post('/agenda/cancelar', async (req, res) => {
+    const id = Number(req.body?.id)
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ ok: false, texto: 'Faltou o número do horário.' })
+    res.json(await agenda.cancelar(id, 'voce'))
+  })
+  // Quantas horas antes sai o lembrete; 0 desliga.
+  r.post('/lembrete', (req, res) => {
+    const h = Number(req.body?.horas)
+    if (!Number.isInteger(h) || h < 0 || h > 168) return res.status(400).json({ ok: false, texto: 'Diga as horas, de 0 a 168.' })
+    banco.salvarAjuste('lembrete_horas', h)
+    res.json({ ok: true, texto: h ? `Pronto. O lembrete sai ${h} horas antes do horário.` : 'Lembretes desligados.' })
+  })
+
+  // Lista de espera. Entrar: { nome ou jid, dia (opcional), servico }.
+  // Quando um horário é cancelado, você é avisado de quem esperava; o Atendente só oferece depois que você aprova
+  // (POST /vagas/oferecer { vaga, espera }, sem "espera" vai para o primeiro da fila).
+  r.get('/espera', (req, res) => res.json(agenda.listaDeEspera()))
+  r.post('/espera', (req, res) => {
+    const o = agenda.entrarNaEspera(req.body || {})
+    res.status(o.ok ? 200 : 400).json(o)
+  })
+  r.post('/espera/sair', (req, res) => res.json(agenda.sairDaEspera(Number(req.body?.id))))
+  r.get('/vagas', (req, res) => res.json(agenda.vagas()))
+  r.post('/vagas/oferecer', async (req, res) => {
+    if (whatsapp.estado.situacao !== 'conectado') return res.json({ ok: false, texto: 'O WhatsApp do Atendente não está conectado.' })
+    try {
+      res.json(await agenda.oferecer(Number(req.body?.vaga), req.body?.espera))
+    } catch (e) {
+      res.status(500).json({ ok: false, texto: 'Não consegui mandar a oferta: ' + (e.message || e) })
+    }
+  })
+
+  // Ler comprovante de Pix com IA. A imagem do comprovante vai para o Google (Gemini), por isso começa desligado.
+  // A IA só dá uma conferida no valor e na data; confirmar o pagamento continua sendo você.
+  r.get('/comprovante-ia', (req, res) => res.json({ ok: true, ligado: banco.ajuste('ia_ler_comprovante') === '1' }))
+  r.post('/comprovante-ia', (req, res) => {
+    const ligar = req.body?.ligado === true
+    if (ligar && !banco.ajuste('ia_chave_gemini')) return res.status(400).json({ ok: false, texto: 'Falta a chave do Gemini. Ligue a IA no Lançador primeiro.' })
+    banco.salvarAjuste('ia_ler_comprovante', ligar ? '1' : '0')
+    res.json({ ok: true, ligado: ligar, texto: ligar ? 'Pronto. Os comprovantes de Pix passam a ser lidos pela IA do Google (Gemini); a imagem do comprovante é enviada a ela.' : 'Leitura de comprovante desligada. Nenhuma imagem sai daqui.' })
+  })
 
   // Quem responde os clientes. GET devolve o modo atual; POST { modo: robo|agata|recado } troca.
   // 'robo' = o menu do Atendente; 'agata'/'recado' = o bot fica quieto e a Ágata (no Lançador) responde.
@@ -233,6 +313,38 @@ export function montarLancador ({ app, banco, assistente, whatsapp, envios, past
       res.status(500).json({ ok: false, texto: 'Não consegui mandar o áudio: ' + (e.message || e) })
     }
   })
+
+  // ---------- Situações (em chamada, dormindo...) ----------
+  // O Lançador escolhe a situação (voz, horário, chamada do WhatsApp, Não perturbe), manda o áudio que a Ágata gravou
+  // para cada situação (uma vez) e lê os recados. Quem responde as pessoas é o Atendente (situacoes.js).
+  if (situacoes) {
+    const comZap = (j) => ({ ...j, conectado: whatsapp.estado.situacao === 'conectado' })
+    const decodificar = (h) => { try { return Buffer.from(h || '', 'base64').toString('utf8').trim() } catch { return '' } }
+    const falha = (res, j) => res.status(j.ok ? 200 : 400).json(j)
+    r.get('/situacao', (req, res) => res.json(comZap(situacoes.estado())))
+    r.post('/situacao', (req, res) => {
+      const j = situacoes.definir(String(req.body?.id || '').trim(), { horas: Number(req.body?.horas) || 0 })
+      if (!j.ok) return falha(res, j)
+      const e = situacoes.estado()
+      const aviso = whatsapp.estado.situacao === 'conectado' ? '' : ' Atenção: o WhatsApp do Atendente não está conectado, então ninguém recebe resposta por ele.'
+      const audio = e.precisam_audio.includes(j.id) ? ' O áudio dessa situação ainda não foi gravado; até lá a resposta sai em texto.' : ''
+      res.json(comZap({ ...e, texto: j.texto + audio + aviso }))
+    })
+    r.post('/situacao/gatilho', (req, res) => falha(res, situacoes.gatilho(String(req.body?.tipo || ''), !!req.body?.ativa)))
+    r.get('/situacao/recados', (req, res) => res.json(situacoes.resumo({ marcar: req.query.marcar === '1' })))
+    r.post('/situacao/passa', (req, res) => falha(res, situacoes.passa(String(req.body?.nome || '').trim(), req.body?.passa !== false)))
+    r.post('/situacao/definicao', (req, res) => falha(res, situacoes.salvarDefinicao(req.body?.id ? String(req.body.id) : '', req.body || {})))
+    r.post('/situacao/remover', (req, res) => falha(res, situacoes.remover(String(req.body?.id || ''))))
+    r.post('/situacao/horarios', (req, res) => falha(res, situacoes.definirHorarios(req.body?.horarios)))
+    r.post('/situacao/configurar', (req, res) => falha(res, situacoes.configurar(req.body)))
+    // O áudio de uma situação, feito pela Ágata (WAV ou OGG). Cabeçalhos: X-Situacao (id) e X-Texto (o que ela falou,
+    // em base64); só vale se o texto for o mesmo que a situação tem agora.
+    r.post('/situacao/audio', express.raw({ type: () => true, limit: '3mb' }), (req, res) => {
+      try { falha(res, situacoes.guardarAudio(String(req.get('x-situacao') || ''), req.body, decodificar(req.get('x-texto')))) } catch (e) {
+        res.status(500).json({ ok: false, texto: 'Não consegui guardar o áudio: ' + (e.message || e) })
+      }
+    })
+  }
 
   app.use('/api/lancador', r)
 }

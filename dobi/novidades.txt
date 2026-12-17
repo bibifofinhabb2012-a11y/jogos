@@ -1,9 +1,22 @@
+Dobi 0.5
+
+- Telegram: ao abrir uma conversa, o Dobi carrega o histórico recente (até 40 mensagens) e marca a conversa como lida.
+- Telegram: mensagem apagada por quem enviou continua na lista, marcada como apagada, para você ainda ouvir.
+- Telegram: se a conta pedir confirmação por e-mail, por outro aparelho ou ainda não existir, o Dobi explica o que fazer, em vez de dar erro.
+- Na primeira abertura, o Dobi abre a tela do Android para tirar a restrição de bateria, para as mensagens chegarem com a tela apagada.
+
+Dobi 0.4
+
+- Nota de voz no WhatsApp: dentro da conversa, toque em Gravar nota de voz (o app pede o microfone na primeira vez), toque em Parar de gravar, ouça se quiser e envie, grave de novo ou descarte. Enquanto grava, o app fala a cada 10 segundos.
+- Nota de voz no Telegram ainda não.
+
 Dobi 0.3
 
-- Telegram de verdade: a biblioteca oficial (TDLib) agora é compilada dentro do app, então ele conecta mesmo. Ponha as suas chaves (api_id e api_hash, de my.telegram.org) e entre com o seu número. Sem risco de banir.
-- WhatsApp de verdade: dá para conectar, mas por uma conexão NÃO OFICIAL que PODE FAZER O WHATSAPP BLOQUEAR O SEU NÚMERO — o app avisa com todas as letras antes. Você conecta digitando o seu número e depois um código no WhatsApp oficial (Aparelhos conectados). Precisa do WhatsApp oficial instalado. Se não quer o risco, use o Telegram.
-- Esta versão é só para arm64 (praticamente todo celular moderno).
-- A chave "Testar sem internet" (demonstração, código 12345) continua, para conhecer as telas sem conta.
+- WhatsApp de verdade: o Dobi agora entra no WhatsApp como um aparelho conectado, por uma forma NÃO OFICIAL (biblioteca Baileys, rodando dentro do app). Isso fere os termos do WhatsApp e pode fazer o número ser bloqueado: o aviso aparece antes de entrar, e quem usa assume o risco.
+- A entrada é sem câmera: você digita o número, o Dobi mostra um código de 8 letras e você digita esse código no WhatsApp oficial (Aparelhos conectados, Conectar um aparelho, Conectar com número de telefone). O código é lido letra por letra pelo leitor de tela.
+- Lê conversas, recebe mensagens (com aviso para a Ágata) e envia texto. Mensagem apagada continua guardada, marcada como apagada.
+- Telegram: a biblioteca oficial (TDLib) agora vai dentro do app, compilada no GitHub. Falta só colar as suas chaves (api_id e api_hash).
+- Ainda não: enviar e ouvir nota de voz.
 
 Dobi 0.2
 

@@ -49,23 +49,34 @@ public class Avisos extends NotificationListenerService {
     @Override public void onListenerDisconnected() { if (ativo == this) ativo = null; synchronized (contagem) { contagem.clear(); } avisar(); }
     @Override public void onNotificationPosted(StatusBarNotification s) {
         recontar();
+        try { if (android.app.Notification.CATEGORY_CALL.equals(s.getNotification().category)) Situacoes.aoMudar(this); } catch (Throwable e) { /* nada */ }
         if (aoMudarLista != null) avisar();
         // 1.5: áudios do WhatsApp, anúncios (fone, pessoas importantes, golpe) e rotinas com gatilho de notificação
         try { Transcricoes.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         // 1.7: o Atendimento dos clientes vem primeiro; quando ele cuida, o anúncio e o "quer responder?" ficam quietos
+        // 2.30: assunto de dinheiro, endereço ou senha: nenhuma resposta automática (Recursos da Ágata)
+        boolean cuidado = false;
+        try { cuidado = Recursos.naoResponderSozinha(this, s); } catch (Throwable e) { /* nada */ }
         boolean atendendo = false;
-        try { atendendo = Atendimento.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!cuidado) try { atendendo = Atendimento.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         // 2.23: a assistente atende os clientes pelo Atendente (modo "agata"/"recado"); quando cuida, os outros ficam quietos
         boolean secretaria = false;
-        if (!atendendo) try { secretaria = Secretaria.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!atendendo && !cuidado) try { secretaria = Secretaria.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         if (!atendendo && !secretaria) try { Anuncios.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         try { Gatilhos.notificacao(this, s); } catch (Throwable e) { /* nada */ }
         // 2.19: o Modo ausente responde sozinho; quando cuida, não pergunta "quer responder?"
         boolean ausente = false;
-        if (!atendendo && !secretaria) try { ausente = Ausente.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
+        if (!atendendo && !secretaria && !cuidado) try { ausente = Ausente.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
         if (!atendendo && !secretaria && !ausente) try { Perguntador.aoNotificar(this, s); } catch (Throwable e) { /* nada */ }
     }
-    @Override public void onNotificationRemoved(StatusBarNotification s) { recontar(); if (aoMudarLista != null) avisar(); }
+    @Override public void onNotificationRemoved(StatusBarNotification s) {
+        recontar();
+        if (aoMudarLista != null) avisar();
+        try { Situacoes.aoMudar(this); } catch (Throwable e) { /* nada */ }
+    }
+    @Override public void onInterruptionFilterChanged(int filtro) {
+        try { Situacoes.naoPerturbe(this, filtro != android.app.NotificationManager.INTERRUPTION_FILTER_ALL && filtro != android.app.NotificationManager.INTERRUPTION_FILTER_UNKNOWN); } catch (Throwable e) { /* nada */ }
+    }
 
     /** As notificações que contam: as que a pessoa pode dispensar, sem o resumo de grupo (o WhatsApp manda um a mais). */
     static boolean conta(StatusBarNotification s) {

@@ -40,7 +40,7 @@ before(async () => {
   banco.criarUsuario({ nome: 'Ricardo', usuario: 'ricardo', senha: hashSenha('senha-boa-123'), telefone: '5551999990000' })
   banco.criarUsuario({ nome: 'Mago', telefone: '5551988880000' })
   const envios = criarEnvios({ banco, envio, log, pausa: () => 0 })
-  const app = criarPainel({ banco, assistente: bot, whatsapp, envios, pastaArquivos: pasta, pastaDados: pasta, enderecoPublico: 'https://painel.teste', log })
+  const app = criarPainel({ tokenApp: 'codigo-do-app', banco, assistente: bot, whatsapp, envios, pastaArquivos: pasta, pastaDados: pasta, enderecoPublico: 'https://painel.teste', log })
   await new Promise(r => { servidor = app.listen(0, r) })
   base = `http://127.0.0.1:${servidor.address().port}`
 })
@@ -112,7 +112,7 @@ test('link pelo WhatsApp entra uma vez só; número não cadastrado não recebe 
 
 test('todas as páginas abrem e mudanças no painel valem no assistente', async () => {
   const { cookie } = await pedir('/entrar/senha', { form: { usuario: 'ricardo', senha: 'senha-boa-123' } })
-  for (const p of ['/', '/pedidos', '/servicos', '/mensagens', '/mensagens/resumo', '/pix', '/contatos', '/ajustes', '/whatsapp', '/usuarios', '/conta', '/perfil', '/envios']) {
+  for (const p of ['/', '/pedidos', '/servicos', '/mensagens', '/mensagens/resumo', '/pix', '/contatos', '/ajustes', '/whatsapp', '/usuarios', '/conta', '/perfil', '/envios', '/agenda', '/espera', '/fichas', '/resumo', '/situacoes']) {
     const r = await pedir(p, { cookie })
     assert.equal(r.status, 200, p)
     assert.match(r.corpo, /<h1>/, p)
@@ -328,4 +328,236 @@ test('Lançador: áudio da Ágata vira nota de voz para a conversa achada pelo n
     method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/ogg' }, body: ogg
   })
   assert.equal(r.status, 400)
+})
+
+test('Lançador: fichas, resumo, agenda, lista de espera e leitura de comprovante', async () => {
+  const token = 'c'.repeat(40)
+  fs.writeFileSync(path.join(pastaDados, 'lancador.json'), JSON.stringify({ token }))
+  const api = async (caminho, corpo) => {
+    const r = await fetch(base + '/api/lancador' + caminho, {
+      method: corpo ? 'POST' : 'GET',
+      headers: { authorization: 'Bearer ' + token, ...(corpo ? { 'content-type': 'application/json' } : {}) },
+      body: corpo ? JSON.stringify(corpo) : undefined
+    })
+    return { status: r.status, j: await r.json() }
+  }
+  banco.tocarCliente('5551911112222@s.whatsapp.net', 'Helena Rocha', Date.now())
+  banco.tocarCliente('5551933334444@s.whatsapp.net', 'Heloísa Dias', Date.now())
+
+  let r = await api('/ficha?nome=helena')
+  assert.equal(r.j.ok, true)
+  assert.match(r.j.texto, /Helena Rocha/)
+  r = await api('/ficha?nome=hel')
+  assert.equal(r.j.ok, false)
+  assert.equal(r.j.varios.length, 2)
+  r = await api('/anotacao', { nome: 'helena', texto: 'prefere à tarde' })
+  assert.equal(r.status, 200)
+  r = await api('/ficha?nome=helena')
+  assert.match(r.j.texto, /prefere à tarde/)
+  assert.equal((await api('/sumidos')).j.ok, true)
+
+  assert.equal((await api('/resumo', { horario: '25:00' })).status, 400)
+  assert.equal((await api('/resumo', { horario: '20:00' })).j.horario, '20:00')
+  assert.match((await api('/resumo')).j.texto, /^Resumo de hoje\./)
+
+  r = await api('/agenda', { nome: 'helena', quando: 'amanhã 15:00', servico: 'Consulta' })
+  assert.equal(r.j.ok, true, r.j.texto)
+  const id = r.j.id
+  assert.equal((await api('/agenda', { nome: 'heloisa', quando: 'amanhã 15:00' })).j.ok, false) // conflito
+  assert.match((await api('/agenda?dia=amanhã')).j.texto, /1 horário amanhã: 15:00, Helena Rocha/)
+  assert.match((await api('/agenda/proximos')).j.texto, /Helena Rocha/)
+  assert.equal((await api('/lembrete', { horas: 500 })).status, 400)
+  assert.equal((await api('/lembrete', { horas: 12 })).j.ok, true)
+
+  assert.equal((await api('/espera', { nome: 'heloisa' })).j.ok, true)
+  assert.match((await api('/espera')).j.texto, /Heloísa Dias, qualquer dia/)
+  r = await api('/agenda/cancelar', { id })
+  assert.match(r.j.texto, /Na lista de espera: Heloísa Dias/)
+  const antes = enviadas.length
+  assert.match((await api('/vagas')).j.texto, /Esperando: Heloísa Dias/)
+  assert.equal(enviadas.length, antes) // consultar vagas não manda nada
+  r = await api('/vagas/oferecer', { vaga: id })
+  assert.equal(r.j.ok, true)
+  assert.equal(enviadas.at(-1).jid, '5551933334444@s.whatsapp.net')
+
+  assert.equal((await api('/comprovante-ia', { ligado: true })).status, 400) // sem chave do Gemini
+  banco.salvarAjuste('ia_chave_gemini', 'x'.repeat(20))
+  assert.equal((await api('/comprovante-ia', { ligado: true })).j.ligado, true)
+  assert.equal((await api('/comprovante-ia')).j.ligado, true)
+  assert.equal((await api('/comprovante-ia', { ligado: false })).j.ligado, false)
+})
+
+test('painel: agenda, lista de espera, fichas e resumo funcionam pelas telas', async () => {
+  const { cookie } = await pedir('/entrar/senha', { form: { usuario: 'ricardo', senha: 'senha-boa-123' } })
+  const jidA = '5551955550001@s.whatsapp.net'
+  const jidB = '5551955550002@s.whatsapp.net'
+  banco.tocarCliente(jidA, 'Paula Teles', Date.now())
+  banco.tocarCliente(jidB, 'Quitéria Alves', Date.now())
+  const amanha = new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+
+  let r = await seguir(await pedir('/agenda/marcar', { cookie, form: { jid: jidA, dia: amanha, hora: '15:00', servico: 'Consulta', duracao: '60' } }), cookie)
+  assert.match(r.corpo, /role="status"[^>]*>Marcado: Paula Teles/)
+  assert.match(r.corpo, /Cancelar o horário de Paula Teles/)
+  r = await seguir(await pedir('/agenda/marcar', { cookie, form: { jid: jidB, dia: amanha, hora: '15:30' } }), cookie)
+  assert.match(r.corpo, /role="alert"[^>]*>Já tem Paula Teles/)
+  r = await seguir(await pedir('/agenda/marcar', { cookie, form: { jid: jidB } }), cookie)
+  assert.match(r.corpo, /Escolha o dia e a hora/)
+
+  r = await seguir(await pedir('/espera/novo', { cookie, form: { jid: jidB, dia: amanha } }), cookie)
+  assert.match(r.corpo, /Quitéria Alves entrou na lista de espera/)
+
+  const ag = banco.agendamentosAFrente(0).find(a => a.cliente_jid === jidA)
+  const antes = enviadas.length
+  r = await seguir(await pedir(`/agenda/${ag.id}/cancelar`, { cookie, form: {} }), cookie)
+  assert.match(r.corpo, /Na lista de espera: Quitéria Alves/)
+  assert.match(r.corpo, /Oferecer a Quitéria Alves \(envia a mensagem agora\)/)
+  assert.equal(enviadas.length, antes) // cancelar não manda nada ao cliente
+  const espera = banco.esperas().find(e => e.cliente_jid === jidB)
+  r = await seguir(await pedir('/espera/oferecer', { cookie, form: { vaga: String(ag.id), espera: String(espera.id) } }), cookie)
+  assert.match(r.corpo, /Oferta enviada para Quitéria Alves/)
+  assert.equal(enviadas.at(-1).jid, jidB)
+
+  r = await seguir(await pedir('/fichas/anotar', { cookie, form: { jid: jidA, texto: 'prefere tarde' } }), cookie)
+  assert.match(r.corpo, /Anotado na ficha de Paula Teles/)
+  assert.match(r.corpo, /prefere tarde/)
+  r = await pedir('/fichas?nome=quit', { cookie })
+  assert.match(r.corpo, /Quitéria Alves/)
+  const nota = banco.anotacoes(jidA)[0]
+  r = await seguir(await pedir(`/fichas/anotacao/${nota.id}/excluir`, { cookie, form: { jid: jidA } }), cookie)
+  assert.match(r.corpo, /Anotação apagada/)
+
+  r = await seguir(await pedir('/resumo', { cookie, form: { resumo_horario: '25:00', lembrete_horas: '24', sumiu_dias: '30' } }), cookie)
+  assert.match(r.corpo, /Horário do resumo inválido/)
+  r = await seguir(await pedir('/resumo', { cookie, form: { resumo_horario: '20:30', lembrete_horas: '12', sumiu_dias: '45' } }), cookie)
+  assert.match(r.corpo, /Salvo/)
+  assert.equal(banco.ajuste('resumo_horario'), '20:30')
+  assert.equal(banco.ajuste('lembrete_horas'), '12')
+  assert.equal(banco.ajuste('ia_ler_comprovante'), '0')
+  banco.salvarAjuste('ia_chave_gemini', '')
+  r = await seguir(await pedir('/resumo', { cookie, form: { resumo_horario: '', lembrete_horas: '12', sumiu_dias: '45', ia_ler_comprovante: 'on' } }), cookie)
+  assert.match(r.corpo, /falta a chave do Gemini/)
+  banco.salvarAjuste('ia_chave_gemini', 'x'.repeat(20))
+  r = await seguir(await pedir('/resumo', { cookie, form: { resumo_horario: '', lembrete_horas: '12', sumiu_dias: '45', ia_ler_comprovante: 'on' } }), cookie)
+  assert.equal(banco.ajuste('ia_ler_comprovante'), '1')
+})
+
+test('Lançador: situações — escolher, mandar o áudio, ler os recados e a tela do painel', async () => {
+  const token = 'c'.repeat(40)
+  fs.writeFileSync(path.join(pastaDados, 'lancador.json'), JSON.stringify({ token }))
+  const api = async (caminho, corpo, extra = {}) => {
+    const r = await fetch(base + '/api/lancador' + caminho, {
+      method: corpo ? 'POST' : 'GET',
+      headers: { authorization: 'Bearer ' + token, ...(corpo && !extra.cru ? { 'content-type': 'application/json' } : {}), ...(extra.cabecalhos || {}) },
+      body: corpo ? (extra.cru ? corpo : JSON.stringify(corpo)) : undefined
+    })
+    return { status: r.status, j: await r.json() }
+  }
+  let r = await fetch(base + '/api/lancador/situacao')
+  assert.equal(r.status, 401)
+  r = await api('/situacao')
+  assert.equal(r.j.situacao, 'normal')
+  assert.equal(r.j.conectado, true)
+  assert.ok(r.j.situacoes.find(s => s.id === 'dormindo').precisa_audio)
+  r = await api('/situacao/configurar', { assistente: 'Ágata', dono: 'Wiliam' })
+  assert.equal(r.status, 200)
+  r = await api('/situacao', { id: 'dormindo', horas: 8 })
+  assert.equal(r.status, 200)
+  assert.match(r.j.texto, /^Situação: Dormindo, até as \d+/)
+  assert.match(r.j.texto, /Aqui é Ágata, assistente pessoal de Wiliam/)
+  assert.match(r.j.texto, /O áudio dessa situação ainda não foi gravado/)
+  // o áudio só vale com o texto certo
+  const texto = r.j.situacoes.find(s => s.id === 'dormindo').texto
+  const ogg = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(20, 2), Buffer.from('OpusHead'), Buffer.alloc(300, 2)])
+  const b64 = (t) => Buffer.from(t).toString('base64')
+  r = await api('/situacao/audio', ogg, { cru: true, cabecalhos: { 'content-type': 'audio/ogg', 'x-situacao': 'dormindo', 'x-texto': b64('outro texto') } })
+  assert.equal(r.status, 400)
+  r = await api('/situacao/audio', ogg, { cru: true, cabecalhos: { 'content-type': 'audio/ogg', 'x-situacao': 'dormindo', 'x-texto': b64(texto) } })
+  assert.equal(r.status, 200, r.j.texto)
+  r = await api('/situacao')
+  assert.equal(r.j.situacoes.find(s => s.id === 'dormindo').tem_audio, true)
+  // alguém escreve: o bot responde com o áudio e guarda o recado
+  await bot.mensagemDoCliente({ jid: '5551977776666@s.whatsapp.net', nomeWhatsapp: 'Ana', tipo: 'texto', texto: 'oi' })
+  r = await api('/situacao/gatilho', { tipo: 'chamada', ativa: true })
+  assert.equal(r.status, 200)
+  assert.equal((await api('/situacao')).j.situacao, 'chamada')
+  await api('/situacao/gatilho', { tipo: 'chamada', ativa: false })
+  assert.equal((await api('/estado')).j.texto.includes('Situação: Dormindo'), true)
+  const painelHtml = await (await fetch(base + '/situacoes', { redirect: 'manual' })).status
+  assert.ok([200, 302, 303].includes(painelHtml))
+  r = await api('/situacao/horarios', { horarios: [{ situacao: 'dormindo', de: '23:00', ate: '07:00', dias: '0123456' }] })
+  assert.equal(r.status, 200)
+  r = await api('/situacao/horarios', { horarios: [{ situacao: 'normal', de: '23:00', ate: '07:00' }] })
+  assert.equal(r.status, 400)
+  r = await api('/situacao', { id: 'normal' })
+  assert.equal(r.j.situacao === 'normal' || r.j.situacao === 'dormindo', true)
+  r = await api('/situacao/recados')
+  assert.equal(r.j.ok, true)
+})
+
+test('painel: tela de situações muda a situação, o texto, os horários e os ajustes', async () => {
+  banco.salvarAjuste('situacao_horarios', '[]')
+  const { cookie } = await pedir('/entrar/senha', { form: { usuario: 'ricardo', senha: 'senha-boa-123' } })
+  let r = await seguir(await pedir('/situacoes/usar', { cookie, form: { id: 'reuniao', horas: '2' } }), cookie)
+  assert.match(r.corpo, /Situação: Reunião, até as/)
+  r = await seguir(await pedir('/situacoes/salvar', { cookie, form: { id: 'reuniao', texto: 'Em reunião. Deixe recado.', volta: 'Volto às 16h.' } }), cookie)
+  assert.match(r.corpo, /Guardei a situação Reunião/)
+  assert.match(r.corpo, /Em reunião\. Deixe recado\./)
+  r = await seguir(await pedir('/situacoes/horario', { cookie, form: { situacao: 'dormindo', de: '23:00', ate: '07:00', dia0: 'on', dia1: 'on' } }), cookie)
+  assert.match(r.corpo, /Dormindo, das 23:00 às 07:00, Domingo, Segunda/)
+  r = await seguir(await pedir('/situacoes/horario', { cookie, form: { situacao: 'dormindo', de: '23:00', ate: '23:00', dia0: 'on' } }), cookie)
+  assert.match(r.corpo, /precisam estar como/)
+  r = await seguir(await pedir('/situacoes/horario/tirar', { cookie, form: { n: '0' } }), cookie)
+  assert.match(r.corpo, /Tirei todos os horários/)
+  r = await seguir(await pedir('/situacoes/ajustes', { cookie, form: { dono: 'Wiliam', assistente: 'Ágata', intervalo_horas: '4', urgentes: 'urgente', formato: 'texto', nao_perturbe: 'dormindo', chamada_perdida: 'on', texto_chamada_normal: '' } }), cookie)
+  assert.equal(banco.ajuste('situacao_intervalo_horas'), '4')
+  assert.equal(banco.ajuste('situacao_nao_perturbe'), 'dormindo')
+  assert.equal(banco.ajuste('situacao_transcrever'), '0', 'transcrição por IA só liga se marcar')
+  r = await seguir(await pedir('/situacoes/passa', { cookie, form: { nome: 'ninguem aqui', passa: '1' } }), cookie)
+  assert.match(r.corpo, /Não achei ninguém/)
+  r = await seguir(await pedir('/situacoes/usar', { cookie, form: { id: 'normal', horas: '0' } }), cookie)
+  assert.match(r.corpo, /Situação: Normal/)
+})
+
+test('painel: subir, ouvir e apagar o áudio de uma situação, sem Lançador', async () => {
+  const { cookie } = await pedir('/entrar/senha', { form: { usuario: 'ricardo', senha: 'senha-boa-123' } })
+  const n = 24000 * 2
+  const pcm = Buffer.alloc(n * 2)
+  for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.round(Math.sin(i / 20) * 8000), i * 2)
+  const cab = Buffer.alloc(44)
+  cab.write('RIFF', 0); cab.writeUInt32LE(36 + pcm.length, 4); cab.write('WAVEfmt ', 8); cab.writeUInt32LE(16, 16)
+  cab.writeUInt16LE(1, 20); cab.writeUInt16LE(1, 22); cab.writeUInt32LE(24000, 24); cab.writeUInt32LE(48000, 28)
+  cab.writeUInt16LE(2, 32); cab.writeUInt16LE(16, 34); cab.write('data', 36); cab.writeUInt32LE(pcm.length, 40)
+  const wav = Buffer.concat([cab, pcm])
+  const subir = (id, corpo, extra = {}) => fetch(base + '/situacoes/audio/subir', { method: 'POST', headers: { cookie, 'content-type': 'audio/wav', ...(id ? { 'x-situacao': id } : {}), ...extra }, body: corpo })
+  assert.equal((await fetch(base + '/situacoes/audio/subir', { method: 'POST', headers: { 'content-type': 'audio/wav', 'x-situacao': 'fora' }, body: wav, redirect: 'manual' })).status, 302, 'sem login não sobe')
+  assert.equal((await subir('nao-existe', wav)).status, 400)
+  assert.equal((await subir('fora', Buffer.from('isto não é áudio'.padEnd(300, 'x')))).status, 400)
+  const ok = await subir('fora', wav)
+  assert.equal(ok.status, 200)
+  assert.match((await ok.json()).texto, /Guardei o áudio/)
+  const ouvir = await fetch(base + '/situacoes/audio/fora', { headers: { cookie } })
+  assert.equal(ouvir.status, 200)
+  assert.equal(ouvir.headers.get('content-type'), 'audio/ogg')
+  assert.equal(Buffer.from(await ouvir.arrayBuffer()).subarray(0, 4).toString(), 'OggS')
+  let r = await seguir(await pedir('/situacoes', { cookie }), cookie)
+  assert.match(r.corpo, /Tem áudio guardado/)
+  assert.match(r.corpo, /data-subir="fora"/)
+  r = await seguir(await pedir('/situacoes/audio/voz', { cookie, form: { id: 'fora' } }), cookie)
+  assert.match(r.corpo, /desligada/)
+  r = await seguir(await pedir('/situacoes/audio/apagar', { cookie, form: { id: 'fora' } }), cookie)
+  assert.match(r.corpo, /Apaguei o áudio/)
+  assert.equal((await fetch(base + '/situacoes/audio/fora', { headers: { cookie } })).status, 404)
+})
+
+test('painel: o app avisa chamada e Não perturbe só com o código dele', async () => {
+  const pedirApp = (auth, corpo) => fetch(base + '/api/app/gatilho', { method: 'POST', headers: { 'content-type': 'application/json', ...(auth ? { authorization: auth } : {}) }, body: JSON.stringify(corpo) })
+  assert.equal((await pedirApp(null, { tipo: 'chamada', ativa: true })).status, 401)
+  assert.equal((await pedirApp('Bearer errado', { tipo: 'chamada', ativa: true })).status, 401)
+  const ok = await pedirApp('Bearer codigo-do-app', { tipo: 'chamada', ativa: true })
+  assert.equal(ok.status, 200)
+  const { cookie } = await pedir('/entrar/senha', { form: { usuario: 'ricardo', senha: 'senha-boa-123' } })
+  assert.match((await pedir('/situacoes', { cookie })).corpo, /Situação: Em chamada/)
+  assert.equal((await pedirApp('Bearer codigo-do-app', { tipo: 'chamada', ativa: false })).status, 200)
+  assert.match((await pedir('/situacoes', { cookie })).corpo, /Situação: Normal/)
+  assert.equal((await pedirApp('Bearer codigo-do-app', { tipo: 'outra', ativa: true })).status, 400)
 })

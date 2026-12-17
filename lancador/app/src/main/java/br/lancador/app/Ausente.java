@@ -77,7 +77,7 @@ final class Ausente {
     /** Chamado pelo Avisos. Devolve true quando o Modo ausente cuidou desta notificação (então o "quer responder?"
      *  fica quieto). "Cuidou" vale mesmo quando não responde de novo (contato repetido), para não perguntar à toa. */
     static boolean aoNotificar(Context c, StatusBarNotification s) {
-        if (!ligado(c) || !Avisos.conta(s)) return false;
+        if (!ligado(c) || !dentroDoHorario(c) || !Avisos.conta(s)) return false;
         if (!ehApp(s.getPackageName())) return false;
         Notification n = s.getNotification();
         if (n.category != null && !n.category.equals(Notification.CATEGORY_MESSAGE)
@@ -105,6 +105,19 @@ final class Ausente {
         }
         if (ok) { somar(c); mostrarStatus(c.getApplicationContext()); }
         return true;
+    }
+
+    // 2.28: horário do recado. Desligado = responde a qualquer hora. De 22h às 7h vira a meia-noite.
+    static boolean horario(Context c) { return Persona.prefs(c).getBoolean("ausente_horario", false); }
+    static void horario(Context c, boolean on) { Persona.prefs(c).edit().putBoolean("ausente_horario", on).apply(); }
+    static int horaDe(Context c) { return Persona.prefs(c).getInt("ausente_de", 22); }
+    static int horaAte(Context c) { return Persona.prefs(c).getInt("ausente_ate", 7); }
+    static void horas(Context c, int de, int ate) { Persona.prefs(c).edit().putInt("ausente_de", de).putInt("ausente_ate", ate).apply(); }
+    static boolean dentroDoHorario(Context c) {
+        if (!horario(c)) return true;
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        int de = horaDe(c), ate = horaAte(c);
+        return de == ate ? true : de < ate ? (h >= de && h < ate) : (h >= de || h < ate);
     }
 
     static boolean responderEmAudio(Context c) { return Persona.prefs(c).getBoolean("ausente_audio", false); }

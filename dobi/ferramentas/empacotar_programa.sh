@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Empacota o bot do WhatsApp (dobi/bot) com as peças do npm num zip para o app: programa.zip e programa.txt.
-# programa.txt = "<segundos do último commit do bot>-<commit>". O app abre o zip em files/programa e roda com o Node.
+# Empacota o bot (dobi/bot) com as peças do npm num zip para o app: programa.zip e programa.txt.
+# programa.txt = "<segundos do último commit do bot>-<commit>": o app compara o número para saber qual é mais novo.
 # Uso: ferramentas/empacotar_programa.sh pasta-de-saida
 set -euo pipefail
 saida="$(realpath -m "$1")"
@@ -11,7 +11,6 @@ cp -r "$raiz/bot" "$tmp/bot"
 cd "$tmp/bot"
 rm -rf node_modules dados
 npm ci --omit=dev --no-audit --no-fund --ignore-scripts
-rm -rf test
 test -f src/index.js
 mkdir -p "$saida"
 rm -f "$saida/programa.zip"

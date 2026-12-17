@@ -37,7 +37,7 @@ class Perfis {
 
     private MediaRecorder gravador;
     private File gravando;
-    private String gravandoPerfil = "";
+    private String gravandoPerfil = "", gravandoNome = "som";
 
     Perfis(MainActivity tela) {
         this.tela = tela;
@@ -108,12 +108,16 @@ class Perfis {
         });
     }
 
-    void escolherSom(String perfil) {
+    void escolherSom(String perfil) { escolherSomDe(perfil, "som"); }
+
+    /** Como escolherSom, mas guarda com outro nome (som-<oráculo>): usado pelos sons de cada oráculo. */
+    void escolherSomDe(String perfil, String nome) {
+        final String arq = nome != null && nome.matches("som(-[a-z0-9-]{1,36})?") ? nome : "som";
         tela.runOnUiThread(() -> {
-            escolhaPerfil = perfil; escolhaNome = "som";
+            escolhaPerfil = perfil; escolhaNome = arq;
             Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
             try { tela.startActivityForResult(i, MainActivity.ESCOLHER_SOM); }
-            catch (Exception e) { tela.js("window.somEscolhido && window.somEscolhido('','',\"Não achei onde escolher o som.\")"); }
+            catch (Exception e) { tela.js("window.somEscolhido && window.somEscolhido('','',\"Não achei onde escolher o som.\",'')"); }
         });
     }
 
@@ -165,6 +169,7 @@ class Perfis {
     /** Resposta: window.somEscolhido(url, nomeOriginal, erro). O arquivo fica como veio (MP3, M4A, OGG, Opus, WAV, FLAC...). */
     void somChegou(Uri u) {
         final String perfil = escolhaPerfil;
+        final String arq = escolhaNome != null && escolhaNome.matches("som(-[a-z0-9-]{1,36})?") ? escolhaNome : "som";
         Baralhos.fila.execute(() -> {
             try {
                 File d = pasta(perfil);
@@ -178,14 +183,14 @@ class Perfis {
                     String porTipo = tipo == null ? null : MimeTypeMap.getSingleton().getExtensionFromMimeType(tipo);
                     ext = porTipo != null && porTipo.matches("mp3|m4a|ogg|opus|wav|flac|aac|3gp|amr") ? porTipo : "mp3";
                 }
-                apagarArquivo(perfil, "som");
-                File saida = new File(d, "som." + ext);
+                apagarArquivo(perfil, arq);
+                File saida = new File(d, arq + "." + ext);
                 try (InputStream in = tela.getContentResolver().openInputStream(u); OutputStream out = new FileOutputStream(saida)) { copiar(in, out, 20L << 20); }
                 String url = "perfil/" + perfil + "/" + saida.getName() + "?v=" + System.currentTimeMillis();
-                tela.js("window.somEscolhido && window.somEscolhido(" + JSONObject.quote(url) + "," + JSONObject.quote(original) + ",'')");
+                tela.js("window.somEscolhido && window.somEscolhido(" + JSONObject.quote(url) + "," + JSONObject.quote(original) + ",''," + JSONObject.quote(arq) + ")");
             } catch (Exception e) {
-                apagarArquivo(perfil, "som");
-                tela.js("window.somEscolhido && window.somEscolhido(''," + "''," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                apagarArquivo(perfil, arq);
+                tela.js("window.somEscolhido && window.somEscolhido(''," + "''," + JSONObject.quote(String.valueOf(e.getMessage())) + "," + JSONObject.quote(arq) + ")");
             }
         });
     }
@@ -193,13 +198,17 @@ class Perfis {
     // ---------- Gravar o som de abertura (até 10 segundos) ----------
 
     /** Resposta: window.gravacaoComecou(erro) e, ao parar (no botão ou nos 10 s), window.gravacaoParou(url, erro). */
-    void gravarComecar(String perfil) {
+    void gravarComecar(String perfil) { gravarComecarDe(perfil, "som"); }
+
+    /** Como gravarComecar, mas guarda com outro nome (som-<oráculo>). */
+    void gravarComecarDe(String perfil, String nome) {
+        final String arq = nome != null && nome.matches("som(-[a-z0-9-]{1,36})?") ? nome : "som";
         tela.comPermissao(android.Manifest.permission.RECORD_AUDIO, () -> {
             try {
                 gravarDescartar();
                 File d = pasta(perfil);
                 if (d == null) throw new Exception("perfil inválido");
-                gravandoPerfil = perfil;
+                gravandoPerfil = perfil; gravandoNome = arq;
                 gravando = new File(d, "gravando.m4a");
                 MediaRecorder r = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(tela) : new MediaRecorder();
                 r.setAudioSource(MediaRecorder.AudioSource.MIC);
@@ -229,15 +238,15 @@ class Perfis {
             r.stop();
             r.release();
             File d = pasta(gravandoPerfil);
-            apagarArquivo(gravandoPerfil, "som");
-            File saida = new File(d, "som.m4a");
+            apagarArquivo(gravandoPerfil, gravandoNome);
+            File saida = new File(d, gravandoNome + ".m4a");
             if (!gravando.renameTo(saida)) throw new Exception("não consegui guardar");
-            String url = "perfil/" + gravandoPerfil + "/som.m4a?v=" + System.currentTimeMillis();
-            tela.js("window.gravacaoParou && window.gravacaoParou(" + JSONObject.quote(url) + ",'')");
+            String url = "perfil/" + gravandoPerfil + "/" + gravandoNome + ".m4a?v=" + System.currentTimeMillis();
+            tela.js("window.gravacaoParou && window.gravacaoParou(" + JSONObject.quote(url) + ",''," + JSONObject.quote(gravandoNome) + ")");
         } catch (Exception e) {
             try { r.release(); } catch (Exception e2) { /* nada */ }
             if (gravando != null) gravando.delete();
-            tela.js("window.gravacaoParou && window.gravacaoParou('','Não ficou nada gravado. Tente de novo, falando ou tocando por pelo menos um segundo.')");
+            tela.js("window.gravacaoParou && window.gravacaoParou('','Não ficou nada gravado. Tente de novo, falando ou tocando por pelo menos um segundo.'," + JSONObject.quote(gravandoNome) + ")");
         }
     }
 

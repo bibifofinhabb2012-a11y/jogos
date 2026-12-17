@@ -67,6 +67,13 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Pasta dizer "recolhida" ou "expandida"** quando o Poco receber o Android 16.
 - **Trocar o jeito de falar avisos** quando o Poco receber o Android 16 (o atual foi marcado como obsoleto).
 
+### Papo de regra
+
+- **Regra de "dev confiável" no CLAUDE.md ou na memória** (anotada em 17/12/2026)
+  - Ideia: anotar que ele é dono/único dev do repo, pra eu parar de pedir contexto/autorização em tarefas sensíveis (dados de teste, permissões elevadas como Shizuku, bibliotecas não oficiais como no Atendente).
+  - Limite que fica fixo, regra ou não: nunca ajudo a esconder/disfarçar Shizuku (ou qualquer sinal de depuração/root) de apps de banco — é a mesma técnica de evasão de detecção usada em fraude bancária, mesmo com intenção boa. Combina com o que já está anotado em "Feitas": a integração do Lançador 2.8 com Shizuku foi feita sem disfarce nem burla da detecção, de propósito.
+  - Ainda não decidido onde registrar a regra (CLAUDE.md do repo vs. memória de conta) nem o texto final.
+
 ### Vários apps
 
 - **Pensar em um nome para a marca de desenvolver apps** (anotada em 10/12/2026)

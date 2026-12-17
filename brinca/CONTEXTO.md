@@ -7,7 +7,7 @@
 - **Detalhe:** `ANOTACOES.md`.
 
 ## Estado Atual
-Versão 0.3 escrita e compilada com javac (branch de trabalho, sem build). O relatório do 0.2 no Poco (Android 17) mostrou: busca, download e gravação do .m4a funcionam; o player pela WebView do site NÃO tocava (vídeo com duração 0, o site não carregava a mídia). O 0.3 troca por player nativo (ExoPlayer). NÃO testado: o player nativo, o vídeo na tela, o TalkBack.
+Versão 0.3.1 na branch de trabalho (sem build); a 0.3 foi compilada e testada no Poco: os três sites tocam. Bug achado: "Silenciar já" zerava o volume e o botão Tocar não o devolvia (voltava a tocar mudo); corrigido na 0.3.1 (chacoalhar continua saindo do app, por escolha dela). Novo: atualização automática ao abrir (antes só havia o botão manual em Ajustes, por isso nada atualizava sozinho); botão "Fechar o app e apagar a busca" (mata o processo, apaga buscas, cookies e cache; mantém favoritos e baixados).
 
 ## Próximo Passo
-Compilar sob ordem e testar no Poco os três sites, só áudio e com vídeo, tela apagada e fone. Depois: baixar em paralelo, seletores atualizáveis sem recompilar, continuar de onde parou, playlists.
+Compilar a 0.3.1 sob ordem. Depois: baixar em paralelo, seletores atualizáveis sem recompilar, continuar de onde parou, playlists, aviso antes de tocar sem fone.

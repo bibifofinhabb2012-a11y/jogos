@@ -20,6 +20,7 @@ class Dados {
     static boolean proximoAuto(Context c) { return p(c).getBoolean("proximoAuto", true); }
     static boolean guardarBuscas(Context c) { return p(c).getBoolean("guardarBuscas", true); }
     static boolean chacoalhar(Context c) { return p(c).getBoolean("chacoalhar", true); }
+    static boolean sairAoSilenciar(Context c) { return p(c).getBoolean("sairAoSilenciar", true); }
     static boolean notifNeutra(Context c) { return p(c).getBoolean("notifNeutra", true); }
     static boolean bloquear(Context c) { return p(c).getBoolean("bloquear", true); }
     static String site(Context c) { return p(c).getString("site", "ph"); }

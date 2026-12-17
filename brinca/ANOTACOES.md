@@ -7,7 +7,11 @@
 - **Privacidade:** sem conta, sem envio; histórico e favoritos só em `SharedPreferences`; notificação discreta ("Brinca") por padrão; chacoalhar ou "Silenciar já" pausa e vai para o fundo.
 - **Bloqueio:** só os hosts do site em uso (`web/site.json`) carregam; o resto é barrado e listado no relatório. Ajuste "Bloquear anúncios" desliga isso se algum vídeo não tocar.
 - **Idade:** confirmação própria na primeira abertura; o cookie de maioridade do site é posto pelo app (`Nav.marcarMaioridade`) e o JS clica no aviso se aparecer.
-- **Versão atual:** 0.3 (0.2 compilada e testada no Poco: busca e download ok; player pela página não tocava). APK `downloads/brinca.apk`, assinado por `VOZ_FRASE`.
+- **Versão atual:** 0.3.1 (0.3 testada no Poco: três sites tocam, tela apagada ok; achado: Silenciar já deixava mudo). APK `downloads/brinca.apk`, assinado por `VOZ_FRASE`.
+
+## Atualização automática
+- `Atualizar.java` (igual ao Figurinhas). No 0.3 e antes só existia o botão manual em Ajustes; a verificação ao abrir foi acrescentada no 0.3.1 (`MainActivity.procurarAtualizacao`, `decidirInstalacao`, botão na busca).
+- Instala sozinho só se o Android 12+ aceitar sem perguntar (o app foi instalado por ele mesmo, não pelo Chrome) e nada estiver tocando. A primeira atualização depois de baixar o APK pelo navegador sempre pede confirmação (e a permissão "instalar apps desta fonte"); as seguintes são silenciosas.
 
 ## Sites e seletores (conferidos no site real em 17/12/2026)
 - **Pornhub:** `li.pcVideoListItem`, `.duration`; visualizações não vêm na lista. Vídeo: só HLS (240p a 1080p, som junto, sem faixa só de áudio), mp4 vem vazio sem login. Tem um `<video>` de anúncio (`pre_videos`) que o `controle.js` ignora.

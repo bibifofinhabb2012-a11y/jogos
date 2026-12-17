@@ -24,6 +24,9 @@ public class Baixador extends Service {
     private static volatile boolean cancelar;
     private PowerManager.WakeLock lock;
 
+    /** Cancela o que está baixando e esvazia a fila. */
+    static void cancelarTudo() { synchronized (fila) { fila.clear(); } cancelar = true; }
+
     static void pedir(Context c, String titulo, String url, String site) {
         synchronized (fila) { fila.add(new String[]{titulo, url, site}); }
         Intent i = new Intent(c, Baixador.class);

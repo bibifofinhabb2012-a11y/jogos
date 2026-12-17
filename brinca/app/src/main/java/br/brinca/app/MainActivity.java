@@ -122,6 +122,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         Reg.a("app aberto, versão " + versao());
         if (!Dados.idadeOk(this)) mostrarIdade(); else mostrarBusca();
+        h.postDelayed(() -> procurarAtualizacao(false), 2500);
         try {
             String r = atualizador.acabouDeAtualizar();
             if (r != null && !r.isEmpty()) {
@@ -133,6 +134,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     @Override protected void onResume() {
         super.onResume();
+        if (silenciado && tela == T_PLAYER) falarDepois("Silenciado. Toque em Tocar para continuar.", 800);
         ref = this; Atualizar.telaAberta = this; Atualizar.ouvinte = ouvinteAtualizacao;
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         Sensor ac = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -333,6 +335,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void mostrarBusca() {
         LinearLayout c = nova(T_BUSCA);
         c.addView(cabecalho("Brinca"));
+        cartaoAtualizacao(c);
         campo = new EditText(this);
         campo.setHint("Buscar");
         campo.setContentDescription("Buscar. Campo de texto");
@@ -371,6 +374,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(botao("Baixados", this::mostrarBaixados));
         c.addView(botao("Favoritos", this::mostrarFavoritos));
         c.addView(botao("Ajustes", this::mostrarAjustes));
+        c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         focar(campo);
     }
 
@@ -457,6 +461,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (temProxima) { prox = botao("Próxima página", () -> { pagina++; buscarPagina(); }); c.addView(prox); }
         if (pagina > 1) c.addView(botao("Página anterior", () -> { pagina--; buscarPagina(); }));
         c.addView(botao("Nova busca", this::mostrarBusca));
+        c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         if (!voltando) falar(itens.size() + " resultados");
         focar(t);
     }
@@ -485,6 +490,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         interruptor(c, "Começar só com áudio", "soAudio", true);
         interruptor(c, "Tocar o próximo ao terminar", "proximoAuto", true);
         interruptor(c, "Chacoalhar para silenciar", "chacoalhar", true);
+        interruptor(c, "Silenciar também sai do app", "sairAoSilenciar", true);
         interruptor(c, "Notificação discreta", "notifNeutra", true);
         interruptor(c, "Lembrar buscas recentes", "guardarBuscas", true);
         interruptor(c, "Bloquear anúncios", "bloquear", true);
@@ -502,8 +508,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(subtitulo("Manutenção"));
         c.addView(botao("Apagar buscas recentes", () -> { Dados.limparBuscas(this); falar("Buscas apagadas"); }));
         c.addView(botao("Copiar relatório de erros", () -> { copiar("relatório", Reg.relatorio(versao())); falar("Relatório copiado. Cole na conversa."); }));
-        c.addView(botao("Verificar atualização", () -> { falar("Verificando"); atualizador.verificar(); }));
+        c.addView(botao("Verificar atualização", () -> procurarAtualizacao(true)));
         c.addView(texto("Versão " + versao(), true));
+        c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         c.addView(botao("Voltar", this::mostrarBusca));
         focar(t);
     }
@@ -520,21 +527,69 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(b);
     }
 
-    // atualização automática: verificar, baixar e instalar em sequência
+    // ---------------------------------------------------------------- atualização
+    // Ao abrir o app: procura sozinho, baixa sozinho e, se o Android deixar instalar sem perguntar (o app foi instalado por ele mesmo)
+    // e nada está tocando, instala. Se não, a tela de busca mostra o botão Instalar atualização.
+    private JSONObject atualizacao;
+    private boolean atualizacaoManual;
+
+    private void procurarAtualizacao(boolean manual) {
+        atualizacaoManual = manual;
+        if (manual) falar("Procurando atualização");
+        atualizador.verificar();
+    }
+
+    private void decidirInstalacao() {
+        if (atualizacao == null) return;
+        String v = atualizacao.optString("versionName");
+        if (atualizador.podeInstalar() && atualizador.semPerguntar() && !tocando) {
+            falar("Instalando a versão " + v + ". O app fecha; abra de novo depois.");
+            Reg.a("atualização: instalando " + v + " sem perguntar");
+            h.postDelayed(() -> atualizador.instalar(), 3500);
+        } else {
+            Reg.a("atualização " + v + " pronta; aguardando toque (semPerguntar=" + atualizador.semPerguntar() + ", podeInstalar=" + atualizador.podeInstalar() + ", tocando=" + tocando + ")");
+            falar("A versão " + v + " está pronta. Na tela de busca, toque em Instalar atualização.");
+            if (tela == T_BUSCA) mostrarBusca();
+        }
+    }
+
+    /** Botão no alto da busca quando há atualização. */
+    private void cartaoAtualizacao(LinearLayout c) {
+        if (atualizacao == null) return;
+        String v = atualizacao.optString("versionName");
+        if (atualizacao.optBoolean("baixada")) {
+            c.addView(botao("Instalar atualização, versão " + v, () -> {
+                falar("Instalando a versão " + v + ". O app fecha; abra de novo depois.");
+                h.postDelayed(() -> atualizador.instalar(), 3500);
+            }));
+        } else {
+            c.addView(botao("Baixar e instalar a versão " + v, () -> { falar("Baixando a versão " + v); atualizador.baixar(); }));
+        }
+        String nov = atualizacao.optString("novidades");
+        if (!nov.isEmpty()) c.addView(botao("Ouvir as novidades", () -> falar(nov)));
+    }
+
     private final Atualizar.Ouvinte ouvinteAtualizacao = new Atualizar.Ouvinte() {
         @Override public void verificada(JSONObject j, String erro) {
-            if (j == null) { falar("Não consegui verificar a atualização. " + erro); Reg.a("atualização: " + erro); return; }
-            if (j.optInt("versionCode") <= j.optInt("instalada")) { falar("Você já tem a versão mais nova."); return; }
-            falar("Versão " + j.optString("versionName") + " disponível. Baixando.");
-            if (j.optBoolean("baixada")) atualizador.instalar(); else atualizador.baixar();
+            if (j == null) { Reg.a("atualização: não consegui verificar: " + erro); if (atualizacaoManual) falar("Não consegui verificar a atualização. " + erro); return; }
+            if (j.optInt("versionCode") <= j.optInt("instalada")) {
+                atualizacao = null;
+                if (atualizacaoManual) falar("Você já tem a versão mais nova.");
+                return;
+            }
+            atualizacao = j;
+            Reg.a("atualização disponível: " + j.optString("versionName") + " (instalada " + j.optInt("instalada") + ")");
+            if (j.optBoolean("baixada")) decidirInstalacao();
+            else { falar("Versão " + j.optString("versionName") + " disponível. Baixando em segundo plano."); atualizador.baixar(); }
         }
         @Override public void progresso(int pct) { }
         @Override public void baixada(boolean ok, String erro) {
-            if (ok) { falar("Baixada. Instalando."); atualizador.instalar(); }
-            else { falar("Não consegui baixar. " + erro); Reg.a("download: " + erro); }
+            if (atualizacao == null) return;
+            if (ok) { try { atualizacao.put("baixada", true); } catch (Exception e) { /* nada */ } decidirInstalacao(); }
+            else { Reg.a("atualização: download falhou: " + erro); falar("Não consegui baixar a atualização. " + erro); }
         }
         @Override public void resultado(String tipo, String erro) {
-            if ("permissao".equals(tipo)) falar("Permita instalar apps deste app e toque em verificar de novo.");
+            if ("permissao".equals(tipo)) falar("Permita instalar apps deste app, volte e toque em Instalar atualização de novo.");
             else if ("perguntar".equals(tipo)) falar("Confirme a instalação na tela do sistema.");
             else if ("cancelada".equals(tipo)) falar("Instalação cancelada.");
             else if ("erro".equals(tipo)) { falar("A instalação falhou. " + erro); Reg.a("instalação: " + erro); }
@@ -649,6 +704,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         } else { botaoModo = null; botaoFav = null; }
         c.addView(botao("Silenciar já", this::silenciarJa));
         c.addView(botao("Voltar à lista", () -> onBackPressed()));
+        c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         if (!atual.local()) {
             // a imagem do vídeo vem por último; no modo só áudio fica escondida
             tela_ = new SurfaceView(this);
@@ -818,6 +874,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void alternar() {
         if (semVideo) { falar("Ainda carregando."); return; }
+        if (!tocando) { ctl("mute", 0); silenciado = false; }   // depois de "Silenciar já", Tocar volta com som
         ctl(tocando ? "pause" : "play", 0);
         tocando = !tocando;
         if (botaoTocar != null) botaoTocar.setText(tocando ? "Pausar" : "Tocar");
@@ -849,12 +906,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void silenciarJa() {
-        ctl("pause", 0); ctl("mute", 1);
+        ctl("pause", 0);
         tocando = false; silenciado = true;
+        Reg.a("silenciado (botão ou chacoalhada)");
         Reproducao.atualizar(false, tituloPlayer, (long) (tPos * 1000), (long) (tDur * 1000));
         if (botaoTocar != null) botaoTocar.setText("Tocar");
         falar("Silenciado");
-        moveTaskToBack(true);
+        if (Dados.sairAoSilenciar(this)) moveTaskToBack(true);
     }
 
     private void fecharPlayer() {
@@ -884,6 +942,30 @@ public class MainActivity extends Activity implements SensorEventListener {
     static void comandoPos(double seg) {
         MainActivity m = ref;
         if (m != null) m.h.post(() -> m.ctl("to", seg));
+    }
+
+    /**
+     * Fecha de verdade: para o som e os downloads, apaga as buscas (lista, termo, recentes) e o que a página escondida
+     * guardou (cookies, cache, histórico), tira o app dos recentes e mata o processo. Favoritos e baixados ficam.
+     */
+    private void fecharApp() {
+        falar("Fechando e apagando a busca");
+        Reg.a("fechar o app");
+        fecharPlayer();
+        Baixador.cancelarTudo();
+        Dados.limparBuscas(this);
+        termo = ""; itens = new ArrayList<>(); fila = new ArrayList<>(); pagina = 1;
+        try {
+            site.cancelar();
+            site.limpar();
+            android.webkit.CookieManager.getInstance().removeAllCookies(null);
+            android.webkit.CookieManager.getInstance().flush();
+            android.webkit.WebStorage.getInstance().deleteAllData();
+        } catch (Exception e) { /* nada */ }
+        h.postDelayed(() -> {
+            finishAndRemoveTask();
+            h.postDelayed(() -> android.os.Process.killProcess(android.os.Process.myPid()), 300);
+        }, 900);
     }
 
     // chacoalhar para silenciar

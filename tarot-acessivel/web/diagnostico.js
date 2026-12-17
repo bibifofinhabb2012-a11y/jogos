@@ -5,6 +5,17 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.39': [
+    ['Sinastria por temas (novo)', [
+      ['Depois de Calcular a sinastria aparecem a capa, um resumo e sete cartões: Sintonia de comunicação, Química de romance, Segurança emocional, Compromisso (casas), Aspectos de suporte, Desafios e crescimento, Onde se opõem e se completam. Cada um tem um nível em palavras (sem porcentagem) e um botão "Detalhes".', 'testado no navegador, sem TalkBack'],
+      ['O botão Detalhes abre e fecha o texto e o TalkBack diz "expandido" ou "recolhido". A lista antiga de contatos fica em "Todos os contatos, casas e mapa composto".', 'testado no navegador; fala no TalkBack não testada'],
+      ['Sem a hora de nascimento de uma das pessoas, o cartão Compromisso avisa que faltam as casas.', 'testado no navegador']
+    ]],
+    ['Imagens e PDF da sinastria (novo)', [
+      ['A capa (duas rodas ligadas, com Sol, Lua e Ascendente) e a roda dupla (pessoa 1 por dentro em dourado, pessoa 2 por fora em prata, casas em números romanos) mandam e guardam na galeria. Os símbolos dos signos aparecem como símbolos, não como emoji colorido.', 'testado no Chromium; na WebView do celular não testado'],
+      ['"Gerar o PDF e guardar em Download" e "Gerar o PDF e mandar" montam um PDF de cerca de 7 folhas: capa, resumo, roda dupla, os temas e todos os contatos, com texto legível por leitor de tela.', 'PDF conferido em imagem e texto; abrir no celular não testado']
+    ]]
+  ],
   '1.38': [
     ['Tela inicial reorganizada (novo)', [
       ['A tela inicial tem poucos botões: Nova consulta, Tiragem rápida, Consulentes e arquivos, Oráculos por grupo, Biblioteca, Perfil, Ajustes e Como usar.', 'testado no navegador, sem TalkBack'],

@@ -111,7 +111,7 @@ async function maisPaginar(blocos) {
     if (b.t === 'quebra') { if (y > M + 5) nova(); }
     else if (b.t === 'sep') y += 40;
     else if (b.t === 'img') {
-      const w = 760, h = Math.round(b.cv.height * w / b.cv.width);
+      const w = b.w || 760, h = Math.round(b.cv.height * w / b.cv.width);
       if (y + h > BASE) nova();
       ctx.drawImage(b.cv, (W - w) / 2, y, w, h); y += h + 40;
     } else if (b.t === 'linhas') {

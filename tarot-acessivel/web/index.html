@@ -7,6 +7,7 @@
 <style>
   /* as cores e letras mudam pelo perfil (Aparência): anima.js troca estas variáveis */
   @font-face { font-family: 'Cinzel'; src: url(fontes/Cinzel.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'AnimaAstro'; src: url(fontes/AnimaAstro.woff2) format('woff2'); font-display: swap; }
   @font-face { font-family: 'Cormorant Garamond'; src: url(fontes/CormorantGaramond.woff2) format('woff2'); font-display: swap; }
   @font-face { font-family: 'Marcellus'; src: url(fontes/Marcellus.woff2) format('woff2'); font-display: swap; }
   @font-face { font-family: 'Playfair Display'; src: url(fontes/PlayfairDisplay.woff2) format('woff2'); font-display: swap; }
@@ -152,6 +153,11 @@
   button.topico::after { content: '+' / ''; font-size: 1.4em; line-height: 1; margin-left: 0.6rem; }
   button.topico[aria-expanded="true"]::after { content: '−' / ''; }
   .topico-corpo { padding: 0.2rem 0.4rem 0.8rem; }
+  .sn-cartao { margin: 0.7rem 0; padding: 0.4rem 0.9rem 0.5rem; border: 1px solid var(--borda); border-radius: 12px; background: var(--cartao); }
+  .sn-cartao-titulo { margin: 0.4rem 0 0.2rem; font-size: 1.1rem; }
+  .sn-nivel { display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.6rem; border: 1.5px solid currentColor; border-radius: 99px; font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
+  .sn-bom { color: #8fd19a; } .sn-misto { color: #e2c75a; } .sn-tenso { color: #e8907a; } .sn-quieto { color: #b9b2cf; }
+  .sn-ajuda { border-left: 3px solid var(--borda); padding-left: 0.6rem; }
   #avisos { z-index: 5; position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
   #avisos:empty { display: none; }
   dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }
@@ -1408,7 +1414,7 @@
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
   <p>Imagens das runas: feitas por código com o desenho das letras da fonte GNU FreeMono (licença GPL com exceção de fonte), sobre fundo desenhado pelo Ânima. Os desenhos do I Ching também são feitos por código.</p>
-  <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts.</p>
+  <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts. Os símbolos dos signos e dos planetas nas imagens da sinastria vêm de um recorte da fonte DejaVu Sans (Bitstream Vera e DejaVu, licença livre que permite copiar e usar; o texto está em fontes/LICENCA-dejavu.txt).</p>
   <p>Sons da abertura: "Singing bowl from Nepal - Key A", de sonocrea, licença Creative Commons Atribuição 4.0 (freesound.org/people/sonocrea/sounds/848194). "Tingsha Cymbal", de steffcaffrey, domínio público (CC0) (freesound.org/people/steffcaffrey/sounds/435074). As duas tigelas eletrônicas são feitas pelo próprio app.</p>
   <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido em Ajustes, Sons e vibração, é criado na hora.</p>
   <p>Sons dos oráculos: dados, "Rolling Dice_ wooden surface", de ARodLRU2018 (freesound.org/people/ARodLRU2018/sounds/662320), e "Dice 5", de CAT-FOX_ALEX (freesound.org/people/CAT-FOX_ALEX/sounds/869921). Ossos, "Wood_Bones_Break_Quick_Dry - 01", de LamaMakesMusic (freesound.org/people/LamaMakesMusic/sounds/403645), e "Cracking bone while sleeping", de Sadiquecat (freesound.org/people/Sadiquecat/sounds/774962). Todos domínio público (CC0), cortados e com o volume ajustado. Moedas, varetas, pedras, páginas e os ambientes são feitos pelo app.</p>
@@ -1536,13 +1542,26 @@
   </div>
   <div id="sn-resultado" hidden>
     <h3 id="sn-res-titulo" tabindex="-1"></h3>
-    <div id="sn-res-texto"></div>
-    <button id="sn-ouvir">Ouvir de novo</button>
-    <button id="sn-mandar">Mandar o texto</button>
-    <button id="sn-ler">Ler os contatos, com os significados</button>
+    <img id="sn-capa" alt="" hidden style="display:block;max-width:100%;height:auto;margin:8px auto;border-radius:10px">
+    <p id="sn-res-resumo"></p>
+    <button id="sn-ouvir-resumo">Ouvir o resumo da relação</button>
+    <div id="sn-temas"></div>
+    <img id="sn-roda" alt="" hidden style="display:block;max-width:100%;height:auto;margin:12px auto;border-radius:10px">
+    <button id="sn-mandar-capa">Mandar a capa</button>
+    <button id="sn-guardar-capa">Guardar a capa na galeria</button>
     <button id="sn-mandar-roda">Mandar a imagem da roda dupla</button>
     <button id="sn-guardar-roda">Guardar a imagem da roda dupla na galeria</button>
-    <img id="sn-roda" alt="" aria-hidden="true" hidden style="display:block;max-width:100%;height:auto;margin:12px auto">
+    <h3 class="topico-titulo"><button class="topico" id="sn-todos" aria-expanded="false" aria-controls="sn-todos-corpo">Todos os contatos, casas e mapa composto</button></h3>
+    <div id="sn-todos-corpo" class="topico-corpo" hidden>
+      <div id="sn-res-texto"></div>
+      <button id="sn-ouvir">Ouvir de novo</button>
+      <button id="sn-mandar">Mandar o texto</button>
+      <button id="sn-ler">Ler os contatos, com os significados</button>
+    </div>
+    <h3>PDF da sinastria</h3>
+    <p class="ajuda">Junta a capa, a imagem da roda dupla e todas as explicações num PDF, com o texto legível por leitor de tela.</p>
+    <button class="principal" id="sn-pdf-guardar">Gerar o PDF e guardar em Download</button>
+    <button id="sn-pdf-mandar">Gerar o PDF e mandar</button>
   </div>
   <div id="sn-leitura" hidden>
     <h3 id="sn-leitura-titulo" tabindex="-1">Leitura da sinastria</h3>
@@ -1696,6 +1715,7 @@
 <script src="sinastria-motor.js"></script>
 <script src="sinastria-dados.js"></script>
 <script src="sinastria-roda.js"></script>
+<script src="sinastria-temas.js"></script>
 <script src="sinastria.js"></script>
 <script src="cabala-dados.js"></script>
 <script src="cabala.js"></script>

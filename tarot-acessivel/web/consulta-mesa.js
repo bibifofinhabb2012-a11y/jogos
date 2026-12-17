@@ -1,4 +1,4 @@
-// Ânima 1.41: entrada nova (Consultar e Jogar agora), mesa da consulta, resultados guardados sozinhos,
+// Ânima 1.42: entrada nova (Consultar e Jogar agora), mesa da consulta, resultados guardados sozinhos,
 // recados e arquivo do consulente. Carregado depois de consulentes.js (usa o modelo e as funções cs* de lá).
 //
 // Regras:

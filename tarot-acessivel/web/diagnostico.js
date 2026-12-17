@@ -5,7 +5,7 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
-  '1.41': [
+  '1.42': [
     ['Entrada: Consultar e Jogar agora (novo)', [
       ['A tela inicial tem Consultar, Jogar agora, Consulentes e Perfil e ajustes. Repetir: <oráculo> aparece depois do primeiro uso. Voltar para a consulta em andamento só aparece quando há uma.', 'testado no navegador, sem TalkBack'],
       ['Consultar pede o consulente (escolher ou criar só com o nome) e mostra os oráculos numa lista plana, cada um com uma linha de descrição. Dá para começar sem marcar nenhum.', 'testado no navegador; leitura das caixas no TalkBack não testada'],

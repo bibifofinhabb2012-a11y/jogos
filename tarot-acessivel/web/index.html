@@ -57,7 +57,7 @@
   .lado > * { flex: 1; }
   label { display: block; margin: 0.7rem 0 0.2rem; }
   label.marca { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; }
-  label.marca input { width: 1.5rem; height: 1.5rem; }
+  label.marca input { width: 1.5rem; height: 1.5rem; flex: none; }
   select, input[type=text], input[type=number], input[type=password] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
     background: var(--campo); color: var(--campo-texto); }
   input[type=range] { width: 100%; min-height: 2.6rem; }
@@ -83,6 +83,9 @@
   .lista-conversa li.minha { align-self: flex-end; border-bottom-right-radius: 0.2rem; background: color-mix(in srgb, var(--borda) 30%, var(--cartao)); }
   .lista-conversa .quem { display: block; font-size: 0.78rem; opacity: 0.8; font-weight: 700; }
   #chat-caixa textarea { width: 100%; }
+  #ms-guardar-lista, #ms-apagar { display: none !important; } /* o resultado já é guardado pela consulta */
+  .img-fechada:not(.img-aberta) { display: none !important; }
+  body.imagens-abertas .img-fechada { display: block !important; }
   .resultado-item { background: var(--cartao); border-radius: 0.6rem; padding: 0.4rem 0.9rem; margin: 0.6rem 0; }
   .resultado-item summary { min-height: 2.8rem; display: flex; align-items: center; cursor: pointer; font-weight: bold; }
   .barra-consulta { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
@@ -1069,6 +1072,9 @@
   <label for="cf-volume-abertura">Volume do som de abertura</label>
   <input type="range" id="cf-volume-abertura" min="0" max="100" step="5">
   <label class="marca"><input type="checkbox" id="cf-falar-boas-vindas"> Falar "Bem-vindo(a) ao Ânima" ao abrir</label>
+  <h3>Imagens dos resultados</h3>
+  <label class="marca"><input type="checkbox" id="cf-imagens-abertas"> Mostrar as imagens dos resultados já abertas</label>
+  <p class="ajuda">Desligado, cada resultado traz o botão Mostrar a imagem. O leitor de tela não lê as imagens de qualquer jeito.</p>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1327,6 +1333,9 @@
 <!-- ===================== Como usar ===================== -->
 <section class="tela" id="tela-como" hidden>
   <h2 tabindex="-1">Como usar</h2>
+  <h3>Consultar e Jogar agora</h3>
+  <p>Consultar é para uma pessoa: escolha ou crie o consulente e marque os oráculos. Abre a consulta, onde cada oráculo é um botão, pendente até ser jogado. O resultado entra na consulta sozinho, com a pergunta que você escreveu. Dentro do oráculo, Outra jogada repete o oráculo e Voltar à consulta traz de volta. Em cada resultado há a Anotação, só sua, e o Recado, que vai no arquivo. Para a próxima consulta guarda um lembrete que aparece quando a mesma pessoa voltar. Mandar o arquivo gera um PDF com todas as consultas da pessoa, da mais nova para a mais antiga, com perguntas, imagens, textos e recados, sem as suas anotações, e abre o compartilhar do celular.</p>
+  <p>Jogar agora é para você, sem ficha: escolha o oráculo e jogue. O que sair fica em Para mim, em Consulentes. Repetir, na tela inicial, abre de novo o último oráculo.</p>
   <h3>Baralho em PDF</h3>
   <p>Dá para trazer um baralho de um arquivo PDF: o PDF de imprimir, com várias cartas por folha, ou um PDF com uma carta por página. Para um baralho novo: Adicionar um baralho, De um arquivo PDF, escolha o modelo das cartas (assim elas já vêm com os nomes) e toque em Criar. Para um baralho que já existe: na tela dele, Trazer as cartas de um arquivo PDF.</p>
   <p>O app lê o PDF e diz quantas cartas achou em cada página. As cartas entram na ordem em que aparecem: página por página, de cima para baixo e da esquerda para a direita. Por isso, o modelo de nomes precisa estar na mesma ordem do PDF; confira algumas cartas depois, ou mude o nome de cada uma na tela da carta.</p>
@@ -1622,7 +1631,7 @@
       <button id="ms-guardar-pdf">Guardar a consulta em PDF</button>
       <button id="ms-mandar-pdf">Mandar a consulta em PDF</button>
     </div>
-    <button id="ms-minhas">Minhas consultas deste oráculo</button>
+    <button id="ms-minhas">Resultados antigos deste oráculo</button>
     <ul id="ms-minhas-lista" class="lista" hidden></ul>
     <button id="ms-livreto-guardar">Guardar o livreto deste oráculo em PDF</button>
     <button id="ms-livreto-mandar">Mandar o livreto deste oráculo em PDF</button>

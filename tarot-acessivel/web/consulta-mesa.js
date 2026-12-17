@@ -1,4 +1,4 @@
-// Ânima 1.42: entrada nova (Consultar e Jogar agora), mesa da consulta, resultados guardados sozinhos,
+// Ânima 1.41: entrada nova (Consultar e Jogar agora), mesa da consulta, resultados guardados sozinhos,
 // recados e arquivo do consulente. Carregado depois de consulentes.js (usa o modelo e as funções cs* de lá).
 //
 // Regras:
@@ -11,7 +11,7 @@
 'use strict';
 
 const CS_EU = 'q-eu', CS_ANT = 'tarot.consultaAnterior', CS_ULT = 'tarot.ultimoOraculo';
-let csVendoQ = null, csModoNova = 'nova', csMarcados = new Set(), csConsulentePre = null, csUltimoItemId = null;
+let csAbrirId = null, csVendoQ = null, csModoNova = 'nova', csMarcados = new Set(), csConsulentePre = null, csUltimoItemId = null;
 
 const csEhEu = (q) => !!(q && q.eu);
 const csDebounce = (f, ms) => { let t = 0; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms || 700); }; };
@@ -283,7 +283,7 @@ function csDesenharItem(q, x) {
   const d = document.createElement('details'); d.className = 'resultado-item';
   const s = document.createElement('summary');
   s.textContent = csNomeOraculo(x.tipo) + ': ' + x.titulo + (x.pergunta ? '. Pergunta: ' + x.pergunta : '') + (x.recado ? ', com recado' : '');
-  d.appendChild(s); d.open = x.id === csUltimoItemId;
+  d.appendChild(s); d.open = x.id === csAbrirId;
   if (x.pergunta) { const p = document.createElement('p'); p.textContent = 'Pergunta: ' + x.pergunta; d.appendChild(p); }
   String(x.texto || '').split('\n').filter((l) => l.trim()).forEach((l) => { const p = document.createElement('p'); p.textContent = l; d.appendChild(p); });
   // imagem: só aparece se a pessoa pedir
@@ -356,6 +356,7 @@ PREPARAR.consulta = () => {
   $('cc-mudar').hidden = eu;
   const caixa = $('cc-itens'); caixa.innerHTML = '';
   $('cc-vazio').hidden = itens.length > 0;
+  csAbrirId = csUltimoItemId === '*' ? (itens.length ? itens[itens.length - 1].id : null) : csUltimoItemId;
   itens.forEach((x) => caixa.appendChild(csDesenharItem(q, x)));
   csUltimoItemId = null;
   $('cc-nota').value = q.nota || ''; $('cc-recado').value = q.recado || ''; $('cc-proxima').value = q.proxima || '';
@@ -463,7 +464,7 @@ function csCriarBarra(tela) {
   const outra = document.createElement('button'); outra.className = 'cs-outra';
   outra.onclick = () => { const q = csAtiva(), o = CS_ORACULOS.find((x) => x.id === csOraculoDaTela(tela)); if (q && o) csAbrirOraculo(q, o); };
   const v = document.createElement('button'); v.className = 'cs-volta';
-  v.onclick = () => { const q = csAtiva(); if (!q) return; csVendoQ = q.id; pilha.length = 0; pilha.push('inicio'); ir('consulta', true); };
+  v.onclick = () => { const q = csAtiva(); if (!q) return; csVendoQ = q.id; csUltimoItemId = '*'; pilha.length = 0; pilha.push('inicio'); ir('consulta', true); };
   barra.appendChild(outra); barra.appendChild(v);
   const fim = Array.from(sec.children).filter((el) => el.matches('button.voltar')).pop();
   if (fim) sec.insertBefore(barra, fim); else sec.appendChild(barra);

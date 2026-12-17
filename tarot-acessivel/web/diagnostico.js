@@ -6,64 +6,29 @@
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
   '1.41': [
-    ['Telas mais simples (novo)', [
-      ['A tela inicial tem Consultar, Consulentes e baralhos e Perfil e ajustes. Atualizar e Voltar para a consulta ou tiragem em andamento só aparecem quando valem.', 'testado no navegador, sem TalkBack'],
-      ['Consultar tem dois caminhos: Um oráculo agora (lista por grupo, sem ficha) e Consulta com consulente.', 'testado no navegador, sem TalkBack'],
-      ['Nova consulta: Passo 1, escolher ou criar o consulente (pergunta e tema ficam recolhidos). Passo 2, grupos de oráculos recolhidos, cada um diz quantos marcou. Predefinições recolhidas.', 'testado no navegador; leitura dos grupos recolhíveis no TalkBack não testada'],
-      ['Consulentes e baralhos reúne os consulentes, as tiragens guardadas e os baralhos. Perfil e ajustes reúne Perfil, Ajustes, celular como baralho, Diagnóstico e Como usar.', 'testado no navegador'],
-      ['Na ficha do consulente e na consulta, um botão Arquivo abre a tela com duas perguntas (para quem é: para mim ou para entregar; formato: PDF ou texto) e os botões Guardar e Mandar. Texto só aparece em Para entregar e só se manda.', 'testado no navegador; PDF no aparelho não testado'],
-      ['Praticar (estudo e quiz) saiu do app.', 'conferido no navegador']
-    ]]
-  ],
-  '1.40': [
-    ['Visual novo (novo)', [
-      ['Nos menus (início, Oráculos por grupo, Biblioteca, Mais oráculos, Ajustes) cada botão mostra o título em cima e a descrição embaixo. O TalkBack deve ler o texto inteiro, como antes, uma vez só.', 'nomes falados conferidos no navegador; TalkBack não testado'],
-      ['Um traço dourado aparece sob o título de cada tela. Em Aparência e artes há três ajustes novos: traço sob os títulos, menus com título e descrição em linhas separadas e espaço entre os itens (confortável ou compacto). O modo simples tira o traço.', 'testado no navegador'],
-      ['Resultados de Cabala, Cálculos, I Ching, Mapa astral e Mais oráculos aparecem em blocos de leitura, um por frase.', 'testado no navegador']
+    ['Entrada: Consultar e Jogar agora (novo)', [
+      ['A tela inicial tem Consultar, Jogar agora, Consulentes e Perfil e ajustes. Repetir: <oráculo> aparece depois do primeiro uso. Voltar para a consulta em andamento só aparece quando há uma.', 'testado no navegador, sem TalkBack'],
+      ['Consultar pede o consulente (escolher ou criar só com o nome) e mostra os oráculos numa lista plana, cada um com uma linha de descrição. Dá para começar sem marcar nenhum.', 'testado no navegador; leitura das caixas no TalkBack não testada'],
+      ['Jogar agora abre a lista de oráculos sem pedir nome. O que sair fica em Para mim, que aparece também em Consulentes.', 'testado no navegador, sem TalkBack'],
+      ['Cartas e baralhos: o botão Meus baralhos fica na tela Cartas: nova tiragem. Consulentes tem só a lista de pessoas, Para mim e as tiragens guardadas.', 'testado no navegador']
     ]],
-    ['Imagens novas (novo)', [
-      ['A roda do Mapa astral tem o estilo da Sinastria: signos com símbolos, casas em números romanos, aspectos coloridos e tabela embaixo. Mandar e guardar a roda continuam.', 'testado no Chromium; na WebView do celular não testado'],
-      ['Cabala: depois de cada resultado aparece o desenho da Árvore da Vida, com as esferas do resultado em destaque. Há botões para mandar e guardar o desenho.', 'testado no Chromium; na WebView do celular não testado'],
-      ['A imagem do I Ching usa o fundo estrelado e as letras do app.', 'testado no Chromium']
-    ]]
-  ],
-  '1.39': [
-    ['Sinastria por temas (novo)', [
-      ['Depois de Calcular a sinastria aparecem a capa, um resumo e sete cartões: Sintonia de comunicação, Química de romance, Segurança emocional, Compromisso (casas), Aspectos de suporte, Desafios e crescimento, Onde se opõem e se completam. Cada um tem um nível em palavras (sem porcentagem) e um botão "Detalhes".', 'testado no navegador, sem TalkBack'],
-      ['O botão Detalhes abre e fecha o texto e o TalkBack diz "expandido" ou "recolhido". A lista antiga de contatos fica em "Todos os contatos, casas e mapa composto".', 'testado no navegador; fala no TalkBack não testada'],
-      ['Sem a hora de nascimento de uma das pessoas, o cartão Compromisso avisa que faltam as casas.', 'testado no navegador']
+    ['Mesa da consulta (novo)', [
+      ['A consulta abre direto na mesa: oráculos como botões com pendente ou N jogadas, Adicionar outro oráculo, resultados, anotações e recados, ações.', 'testado no navegador; TalkBack não testado'],
+      ['Jogar um oráculo guarda o resultado sozinho e fala Guardado na consulta. No oráculo há Outra jogada e Voltar à consulta, sem botão de guardar. Ao voltar, o último resultado vem aberto.', 'testado no navegador com I Ching e Cartas; os outros oráculos não foram jogados um a um'],
+      ['Cada resultado tem a pergunta, o texto, o botão Mostrar a imagem, Anotação (só sua), Recado (vai no arquivo), Mandar o texto e Tirar da consulta.', 'testado no navegador'],
+      ['Cartas: a pergunta escrita antes de tirar vira o título do resultado. O I Ching já vem com a pergunta da última jogada de cartas, e dá para trocar ou apagar.', 'testado no navegador'],
+      ['Em Para a próxima consulta escreva um lembrete: na consulta seguinte com a mesma pessoa ele aparece no alto, com Apagar o lembrete.', 'testado no navegador'],
+      ['Encerrar a consulta fica na mesa, o botão some e o arquivo continua disponível.', 'testado no navegador']
     ]],
-    ['Imagens e PDF da sinastria (novo)', [
-      ['A capa (duas rodas ligadas, com Sol, Lua e Ascendente) e a roda dupla (pessoa 1 por dentro em dourado, pessoa 2 por fora em prata, casas em números romanos) mandam e guardam na galeria. Os símbolos dos signos aparecem como símbolos, não como emoji colorido.', 'testado no Chromium; na WebView do celular não testado'],
-      ['"Gerar o PDF e guardar em Download" e "Gerar o PDF e mandar" montam um PDF de cerca de 7 folhas: capa, resumo, roda dupla, os temas e todos os contatos, com texto legível por leitor de tela.', 'PDF conferido em imagem e texto; abrir no celular não testado']
-    ]]
-  ],
-  '1.38': [
-    ['Tela inicial reorganizada (novo)', [
-      ['A tela inicial tem poucos botões: Nova consulta, Tiragem rápida, Consulentes e arquivos, Oráculos por grupo, Biblioteca, Perfil, Ajustes e Como usar.', 'testado no navegador, sem TalkBack'],
-      ['Oráculos por grupo abre as telas de sempre (I Ching, mapa, sinastria, cálculos, cabala, mais oráculos, praticar) sob títulos de grupo. Biblioteca traz tiragens guardadas, baralhos, computador como baralho e diagnóstico.', 'testado no navegador; títulos no TalkBack não testados']
-    ]],
-    ['Consulentes (novo)', [
-      ['Quem já tinha nome nas tiragens aparece sozinho em Consulentes e arquivos, sem apagar nada.', 'testado no navegador com um histórico de exemplo'],
-      ['Ficha com nome, nascimento, hora, cidade e anotações só suas. Salva sozinha ao digitar.', 'testado no navegador'],
-      ['Apagar o consulente mantém as tiragens em Tiragens guardadas, sem ligação com a pessoa.', 'testado no navegador']
-    ]],
-    ['Consulta com vários oráculos (novo)', [
-      ['Nova consulta: escolher o consulente ou criar um, pergunta, tema e marcar os oráculos por grupo. A fala diz quantos estão marcados.', 'testado no navegador; caixas de seleção no TalkBack não testadas'],
-      ['Predefinições: guardar os oráculos marcados com um nome, usar de novo e apagar.', 'testado no navegador'],
-      ['Mesa da consulta: lista dos oráculos marcados, com Abrir em cada um. No fim de cada oráculo, Guardar este resultado na consulta e Voltar à consulta.', 'testado no navegador'],
-      ['Tiragem de cartas aberta pela consulta já vem com nome e pergunta, e fica ligada a ela. Voltar na mesa leva à consulta.', 'testado no navegador'],
-      ['Consulente com nascimento: o mapa astral abre com a data e a hora preenchidas.', 'testado no navegador'],
-      ['Encerrar a consulta volta ao início e some o botão de voltar à consulta.', 'testado no navegador']
+    ['Arquivo do consulente (novo)', [
+      ['Mandar o arquivo (na consulta e na ficha) gera um PDF com todas as consultas da pessoa, da mais nova para a mais antiga, com perguntas, imagens, textos e recados. Anotações nunca entram. Depois a fala diz folhas e megabytes.', 'PDF montado no navegador (3 folhas, 0,4 MB com uma tiragem); envio pelo Android não testado'],
+      ['Outras opções do arquivo: tudo da pessoa ou só esta consulta, PDF ou texto, guardar ou mandar.', 'testado no navegador'],
+      ['O link ao vivo continua só nas tiragens de cartas, criado na mesa das cartas como antes. Os outros oráculos nunca vão ao vivo.', 'servidor da mesa não mudou'],
+      ['As imagens do I Ching, mapa, sinastria, cabala e mais oráculos ficam guardadas no aparelho (IndexedDB) e não entram na cópia de segurança.', 'não testado no aparelho']
     ]],
     ['Ações do resultado (novo)', [
       ['Em cada oráculo (I Ching, Cálculos, Mapa, Sinastria, Cabala, Oráculos rápidos, Mais oráculos), depois do resultado há o título Ações do resultado, com os botões sempre na mesma ordem: mandar o texto, mandar a imagem, guardar a imagem, e os extras.', 'testado no navegador; TalkBack não testado'],
       ['Não existe mais o botão Ouvir de novo. O resultado aparece em texto na tela e dá para percorrer com o TalkBack.', 'testado no navegador; TalkBack não testado']
-    ]],
-    ['Arquivo do consulente (novo)', [
-      ['Cada resultado tem a caixa Entregar, desmarcada de início. Anotações são só suas até marcar.', 'testado no navegador'],
-      ['Arquivo completo em PDF (guardar ou mandar), para você. Arquivo para entregar em PDF ou texto, só com o que está marcado. Vale para uma consulta e para a pessoa toda.', 'montagem do PDF testada no navegador; guardar e mandar no aparelho não testados'],
-      ['O link ao vivo continua só nas tiragens de cartas, criado na mesa como antes. Os outros oráculos nunca vão ao vivo.', 'servidor da mesa não mudou']
     ]],
     ['Sons dos oráculos (novo)', [
       ['Ajustes, Sons dos oráculos e ambiente: ligar ou desligar, volume dos sons e do ambiente, e uma caixa por oráculo com som e ambiente. Tudo gerado pelo app, sem arquivo.', 'testado no navegador, sem som real ouvido'],

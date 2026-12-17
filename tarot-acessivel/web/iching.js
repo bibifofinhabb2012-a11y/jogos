@@ -94,7 +94,7 @@ function icAtualizar() {
 PREPARAR.iching = () => {
   $('ic-sacudir').checked = CFG.icSacudir !== false;
   icSoLeitura = null;
-  $('ic-anteriores-lista').hidden = true; $('ic-anteriores').textContent = 'Consultas anteriores (' + icConsultas().length + ')';
+  $('ic-anteriores-lista').hidden = true; $('ic-anteriores').textContent = 'Resultados antigos (' + icConsultas().length + ')';
   $('ic-anteriores').hidden = !icConsultas().length;
   icAtualizar();
   icLigarSensor();

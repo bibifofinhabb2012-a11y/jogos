@@ -63,6 +63,9 @@ class Site {
         h.postDelayed(() -> { if (g == geracao && resp != null) falhou("Demorou mais de 25 segundos. Sem internet, ou o site não respondeu."); }, 25000);
     }
 
+    /** Esquece o que a página escondida guardou (cache e histórico). */
+    void limpar() { if (web != null) { web.clearCache(true); web.clearHistory(); web.clearFormData(); web.loadUrl("about:blank"); } }
+
     void cancelar() { geracao++; resp = null; if (web != null) web.stopLoading(); }
 
     private void injetar() {

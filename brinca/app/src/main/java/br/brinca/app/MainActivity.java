@@ -372,6 +372,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(botao("Baixados", this::mostrarBaixados));
         c.addView(botao("Favoritos", this::mostrarFavoritos));
         c.addView(botao("Ajustes", this::mostrarAjustes));
+        c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         focar(campo);
     }
 
@@ -458,6 +459,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (temProxima) { prox = botao("Próxima página", () -> { pagina++; buscarPagina(); }); c.addView(prox); }
         if (pagina > 1) c.addView(botao("Página anterior", () -> { pagina--; buscarPagina(); }));
         c.addView(botao("Nova busca", this::mostrarBusca));
+        c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         if (!voltando) falar(itens.size() + " resultados");
         focar(t);
     }
@@ -506,6 +508,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(botao("Copiar relatório de erros", () -> { copiar("relatório", Reg.relatorio(versao())); falar("Relatório copiado. Cole na conversa."); }));
         c.addView(botao("Verificar atualização", () -> { falar("Verificando"); atualizador.verificar(); }));
         c.addView(texto("Versão " + versao(), true));
+        c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         c.addView(botao("Voltar", this::mostrarBusca));
         focar(t);
     }
@@ -651,6 +654,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         } else { botaoModo = null; botaoFav = null; }
         c.addView(botao("Silenciar já", this::silenciarJa));
         c.addView(botao("Voltar à lista", () -> onBackPressed()));
+        c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         if (!atual.local()) {
             // a imagem do vídeo vem por último; no modo só áudio fica escondida
             tela_ = new SurfaceView(this);
@@ -888,6 +892,30 @@ public class MainActivity extends Activity implements SensorEventListener {
     static void comandoPos(double seg) {
         MainActivity m = ref;
         if (m != null) m.h.post(() -> m.ctl("to", seg));
+    }
+
+    /**
+     * Fecha de verdade: para o som e os downloads, apaga as buscas (lista, termo, recentes) e o que a página escondida
+     * guardou (cookies, cache, histórico), tira o app dos recentes e mata o processo. Favoritos e baixados ficam.
+     */
+    private void fecharApp() {
+        falar("Fechando e apagando a busca");
+        Reg.a("fechar o app");
+        fecharPlayer();
+        Baixador.cancelarTudo();
+        Dados.limparBuscas(this);
+        termo = ""; itens = new ArrayList<>(); fila = new ArrayList<>(); pagina = 1;
+        try {
+            site.cancelar();
+            site.limpar();
+            android.webkit.CookieManager.getInstance().removeAllCookies(null);
+            android.webkit.CookieManager.getInstance().flush();
+            android.webkit.WebStorage.getInstance().deleteAllData();
+        } catch (Exception e) { /* nada */ }
+        h.postDelayed(() -> {
+            finishAndRemoveTask();
+            h.postDelayed(() -> android.os.Process.killProcess(android.os.Process.myPid()), 300);
+        }, 900);
     }
 
     // chacoalhar para silenciar

@@ -7,7 +7,7 @@
 - **Detalhe:** `ANOTACOES.md`.
 
 ## Estado Atual
-Versão 0.3.1 na branch de trabalho (sem build); a 0.3 foi compilada e testada no Poco: os três sites tocam. Bug achado: "Silenciar já" zerava o volume e o botão Tocar não o devolvia (voltava a tocar mudo); corrigido na 0.3.1, com o ajuste "Silenciar também sai do app".
+Versão 0.3.1 na branch de trabalho (sem build); a 0.3 foi compilada e testada no Poco: os três sites tocam. Bug achado: "Silenciar já" zerava o volume e o botão Tocar não o devolvia (voltava a tocar mudo); corrigido na 0.3.1 (chacoalhar continua saindo do app, por escolha dela). Novo: botão "Fechar o app e apagar a busca" (mata o processo, apaga buscas, cookies e cache; mantém favoritos e baixados).
 
 ## Próximo Passo
 Compilar a 0.3.1 sob ordem. Depois: baixar em paralelo, seletores atualizáveis sem recompilar, continuar de onde parou, playlists, aviso antes de tocar sem fone.

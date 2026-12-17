@@ -337,7 +337,6 @@
   <h2 tabindex="-1" id="ci-titulo">Resultado</h2>
   <p id="ci-tipo" class="ajuda"></p>
   <div id="ci-texto"></div>
-  <button id="ci-ouvir">Ouvir</button>
   <button id="ci-mandar">Mandar o texto</button>
   <button id="ci-mesa" hidden>Abrir a tiragem na mesa</button>
   <label for="ci-nota">Anotação sobre este resultado</label>
@@ -1445,7 +1444,6 @@
     <h3 id="ic-res-titulo" tabindex="-1"></h3>
     <p id="ic-res-pergunta" class="ajuda" hidden></p>
     <div id="ic-res-texto"></div>
-    <button id="ic-ouvir">Ouvir de novo</button>
     <button id="ic-mandar">Mandar a imagem e o texto</button>
     <button id="ic-guardar">Guardar a imagem na galeria</button>
     <canvas id="ic-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
@@ -1473,7 +1471,6 @@
   <div id="cl-resultado" hidden>
     <h3 id="cl-res-titulo" tabindex="-1"></h3>
     <div id="cl-res-texto"></div>
-    <button id="cl-ouvir">Ouvir de novo</button>
     <button id="cl-mandar">Mandar o texto</button>
   </div>
   <button id="cl-esquecer">Apagar o nome e a data guardados neste aparelho</button>
@@ -1497,7 +1494,6 @@
   <div id="mp-resultado" hidden>
     <h3 id="mp-res-titulo" tabindex="-1"></h3>
     <div id="mp-res-texto"></div>
-    <button id="mp-ouvir">Ouvir de novo</button>
     <button id="mp-mandar">Mandar o texto</button>
     <button id="mp-mandar-roda">Mandar a imagem da roda</button>
     <button id="mp-guardar-roda">Guardar a imagem da roda na galeria</button>
@@ -1507,7 +1503,6 @@
   <div id="mp-leitura" hidden>
     <h3 id="mp-leitura-titulo" tabindex="-1">Leitura do mapa</h3>
     <div id="mp-leitura-texto"></div>
-    <button id="mp-ouvir-leitura">Ouvir a leitura de novo</button>
     <button id="mp-mandar-leitura">Mandar o mapa e a leitura</button>
   </div>
   <h3 id="mp-salvos-titulo" hidden>Mapas guardados</h3>
@@ -1532,7 +1527,6 @@
     <h3 id="sn-res-titulo" tabindex="-1"></h3>
     <img id="sn-capa" alt="" hidden style="display:block;max-width:100%;height:auto;margin:8px auto;border-radius:10px">
     <p id="sn-res-resumo"></p>
-    <button id="sn-ouvir-resumo">Ouvir o resumo da relação</button>
     <div id="sn-temas"></div>
     <img id="sn-roda" alt="" hidden style="display:block;max-width:100%;height:auto;margin:12px auto;border-radius:10px">
     <button id="sn-mandar-capa">Mandar a capa</button>
@@ -1542,7 +1536,6 @@
     <h3 class="topico-titulo"><button class="topico" id="sn-todos" aria-expanded="false" aria-controls="sn-todos-corpo">Todos os contatos, casas e mapa composto</button></h3>
     <div id="sn-todos-corpo" class="topico-corpo" hidden>
       <div id="sn-res-texto"></div>
-      <button id="sn-ouvir">Ouvir de novo</button>
       <button id="sn-mandar">Mandar o texto</button>
       <button id="sn-ler">Ler os contatos, com os significados</button>
     </div>
@@ -1554,7 +1547,6 @@
   <div id="sn-leitura" hidden>
     <h3 id="sn-leitura-titulo" tabindex="-1">Leitura da sinastria</h3>
     <div id="sn-leitura-texto"></div>
-    <button id="sn-ouvir-leitura">Ouvir a leitura de novo</button>
     <button id="sn-mandar-leitura">Mandar a sinastria e a leitura</button>
   </div>
   <h3 id="sn-salvos-titulo" hidden>Sinastrias guardadas</h3>
@@ -1585,7 +1577,6 @@
     <img id="cb-arvore" alt="" aria-hidden="true" hidden style="display:block;max-width:100%;height:auto;margin:12px auto;border-radius:10px">
     <button id="cb-mandar-img">Mandar o desenho da árvore</button>
     <button id="cb-guardar-img">Guardar o desenho da árvore na galeria</button>
-    <button id="cb-ouvir">Ouvir de novo</button>
     <button id="cb-mandar">Mandar o texto</button>
   </div>
   <button class="voltar">Voltar</button>
@@ -1606,7 +1597,6 @@
   <div id="or-resultado" hidden>
     <h3 id="or-res-titulo" tabindex="-1"></h3>
     <div id="or-res-texto"></div>
-    <button id="or-ouvir">Ouvir de novo</button>
     <button id="or-mandar">Mandar o texto</button>
   </div>
   <button class="voltar">Voltar</button>
@@ -1630,7 +1620,6 @@
       <h3 id="ms-res-titulo" tabindex="-1"></h3>
       <div id="ms-res-texto"></div>
       <canvas id="ms-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
-      <button id="ms-ouvir">Ouvir de novo</button>
       <button id="ms-guardar-lista">Guardar na minha lista</button>
       <button id="ms-apagar" hidden>Apagar esta consulta da minha lista</button>
       <button id="ms-mandar-texto">Mandar o texto</button>
@@ -1737,6 +1726,7 @@
 <script src="anotacoes.js"></script>
 <script src="consulta.js"></script>
 <script src="consulentes.js"></script>
+<script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>
 <script src="pdfbaralho.js"></script>

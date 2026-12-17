@@ -56,6 +56,10 @@ const DIAG_LISTAS = {
       ['Consulente com nascimento: o mapa astral abre com a data e a hora preenchidas.', 'testado no navegador'],
       ['Encerrar a consulta volta ao início e some o botão de voltar à consulta.', 'testado no navegador']
     ]],
+    ['Ações do resultado (novo)', [
+      ['Em cada oráculo (I Ching, Cálculos, Mapa, Sinastria, Cabala, Oráculos rápidos, Mais oráculos), depois do resultado há o título Ações do resultado, com os botões sempre na mesma ordem: mandar o texto, mandar a imagem, guardar a imagem, e os extras.', 'testado no navegador; TalkBack não testado'],
+      ['Não existe mais o botão Ouvir de novo. O resultado aparece em texto na tela e dá para percorrer com o TalkBack.', 'testado no navegador; TalkBack não testado']
+    ]],
     ['Arquivo do consulente (novo)', [
       ['Cada resultado tem a caixa Entregar, desmarcada de início. Anotações são só suas até marcar.', 'testado no navegador'],
       ['Arquivo completo em PDF (guardar ou mandar), para você. Arquivo para entregar em PDF ou texto, só com o que está marcado. Vale para uma consulta e para a pessoa toda.', 'montagem do PDF testada no navegador; guardar e mandar no aparelho não testados'],

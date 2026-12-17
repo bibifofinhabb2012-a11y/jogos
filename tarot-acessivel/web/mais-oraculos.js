@@ -71,7 +71,6 @@ function maisExibir(r, indiceSalvo) {
 
 // ---------------------------------------------------------------- botões do resultado
 const maisImg = () => $('ms-canvas').toDataURL('image/jpeg', 0.9);
-$('ms-ouvir').onclick = () => { if (maisR) falar(maisTexto(maisDef, maisR).join(' ')); };
 $('ms-guardar-lista').onclick = () => {
   if (!maisR) return;
   maisGuardarConsulta(maisDef.id, maisR);

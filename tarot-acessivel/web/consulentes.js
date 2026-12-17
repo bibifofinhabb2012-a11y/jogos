@@ -457,7 +457,6 @@ PREPARAR['consulta-item'] = () => {
   $('ci-nota').value = x.nota || ''; $('ci-entregar').checked = x.entregar;
   $('ci-mesa').hidden = x.k !== 'leitura';
 };
-$('ci-ouvir').onclick = () => { if (csItemAtual) falar(csItemAtual.titulo + '. ' + csItemAtual.texto.replace(/\n/g, '. ')); };
 $('ci-mandar').onclick = () => { if (csItemAtual) A.mandarTexto(csItemAtual.titulo + '\n' + csItemAtual.texto); };
 $('ci-mesa').onclick = () => {
   const x = csItemAtual;

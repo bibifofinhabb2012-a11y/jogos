@@ -300,7 +300,6 @@ PREPARAR.calculos = () => {
 $('b-calculos').onclick = () => ir('calculos');
 $('cl-calcular').onclick = clCalcular;
 ['cl-nome', 'cl-nasc', 'cl-ref', 'cl-busca'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clCalcular(); } }));
-$('cl-ouvir').onclick = () => { if (clUltimo) falar(clUltimo.partes.join(' ')); };
 $('cl-mandar').onclick = () => { if (clUltimo) A.mandarTexto(clUltimo.titulo + '\n' + clUltimo.partes.join('\n')); };
 $('cl-esquecer').onclick = () => {
   guardar(CL_CHAVE, {}); $('cl-nome').value = ''; $('cl-nasc').value = ''; falar('Apaguei o nome e a data guardados neste aparelho.');

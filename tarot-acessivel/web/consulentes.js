@@ -427,7 +427,7 @@ $('cc-mudar').onclick = () => {
 $('cc-encerrar').onclick = () => {
   csGravarNotaConsulta();
   csDefinirAtiva(null);
-  falar('Consulta encerrada. Ela continua guardada em Arquivo e baralhos.');
+  falar('Consulta encerrada. Ela continua guardada em Consulentes e baralhos.');
   pilha.length = 0; ir('inicio', true);
 };
 $('cc-apagar').onclick = async () => {
@@ -517,7 +517,7 @@ function csCriarBarra(tela, id) {
   barra.className = 'barra-consulta'; barra.hidden = true; barra.dataset.tela = tela;
   const h = document.createElement('h3'); h.textContent = 'Consulta em andamento'; barra.appendChild(h);
   if (id) {
-    const g = document.createElement('button'); g.textContent = 'Guardar este resultado na consulta';
+    const g = document.createElement('button'); g.textContent = 'Guardar na consulta';
     g.onclick = () => csGuardarResultado(id); barra.appendChild(g);
   } else {
     const p = document.createElement('p'); p.className = 'ajuda'; p.textContent = 'As cartas desta tiragem ficam na consulta sozinhas.'; barra.appendChild(p);
@@ -628,15 +628,32 @@ function csAbrirArquivo(ficha) {
   else { const q = csDaConsulta(); csArqCtx = { c: q && csConsulente(q.consulenteId), q }; }
   ir('arquivo');
 }
-PREPARAR.arquivo = () => { $('ar-titulo').textContent = csArqCtx && csArqCtx.q ? 'Arquivo desta consulta' : 'Arquivo da pessoa'; };
+PREPARAR.arquivo = () => { csArqFormatos(); $('ar-titulo').textContent = csArqCtx && csArqCtx.q ? 'Arquivo desta consulta' : 'Arquivo da pessoa'; };
 $('cn-arquivo').onclick = () => csAbrirArquivo(true);
 $('cc-arquivo').onclick = () => csAbrirArquivo(false);
 const csArq = (modo, acao) => () => { if (csArqCtx) csArquivo(csArqCtx.c, csArqCtx.q, modo, acao); };
-$('ar-completo-g').onclick = csArq('completo', 'guardar');
-$('ar-completo-m').onclick = csArq('completo', 'mandar');
-$('ar-entrega-g').onclick = csArq('entrega', 'guardar');
-$('ar-entrega-m').onclick = csArq('entrega', 'mandar');
-$('ar-texto').onclick = csArq('entrega', 'texto');
+// Duas perguntas: para quem (completo ou entrega) e formato (PDF; texto só para entregar). Texto só se manda.
+function csArqFormatos() {
+  const entrega = $('ar-versao').value === 'entrega', f = $('ar-formato'), ant = f.value;
+  f.innerHTML = '';
+  [['pdf', 'PDF']].concat(entrega ? [['texto', 'Texto para colar numa mensagem']] : []).forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; f.appendChild(o); });
+  f.value = Array.from(f.options).some((o) => o.value === ant) ? ant : 'pdf';
+  csArqAviso();
+}
+function csArqAviso() {
+  const texto = $('ar-formato').value === 'texto';
+  $('ar-guardar').hidden = texto;
+  $('ar-aviso').textContent = texto ? 'Texto só se manda: não há como guardar.' : '';
+}
+$('ar-versao').onchange = csArqFormatos;
+$('ar-formato').onchange = csArqAviso;
+const csArqFazer = (acao) => () => {
+  if (!csArqCtx) return;
+  const modo = $('ar-versao').value, texto = $('ar-formato').value === 'texto';
+  csArquivo(csArqCtx.c, csArqCtx.q, modo, texto ? 'texto' : acao);
+};
+$('ar-guardar').onclick = csArqFazer('guardar');
+$('ar-mandar').onclick = csArqFazer('mandar');
 
 // depois da sincronia com o computador, recarrega do armazenamento
 window.csRecarregar = () => {

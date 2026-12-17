@@ -4,24 +4,32 @@ import org.json.JSONObject;
 
 /** Um vídeo da lista. */
 class Item {
-    String k = "", t = "", d = "", v = "", n = "";
+    String k = "", t = "", d = "", v = "", n = "", s = "", u = "";
 
     static Item de(JSONObject o) {
         Item i = new Item();
-        i.k = o.optString("k"); i.t = o.optString("t"); i.d = o.optString("d"); i.v = o.optString("v"); i.n = o.optString("n");
+        i.k = o.optString("k"); i.t = o.optString("t"); i.d = o.optString("d"); i.v = o.optString("v"); i.n = o.optString("n"); i.s = o.optString("s"); i.u = o.optString("u");
         return i;
     }
     JSONObject json() {
-        try { return new JSONObject().put("k", k).put("t", t).put("d", d).put("v", v).put("n", n); }
+        try { return new JSONObject().put("k", k).put("t", t).put("d", d).put("v", v).put("n", n).put("s", s).put("u", u); }
         catch (Exception e) { return new JSONObject(); }
     }
+    /** Endereço da página do vídeo; favoritos antigos (0.1) só tinham a chave do Pornhub. */
+    String url() {
+        if (!u.isEmpty()) return u;
+        return "https://www.pornhub.com/view_video.php?viewkey=" + k;
+    }
+    String siteId() { return s.isEmpty() ? "ph" : s; }
+    boolean local() { return "local".equals(s); }
+
     /** Texto falado numa frase só. */
     String falado() {
-        StringBuilder s = new StringBuilder(t.isEmpty() ? "Sem título" : t);
-        if (!d.isEmpty()) s.append(", ").append(duracaoFalada(d));
-        if (!v.isEmpty()) s.append(", ").append(v).append(" visualizações");
-        if (!n.isEmpty()) s.append(", nota ").append(n);
-        return s.toString();
+        StringBuilder sb = new StringBuilder(t.isEmpty() ? "Sem título" : t);
+        if (!d.isEmpty()) sb.append(", ").append(duracaoFalada(d));
+        if (!v.isEmpty()) sb.append(", ").append(v).append(" visualizações");
+        if (!n.isEmpty()) sb.append(", nota ").append(n);
+        return sb.toString();
     }
     /** "12:05" vira "12 minutos e 5 segundos"; "1:02:03" vira "1 hora, 2 minutos e 3 segundos". */
     static String duracaoFalada(String d) {

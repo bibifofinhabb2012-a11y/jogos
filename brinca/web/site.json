@@ -1,7 +1,28 @@
 {
-  "base": "https://www.pornhub.com",
-  "busca": "/video/search?search=%s&page=%d",
-  "video": "/view_video.php?viewkey=%s",
-  "hosts": ["pornhub.com", "phncdn.com", "phprcdn.com"],
-  "cookies": ["accessAgeDisclaimerPH=1", "accessAgeDisclaimerUK=1", "cookiesBannerSeen=1", "hasVisited=1"]
+  "sites": [
+    {
+      "id": "ph", "nome": "Pornhub",
+      "base": "https://www.pornhub.com",
+      "busca": "/video/search?search=%s&page=%d", "pag0": 1,
+      "hosts": ["pornhub.com", "phncdn.com", "phprcdn.com"],
+      "cookies": ["accessAgeDisclaimerPH=1", "accessAgeDisclaimerUK=1", "cookiesBannerSeen=1", "hasVisited=1"],
+      "extrair": "extrair-ph.js"
+    },
+    {
+      "id": "xv", "nome": "XVideos",
+      "base": "https://www.xvideos.com",
+      "busca": "/?k=%s&p=%d", "pag0": 0,
+      "hosts": ["xvideos.com", "xvideos-cdn.com"],
+      "cookies": [],
+      "extrair": "extrair-xv.js"
+    },
+    {
+      "id": "xh", "nome": "xHamster",
+      "base": "https://xhamster.com",
+      "busca": "/search/%s?page=%d", "pag0": 1,
+      "hosts": ["xhamster.com", "xhcdn.com", "xhpingcdn.com"],
+      "cookies": [],
+      "extrair": "extrair-xh.js"
+    }
+  ]
 }

@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- atualização automática: instala a versão nova do próprio app -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
@@ -40,6 +41,11 @@
             android:name=".Reproducao"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".Baixador"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <receiver android:name=".Atualizar$Resultado" android:exported="false" />
         <receiver android:name=".Atualizar$Instalado" android:exported="false">

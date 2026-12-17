@@ -20,25 +20,46 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Configuração das duas páginas escondidas (a que lê os resultados e a do vídeo): só o site e os servidores de mídia dele
- * podem carregar; o resto (anúncios, rastreio, janelas que se abrem sozinhas) é barrado. Os endereços ficam em web/site.json.
+ * Os sites e a configuração das páginas escondidas (a que lê os resultados e a do vídeo): só o site em uso e os servidores
+ * de mídia dele carregam; o resto (anúncios, rastreio, janelas que se abrem sozinhas) é barrado, a não ser que a pessoa
+ * desligue o bloqueio nos ajustes. Tudo vem de web/site.json.
  */
 class Nav {
-    static String base = "https://www.pornhub.com", busca = "/video/search?search=%s&page=%d", video = "/view_video.php?viewkey=%s";
-    static final List<String> hosts = new ArrayList<>();
-    static final List<String> cookies = new ArrayList<>();
+    static class Cfg {
+        String id, nome, base, busca, extrair;
+        int pag0 = 1;
+        final List<String> hosts = new ArrayList<>(), cookies = new ArrayList<>();
+        String cookieTexto() { return String.join("; ", cookies); }
+    }
+
+    static final List<Cfg> sites = new ArrayList<>();
+    static Cfg atual;
+    static volatile boolean bloquear = true;
 
     static void carregarConfig(Context c) {
+        if (!sites.isEmpty()) return;
         try {
-            InputStream in = c.getAssets().open("site.json");
-            byte[] b = new byte[in.available()]; in.read(b); in.close();
-            JSONObject j = new JSONObject(new String(b, "UTF-8"));
-            base = j.optString("base", base); busca = j.optString("busca", busca); video = j.optString("video", video);
-            hosts.clear(); cookies.clear();
-            JSONArray h = j.optJSONArray("hosts"); if (h != null) for (int i = 0; i < h.length(); i++) hosts.add(h.getString(i));
-            JSONArray k = j.optJSONArray("cookies"); if (k != null) for (int i = 0; i < k.length(); i++) cookies.add(k.getString(i));
+            JSONArray a = new JSONObject(lerAsset(c, "site.json")).getJSONArray("sites");
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject j = a.getJSONObject(i);
+                Cfg s = new Cfg();
+                s.id = j.getString("id"); s.nome = j.getString("nome"); s.base = j.getString("base");
+                s.busca = j.getString("busca"); s.extrair = j.getString("extrair"); s.pag0 = j.optInt("pag0", 1);
+                JSONArray h = j.optJSONArray("hosts"); if (h != null) for (int k = 0; k < h.length(); k++) s.hosts.add(h.getString(k));
+                JSONArray ck = j.optJSONArray("cookies"); if (ck != null) for (int k = 0; k < ck.length(); k++) s.cookies.add(ck.getString(k));
+                sites.add(s);
+            }
         } catch (Exception e) { Reg.a("site.json: " + e); }
+        usar(Dados.site(c));
+        bloquear = Dados.bloquear(c);
     }
+
+    static Cfg porId(String id) {
+        for (Cfg s : sites) if (s.id.equals(id)) return s;
+        return sites.isEmpty() ? null : sites.get(0);
+    }
+    static void usar(String id) { atual = porId(id); }
+    static Cfg proximo(Cfg s) { return sites.get((sites.indexOf(s) + 1) % sites.size()); }
 
     static String lerAsset(Context c, String nome) {
         try {
@@ -49,17 +70,18 @@ class Nav {
     }
 
     static boolean permitido(String host) {
-        if (host == null) return false;
-        for (String h : hosts) if (host.equals(h) || host.endsWith("." + h)) return true;
+        if (host == null || atual == null) return false;
+        for (String h : atual.hosts) if (host.equals(h) || host.endsWith("." + h)) return true;
         return false;
     }
 
-    /** O aviso de maioridade já vem marcado: a pessoa confirmou os 18 anos na primeira abertura do app. */
+    /** O aviso de maioridade já vem marcado quando o site usa cookie: a pessoa confirmou os 18 anos na primeira abertura. */
     static void marcarMaioridade() {
+        if (atual == null || atual.cookies.isEmpty()) return;
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
-        String dominio = base.replaceFirst("^https://www\\.", ".");
-        for (String ck : cookies) cm.setCookie(dominio, ck + "; Path=/; Secure");
+        String dominio = atual.base.replaceFirst("^https://www\\.", ".").replaceFirst("^https://", ".");
+        for (String ck : atual.cookies) cm.setCookie(dominio, ck + "; Path=/; Secure");
         cm.flush();
     }
 
@@ -86,12 +108,13 @@ class Nav {
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String h = r.getUrl().getHost();
-                if (!"https".equals(r.getUrl().getScheme()) || !permitido(h)) { Reg.bloqueou(h == null ? r.getUrl().getScheme() : h); return true; }
+                if (!"https".equals(r.getUrl().getScheme())) { Reg.bloqueou(r.getUrl().getScheme()); return true; }
+                if (bloquear && !permitido(h)) { Reg.bloqueou(h); return true; }
                 return false;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 String h = r.getUrl().getHost();
-                if (permitido(h)) return null;
+                if (!bloquear || permitido(h)) return null;
                 Reg.bloqueou(h);
                 return new WebResourceResponse("text/plain", "utf-8", 204, "Bloqueado", new java.util.HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
             }

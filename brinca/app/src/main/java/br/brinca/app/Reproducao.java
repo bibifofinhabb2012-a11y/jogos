@@ -31,6 +31,10 @@ public class Reproducao extends Service {
     private MediaSession sessao;
     private PowerManager.WakeLock lock;
     private WifiManager.WifiLock wifi;
+    /** Fone saiu ou o Bluetooth desligou: pausa na hora, para o som não sair no alto-falante. */
+    private final android.content.BroadcastReceiver aoSairFone = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { Reg.a("fone desconectado: pausando"); MainActivity.comando("pausar"); }
+    };
 
     static void iniciar(Context c) {
         Intent i = new Intent(c, Reproducao.class);
@@ -67,6 +71,7 @@ public class Reproducao extends Service {
         wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "brinca:wifi");
         wifi.setReferenceCounted(false);
         wifi.acquire();
+        registerReceiver(aoSairFone, new android.content.IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY));
         startForeground(ID, montar(), Build.VERSION.SDK_INT >= 29 ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0);
     }
 
@@ -120,6 +125,7 @@ public class Reproducao extends Service {
 
     @Override public void onDestroy() {
         ativo = false; ref = null;
+        try { unregisterReceiver(aoSairFone); } catch (Exception e) { /* nada */ }
         if (sessao != null) { sessao.setActive(false); sessao.release(); }
         if (lock != null && lock.isHeld()) lock.release();
         if (wifi != null && wifi.isHeld()) wifi.release();

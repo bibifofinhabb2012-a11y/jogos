@@ -3,15 +3,18 @@
   if (window.__b) return;
   function limpa(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
   var b = window.__b = { esperado: false, ultimoAviso: 0 };
-  function video() { return document.querySelector('video'); }
-  function idade() {
-    var botoes = document.querySelectorAll('button, a, input[type=button]');
-    for (var i = 0; i < botoes.length; i++) {
-      var t = limpa(botoes[i].innerText || botoes[i].value);
-      if (/^(i am|i'm) (18|over 18|at least 18)|^enter$|^eu tenho 18|^sou maior|^entrar$/i.test(t) && botoes[i].offsetParent !== null) { botoes[i].click(); return true; }
+  // as páginas têm vários <video> (prévias, anúncios): vale o mais longo e, se ainda não carregaram, o maior na tela
+  function video() {
+    var vs = document.querySelectorAll('video'), melhor = null, nota = -1;
+    for (var i = 0; i < vs.length; i++) {
+      var v = vs[i], d = isFinite(v.duration) ? v.duration : 0;
+      if (/pre_videos|preroll|advert/i.test(v.currentSrc || v.src || '')) continue;   // anúncio antes do vídeo
+      var n = d * 1000 + Math.min(999, (v.offsetWidth * v.offsetHeight) / 1000);
+      if (n > nota) { nota = n; melhor = v; }
     }
-    return false;
+    return melhor;
   }
+  function idade() { return window.__comum ? window.__comum.idade() : false; }
   b.cmd = function (c, x) {
     var v = video(); if (!v) return 'sem video';
     try {

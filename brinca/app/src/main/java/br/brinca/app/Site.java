@@ -28,6 +28,7 @@ class Site {
     private int geracao = 0;   // cada busca nova cancela a anterior
     private Resposta resp;
     private int tentativas;
+    private String siteId = "ph";
     private long inicio;
 
     Site(Context c) { ctx = c; }
@@ -40,7 +41,6 @@ class Site {
 
     void iniciar(android.view.ViewGroup pai) {
         Nav.carregarConfig(ctx);
-        js = Nav.lerAsset(ctx, "extrair.js");
         web = Nav.criar(ctx, new Ponte(), (w, url) -> h.post(() -> injetar()));
         pai.addView(web, new android.view.ViewGroup.LayoutParams(2, 2));
         web.setAlpha(0f);
@@ -50,10 +50,14 @@ class Site {
         final int g = ++geracao;
         resp = r; tentativas = 0; inicio = System.currentTimeMillis();
         Nav.marcarMaioridade();
+        Nav.Cfg site = Nav.atual;
+        js = Nav.lerAsset(ctx, "comum.js") + "\n" + Nav.lerAsset(ctx, site.extrair);
+        final String siteId = site.id;
+        this.siteId = siteId;
         String url;
-        try { url = Nav.base + String.format(Nav.busca, URLEncoder.encode(termo, "UTF-8"), pagina); }
+        try { url = site.base + String.format(site.busca, URLEncoder.encode(termo, "UTF-8"), pagina - 1 + site.pag0); }
         catch (Exception e) { r.erro("Não consegui montar o endereço da busca: " + e); return; }
-        Reg.a("busca '" + termo + "' página " + pagina);
+        Reg.a("busca '" + termo + "' página " + pagina + " em " + site.nome);
         web.stopLoading();
         web.loadUrl(url);
         h.postDelayed(() -> { if (g == geracao && resp != null) falhou("Demorou mais de 25 segundos. Sem internet, ou o site não respondeu."); }, 25000);
@@ -80,7 +84,7 @@ class Site {
                 if (est.equals("ok")) {
                     JSONArray a = j.getJSONArray("itens");
                     List<Item> itens = new ArrayList<>();
-                    for (int i = 0; i < a.length(); i++) itens.add(Item.de(a.getJSONObject(i)));
+                    for (int i = 0; i < a.length(); i++) { Item it = Item.de(a.getJSONObject(i)); it.s = siteId; itens.add(it); }
                     Resposta r = resp; resp = null;
                     Reg.a(itens.size() + " resultados em " + (System.currentTimeMillis() - inicio) + " ms");
                     r.ok(itens, j.optBoolean("proxima"));

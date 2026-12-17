@@ -21,7 +21,9 @@ class Dados {
     static boolean guardarBuscas(Context c) { return p(c).getBoolean("guardarBuscas", true); }
     static boolean chacoalhar(Context c) { return p(c).getBoolean("chacoalhar", true); }
     static boolean notifNeutra(Context c) { return p(c).getBoolean("notifNeutra", true); }
-    static boolean enfeites(Context c) { return p(c).getBoolean("enfeites", true); }
+    static boolean bloquear(Context c) { return p(c).getBoolean("bloquear", true); }
+    static String site(Context c) { return p(c).getString("site", "ph"); }
+    static void usarSite(Context c, String id) { p(c).edit().putString("site", id).apply(); }
 
     static List<String> historico(Context c) {
         List<String> r = new ArrayList<>();

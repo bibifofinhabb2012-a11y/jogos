@@ -26,7 +26,7 @@ import java.util.List;
  */
 class Nav {
     static class Cfg {
-        String id, nome, base, busca, extrair;
+        String id, nome, base, busca, extrair, mp4Baixa, mp4Alta;
         int pag0 = 1;
         final List<String> hosts = new ArrayList<>(), cookies = new ArrayList<>();
         String cookieTexto() { return String.join("; ", cookies); }
@@ -45,6 +45,7 @@ class Nav {
                 Cfg s = new Cfg();
                 s.id = j.getString("id"); s.nome = j.getString("nome"); s.base = j.getString("base");
                 s.busca = j.getString("busca"); s.extrair = j.getString("extrair"); s.pag0 = j.optInt("pag0", 1);
+                s.mp4Baixa = j.optString("mp4Baixa", null); s.mp4Alta = j.optString("mp4Alta", null);
                 JSONArray h = j.optJSONArray("hosts"); if (h != null) for (int k = 0; k < h.length(); k++) s.hosts.add(h.getString(k));
                 JSONArray ck = j.optJSONArray("cookies"); if (ck != null) for (int k = 0; k < ck.length(); k++) s.cookies.add(ck.getString(k));
                 sites.add(s);
@@ -59,14 +60,15 @@ class Nav {
         return sites.isEmpty() ? null : sites.get(0);
     }
     static void usar(String id) { atual = porId(id); }
+
+    /** Relê site.json (depois que os arquivos foram atualizados). */
+    static void recarregar(Context c) { String id = atual == null ? Dados.site(c) : atual.id; sites.clear(); carregarConfig(c); usar(id); }
     static Cfg proximo(Cfg s) { return sites.get((sites.indexOf(s) + 1) % sites.size()); }
 
+    /** Arquivo de leitura dos sites: a versão baixada (se valer) ou a que veio no app. */
     static String lerAsset(Context c, String nome) {
-        try {
-            InputStream in = c.getAssets().open(nome);
-            byte[] b = new byte[in.available()]; in.read(b); in.close();
-            return new String(b, "UTF-8");
-        } catch (Exception e) { Reg.a("asset " + nome + ": " + e); return ""; }
+        try { return Remoto.ler(c, nome); }
+        catch (Exception e) { Reg.a("arquivo " + nome + ": " + e); return ""; }
     }
 
     static boolean permitido(String host) {

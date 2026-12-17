@@ -41,13 +41,14 @@ class Hls {
      * Procura na página o endereço do vídeo. menor=true pega a menor qualidade (só áudio, ou download);
      * false pega uma qualidade média, boa para ver na tela do celular.
      */
-    static Fonte achar(String pagina, String cookie, boolean menor, Ouvinte o) throws Exception {
+    static Fonte achar(String pagina, String cookie, boolean menor, Ouvinte o, String padraoBaixa, String padraoAlta) throws Exception {
         if (o != null) o.estagio("Lendo a página do vídeo");
         String html = new String(get(pagina, cookie, pagina, 8_000_000), "UTF-8");
         String norm = html.replace("\\/", "/").replace("&amp;", "&").replace("\\u0026", "&").replace("\\u002F", "/");
         Fonte f = new Fonte();
-        Matcher alta = menor ? null : Pattern.compile("setVideoUrlHigh\\('([^']+)'").matcher(norm);
-        Matcher baixa = Pattern.compile("setVideoUrlLow\\('([^']+)'").matcher(norm);
+        // padrões do mp4 direto (vêm do site.json; o padrão é o do XVideos): o primeiro grupo é o endereço
+        Matcher alta = menor ? null : Pattern.compile(padraoAlta != null && !padraoAlta.isEmpty() ? padraoAlta : "setVideoUrlHigh\\('([^']+)'").matcher(norm);
+        Matcher baixa = Pattern.compile(padraoBaixa != null && !padraoBaixa.isEmpty() ? padraoBaixa : "setVideoUrlLow\\('([^']+)'").matcher(norm);
         if (alta != null && alta.find()) { f.url = alta.group(1); f.tipo = "mp4"; return f; }
         if (baixa.find()) { f.url = baixa.group(1); f.tipo = "mp4"; return f; }
         Set<String> candidatos = new LinkedHashSet<>();
@@ -62,8 +63,8 @@ class Hls {
     }
 
     /** Baixa a menor qualidade para `saida` e devolve "mp4" (arquivo direto ou fMP4) ou "ts". */
-    static String baixar(String pagina, String cookie, File saida, Ouvinte o) throws Exception {
-        Fonte f = achar(pagina, cookie, true, o);
+    static String baixar(String pagina, String cookie, File saida, Ouvinte o, String padraoBaixa, String padraoAlta) throws Exception {
+        Fonte f = achar(pagina, cookie, true, o, padraoBaixa, padraoAlta);
         if (f.tipo.equals("mp4")) {
             o.estagio("Baixando o arquivo");
             direto(f.url, cookie, pagina, saida, o);

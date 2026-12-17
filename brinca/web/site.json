@@ -14,7 +14,9 @@
       "busca": "/?k=%s&p=%d", "pag0": 0,
       "hosts": ["xvideos.com", "xvideos-cdn.com"],
       "cookies": [],
-      "extrair": "extrair-xv.js"
+      "extrair": "extrair-xv.js",
+      "mp4Baixa": "setVideoUrlLow\\('([^']+)'",
+      "mp4Alta": "setVideoUrlHigh\\('([^']+)'"
     },
     {
       "id": "xh", "nome": "xHamster",

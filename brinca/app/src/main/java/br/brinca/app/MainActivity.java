@@ -15,6 +15,10 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.PlaybackParams;
@@ -123,6 +127,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         Reg.a("app aberto, versão " + versao());
         if (!Dados.idadeOk(this)) mostrarIdade(); else mostrarBusca();
         h.postDelayed(() -> procurarAtualizacao(false), 2500);
+        Reg.a("seletores em uso: versão " + Remoto.versaoEmUso(this));
+        h.postDelayed(() -> Remoto.atualizar(this, (t, mudou) -> { if (mudou) h.post(() -> Nav.recarregar(this)); }), 4000);
         try {
             String r = atualizador.acabouDeAtualizar();
             if (r != null && !r.isEmpty()) {
@@ -489,6 +495,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(t);
         interruptor(c, "Começar só com áudio", "soAudio", true);
         interruptor(c, "Tocar o próximo ao terminar", "proximoAuto", true);
+        interruptor(c, "Avisar antes de tocar no alto-falante", "avisoAlto", true);
+        interruptor(c, "Gestos no player", "gestos", true);
         interruptor(c, "Chacoalhar para silenciar", "chacoalhar", true);
         interruptor(c, "Silenciar também sai do app", "sairAoSilenciar", true);
         interruptor(c, "Notificação discreta", "notifNeutra", true);
@@ -509,6 +517,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(botao("Apagar buscas recentes", () -> { Dados.limparBuscas(this); falar("Buscas apagadas"); }));
         c.addView(botao("Copiar relatório de erros", () -> { copiar("relatório", Reg.relatorio(versao())); falar("Relatório copiado. Cole na conversa."); }));
         c.addView(botao("Verificar atualização", () -> procurarAtualizacao(true)));
+        c.addView(botao("Atualizar seletores dos sites agora", () -> {
+            falar("Procurando");
+            Remoto.atualizar(this, (msg, mudou) -> h.post(() -> { if (mudou) Nav.recarregar(this); falar(msg); }));
+        }));
+        c.addView(botao("Voltar aos seletores de fábrica", () -> { Remoto.limpar(this); Nav.recarregar(this); falar("Seletores de fábrica restaurados"); }));
+        c.addView(texto("Seletores: versão " + Remoto.versaoEmUso(this), true));
         c.addView(texto("Versão " + versao(), true));
         c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         c.addView(botao("Voltar", this::mostrarBusca));
@@ -640,7 +654,41 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------------------------------------------------------------- player
     private void abrirPlayer(List<Item> lista, int k, boolean audio) {
         fila = new ArrayList<>(lista); indice = k; soAudio = audio;
-        tocarIndice(k);
+        if (avisarAlto()) confirmarAlto(() -> tocarIndice(k)); else tocarIndice(k);
+    }
+
+    // ---- aviso do alto-falante
+    private boolean permitiuAlto;
+
+    /** Tem fone (cabo, USB, Bluetooth ou aparelho auditivo) como saída de som agora? */
+    private boolean temFone() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_HEARING_AID
+                        || (Build.VERSION.SDK_INT >= 31 && t == AudioDeviceInfo.TYPE_BLE_HEADSET)) return true;
+            }
+        } catch (Exception e) { Reg.a("saídas de som: " + e); }
+        return false;
+    }
+
+    /** Pergunta antes de tocar sem fone. Depois de dizer sim, não pergunta de novo até um fone aparecer e sumir. */
+    private boolean avisarAlto() {
+        if (!Dados.avisoAlto(this)) return false;
+        if (temFone()) { permitiuAlto = false; return false; }
+        return !permitiuAlto;
+    }
+
+    private void confirmarAlto(Runnable ok) {
+        Reg.a("sem fone conectado: perguntando antes de tocar");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Sem fone conectado")
+                .setMessage("O som vai sair no alto-falante do aparelho. Tocar assim mesmo?")
+                .setPositiveButton("Tocar no alto-falante", (d, w) -> { permitiuAlto = true; ok.run(); })
+                .setNegativeButton("Não tocar", (d, w) -> falar("Não toquei. Conecte o fone e tente de novo."))
+                .show();
     }
 
     /** Monta a tela do player uma vez por vídeo; os botões que mudam são atualizados no lugar, sem perder o foco. */
@@ -652,6 +700,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         estadoPlayer = texto("Carregando", false);
         estadoPlayer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); // muda a cada segundo: quem quer ouvir usa "Dizer posição"
         c.addView(estadoPlayer);
+        if (Dados.gestos(this)) c.addView(areaGestos());
         botaoTocar = botao("Pausar", this::alternar);
         c.addView(botaoTocar);
         LinearLayout par = new LinearLayout(this);
@@ -714,6 +763,58 @@ public class MainActivity extends Activity implements SensorEventListener {
         } else tela_ = null;
         atualizarTextoPlayer();
         focar(botaoTocar);
+    }
+
+    /**
+     * Área grande para quem enxerga ou usa sem leitor de tela: dois toques pausam, deslizar para os lados pula 10 s, para cima é o próximo,
+     * para baixo o anterior, segurar diz a posição. Com TalkBack o mesmo está no menu de ações da área, e o toque duplo pausa.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private View areaGestos() {
+        TextView v = new TextView(this);
+        v.setText("Área de gestos\nDois toques: pausa\nDeslizar para os lados: pula 10 s\nPara cima: próximo. Para baixo: anterior\nSegurar: diz a posição");
+        v.setTextColor(SUAVE);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(14));
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(16), dp(24), dp(16), dp(24));
+        v.setMinHeight(dp(150));
+        v.setBackground(forma(CARTAO2, DESTAQUE, dp(1)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(8), 0, dp(8));
+        v.setLayoutParams(lp);
+        v.setFocusable(true);
+        v.setContentDescription("Área do player. Toque duas vezes para pausar ou tocar. No menu de ações do leitor de tela: pular, trocar de vídeo e dizer a posição.");
+        final int limite = dp(60);
+        final GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(MotionEvent e) { return true; }
+            @Override public boolean onDoubleTap(MotionEvent e) { alternar(); return true; }
+            @Override public void onLongPress(MotionEvent e) { dizerPosicao(); }
+            @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
+                if (a == null || b == null) return false;
+                float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
+                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > limite) pular(dx > 0 ? 10 : -10);
+                else if (Math.abs(dy) > limite) trocar(dy < 0 ? 1 : -1);
+                else return false;
+                return true;
+            }
+        });
+        v.setOnTouchListener((x, e) -> { gd.onTouchEvent(e); return true; });
+        v.setOnClickListener(x -> alternar());   // o toque duplo do TalkBack
+        final String[] nomes = {"Pausar ou tocar", "Voltar 10 segundos", "Avançar 10 segundos", "Próximo", "Anterior", "Dizer posição"};
+        final Runnable[] acoes = {this::alternar, () -> pular(-10), () -> pular(10), () -> trocar(1), () -> trocar(-1), this::dizerPosicao};
+        final int BASE = 0x7f0b0000;
+        v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                for (int k = 0; k < nomes.length; k++) info.addAction(new AccessibilityNodeInfo.AccessibilityAction(BASE + k, nomes[k]));
+            }
+            @Override public boolean performAccessibilityAction(View host, int a, Bundle args) {
+                int k = a - BASE;
+                if (k >= 0 && k < acoes.length) { acoes[k].run(); return true; }
+                return super.performAccessibilityAction(host, a, args);
+            }
+        });
+        return v;
     }
 
     private void textoSono() {
@@ -799,7 +900,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         Reg.a("abrindo " + it.k + " em " + Nav.atual.nome + " (" + (so ? "só áudio" : "com vídeo") + ")");
         new Thread(() -> {
             try {
-                final Hls.Fonte f = Hls.achar(pagina, cookie, so, null);
+                final Nav.Cfg cfgSite = Nav.atual;
+                final Hls.Fonte f = Hls.achar(pagina, cookie, so, null, cfgSite.mp4Baixa, cfgSite.mp4Alta);
                 h.post(() -> {
                     if (g != geracaoPlayer || tocador == null) return;
                     Reg.a("fonte " + f.tipo + " em " + android.net.Uri.parse(f.url).getHost());
@@ -874,6 +976,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void alternar() {
         if (semVideo) { falar("Ainda carregando."); return; }
+        if (!tocando && avisarAlto()) { confirmarAlto(this::alternar); return; }
         if (!tocando) { ctl("mute", 0); silenciado = false; }   // depois de "Silenciar já", Tocar volta com som
         ctl(tocando ? "pause" : "play", 0);
         tocando = !tocando;
@@ -919,7 +1022,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         h.removeCallbacks(vigia);
         pararFontes();
         Reproducao.parar(this);
-        tocando = false; semVideo = true; fimSono = 0; local = false;
+        tocando = false; semVideo = true; fimSono = 0; local = false; permitiuAlto = false;
     }
 
     /** Chamado pelo serviço (botões da notificação e da tela de bloqueio). */

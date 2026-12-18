@@ -177,6 +177,38 @@ final class Exportador {
                     .build();
             seqs.add(new EditedMediaItemSequence.Builder(voz).build());
         }
+        // faixas de áudio (3.6, até 4): cada uma numa sequência própria, com espera até o momento em que entra.
+        // "Repetir" vira cópias do trecho até o fim do vídeo (ate), sem setIsLooping: assim a espera não se repete
+        // e a faixa nunca deixa o vídeo mais comprido.
+        JSONArray fx = p.optJSONArray("faixas");
+        if (fx != null) for (int k = 0; k < fx.length() && k < 4; k++) {
+            JSONObject f = fx.getJSONObject(k);
+            if (f.optString("uri").isEmpty()) continue;
+            long a = Math.max(0, f.optLong("ini", 0)), b = f.optLong("fim", 0);
+            long entra = Math.max(0, f.optLong("entra", 0)), ate = f.optLong("ate", 0);
+            long trecho = b > a ? b - a : 0;
+            if (trecho <= 0 || (ate > 0 && entra >= ate)) continue;
+            long livre = ate > 0 ? ate - entra : trecho;
+            List<EditedMediaItem> pedacos = new ArrayList<>();
+            long falta = f.optBoolean("repetir") ? livre : Math.min(trecho, livre);
+            while (falta > 20 && pedacos.size() < 200) {
+                long d = Math.min(trecho, falta);
+                List<AudioProcessor> af = new ArrayList<>();
+                af.add(volume(f.optInt("volume", 100) / 100f));
+                MediaItem.ClippingConfiguration cc = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(a).setEndPositionMs(a + d).build();
+                pedacos.add(new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(f.getString("uri"))).setClippingConfiguration(cc).build())
+                        .setRemoveVideo(true)
+                        .setEffects(new Effects(af, new ArrayList<>()))
+                        .build());
+                falta -= d;
+            }
+            if (pedacos.isEmpty()) continue;
+            EditedMediaItemSequence.Builder sb = new EditedMediaItemSequence.Builder();
+            // espera no começo: a Media3 exige forçar a trilha de som quando a sequência começa com um vazio
+            if (entra > 0) sb.addGap(entra * 1000).experimentalSetForceAudioTrack(true);
+            sb.addItems(pedacos);
+            seqs.add(sb.build());
+        }
         return new Composition.Builder(seqs).build();
     }
 
@@ -198,6 +230,7 @@ final class Exportador {
                 })
                 .build();
         tela.manterTela(true);
+        ServicoExportar.ligar(tela);
         transformer.start(comp, saida.getAbsolutePath());
         acompanhar();
     }
@@ -340,6 +373,7 @@ final class Exportador {
             @Override public void run() {
                 if (transformer == null) return;
                 if (transformer.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE && ph.progress != ultimo) {
+                    if (ph.progress / 5 != ultimo / 5) ServicoExportar.progresso(tela, ph.progress);
                     ultimo = ph.progress;
                     tela.js("window.exportando && window.exportando(" + ph.progress + ")");
                 }
@@ -352,12 +386,14 @@ final class Exportador {
         h.post(() -> {
             if (transformer != null) { transformer.cancel(); transformer = null; }
             tela.manterTela(false);
+            ServicoExportar.desligar(tela);
             if (saida != null) saida.delete();
         });
     }
 
     private void terminou(ExportResult r) {
         transformer = null;
+        ServicoExportar.desligar(tela);
         new Thread(() -> {
             try {
                 Uri u = guardarNaGaleria(saida, nomeFinal);
@@ -405,6 +441,7 @@ final class Exportador {
 
     private void erro(String motivo) {
         tela.manterTela(false);
+        ServicoExportar.desligar(tela);
         tela.js("window.exportErro && window.exportErro(" + JSONObject.quote(motivo) + ")");
     }
 

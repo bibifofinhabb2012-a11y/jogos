@@ -178,10 +178,11 @@ window.arquivosEscolhidos = (tipo, json) => {
     return;
   }
   if (tipo === 'montagem') { itensEscolhidosMt(lista); return; }
-  if (tipo === 'slides') { if (S) slFotosEscolhidas(lista); return; }
+  if (tipo === 'slides') { if (albumEscolhendo) { fotosParaAlbum(lista); return; } if (S) slFotosEscolhidas(lista); return; }
   if (tipo === 'audio') {
     const a = lista[0];
     const paraAudio = audioPara; audioPara = 'slides';
+    if (paraAudio === 'faixa') { audioDaFaixa(a || null); return; }
     if (!a) { anunciar('Nenhum áudio escolhido.'); return; }
     if (paraAudio === 'estudio') {
       estudioUsarFonte({ uri: a.uri, nome: a.nome, duracao: a.duracao || 0, ini: 0, fim: a.duracao || 0, volume: 100, galeria: a.uri });

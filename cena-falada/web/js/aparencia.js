@@ -23,7 +23,9 @@ const ICONES = {
   'b-fotos-novo': '📷', 'b-fotos-tirar': '📷', 'b-fotos-lista': '🖼', 'b-fotos-galeria': '🖼', 'b-modo': '🔁', 'b-ultima-foto': '🖼', 'b-ft-descrever': '👁', 'b-ft-girar': '↻', 'b-ft-espelhar': '⇋', 'b-ft-texto': '🔤', 'b-ft-limpar': '✖', 'b-ft-salvar': '💾', 'b-ft-mandar': '📤', 'b-ft-apagar': '🗑',
   'b-pr-foto': '🖼', 'b-pr-foto-galeria': '🖼', 'b-ia-novo': '✨', 'b-pr-ia': '✨', 'b-ia-criar': '✨', 'b-ia-cancelar': '✖', 'b-ia-colar': '📋', 'b-ia-foto': '🖼',
   'b-comecar-export': '💾', 'b-compartilhar': '📤', 'b-ouvir-pronto': '▶',
-  'b-montagem-novo': '🎞', 'b-pr-montagem': '🎞', 'b-mt-escolher': '🖼', 'b-mt-musica': '🎵', 'b-mt-ouvir': '▶', 'b-mt-montar': '🎞', 'b-mt-limpar': '✖', 'b-mt-sem-musica': '✖', 'b-musica-ini': '⏱'
+  'b-montagem-novo': '🎞', 'b-pr-montagem': '🎞', 'b-mt-escolher': '🖼', 'b-mt-musica': '🎵', 'b-mt-ouvir': '▶', 'b-mt-montar': '🎞', 'b-mt-limpar': '✖', 'b-mt-sem-musica': '✖', 'b-musica-ini': '⏱',
+  'b-nova-faixa': '➕', 'b-mini-tocar': '▶', 'b-mini-parar': '⏹', 'b-pr-album': '🖼', 'b-pr-album-todas': '🎞', 'b-fx-escolher': '🎚', 'b-fx-ouvir': '▶',
+  'b-fx-entra': '⏱', 'b-fx-ini': '✂', 'b-fx-fim': '✂', 'b-fx-tirar': '🗑', 'b-ouvir-musica': '▶', 'b-pr-narracao': '🎙'
 };
 for (const [id, ic] of Object.entries(ICONES)) { const b = $(id); if (b) b.dataset.icone = ic; }
 for (const b of document.querySelectorAll('button[id^="b-voltar"]')) b.dataset.icone = '←';
@@ -223,20 +225,21 @@ function pararProjetoInteiro(frase) {
   if (A && A.pararProjeto) A.pararProjeto();
   if (emendaTocando) { emendaTocando = null; $('b-emenda-ant').textContent = TEXTO_EMENDA.ant; $('b-emenda-prox').textContent = TEXTO_EMENDA.prox; }
   $('b-ver-projeto').textContent = 'Tocar o projeto inteiro, com música, fundo e efeitos';
+  projetoPausado = false; posProjeto = 0; atualizarMini();
   atualizarPalco();
   if (frase) anunciar(frase);
 }
 $('b-ver-projeto').onclick = () => {
   if (!A || !A.tocarProjeto || !P || !P.clipes.length) { anunciar('O projeto ainda não tem clipes.'); return; }
   if (projetoTocandoAgora) { pararProjetoInteiro('Parado.'); return; }
-  pararMusica();
-  projetoTocandoAgora = true;
+  pararMusica(); pararFaixa();
+  projetoTocandoAgora = true; projetoPausado = false; posProjeto = 0; atualizarMini();
   $('b-ver-projeto').textContent = 'Parar o projeto';
   $('pr-ver-aviso').hidden = true;
   atualizarPalco();
   A.tocarProjeto(JSON.stringify({
     formato: P.formato || 'original', altura: 720,
-    clipes: clipesParaMontar(P), musica: musicaParaMontar(P), narracao: narracaoParaMontar(P), fundo: P.fundo || null
+    clipes: clipesParaMontar(P), musica: musicaParaMontar(P), narracao: narracaoParaMontar(P), faixas: faixasParaMontar(P), fundo: P.fundo || null
   }));
   anunciar('Tocando o projeto inteiro, ' + falarTempo(duracaoProjeto(P)) + '.');
 };

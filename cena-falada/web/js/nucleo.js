@@ -65,6 +65,8 @@ function mostrar(nome, foco) {
   telaAtual = nome;
   atualizarControle();
   const alvo = foco ? $(foco) : $('t-' + nome);
+  if (nome === 'projeto' && typeof abaAoAbrir === 'function') selecionarAba(abaAoAbrir(foco), false);
+  if (nome !== 'projeto' && typeof pararFaixa === 'function') pararFaixa();
   if (nome !== 'projeto' && typeof pararProjetoInteiro === 'function') pararProjetoInteiro();
   if (nome !== 'montagem' && typeof pararOuvirMt === 'function') pararOuvirMt();
   if (nome !== 'slides' && typeof slPararTudo === 'function' && S) slPararTudo();

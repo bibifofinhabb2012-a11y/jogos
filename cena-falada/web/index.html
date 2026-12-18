@@ -288,43 +288,105 @@
 <section id="tela-projeto" class="tela" aria-labelledby="t-projeto" hidden>
   <h1 id="t-projeto" tabindex="-1">Projeto</h1>
   <p id="pr-resumo"></p>
-  <p id="pr-montagem" class="caixa" hidden tabindex="-1"></p>
-  <button id="b-ver-projeto">Tocar o projeto inteiro, com música, fundo e efeitos</button>
-  <p id="pr-ver-aviso" class="ajuda" hidden></p>
-  <h2>Clipes, na ordem do vídeo</h2>
-  <div id="lista-clipes"></div>
-  <button id="b-pr-gravar">Gravar mais um clipe</button>
-  <button id="b-pr-importar">Trazer clipes da galeria</button>
-  <button id="b-pr-foto">Pôr uma foto do app</button>
-  <button id="b-pr-foto-galeria">Pôr uma foto da galeria</button>
-  <button id="b-pr-ia">Criar um clipe com IA</button>
-  <button id="b-pr-montagem">Montagem rápida com os clipes deste projeto</button>
-  <h2>Música de fundo</h2>
-  <p id="pr-musica"></p>
-  <button id="b-musica">Escolher a música</button>
-  <button id="b-tirar-musica" hidden>Tirar a música</button>
-  <button id="b-ouvir-musica" hidden>Ouvir a música</button>
-  <button id="b-musica-ini" hidden>Escolher onde a música começa</button>
-  <label for="pr-vol-musica">Volume da música</label>
-  <select id="pr-vol-musica"></select>
-  <h2>Narração: a sua voz por cima</h2>
-  <p id="pr-narracao"></p>
-  <button id="b-pr-narracao">Gravar a narração</button>
-  <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
-  <button id="b-tirar-narracao" hidden>Tirar a narração</button>
-  <label for="pr-vol-narracao">Volume da narração</label>
-  <select id="pr-vol-narracao"></select>
-  <h2>Fundo atrás da pessoa</h2>
-  <p id="pr-fundo"></p>
-  <button id="b-fundo">Escolher um fundo</button>
-  <button id="b-desc-fundo" hidden>Descrever o fundo</button>
-  <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
-  <h2>Terminar</h2>
-  <button class="grande" id="b-exportar">Exportar o vídeo</button>
-  <button id="b-desfazer">Desfazer a última mudança</button>
-  <button id="b-renomear">Renomear o projeto</button>
-  <button id="b-apagar-projeto" class="vermelho">Apagar o projeto</button>
-  <button id="b-voltar-projeto">Voltar aos projetos</button>
+  <div id="pr-abas" class="abas" role="tablist" aria-label="Partes do projeto">
+    <button role="tab" id="aba-cenas" aria-controls="painel-cenas" data-icone="🎬"></button>
+    <button role="tab" id="aba-fotos" aria-controls="painel-fotos" data-icone="🖼"></button>
+    <button role="tab" id="aba-musica" aria-controls="painel-musica" data-icone="🎵"></button>
+    <button role="tab" id="aba-voz" aria-controls="painel-voz" data-icone="🎙"></button>
+    <button role="tab" id="aba-faixa-0" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
+    <button role="tab" id="aba-faixa-1" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
+    <button role="tab" id="aba-faixa-2" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
+    <button role="tab" id="aba-faixa-3" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
+    <button role="tab" id="aba-resultado" aria-controls="painel-resultado" data-icone="▶"></button>
+  </div>
+  <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa de áudio</button>
+
+  <div id="painel-cenas" class="painel" role="tabpanel" aria-labelledby="aba-cenas" hidden>
+    <h2 id="h-cenas" tabindex="-1">Cenas, na ordem do vídeo</h2>
+    <p id="pr-montagem" class="caixa" hidden tabindex="-1"></p>
+    <div id="lista-clipes"></div>
+    <button id="b-pr-gravar">Gravar mais um clipe</button>
+    <button id="b-pr-importar">Trazer clipes da galeria</button>
+    <button id="b-pr-ia">Criar um clipe com IA</button>
+    <button id="b-pr-montagem">Montagem rápida com os clipes deste projeto</button>
+    <h3>Fundo atrás da pessoa</h3>
+    <p id="pr-fundo"></p>
+    <button id="b-fundo">Escolher um fundo</button>
+    <button id="b-desc-fundo" hidden>Descrever o fundo</button>
+    <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
+  </div>
+
+  <div id="painel-fotos" class="painel" role="tabpanel" aria-labelledby="aba-fotos" hidden>
+    <h2 id="h-fotos" tabindex="-1">Fotos do projeto</h2>
+    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na aba Cenas.</p>
+    <p id="pr-fotos-resumo"></p>
+    <div id="lista-fotos-projeto"></div>
+    <button id="b-pr-album" class="grande">Trazer fotos da galeria para o álbum</button>
+    <button id="b-pr-foto">Pôr uma foto do app (Minhas fotos) no vídeo</button>
+    <button id="b-pr-foto-galeria">Pôr uma foto da galeria direto no vídeo</button>
+    <button id="b-pr-album-todas" hidden>Pôr no vídeo todas as fotos do álbum que estão fora</button>
+  </div>
+
+  <div id="painel-musica" class="painel" role="tabpanel" aria-labelledby="aba-musica" hidden>
+    <h2 id="h-musica" tabindex="-1">Música de fundo</h2>
+    <p id="pr-musica"></p>
+    <button id="b-musica" class="grande">Escolher a música</button>
+    <button id="b-ouvir-musica" hidden>Ouvir a música</button>
+    <button id="b-musica-ini" hidden>Escolher onde a música começa</button>
+    <label for="pr-vol-musica">Volume da música</label>
+    <select id="pr-vol-musica"></select>
+    <button id="b-tirar-musica" class="vermelho" hidden>Tirar a música</button>
+  </div>
+
+  <div id="painel-voz" class="painel" role="tabpanel" aria-labelledby="aba-voz" hidden>
+    <h2 id="h-voz" tabindex="-1">Narração: a sua voz por cima</h2>
+    <p id="pr-narracao"></p>
+    <button id="b-pr-narracao" class="grande">Gravar a narração</button>
+    <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
+    <label for="pr-vol-narracao">Volume da narração</label>
+    <select id="pr-vol-narracao"></select>
+    <button id="b-tirar-narracao" class="vermelho" hidden>Tirar a narração</button>
+  </div>
+
+  <div id="painel-faixa" class="painel" role="tabpanel" aria-labelledby="aba-faixa-0" hidden>
+    <h2 id="h-faixa" tabindex="-1">Faixa</h2>
+    <p id="fx-resumo"></p>
+    <button id="b-fx-escolher" class="grande">Escolher o áudio</button>
+    <button id="b-fx-ouvir">Ouvir a faixa</button>
+    <button id="b-fx-entra">Em que momento do vídeo a faixa entra</button>
+    <button id="b-fx-ini">Onde o áudio começa</button>
+    <button id="b-fx-fim">Onde o áudio termina</button>
+    <label for="fx-volume">Volume da faixa</label>
+    <select id="fx-volume"></select>
+    <label for="fx-repetir">Quando o áudio acaba</label>
+    <select id="fx-repetir"><option value="nao">Para, não repete</option><option value="sim">Repete até o fim do vídeo</option></select>
+    <label for="fx-abaixar">Música de fundo enquanto a faixa toca</label>
+    <select id="fx-abaixar"><option value="nao">Continua no mesmo volume</option><option value="sim">Abaixa</option></select>
+    <label for="fx-nome">Nome da faixa</label>
+    <input type="text" id="fx-nome" autocomplete="off">
+    <button id="b-fx-tirar" class="vermelho">Tirar esta faixa</button>
+  </div>
+
+  <div id="painel-resultado" class="painel" role="tabpanel" aria-labelledby="aba-resultado" hidden>
+    <h2 id="h-resultado" tabindex="-1">Resultado</h2>
+    <p id="pr-resultado"></p>
+    <button id="b-ver-projeto" class="grande">Tocar o projeto inteiro, com música, fundo e efeitos</button>
+    <p id="pr-ver-aviso" class="ajuda" hidden></p>
+    <button class="grande" id="b-exportar">Exportar o vídeo</button>
+    <h3>Projeto</h3>
+    <button id="b-renomear">Renomear o projeto</button>
+    <button id="b-apagar-projeto" class="vermelho">Apagar o projeto</button>
+  </div>
+  <button id="b-voltar-projeto" class="voltar-projeto">Voltar aos projetos</button>
+
+  <div id="pr-barra" class="barra-projeto">
+    <div class="mini" aria-hidden="true"><span id="mini-pos">0:00</span><span id="mini-barra"><span id="mini-feito"></span></span><span id="mini-total">0:00</span></div>
+    <div class="linha">
+      <button id="b-mini-tocar">Tocar o projeto</button>
+      <button id="b-mini-parar" hidden>Parar</button>
+      <button id="b-desfazer">Desfazer</button>
+    </div>
+  </div>
 </section>
 
 <!-- ============ CLIPE ============ -->
@@ -977,6 +1039,11 @@
   <h2>Bateria</h2>
   <label class="marcar"><input type="checkbox" id="cf-economia"> Economizar bateria: tela a 60 quadros por segundo</label>
   <p class="ajuda">Celulares como o Poco X7 Pro mostram a tela a 120 quadros por segundo, o que gasta mais e esquenta. Com isto ligado, o app pede 60. Não muda os vídeos: a gravação continua com a qualidade escolhida.</p>
+  <h2>Teste de desempenho</h2>
+  <p class="ajuda">Para saber quanto o celular aguenta: faz uma cópia do último projeto aberto, repetindo os clipes até dar 30 e pondo a música também nas 4 faixas de áudio. O projeto original não muda. Depois de exportar, o tempo que levou fica guardado aqui.</p>
+  <button id="b-teste-pesado">Criar o projeto de teste pesado</button>
+  <button id="b-ver-desempenho">Ver os tempos das últimas exportações</button>
+  <p id="cf-desempenho" class="caixa" hidden tabindex="-1"></p>
   <h2>Atualizações</h2>
   <p id="at-estado" class="ajuda" aria-live="polite"></p>
   <label for="cf-atualizar">Versões novas</label>
@@ -1016,6 +1083,7 @@
   <p>Em cada clipe, a partir do segundo, dá para escolher a transição do clipe anterior para ele: misturar, deslizar para um dos lados, zoom, giro ou clarão, com a duração. Nos textos, além do tamanho e do lugar, há animação (aparecer devagar, subir, saltar, digitando letra por letra, ou pulsando nas batidas), estilo (caixa escura, só contorno, etiqueta colorida ou neon), cor e tipo de letra. Com música escolhida, o app conhece as batidas dela: em cada clipe dá para ligar o "zoom no ritmo", e a música pode começar em qualquer segundo. Em clipes com fala, "Música mais baixa, para ouvir quem fala" abaixa a música só durante aquele clipe. No fim do vídeo, a música some devagar.</p>
   <h2>Projetos e clipes</h2>
   <p>Cada vídeo é um projeto, que tem um ou mais clipes em sequência. Um clipe é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Linear Video, que aparece na galeria.</p>
+  <p>A tela do projeto tem abas, e cada aba diz o que tem. Cenas: os clipes na ordem do vídeo, gravar, trazer da galeria, IA, montagem rápida e fundo. Fotos: o álbum do projeto, com as fotos que você trouxe; só entra no vídeo a foto que você põe na sequência. Música: a música de fundo. Voz: a narração. Faixa 1 a 4: até quatro áudios a mais, como efeitos, chuva ou outra música, cada um com o momento em que entra no vídeo, o trecho do arquivo, o volume, repetir até o fim e abaixar a música enquanto toca. Para criar uma, use "Adicionar uma faixa de áudio", logo abaixo das abas. Resultado: tocar o projeto inteiro, exportar, renomear e apagar. Embaixo, em todas as abas, ficam "Tocar o projeto" (com pausar, continuar e parar) e "Desfazer". No teclado do computador, as setas andam entre as abas.</p>
   <h2>Gravar</h2>
   <p>Antes de gravar, a câmera fica olhando e o app diz como está o enquadramento: se tem rosto, se está no centro, perto ou longe, se está escuro, se o celular está torto. Com a câmera da frente, as direções são do seu ponto de vista: "vá para a sua esquerda". Com a de trás, o app diz para onde virar o celular.</p>
   <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>
@@ -1065,6 +1133,7 @@
 <script src="js/aparencia.js"></script>
 <script src="js/slides.js"></script>
 <script src="js/extras.js"></script>
+<script src="js/abas.js"></script>
 <script src="js/comeco.js"></script>
 </body>
 </html>

@@ -100,3 +100,41 @@ header.marca .lema { margin: 8px 0 0; color: var(--suave); }
 :root[data-tema="contraste"] #aviso-visivel { background: #000; border: 2px solid #ff0; }
 main { padding-bottom: 96px; }
 body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transition: none; }
+
+/* ---------- abas do projeto (3.6) ---------- */
+.abas { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.abas [role=tab] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; margin: 0; padding: 8px 6px;
+  text-align: center; border: 2px solid var(--borda); border-radius: 16px; }
+.abas [role=tab][hidden] { display: none; }
+body.com-icones .abas [role=tab][data-icone]::before { width: auto; margin: 0 0 2px; font-size: 1.45em; }
+.abas .aba-nome { font-weight: 700; }
+.abas .aba-estado { font-size: 0.8rem; color: var(--suave); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+.abas [role=tab][aria-selected=true] { border-color: var(--destaque); background: var(--destaque); color: var(--fundo); box-shadow: 0 0 0 2px var(--destaque); }
+.abas [role=tab][aria-selected=true] .aba-estado { color: var(--fundo); opacity: 0.85; }
+button.nova-faixa { min-height: 44px; text-align: center; border: 2px dashed var(--borda); background: transparent; box-shadow: none; }
+.painel { margin-top: 4px; padding: 2px 14px 12px; border-radius: 18px; border: 1px solid var(--borda); background: var(--botao2, var(--botao)); }
+.painel[hidden] { display: none; }
+.painel > h2 { border-top: none; margin-top: 12px; }
+.painel h3 { font-size: 1rem; margin: 18px 0 6px; color: var(--suave); }
+/* uma cor por parte do projeto, só na borda: nada depende dela */
+#painel-cenas { border-left: 6px solid #5aa9ff; }
+#painel-fotos { border-left: 6px solid #4cd39b; }
+#painel-musica { border-left: 6px solid #c48bff; }
+#painel-voz { border-left: 6px solid #ff9f5a; }
+#painel-faixa { border-left: 6px solid #ff6fa8; }
+#painel-resultado { border-left: 6px solid var(--destaque); }
+:root[data-tema="contraste"] .painel { border-left-color: var(--borda) !important; }
+button.foto-tirar { min-height: 44px; font-size: 0.92rem; margin-top: -2px; margin-left: 1.2rem; width: calc(100% - 1.2rem); }
+#lista-fotos-projeto .no-video { border-left: 5px solid #4cd39b; }
+
+/* mini tocador: fica grudado embaixo enquanto se mexe em qualquer aba */
+.barra-projeto { position: sticky; bottom: 0; z-index: 5; margin: 14px -6px 0; padding: 8px 10px 10px; border-radius: 18px 18px 0 0;
+  background: var(--fundo); border: 1px solid var(--borda); border-bottom: none; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35); }
+.barra-projeto .mini { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; color: var(--suave); font-size: 0.9rem; padding: 0 4px; }
+#mini-barra { flex: 1; height: 6px; border-radius: 3px; background: var(--borda); overflow: hidden; }
+#mini-feito { display: block; height: 100%; width: 0; background: var(--destaque); transition: width 0.4s linear; }
+.barra-projeto .linha { display: flex; gap: 8px; }
+.barra-projeto .linha button { flex: 1; min-height: 52px; margin: 6px 0 2px; text-align: center; }
+button.voltar-projeto { margin-top: 12px; }
+.barra-projeto.tocando #b-mini-tocar { border-color: var(--destaque); }
+body.economia .barra-projeto { box-shadow: none; }

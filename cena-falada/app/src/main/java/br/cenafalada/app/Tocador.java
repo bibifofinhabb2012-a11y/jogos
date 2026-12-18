@@ -130,6 +130,15 @@ final class Tocador {
 
     // ---------- o projeto inteiro, com todos os efeitos, música e fundo ----------
 
+    /** Posição do projeto para o mini tocador da página (3.6), de meio em meio segundo enquanto toca. */
+    private final Runnable relogioProjeto = new Runnable() {
+        @Override public void run() {
+            if (projeto == null) return;
+            try { tela.js("window.projetoPosicao && window.projetoPosicao(" + projeto.getCurrentPosition() + ")"); } catch (Exception e) { /* parou no meio */ }
+            h.postDelayed(this, 500);
+        }
+    };
+
     /** Toca o projeto do começo, na tela. Resposta: window.projetoTocando(true|false) e window.projetoErro(motivo). */
     void tocarProjeto(String pedido) {
         h.post(() -> {
@@ -154,6 +163,8 @@ final class Tocador {
                 projeto.setComposition(Exportador.montar(tela, o, 720));
                 projeto.prepare();
                 projeto.play();
+                h.removeCallbacks(relogioProjeto);
+                h.postDelayed(relogioProjeto, 500);
             } catch (Throwable e) {
                 pararProjeto();
                 tela.js("window.projetoErro && window.projetoErro(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
@@ -165,6 +176,7 @@ final class Tocador {
 
 
     void pararProjeto() {
+        h.removeCallbacks(relogioProjeto);
         if (projeto != null) { try { projeto.release(); } catch (Exception e) { /* nada */ } projeto = null; }
     }
 

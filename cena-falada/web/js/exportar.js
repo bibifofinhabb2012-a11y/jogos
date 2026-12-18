@@ -35,6 +35,8 @@ function musicaParaMontar(p) {
   // com narração, a música fica baixa enquanto a voz toca
   const nr = narracaoParaMontar(p);
   if (nr) abaixar.push([0, nr.fim - nr.ini]);
+  // faixas de áudio marcadas com "a música abaixa"
+  for (const a of abaixarPelasFaixas(p)) abaixar.push(a);
   abaixar.sort((x, y) => x[0] - y[0]);
   const juntos = [];
   for (const a of abaixar) { const u = juntos[juntos.length - 1]; if (u && a[0] <= u[1] + 800) u[1] = Math.max(u[1], a[1]); else juntos.push([a[0], a[1]]); }
@@ -44,12 +46,12 @@ function musicaParaMontar(p) {
 }
 
 // ---------- exportar ----------
-let exportado = null, exportandoAgora = false;
+let exportado = null, exportandoAgora = false, inicioExport = null;
 function abrirExportar() {
   if (!P.clipes.length) return;
   $('ex-nome').value = P.nome;
   if (P.formato) $('ex-formato').value = P.formato;
-  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (P.musica ? ', com música' : '') + (P.narracao ? ', com narração' : '') + '.';
+  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (P.musica ? ', com música' : '') + (P.narracao ? ', com narração' : '') + (faixasParaMontar(P).length ? ', ' + faixasParaMontar(P).length + ' de ' + MAX_FAIXAS + ' faixas de áudio' : '') + '.';
   $('ex-progresso').hidden = true; $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = $('b-revisar-pronto').hidden = true; $('ex-revisao').hidden = true;
   $('b-comecar-export').hidden = false; $('b-cancelar-export').hidden = true;
   if (A) A.fecharTocador();
@@ -60,9 +62,10 @@ function comecarExport() {
   if (!A || exportandoAgora) return;
   const pedido = {
     nome: $('ex-nome').value.trim() || P.nome, formato: $('ex-formato').value, altura: +$('ex-altura').value,
-    clipes: clipesParaMontar(P), musica: musicaParaMontar(P), narracao: narracaoParaMontar(P), fundo: P.fundo || null
+    clipes: clipesParaMontar(P), musica: musicaParaMontar(P), narracao: narracaoParaMontar(P), faixas: faixasParaMontar(P), fundo: P.fundo || null
   };
   exportandoAgora = true; exportado = null;
+  inicioExport = { quando: Date.now(), cenas: P.clipes.length, faixas: pedido.faixas.length, altura: pedido.altura, fotos: P.clipes.filter(c => c.imagem).length };
   $('b-comecar-export').hidden = true; $('b-cancelar-export').hidden = false;
   $('ex-progresso').hidden = false; $('ex-progresso').textContent = 'Exportando…';
   anunciar('Exportando. Deixe o app aberto; eu aviso o andamento de 10 em 10 por cento.');
@@ -78,7 +81,15 @@ window.exportou = json => {
   exportandoAgora = false; ultimaDezena = -1;
   exportado = JSON.parse(json);
   const mb = (exportado.bytes / 1048576).toFixed(1).replace('.', ',');
-  const t = 'Pronto: ' + exportado.nome + ', ' + falarTempo(exportado.duracao) + ', ' + mb + ' megabytes, na pasta Filmes, Linear Video.';
+  // tempo gasto: fica guardado para o diagnóstico de desempenho (as 10 últimas)
+  let gasto = '';
+  if (inicioExport) {
+    const ms = Date.now() - inicioExport.quando;
+    gasto = ' Levou ' + falarTempo(ms) + '.';
+    CFG.desempenho = (CFG.desempenho || []).concat([Object.assign({}, inicioExport, { gastoMs: ms, videoMs: exportado.duracao, bytes: exportado.bytes })]).slice(-10);
+    salvar(); inicioExport = null;
+  }
+  const t = 'Pronto: ' + exportado.nome + ', ' + falarTempo(exportado.duracao) + ', ' + mb + ' megabytes, na pasta Filmes, Linear Video.' + gasto;
   $('ex-progresso').textContent = t;
   $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false; $('b-comecar-export').textContent = 'Exportar de novo';
   $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = false;
@@ -88,7 +99,7 @@ window.exportou = json => {
   if (CFG.revisar !== 'nao') setTimeout(revisarPronto, 600);
 };
 window.exportErro = motivo => {
-  exportandoAgora = false; ultimaDezena = -1;
+  exportandoAgora = false; ultimaDezena = -1; inicioExport = null;
   $('ex-progresso').textContent = motivo;
   $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false;
   anunciar(motivo);

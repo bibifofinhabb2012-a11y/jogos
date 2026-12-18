@@ -1,6 +1,7 @@
 'use strict';
 // ---------- projeto ----------
 function abrirProjeto(p, foco) {
+  if (P !== p) abaAtual = abasGuardadas[p.id] || 'cenas';
   P = p; desenharProjeto(); mostrar('projeto', foco);
 }
 function descricaoCurta(c) {
@@ -42,6 +43,7 @@ function desenharProjeto() {
   $('b-tirar-fundo').hidden = !P.fundo;
   $('b-desc-fundo').hidden = !(P.fundo && (P.fundo.tipo === 'imagem' || P.fundo.tipo === 'video'));
   $('b-exportar').disabled = !P.clipes.length;
+  desenharAbas(); atualizarMini();
 }
 function opcoesVolume(sel, max) {
   sel.textContent = '';

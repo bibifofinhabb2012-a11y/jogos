@@ -119,6 +119,8 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 
 ## Não testado em aparelho (conferir no uso)
 
+- 3.6 (abas, faixas, álbum, mini tocador, serviço da exportação): nada rodou em aparelho. Se a prévia falhar com faixa que entra depois do começo, a saída é trocar o `addGap` por um áudio mudo gerado (ou só desligar a espera na prévia). Se o Android 15 recusar o serviço (`startForeground` com processamento de mídia), a exportação continua igual à 3.5, só sem a proteção.
+
 - 3.2/3.4: o pipeline de áudio do `EstudioAudio.java` rodou em aparelho **só no caminho do corte** (3.4, pelas ações do cursor): decodificar, cortar por tempo, recodificar em AAC com MediaCodec + MediaMuxer e guardar funcionaram com dois áudios curtos, sem erro — o laço do codificador e o muxer, que eram o maior risco, estão de pé. Continua sem conferir: outros formatos de entrada (Opus, AMR, vários canais), memória em áudios longos (o teto de 30 min), a qualidade de ouvido da redução de ruído e do corte de silêncios (ajustar os fatores por nível), e se o volume > 100 sem normalizar não estoura (há limitador, mas confirmar).
 
 - 2.8: margens das barras no Poco (topo e barra de gestos), quadro de imagem alinhado com a página depois das margens, teclado não cobrindo campos, se o HyperOS respeita os 60 Hz.

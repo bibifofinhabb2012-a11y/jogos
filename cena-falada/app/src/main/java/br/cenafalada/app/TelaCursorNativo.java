@@ -2,7 +2,6 @@ package br.cenafalada.app;
 
 import android.content.Intent;
 import android.media.MediaMetadataRetriever;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,26 +19,34 @@ import android.widget.TextView;
 import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.SeekParameters;
 
 /**
  * Protótipo nativo do cursor de áudio (decidir o jeito de editar arrastando). Tela própria, sem WebView.
  *
- * O que o teste no aparelho mostrou (3.4): arrastar o dedo na barra não funciona sob TalkBack — ele usa o
- * toque pra explorar a tela, então o arrasto chega como um toque só. O caminho que funciona é por ação:
- * dedo pra cima/baixo (ou "ajustar o valor" no menu de ações) e os botões de passo. Por isso aqui toda
- * mudança de posição passa por irPara(), e os botões de passo são o caminho principal, não enfeite.
+ * O que os testes no aparelho ensinaram (3.4):
+ * - Arrastar o dedo na barra não funciona sob TalkBack: ele usa o toque pra explorar a tela, então o arrasto
+ *   chega como um toque só. Os caminhos que funcionam são por ação (dedo pra cima/baixo, "ajustar o valor")
+ *   e os botões de passo. Por isso toda mudança de posição passa por irPara().
+ * - O MediaPlayer morria: cada ponto do arrasto mandava um seekTo, e essa enxurrada de pulos o deixava em
+ *   estado de erro, mudo pro resto da sessão (nem Parar e Tocar de novo ressuscitava). Agora o tocador é o
+ *   ExoPlayer, o mesmo do resto do app, que aguenta pulo em sequência e avisa quando dá erro.
  */
 public class TelaCursorNativo extends ComponentActivity {
     private static final long PREVIEW_MS = 450; // pedacinho tocado ao mover com o áudio parado
 
     private final Handler h = new Handler(Looper.getMainLooper());
-    private MediaPlayer tocador;
+    private ExoPlayer tocador;
     private Uri audioUri;
     private long duracaoMs = 0;
     private long passoMs = 1000; // fino (1s) por padrão; alterna pra 5000 (grande)
     private boolean tocando = false;
     private boolean ouvirAoMover = true;
-    private final Runnable pararPreview = () -> { if (!tocando && tocador != null) try { tocador.pause(); } catch (Exception e) { /* nada */ } };
+    private final Runnable pararPreview = () -> { if (!tocando && tocador != null) tocador.pause(); };
 
     private TextView situacao, posTexto;
     private Button btEscolher, btTocar, btPasso, btOuvir, btMostrarBotoes, btVoltar, btAvancar;
@@ -103,11 +110,8 @@ public class TelaCursorNativo extends ComponentActivity {
         barra.setEnabled(false);
         barra.setContentDescription("Cursor");
         barra.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int progresso, boolean doUsuario) {
-                atualizarPosTexto(progresso);
-                // Toque na barra (quem enxerga arrastando): irPara() cuida do resto das origens.
-                if (doUsuario) porSomNaPosicao(progresso, false);
-            }
+            // Arrastando (quem enxerga) só anda o texto: pular a cada ponto do arrasto era o que matava o som.
+            @Override public void onProgressChanged(SeekBar s, int progresso, boolean doUsuario) { atualizarPosTexto(progresso); }
             @Override public void onStartTrackingTouch(SeekBar s) { /* nada */ }
             @Override public void onStopTrackingTouch(SeekBar s) { porSomNaPosicao(s.getProgress(), true); }
         });
@@ -174,7 +178,6 @@ public class TelaCursorNativo extends ComponentActivity {
         audioUri = uri;
         duracaoMs = duracao(uri);
         String nome = Midia.nome(this, uri);
-        // Deixa o tocador pronto desde já: preparar a cada passo deixaria o cursor lento.
         String erro = prepararTocador();
         barra.setMax((int) Math.max(1000, duracaoMs));
         barra.setProgress(0);
@@ -183,23 +186,29 @@ public class TelaCursorNativo extends ComponentActivity {
         btVoltar.setEnabled(erro.isEmpty());
         btAvancar.setEnabled(erro.isEmpty());
         atualizarPosTexto(0);
-        if (erro.isEmpty()) {
-            situacao.setText(nome + ", " + falarTempo(duracaoMs) + ".");
-            situacao.announceForAccessibility("Áudio escolhido: " + nome + ", " + falarTempo(duracaoMs) + ".");
-        } else {
-            situacao.setText("Não consegui abrir esse áudio: " + erro);
-            situacao.announceForAccessibility("Não consegui abrir esse áudio: " + erro);
-        }
+        if (erro.isEmpty()) dizer("Áudio escolhido: " + nome + ", " + falarTempo(duracaoMs) + ".", nome + ", " + falarTempo(duracaoMs) + ".");
+        else dizer("Não consegui abrir esse áudio: " + erro, "Não consegui abrir esse áudio: " + erro);
     }
 
-    /** Devolve "" ou o motivo do erro. */
+    /** Deixa o tocador pronto desde já: preparar a cada passo deixaria o cursor lento. "" ou o erro. */
     private String prepararTocador() {
         try {
-            MediaPlayer m = new MediaPlayer();
-            m.setDataSource(this, audioUri);
-            m.prepare();
-            m.setOnCompletionListener(mp -> { tocando = false; atualizarRotulos(); });
-            tocador = m;
+            ExoPlayer novo = new ExoPlayer.Builder(this).build();
+            // Pulo no ponto exato pedido, não no quadro-chave mais perto (que num MP3 pode estar segundos longe).
+            novo.setSeekParameters(SeekParameters.EXACT);
+            novo.addListener(new Player.Listener() {
+                @Override public void onPlayerError(PlaybackException e) {
+                    tocando = false;
+                    atualizarRotulos();
+                    dizer("Erro no áudio: " + e.getErrorCodeName() + ", " + e.getMessage(), "Erro no áudio: " + e.getErrorCodeName() + ".");
+                }
+                @Override public void onPlaybackStateChanged(int estado) {
+                    if (estado == Player.STATE_ENDED) { tocando = false; atualizarRotulos(); }
+                }
+            });
+            novo.setMediaItem(MediaItem.fromUri(audioUri));
+            novo.prepare();
+            tocador = novo;
             return "";
         } catch (Exception e) {
             tocador = null;
@@ -210,20 +219,15 @@ public class TelaCursorNativo extends ComponentActivity {
     private void alternarTocar() {
         if (tocador == null) return;
         h.removeCallbacks(pararPreview);
-        try {
-            if (tocando) { tocador.pause(); tocando = false; }
-            else { pular(barra.getProgress()); tocador.start(); tocando = true; }
-        } catch (Exception e) {
-            situacao.announceForAccessibility("Não consegui tocar: " + e.getMessage());
-            tocando = false;
-        }
+        if (tocando) { tocador.pause(); tocando = false; }
+        else { pular(barra.getProgress()); tocador.play(); tocando = true; }
         atualizarRotulos();
     }
 
     /** Leva o cursor pra ms (de qualquer origem): move a barra, mexe no áudio e fala o tempo novo. */
     private void irPara(long ms, boolean falar) {
         long novo = Math.max(0, Math.min(barra.getMax(), ms));
-        barra.setProgress((int) novo); // o listener só cuida do texto; o som vem logo abaixo
+        barra.setProgress((int) novo);
         porSomNaPosicao(novo, true);
         if (falar) barra.announceForAccessibility(falarTempo(novo));
     }
@@ -234,28 +238,20 @@ public class TelaCursorNativo extends ComponentActivity {
         pular(ms);
         if (tocando || !comPedacinho || !ouvirAoMover) return;
         h.removeCallbacks(pararPreview);
-        try { tocador.start(); } catch (Exception e) { return; }
+        tocador.play();
         h.postDelayed(pararPreview, PREVIEW_MS);
     }
 
-    /**
-     * SEEK_CLOSEST: sem ele o Android pula pro ponto decodificável mais perto, que num MP3 pode estar
-     * segundos longe — um passo de 1 segundo caía no mesmo lugar e parecia que o cursor não mexia o áudio.
-     */
     private void pular(long ms) {
-        if (tocador == null) return;
-        try {
-            if (Build.VERSION.SDK_INT >= 26) tocador.seekTo(ms, MediaPlayer.SEEK_CLOSEST);
-            else tocador.seekTo((int) ms);
-        } catch (Exception e) { /* nada */ }
+        if (tocador != null) tocador.seekTo(Math.max(0, ms));
     }
 
     private void soltarTocador() {
         h.removeCallbacks(pararPreview);
-        MediaPlayer m = tocador;
+        ExoPlayer m = tocador;
         tocador = null;
         tocando = false;
-        if (m != null) try { m.stop(); m.release(); } catch (Exception e) { m.release(); }
+        if (m != null) m.release();
     }
 
     // ---------- controles ----------
@@ -274,6 +270,12 @@ public class TelaCursorNativo extends ComponentActivity {
         btOuvir.setText(ouvirAoMover ? "Ouvir ao mover: sim" : "Ouvir ao mover: não");
         btMostrarBotoes.setText(linhaBotoes.getVisibility() == View.VISIBLE ? "Esconder botões de passo" : "Mostrar botões de passo");
         btTocar.setText(tocando ? "Parar" : "Tocar");
+    }
+
+    /** Escreve na tela e fala; erro nenhum fica só no log (quem testa é cega e não abre logcat). */
+    private void dizer(String falado, String escrito) {
+        situacao.setText(escrito);
+        situacao.announceForAccessibility(falado);
     }
 
     private void atualizarPosTexto(long ms) {
@@ -316,7 +318,7 @@ public class TelaCursorNativo extends ComponentActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (tocando) { try { tocador.pause(); } catch (Exception e) { /* nada */ } tocando = false; atualizarRotulos(); }
+        if (tocando && tocador != null) { tocador.pause(); tocando = false; atualizarRotulos(); }
     }
 
     @Override

@@ -14,11 +14,11 @@
   ];
   // Imagens dos resultados: fechadas até a pessoa tocar em Mostrar a imagem (ou ligar o ajuste em Aparência)
   const IMAGENS = [['ic-mandar', ['ic-canvas']], ['ms-mandar-texto', ['ms-canvas']], ['mp-mandar', ['mp-roda']], ['sn-mandar-capa', ['sn-capa', 'sn-roda']], ['cb-mandar', ['cb-arvore']]];
-  const marcarAbertas = () => document.body.classList.toggle('imagens-abertas', !!(window.CFG && CFG.imagensAbertas));
+  const marcarAbertas = () => document.body.classList.toggle('imagens-abertas', !!CFG.imagensAbertas);
   marcarAbertas();
   const caixaAb = document.getElementById('cf-imagens-abertas');
   if (caixaAb) {
-    caixaAb.checked = !!(window.CFG && CFG.imagensAbertas);
+    caixaAb.checked = !!CFG.imagensAbertas;
     caixaAb.addEventListener('change', () => { CFG.imagensAbertas = caixaAb.checked; if (typeof salvarCfg === 'function') salvarCfg(); marcarAbertas(); });
   }
   const botoesImagem = {};

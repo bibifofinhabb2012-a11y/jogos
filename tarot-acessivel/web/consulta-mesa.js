@@ -196,8 +196,16 @@ function csDesenharLista() {
 }
 function csContagem() {
   const n = csMarcados.size;
-  $('cnv-contagem').textContent = n === 0 ? 'Nenhum oráculo marcado. Dá para começar assim e adicionar depois.' : csPlural(n, 'oráculo marcado', 'oráculos marcados') + '.';
+  $('cnv-oraculos-abrir').textContent = n === 0 ? 'Nenhum oráculo marcado. Dá para começar assim e adicionar depois.' : csPlural(n, 'oráculo marcado', 'oráculos marcados') + '.';
 }
+$('cnv-oraculos-abrir').onclick = () => {
+  const d = $('cnv-oraculos-dialogo');
+  d.onclose = () => { dialogoAberto = null; };
+  dialogoAberto = d;
+  d.showModal();
+  setTimeout(() => $('cnv-dialogo-titulo').focus(), 50);
+};
+$('cnv-oraculos-fechar').onclick = () => $('cnv-oraculos-dialogo').close();
 function csListarPredefinicoes() {
   const s = $('cnv-pre'); s.innerHTML = '';
   if (!predefinicoes.length) { const o = document.createElement('option'); o.textContent = 'Nenhuma predefinição guardada'; o.value = ''; s.appendChild(o); }
@@ -360,6 +368,7 @@ PREPARAR.consulta = () => {
   itens.forEach((x) => caixa.appendChild(csDesenharItem(q, x)));
   csUltimoItemId = null;
   $('cc-nota').value = q.nota || ''; $('cc-recado').value = q.recado || ''; $('cc-proxima').value = q.proxima || '';
+  $('cc-notas-det').open = !!(q.nota || q.recado || q.proxima);
   $('cc-recado-caixa').hidden = eu;
   $('cc-recado-rot').textContent = 'Recado para ' + (nome || 'a pessoa') + ' sobre esta consulta (vai no arquivo)';
   $('cc-mandar-arquivo').hidden = eu; $('cc-arquivo').hidden = eu;

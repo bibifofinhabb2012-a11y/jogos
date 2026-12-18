@@ -58,6 +58,7 @@
   label { display: block; margin: 0.7rem 0 0.2rem; }
   label.marca { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; }
   label.marca input { width: 1.5rem; height: 1.5rem; flex: none; }
+  input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--borda); }
   select, input[type=text], input[type=number], input[type=password] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
     background: var(--campo); color: var(--campo-texto); }
   input[type=range] { width: 100%; min-height: 2.6rem; }
@@ -266,8 +267,10 @@
   <h3>Arquivo da pessoa</h3>
   <p class="ajuda">Reúne as consultas da mais nova para a mais antiga, com resultados, imagens e recados. Suas anotações nunca vão nele.</p>
   <button class="principal" id="cn-mandar-arquivo">Mandar o arquivo</button>
+  <details id="cn-mais-det"><summary>Mais opções</summary>
   <button id="cn-arquivo">Outras opções do arquivo</button>
   <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
+  </details>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -275,7 +278,7 @@
   <h2 tabindex="-1" id="cnv-titulo">Nova consulta</h2>
   <div id="cnv-quem">
     <h3>Quem é o consulente</h3>
-    <label for="cnv-consulente">Consulente</label>
+    <label for="cnv-consulente">Quem é</label>
     <select id="cnv-consulente"></select>
     <div id="cnv-novo-caixa" hidden>
       <label for="cnv-nome">Nome do novo consulente</label>
@@ -283,8 +286,12 @@
     </div>
   </div>
   <h3 id="cnv-oraculos-titulo">Quais oráculos</h3>
-  <p class="ajuda" id="cnv-contagem" aria-live="polite" aria-atomic="true">Nenhum oráculo marcado. Dá para começar assim e adicionar depois.</p>
-  <div id="cnv-lista"></div>
+  <button type="button" id="cnv-oraculos-abrir" data-icone="cartas">Nenhum oráculo marcado. Dá para começar assim e adicionar depois.</button>
+  <dialog id="cnv-oraculos-dialogo">
+    <h3 tabindex="-1" id="cnv-dialogo-titulo">Escolher oráculos</h3>
+    <div id="cnv-lista"></div>
+    <button type="button" class="principal" id="cnv-oraculos-fechar">Pronto</button>
+  </dialog>
   <p class="ajuda">Dá para mudar durante a consulta, em Adicionar outro oráculo.</p>
   <details id="cnv-pre-det"><summary>Predefinições</summary>
   <label for="cnv-pre">Combinações guardadas</label>
@@ -311,7 +318,7 @@
   <h3>Resultados</h3>
   <p id="cc-vazio" class="ajuda">Nada ainda. Abra um oráculo acima: o resultado entra aqui sozinho.</p>
   <div id="cc-itens"></div>
-  <h3>Anotações e recados</h3>
+  <details id="cc-notas-det"><summary>Anotações e recados</summary>
   <label for="cc-nota">Anotação desta consulta (só sua, nunca vai no arquivo)</label>
   <textarea id="cc-nota" rows="3"></textarea>
   <div id="cc-recado-caixa">
@@ -320,11 +327,14 @@
     <label for="cc-proxima">Para a próxima consulta (só seu, aparece como lembrete)</label>
     <textarea id="cc-proxima" rows="2"></textarea>
   </div>
+  </details>
   <h3>Ações</h3>
   <button class="principal" id="cc-mandar-arquivo">Mandar o arquivo</button>
-  <button id="cc-arquivo">Outras opções do arquivo</button>
   <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
+  <details id="cc-mais-det"><summary>Mais ações</summary>
+  <button id="cc-arquivo">Outras opções do arquivo</button>
   <button id="cc-apagar" class="perigo">Apagar</button>
+  </details>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1143,17 +1153,20 @@
   <h2 tabindex="-1" id="aj-gestos-titulo">Gestos</h2>
   <p class="ajuda explica">Quanto maior a sensibilidade, mais leve o gesto. Se disparar sem querer, abaixe; se custar a pegar, aumente. Experimentar testa por 30 segundos, sem mexer em tiragem.</p>
   <label class="marca"><input type="checkbox" id="cf-gestos"> Usar gestos (desligado, só os botões)</label>
-  <label for="cf-gesto-embaralhar">Gesto para embaralhar</label>
+  <details id="cf-det-embaralhar"><summary>Embaralhar</summary>
+  <label for="cf-gesto-embaralhar">Gesto</label>
   <select id="cf-gesto-embaralhar">
     <option value="lado">Balançar de um lado para o outro</option>
     <option value="qualquer">Sacudir em qualquer direção</option>
     <option value="girar" data-giro>Girar o pulso de um lado para o outro</option>
     <option value="nenhum">Nenhum (só o botão)</option>
   </select>
-  <label for="cf-sens-embaralhar">Sensibilidade do embaralhar</label>
+  <label for="cf-sens-embaralhar">Sensibilidade</label>
   <input type="range" id="cf-sens-embaralhar" min="5" max="100" step="5">
-  <button id="cf-testar-embaralhar">Experimentar o gesto de embaralhar</button>
-  <label for="cf-gesto-cortar">Gesto para cortar o monte</label>
+  <button id="cf-testar-embaralhar">Experimentar</button>
+  </details>
+  <details id="cf-det-cortar"><summary>Cortar o monte</summary>
+  <label for="cf-gesto-cortar">Gesto</label>
   <select id="cf-gesto-cortar">
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
     <option value="batidas3">Três batidinhas nas costas do celular</option>
@@ -1161,10 +1174,12 @@
     <option value="inclinar">Inclinar a ponta de cima para baixo e voltar</option>
     <option value="nenhum">Nenhum (só o botão)</option>
   </select>
-  <label for="cf-sens-cortar">Sensibilidade do corte</label>
+  <label for="cf-sens-cortar">Sensibilidade</label>
   <input type="range" id="cf-sens-cortar" min="5" max="100" step="5">
-  <button id="cf-testar-cortar">Experimentar o gesto de cortar</button>
-  <label for="cf-gesto-tirar">Gesto para tirar a carta na mesa</label>
+  <button id="cf-testar-cortar">Experimentar</button>
+  </details>
+  <details id="cf-det-tirar"><summary>Tirar a carta na mesa</summary>
+  <label for="cf-gesto-tirar">Gesto</label>
   <select id="cf-gesto-tirar">
     <option value="virar">Virar o celular de tela para baixo e voltar</option>
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
@@ -1174,10 +1189,12 @@
     <option value="girar" data-giro>Girar o pulso como quem vira uma chave, e voltar</option>
     <option value="nenhum">Nenhum (só o botão)</option>
   </select>
-  <label for="cf-sens-tirar">Sensibilidade do tirar</label>
+  <label for="cf-sens-tirar">Sensibilidade</label>
   <input type="range" id="cf-sens-tirar" min="5" max="100" step="5">
-  <button id="cf-testar-tirar">Experimentar o gesto de tirar a carta</button>
-  <label for="cf-gesto-trocar">Gesto para trocar de baralho na mesa</label>
+  <button id="cf-testar-tirar">Experimentar</button>
+  </details>
+  <details id="cf-det-trocar"><summary>Trocar de baralho na mesa</summary>
+  <label for="cf-gesto-trocar">Gesto</label>
   <select id="cf-gesto-trocar">
     <option value="girar" data-giro>Girar o pulso como quem vira uma chave, e voltar</option>
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
@@ -1185,11 +1202,12 @@
     <option value="inclinar">Inclinar a ponta de cima para baixo e voltar</option>
     <option value="virar">Virar o celular de tela para baixo e voltar</option>
     <option value="puxao">Um puxão seco</option>
-    <option value="nenhum">Nenhum (só a lista O gesto de tirar tira do)</option>
+    <option value="nenhum">Nenhum (só o botão)</option>
   </select>
-  <label for="cf-sens-trocar">Sensibilidade do trocar de baralho</label>
+  <label for="cf-sens-trocar">Sensibilidade</label>
   <input type="range" id="cf-sens-trocar" min="5" max="100" step="5">
-  <button id="cf-testar-trocar">Experimentar o gesto de trocar o baralho</button>
+  <button id="cf-testar-trocar">Experimentar</button>
+  </details>
   <label for="cf-pausa-digitando">Enquanto você digita, os gestos param por</label>
   <select id="cf-pausa-digitando"><option value="2.5">2,5 segundos depois da última letra</option><option value="5">5 segundos depois da última letra</option><option value="0">Não param</option></select>
   <button class="voltar">Voltar</button>

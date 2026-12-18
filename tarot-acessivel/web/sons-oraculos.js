@@ -528,32 +528,35 @@ function somOptions(sel, itens, valor) {
 }
 function somLinha(def) {
   const c = somDoOraculo(def.id);
-  const caixa = document.createElement('fieldset'), lg = document.createElement('legend');
-  lg.textContent = def.nome; caixa.appendChild(lg);
+  const caixa = document.createElement('details'), sm = document.createElement('summary');
+  caixa.id = 'sn-det-' + def.id; sm.textContent = def.nome; caixa.appendChild(sm);
   const meu = CFG.sonsMeus && CFG.sonsMeus[def.id], meuAmb = CFG.sonsMeus && CFG.sonsMeus['amb-' + def.id];
   if (def.id !== 'cartas') {
     const l1 = document.createElement('label'), s1 = document.createElement('select'); s1.id = 'sn-ef-' + def.id;
-    l1.htmlFor = s1.id; l1.textContent = 'Som de ' + def.nome;
+    l1.htmlFor = s1.id; l1.textContent = 'Som';
     somOptions(s1, [['padrao', 'Som padrão'], ['nenhum', 'Sem som'], ['meu', 'Meu som' + (meu && meu.url ? ': ' + meu.nome : ', ainda não escolhido')]], c.efeito);
-    s1.onchange = () => { c.efeito = s1.value; salvarCfg(); if (s1.value === 'meu' && !(meu && meu.url)) falar('Escolha ou grave o seu som logo abaixo.'); somAtualizarMeus(def.id); };
-    const ou = document.createElement('button'); ou.textContent = 'Ouvir o som de ' + def.nome;
+    const esc = document.createElement('button'); esc.textContent = 'Escolher o meu som'; esc.onclick = () => somEscolherMeu(def.id);
+    const gr = document.createElement('button'); gr.textContent = 'Gravar o meu som (até 10 segundos)'; gr.onclick = () => somGravarMeu(def.id);
+    const ap = document.createElement('button'); ap.textContent = 'Apagar o meu som'; ap.onclick = () => somApagarMeu(def.id);
+    const mostrarMeu1 = () => { const é = s1.value === 'meu'; esc.hidden = !é; gr.hidden = !é; ap.hidden = !é || !(meu && meu.url); };
+    s1.onchange = () => { c.efeito = s1.value; salvarCfg(); if (s1.value === 'meu' && !(meu && meu.url)) falar('Escolha ou grave o seu som logo abaixo.'); mostrarMeu1(); };
+    mostrarMeu1();
+    const ou = document.createElement('button'); ou.textContent = 'Ouvir o som';
     ou.onclick = () => { const ef = somDoOraculo(def.id).efeito; if (ef === 'nenhum') { falar('Este oráculo está sem som.'); return; } somOraculo(def.id, 'ouvir', { notas: [4] }); };
-    caixa.appendChild(l1); caixa.appendChild(s1); caixa.appendChild(ou);
-    const esc = document.createElement('button'); esc.textContent = 'Escolher o meu som de ' + def.nome; esc.onclick = () => somEscolherMeu(def.id);
-    const gr = document.createElement('button'); gr.textContent = 'Gravar o meu som de ' + def.nome + ' (até 10 segundos)'; gr.onclick = () => somGravarMeu(def.id);
-    caixa.appendChild(esc); caixa.appendChild(gr);
-    if (meu && meu.url) { const ap = document.createElement('button'); ap.textContent = 'Apagar o meu som de ' + def.nome; ap.onclick = () => somApagarMeu(def.id); caixa.appendChild(ap); }
+    caixa.appendChild(l1); caixa.appendChild(s1); caixa.appendChild(ou); caixa.appendChild(esc); caixa.appendChild(gr); caixa.appendChild(ap);
   }
   if (def.id === 'consulta') return caixa;
   const l2 = document.createElement('label'), s2 = document.createElement('select'); s2.id = 'sn-amb-' + def.id;
-  l2.htmlFor = s2.id; l2.textContent = 'Som de ambiente em ' + def.nome;
+  l2.htmlFor = s2.id; l2.textContent = 'Som de ambiente';
   somOptions(s2, SOM_AMBIENTES.concat([['meu', 'Meu ambiente' + (meuAmb && meuAmb.url ? ': ' + meuAmb.nome : ', ainda não escolhido')]]), c.ambiente || 'nenhum');
-  s2.onchange = () => { c.ambiente = s2.value; salvarCfg(); if (s2.value === 'meu' && !(meuAmb && meuAmb.url)) falar('Escolha o arquivo do ambiente logo abaixo.'); };
-  const oa = document.createElement('button'); oa.textContent = 'Ouvir o ambiente de ' + def.nome + ' por alguns segundos';
+  const ea = document.createElement('button'); ea.textContent = 'Escolher o arquivo do meu ambiente'; ea.onclick = () => somEscolherMeu('amb-' + def.id);
+  const apa = document.createElement('button'); apa.textContent = 'Apagar o meu ambiente'; apa.onclick = () => somApagarMeu('amb-' + def.id);
+  const mostrarMeu2 = () => { const é = s2.value === 'meu'; ea.hidden = !é; apa.hidden = !é || !(meuAmb && meuAmb.url); };
+  s2.onchange = () => { c.ambiente = s2.value; salvarCfg(); if (s2.value === 'meu' && !(meuAmb && meuAmb.url)) falar('Escolha o arquivo do ambiente logo abaixo.'); mostrarMeu2(); };
+  mostrarMeu2();
+  const oa = document.createElement('button'); oa.textContent = 'Ouvir o ambiente por alguns segundos';
   oa.onclick = () => somAmbOuvir(def.id);
-  const ea = document.createElement('button'); ea.textContent = 'Escolher o arquivo do meu ambiente de ' + def.nome; ea.onclick = () => somEscolherMeu('amb-' + def.id);
-  caixa.appendChild(l2); caixa.appendChild(s2); caixa.appendChild(oa); caixa.appendChild(ea);
-  if (meuAmb && meuAmb.url) { const ap = document.createElement('button'); ap.textContent = 'Apagar o meu ambiente de ' + def.nome; ap.onclick = () => somApagarMeu('amb-' + def.id); caixa.appendChild(ap); }
+  caixa.appendChild(l2); caixa.appendChild(s2); caixa.appendChild(oa); caixa.appendChild(ea); caixa.appendChild(apa);
   return caixa;
 }
 let somOuvindoTimer = 0;
@@ -569,8 +572,11 @@ PREPARAR['aj-sons-oraculos'] = () => {
   const s = somCfg();
   $('sn-ligado').checked = s.ligado; $('sn-entrada').checked = !!s.entrada;
   $('sn-vol-ef').value = String(s.volEfeitos); $('sn-vol-amb').value = String(s.volAmbiente);
-  const lista = $('sn-lista'); lista.innerHTML = '';
+  const lista = $('sn-lista');
+  const abertos = new Set(Array.from(lista.querySelectorAll('details[open]')).map((d) => d.id));
+  lista.innerHTML = '';
   SOM_ORACULOS.forEach((d) => lista.appendChild(somLinha(d)));
+  abertos.forEach((id) => { const d = document.getElementById(id); if (d) d.open = true; });
 };
 $('sn-ligado').onchange = () => { somCfg().ligado = $('sn-ligado').checked; salvarCfg(); if (!$('sn-ligado').checked) somAmbParar(0.5); falar($('sn-ligado').checked ? 'Sons dos oráculos ligados.' : 'Sons dos oráculos desligados.'); };
 $('sn-entrada').onchange = () => { somCfg().entrada = $('sn-entrada').checked; salvarCfg(); };

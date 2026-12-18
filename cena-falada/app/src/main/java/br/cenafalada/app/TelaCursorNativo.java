@@ -53,6 +53,8 @@ public class TelaCursorNativo extends ComponentActivity {
     private SeekBar barra;
     private LinearLayout linhaBotoes;
 
+    private final Runnable pularDepois = () -> porSomNaPosicao(barra.getProgress(), true);
+
     private final ActivityResultLauncher<String[]> escolherAudio =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> { if (uri != null) usarAudio(uri); });
 
@@ -72,9 +74,10 @@ public class TelaCursorNativo extends ComponentActivity {
         raiz.addView(titulo, linha());
 
         TextView ajuda = new TextView(this);
-        ajuda.setText("Escolha um áudio e mexa no cursor pelos botões Voltar e Avançar, ou achando o controle "
-                + "deslizante e passando o dedo pra cima e pra baixo. Com o áudio parado, cada passo toca um "
-                + "pedacinho de onde o cursor parou. Arrastar o dedo na barra não funciona com o TalkBack ligado.");
+        ajuda.setText("Escolha um áudio. Os botões Voltar e Avançar ficam logo abaixo de Tocar e são o caminho "
+                + "principal: cada toque anda um passo exato. O controle deslizante vem depois deles, pra quem "
+                + "preferir o dedo pra cima e pra baixo. Com o áudio parado, cada passo toca um pedacinho de onde "
+                + "o cursor parou. Se algo travar, o botão Diagnóstico do tocador fala o que está acontecendo.");
         ajuda.setPadding(0, dp(4), 0, dp(12));
         raiz.addView(ajuda, linha());
 
@@ -93,25 +96,28 @@ public class TelaCursorNativo extends ComponentActivity {
         btTocar.setOnClickListener(v -> alternarTocar());
         raiz.addView(btTocar, linha());
 
+        // Dois botões inteiros, um embaixo do outro: antes eram meia largura dentro de uma linha, dividindo
+        // um mesmo objeto de LayoutParams (inválido no Android) — colapsavam e nunca apareciam na tela.
         linhaBotoes = new LinearLayout(this);
-        linhaBotoes.setOrientation(LinearLayout.HORIZONTAL);
+        linhaBotoes.setOrientation(LinearLayout.VERTICAL);
         btVoltar = new Button(this);
         btAvancar = new Button(this);
-        btVoltar.setEnabled(false);
-        btAvancar.setEnabled(false);
         btVoltar.setOnClickListener(v -> irPara(barra.getProgress() - passoMs, true));
         btAvancar.setOnClickListener(v -> irPara(barra.getProgress() + passoMs, true));
-        LinearLayout.LayoutParams metade = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        linhaBotoes.addView(btVoltar, metade);
-        linhaBotoes.addView(btAvancar, metade);
+        linhaBotoes.addView(btVoltar, linha());
+        linhaBotoes.addView(btAvancar, linha());
         raiz.addView(linhaBotoes, linhaComMargem());
 
         barra = new SeekBar(this);
         barra.setEnabled(false);
         barra.setContentDescription("Cursor");
         barra.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            // Arrastando (quem enxerga) só anda o texto: pular a cada ponto do arrasto era o que matava o som.
-            @Override public void onProgressChanged(SeekBar s, int progresso, boolean doUsuario) { atualizarPosTexto(progresso); }
+            @Override public void onProgressChanged(SeekBar s, int progresso, boolean doUsuario) {
+                atualizarPosTexto(progresso);
+                // Sob TalkBack o onStopTrackingTouch pode nunca chegar, então o arrasto também precisa pular.
+                // Só que espera 120 ms parar de mexer: um pulo por ponto do arrasto é o que matava o som antes.
+                if (doUsuario) { h.removeCallbacks(pularDepois); h.postDelayed(pularDepois, 120); }
+            }
             @Override public void onStartTrackingTouch(SeekBar s) { /* nada */ }
             @Override public void onStopTrackingTouch(SeekBar s) { porSomNaPosicao(s.getProgress(), true); }
         });
@@ -158,6 +164,21 @@ public class TelaCursorNativo extends ComponentActivity {
         });
         raiz.addView(btMostrarBotoes, linhaComMargem());
 
+        // Quem testa é cega e não abre logcat: quando travar, esse botão fala o que o tocador está fazendo.
+        Button btDiag = new Button(this);
+        btDiag.setText("Diagnóstico do tocador");
+        btDiag.setOnClickListener(v -> {
+            if (tocador == null) { dizer("Nenhum tocador aberto.", "Nenhum tocador aberto."); return; }
+            String t = "Estado: " + nomeEstado(tocador.getPlaybackState())
+                    + ". Tocando mesmo: " + (tocador.isPlaying() ? "sim" : "não")
+                    + ". Mandei tocar: " + (tocador.getPlayWhenReady() ? "sim" : "não")
+                    + ". Posição do tocador: " + falarTempo(tocador.getCurrentPosition())
+                    + ". Cursor: " + falarTempo(barra.getProgress())
+                    + ". Duração: " + falarTempo(duracaoMs) + ".";
+            dizer(t, t);
+        });
+        raiz.addView(btDiag, linhaComMargem());
+
         Button btVoltarTela = new Button(this);
         btVoltarTela.setText("Voltar");
         btVoltarTela.setOnClickListener(v -> finish());
@@ -179,12 +200,12 @@ public class TelaCursorNativo extends ComponentActivity {
         duracaoMs = duracao(uri);
         String nome = Midia.nome(this, uri);
         String erro = prepararTocador();
-        barra.setMax((int) Math.max(1000, duracaoMs));
+        // Até a duração de verdade: antes ia a 1000 quando a duração vinha 0, e o cursor passava do fim do
+        // áudio — tocar dali não dá som nenhum, e parecia que o tocador tinha travado.
+        barra.setMax((int) Math.max(1, duracaoMs));
         barra.setProgress(0);
         barra.setEnabled(erro.isEmpty());
         btTocar.setEnabled(erro.isEmpty());
-        btVoltar.setEnabled(erro.isEmpty());
-        btAvancar.setEnabled(erro.isEmpty());
         atualizarPosTexto(0);
         if (erro.isEmpty()) dizer("Áudio escolhido: " + nome + ", " + falarTempo(duracaoMs) + ".", nome + ", " + falarTempo(duracaoMs) + ".");
         else dizer("Não consegui abrir esse áudio: " + erro, "Não consegui abrir esse áudio: " + erro);
@@ -203,7 +224,12 @@ public class TelaCursorNativo extends ComponentActivity {
                     dizer("Erro no áudio: " + e.getErrorCodeName() + ", " + e.getMessage(), "Erro no áudio: " + e.getErrorCodeName() + ".");
                 }
                 @Override public void onPlaybackStateChanged(int estado) {
-                    if (estado == Player.STATE_ENDED) { tocando = false; atualizarRotulos(); }
+                    // Falar o fim: calado, chegar ao fim do áudio é igualzinho a travar pra quem só ouve.
+                    if (estado == Player.STATE_ENDED) {
+                        tocando = false;
+                        atualizarRotulos();
+                        dizer("O áudio chegou ao fim.", "O áudio chegou ao fim.");
+                    }
                 }
             });
             novo.setMediaItem(MediaItem.fromUri(audioUri));
@@ -270,6 +296,14 @@ public class TelaCursorNativo extends ComponentActivity {
         btOuvir.setText(ouvirAoMover ? "Ouvir ao mover: sim" : "Ouvir ao mover: não");
         btMostrarBotoes.setText(linhaBotoes.getVisibility() == View.VISIBLE ? "Esconder botões de passo" : "Mostrar botões de passo");
         btTocar.setText(tocando ? "Parar" : "Tocar");
+    }
+
+    private String nomeEstado(int e) {
+        if (e == Player.STATE_IDLE) return "ocioso";
+        if (e == Player.STATE_BUFFERING) return "carregando";
+        if (e == Player.STATE_READY) return "pronto";
+        if (e == Player.STATE_ENDED) return "chegou ao fim";
+        return "desconhecido";
     }
 
     /** Escreve na tela e fala; erro nenhum fica só no log (quem testa é cega e não abre logcat). */

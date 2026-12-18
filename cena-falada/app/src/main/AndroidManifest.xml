@@ -47,6 +47,10 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".TelaCursorNativo"
+            android:exported="false"
+            android:label="Cursor nativo (protótipo)" />
         <receiver android:name=".Atualizar$Resultado" android:exported="false" />
         <receiver android:name=".Atualizar$Instalado" android:exported="false">
             <intent-filter>

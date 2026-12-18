@@ -143,7 +143,8 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <h2>Mais</h2>
   <button id="b-config">Configurações e descrição por IA</button>
   <button id="b-ajuda">Como usar</button>
-  <button id="b-ct-abrir">Teste: cursor de áudio (protótipo, não é recurso final)</button>
+  <button id="b-ct-abrir">Teste: cursor de áudio, versão HTML (protótipo, não é recurso final)</button>
+  <button id="b-ct-nativo">Teste: cursor de áudio, versão nativa (protótipo, não é recurso final)</button>
 </section>
 
 <!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->
@@ -4598,6 +4599,7 @@ $('b-voltar-audio').onclick = () => { pararAudioEstudio(); desenharInicio(); mos
 // ---------- teste: cursor de áudio (protótipo) ----------
 let ctAudio = null, ctTocando = false;
 $('b-ct-abrir').onclick = () => { mostrar('ct'); };
+$('b-ct-nativo').onclick = () => { if (A && A.abrirCursorNativo) A.abrirCursorNativo(); };
 $('b-ct-audio').onclick = () => { audioPara = 'ct'; if (A) A.escolherAudio(); };
 function ctUsarAudio(a) {
   ctAudio = { uri: a.uri, nome: a.nome, duracao: a.duracao || 0 };

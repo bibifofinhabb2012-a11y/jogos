@@ -340,6 +340,9 @@ public class Ponte {
     /** Áudio do celular (um só). Resposta: window.arquivosEscolhidos('audio', json). */
     @JavascriptInterface public void escolherAudio() { tela.escolher("audio"); }
 
+    /** Abre o protótipo nativo do cursor (3.4), pra comparar com o teste em HTML. */
+    @JavascriptInterface public void abrirCursorNativo() { tela.startActivity(new android.content.Intent(tela, TelaCursorNativo.class)); }
+
     /** Várias fotos, na ordem escolhida. Resposta: window.arquivosEscolhidos('slides', json). */
     @JavascriptInterface public void escolherSlides() { tela.escolher("slides"); }
 

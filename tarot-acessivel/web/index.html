@@ -177,7 +177,7 @@
     <div class="ab-frase" id="ab-frase">Bem-vindo(a) ao Ânima</div>
   </div>
 </div>
-<main>
+<div>
 
 <!-- ===================== Início ===================== -->
 <section class="tela" id="tela-inicio">
@@ -256,7 +256,7 @@
   <input type="text" id="cn-lugar" autocomplete="off">
   <label for="cn-notas">Anotações sobre a pessoa (só suas, nunca vão no arquivo)</label>
   <textarea id="cn-notas" rows="4"></textarea>
-  <p id="cn-salvo" class="ajuda" role="status"></p>
+  <p id="cn-salvo" class="ajuda" aria-live="polite" aria-atomic="true"></p>
   <button class="principal" id="cn-nova-consulta" data-icone="mesa">Nova consulta com esta pessoa</button>
   <h3>Consultas</h3>
   <p id="cn-vazio" class="ajuda">Nenhuma consulta ainda.</p>
@@ -283,7 +283,7 @@
     </div>
   </div>
   <h3 id="cnv-oraculos-titulo">Quais oráculos</h3>
-  <p class="ajuda" id="cnv-contagem" role="status">Nenhum oráculo marcado.</p>
+  <p class="ajuda" id="cnv-contagem" aria-live="polite" aria-atomic="true">Nenhum oráculo marcado. Dá para começar assim e adicionar depois.</p>
   <div id="cnv-lista"></div>
   <p class="ajuda">Dá para mudar durante a consulta, em Adicionar outro oráculo.</p>
   <details id="cnv-pre-det"><summary>Predefinições</summary>
@@ -335,7 +335,7 @@
   <select id="ar-escopo"><option value="tudo">Tudo da pessoa</option><option value="consulta">Só esta consulta</option></select>
   <label for="ar-formato">Formato</label>
   <select id="ar-formato"><option value="pdf">PDF</option><option value="texto">Texto para colar numa mensagem</option></select>
-  <p id="ar-aviso" class="ajuda" role="status"></p>
+  <p id="ar-aviso" class="ajuda" aria-live="polite" aria-atomic="true"></p>
   <button class="principal" id="ar-mandar">Mandar</button>
   <button id="ar-guardar">Guardar na pasta Download</button>
   <button class="voltar">Voltar</button>
@@ -980,7 +980,7 @@
 <!-- ===================== Celular como baralho do computador (versão 1.23) ===================== -->
 <section class="tela" id="tela-remoto" hidden>
   <h2 tabindex="-1">Celular como baralho do computador</h2>
-  <p id="rm-estado" role="status"></p>
+  <p id="rm-estado" aria-live="polite" aria-atomic="true"></p>
   <div id="rm-cel">
     <p class="ajuda explica">O celular vira o baralho do Ânima aberto no computador: embaralhe, corte e tire as cartas pelos gestos.</p>
     <label for="rm-codigo">Código que aparece no Ânima do computador (9 números)</label>
@@ -1413,7 +1413,7 @@
   <button class="voltar">Voltar</button>
 </section>
 
-</main>
+</div>
 
 <dialog id="dialogo">
   <form method="dialog">

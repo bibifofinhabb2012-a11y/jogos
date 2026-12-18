@@ -28,9 +28,9 @@ const CS_ORACULOS = [
   { id: 'iching', nome: 'I Ching', desc: 'Três moedas, seis vezes, e o hexagrama.', tela: 'iching' },
   { id: 'mapa', nome: 'Mapa astral', desc: 'Planetas, Ascendente e casas pela data, hora e lugar.', tela: 'mapa' },
   { id: 'sinastria', nome: 'Sinastria', desc: 'Compara dois mapas astrais.', tela: 'sinastria' },
-  { id: 'calculos', nome: 'Cálculos: numerologia, Tzolkin, signo chinês, biorritmo e mais', desc: 'Numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos.', tela: 'calculos' },
+  { id: 'calculos', nome: 'Cálculos', desc: 'Numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos.', tela: 'calculos' },
   { id: 'cabala', nome: 'Cabala', desc: 'Árvore da vida, Sephirot e caminhos.', tela: 'cabala' },
-  { id: 'mais', nome: 'Mais oráculos: chakras, animais, pedras, livro das respostas e outros', desc: 'Chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji.', tela: 'mais' },
+  { id: 'mais', nome: 'Mais oráculos', desc: 'Chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji.', tela: 'mais' },
   { id: 'oraculos', nome: 'Oráculos rápidos', desc: 'Carta do dia, sim ou não, pêndulo e Ogham.', tela: 'oraculos' }
 ];
 const csNomeOraculo = (id) => { const o = CS_ORACULOS.find((x) => x.id === id); return o ? o.nome.split(':')[0].split(' (')[0] : id; };

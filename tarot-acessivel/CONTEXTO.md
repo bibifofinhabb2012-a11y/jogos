@@ -14,6 +14,7 @@ Versão 1.37 (compilada em 15/12/2026, **sem teste no aparelho**; lista da 1.37 
 Os textos de Mais oráculos, I Ching (384 linhas), Mapa astral e Sinastria são rascunho próprio e **a pessoa revisa**. Dados da tabela dos asteroides: `python3 ferramentas/gerar_asteroides.py` (precisa de rede). Como tirar cada recurso, o que cada fase fez e os testes de cada versão: `HISTORICO.md`, seção "Versões 1.30 a 1.37".
 
 ## Próximo Passo
+0. Ajuste de acessibilidade (não compilado): tirado o `<main>` e os 4 `role="status"` (cn-salvo, cnv-contagem, ar-aviso, rm-estado) que faziam o TalkBack falar "main"/"status" em inglês — agora só `aria-live`. Texto do contador de oráculos (tela Nova consulta) unificado. Limpo o `nome` repetido de Cálculos/Mais em `CS_ORACULOS`. Falta testar no Poco com TalkBack.
 1. Testar a 1.42 no TalkBack (Consultar, Jogar agora, mesa da consulta, resultados recolhíveis, Mandar o arquivo e envio pelo WhatsApp), a 1.40, a 1.39 e a 1.38 no aparelho com TalkBack (sinastria por temas, imagens e PDF; consulentes, caixas de oráculos, PDFs; depois a 1.37: foco nas telas novas, listas de Pessoa 1 e 2, envio e guarda das imagens na galeria, fala dos textos longos).
 2. Teste de temperamentos (Fase 10 do `PLANO.md`): esperar o arquivo de perguntas da pessoa.
 3. Falta: mapa de Davison, GPS no mapa, lembrete diário da carta do dia, imagens do Ogham.

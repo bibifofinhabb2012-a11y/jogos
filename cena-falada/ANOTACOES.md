@@ -166,7 +166,13 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
   - Ação no ponto do cursor (cortar, colar, inserir, mesclar): usar "ações personalizadas" do Android (gesto de cima-então-baixo abre menu de voz), em vez de inventar gesto de troca de modo — gestos de ângulo já são reservados pelo TalkBack pro menu de leitura global.
   - Pegar e levar um item (ex.: uma foto até um ponto da música): drag-and-drop acessível do Android (toque duplo e segura, explorar a tela, toque duplo solta), como a ação `ACTION_DRAG_START`/`ACTION_DRAG_CANCEL` do item da grade em `MainActivity.java` (Android 14+, item 6 de `_padroes/acessibilidade.md`).
   - PC: mesma lógica pelo teclado — setas movem o cursor do slider (NVDA já lê), uma tecla/Shift+F10 abre o menu de ação no ponto, marcar com Espaço + mover + Enter faz o "arrastar".
-  - Depois do teste da 3.3: se o arrasto com áudio ficar preciso no celular, desenhar esse cursor dentro de clipe/projeto para fotos/vídeos. Se não, deixar a edição fina só para o PC (`pc/`) e o celular fica com ações mais grosseiras (cortar aproximado, sem arrasto fino).
+  - **Resolvido no aparelho (3.4), não repetir o caminho errado:** arrastar o dedo numa barra sob TalkBack não funciona e não tem conserto — o toque é exploração de tela, o arrasto chega como um toque só, tanto em HTML quanto nativo. O que funciona é mover por *ação*: dedo pra cima/baixo na `SeekBar` nativa (passo fixo, não proporcional ao dedo) e botões de passo, que são o caminho principal e não enfeite. Cursor em HTML (`<input type="range">`) está descartado para edição; `TelaCursorNativo.java` é a base.
+  - Armadilhas que custaram três rodadas de teste nessa tela:
+    - `MediaPlayer` morre com enxurrada de `seekTo` (um por ponto de arrasto) e fica mudo em silêncio pelo resto da sessão — nem parar e tocar de novo ressuscita. Use ExoPlayer (como o `Tocador`) e espere o dedo parar antes de pular.
+    - Dois filhos de um `ViewGroup` não podem dividir o mesmo objeto de `LayoutParams`: com largura 0 e peso, os botões colapsam e somem da tela sem erro nenhum.
+    - Quem só ouve não distingue "chegou ao fim" de "travou": todo fim de áudio e todo erro do tocador precisam ser falados, nunca só logados.
+    - Cursor nunca pode passar da duração real (duração 0 vindo do metadata vira barra que aponta pra lugar nenhum); tocar de lá não dá som e parece travamento.
+  - Próximo: menu de ações no ponto do cursor e levar o cursor pra dentro de clipe/projeto (hoje é só áudio solto).
 
 - Ouvir a emenda entre dois clipes.
 - Transição de verdade entre dois clipes em movimento (hoje a imagem anterior fica parada enquanto some).

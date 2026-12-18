@@ -1,6 +1,6 @@
 # Repositório de apps acessíveis (`bibifofinhabb2012-a11y/jogos`)
 
-Quem desenvolve e testa é uma pessoa cega: Android com TalkBack, Windows com NVDA, pt-BR. Os apps são para qualquer pessoa e seguem duas diretrizes: **acessíveis** (tudo funciona só com som e texto) e **visualmente bonitos** para quem enxerga. Não suponha o gênero de ninguém nos textos.
+Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt-BR. Fale comigo direto, nunca na terceira pessoa, e não suponha meu gênero nem o de ninguém — nem na conversa, nem nos textos dos apps. Os apps são para qualquer pessoa e seguem duas diretrizes: **acessíveis** (tudo funciona só com som e texto) e **visualmente bonitos** para quem enxerga.
 
 **Dispositivos de teste:** celular Poco X7 Pro, 12 GB RAM, 512 GB, Android 15, TalkBack. PC Windows, NVDA: Ryzen 5 2600, placa-mãe A320, 16 GB RAM (2x8), RX 580 8 GB (sem GPU NVIDIA/CUDA).
 

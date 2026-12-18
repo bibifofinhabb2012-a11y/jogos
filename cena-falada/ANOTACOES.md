@@ -161,6 +161,13 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 
 ## Ideias para depois
 
+- Cursor de mídia por gestos, "pegar como se pegasse na mão": deixar o jeito de tratar arquivos num projeto (fotos, vídeos, cortar, colar, mesclar) mais intuitivo, decidindo entre celular e PC pro fluxo de precisão.
+  - Celular: cursor = seekbar (`<input type="range">`, como `cl-posicao` na tela Clipe). TalkBack desliza 1 dedo sobe/desce move em degrau; toque duplo e segura deveria arrastar contínuo com áudio/vídeo tocando junto, igual o painel de volume/brilho do sistema — não confirmado ainda se um slider de WebView se comporta assim sob TalkBack (motivo da tela de teste "Teste: cursor de áudio", 3.3, em Mais no início).
+  - Ação no ponto do cursor (cortar, colar, inserir, mesclar): usar "ações personalizadas" do Android (gesto de cima-então-baixo abre menu de voz), em vez de inventar gesto de troca de modo — gestos de ângulo já são reservados pelo TalkBack pro menu de leitura global.
+  - Pegar e levar um item (ex.: uma foto até um ponto da música): drag-and-drop acessível do Android (toque duplo e segura, explorar a tela, toque duplo solta), como a ação `ACTION_DRAG_START`/`ACTION_DRAG_CANCEL` do item da grade em `MainActivity.java` (Android 14+, item 6 de `_padroes/acessibilidade.md`).
+  - PC: mesma lógica pelo teclado — setas movem o cursor do slider (NVDA já lê), uma tecla/Shift+F10 abre o menu de ação no ponto, marcar com Espaço + mover + Enter faz o "arrastar".
+  - Depois do teste da 3.3: se o arrasto com áudio ficar preciso no celular, desenhar esse cursor dentro de clipe/projeto para fotos/vídeos. Se não, deixar a edição fina só para o PC (`pc/`) e o celular fica com ações mais grosseiras (cortar aproximado, sem arrasto fino).
+
 - Ouvir a emenda entre dois clipes.
 - Transição de verdade entre dois clipes em movimento (hoje a imagem anterior fica parada enquanto some).
 - Detectar fala no som do vídeo sem IA, para abaixar a música sozinho.

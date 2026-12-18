@@ -7,7 +7,7 @@
 - **Detalhe:** `ANOTACOES.md`. O Android SDK pode ser instalado na sessão para compilar aqui.
 
 ## Estado Atual
-Versão 3.2 (estúdio de áudio).
+Versão 3.3: estúdio de áudio (3.2) + tela de teste "Teste: cursor de áudio" (Mais, no início), protótipo com `<input type="range">` ligado a `A.tocarAudio`/`A.pularAudio`, para ela testar se arrastar o cursor com áudio tocando (TalkBack) dá precisão suficiente para editar no celular — ideia: timeline de mídia por cursor+ações, pensando em como tratar fotos/vídeos num projeto (cortar, colar, mesclar) de um jeito mais intuitivo que o atual.
 
 ## Próximo Passo
-(a preencher)
+Esperar ela testar a tela de teste no Poco X7 Pro (TalkBack) e dizer se o arrasto com áudio ficou preciso. Se sim, desenhar o cursor "pegar como se pegasse na mão" (ações personalizadas + drag-and-drop acessível) para fotos/vídeos dentro de um clipe/projeto. Se não, pensar o fluxo de edição fina só para o PC (`pc/`) e deixar o celular para ações grosseiras.

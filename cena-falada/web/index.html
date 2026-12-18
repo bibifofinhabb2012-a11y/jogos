@@ -143,6 +143,7 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <h2>Mais</h2>
   <button id="b-config">Configurações e descrição por IA</button>
   <button id="b-ajuda">Como usar</button>
+  <button id="b-ct-abrir">Teste: cursor de áudio (protótipo, não é recurso final)</button>
 </section>
 
 <!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->
@@ -1142,6 +1143,20 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <p>Créditos: fotos e vídeos do Pixabay (pixabay.com) e do Pexels (pexels.com), com o nome de quem fez dito em cada resultado. As duas licenças deixam usar de graça e editar; o crédito é bem-vindo, não obrigatório.</p>
   <button id="b-voltar-ajuda">Voltar</button>
 </section>
+
+<!-- ============ TESTE: CURSOR DE ÁUDIO (protótipo para decidir o jeito de editar arrastando) ============ -->
+<section id="tela-ct" class="tela" aria-labelledby="t-ct" hidden>
+  <h1 id="t-ct" tabindex="-1">Teste: cursor de áudio</h1>
+  <p class="ajuda">Protótipo. Escolha um áudio, toque em "Tocar" e arraste o cursor: a ideia é ouvir a música mudando de lugar junto com o dedo, para ver se dá para editar com precisão assim no celular.</p>
+  <p id="ct-situacao" class="caixa">Nenhum áudio escolhido.</p>
+  <button id="b-ct-audio">Escolher um áudio da galeria</button>
+  <div id="ct-controles" hidden>
+    <button id="b-ct-tocar">Tocar</button>
+    <label for="ct-posicao" class="rotulo"><span>Cursor</span><span id="ct-pos-texto" aria-hidden="true"></span></label>
+    <input type="range" id="ct-posicao" min="0" max="1000" step="100" value="0">
+  </div>
+  <button id="b-voltar-ct">Voltar</button>
+</section>
 </main>
 
 <script>
@@ -1212,6 +1227,7 @@ function mostrar(nome, foco) {
   if (nome !== 'projeto' && typeof pararProjetoInteiro === 'function') pararProjetoInteiro();
   if (nome !== 'montagem' && typeof pararOuvirMt === 'function') pararOuvirMt();
   if (nome !== 'slides' && typeof slPararTudo === 'function' && S) slPararTudo();
+  if (nome !== 'ct' && typeof ctPararTudo === 'function') ctPararTudo();
   if (typeof atualizarPalco === 'function') atualizarPalco();
   if (alvo) setTimeout(() => alvo.focus(), 60);
 }
@@ -1768,6 +1784,7 @@ window.arquivosEscolhidos = (tipo, json) => {
       estudioUsarFonte({ uri: a.uri, nome: a.nome, duracao: a.duracao || 0, ini: 0, fim: a.duracao || 0, volume: 100, galeria: a.uri });
       return;
     }
+    if (paraAudio === 'ct') { ctUsarAudio(a); return; }
     if (!S) { anunciar('Nenhum áudio escolhido.'); return; }
     slUsarAudio({ uri: a.uri, nome: a.nome, duracao: a.duracao || 0, ini: 0, fim: a.duracao || 0, volume: 100, galeria: a.uri });
     anunciar('Narração: ' + a.nome + ', ' + falarTempo(a.duracao || 0) + '.');
@@ -4577,6 +4594,38 @@ $('b-au-ouvir').onclick = () => {
 $('b-au-mandar').onclick = () => { if (A && audioResultado && audioResultado.galeria) A.mandarAudio(audioResultado.galeria); };
 $('b-au-outro').onclick = () => { pararAudioEstudio(); $('b-audio-novo').onclick(); };
 $('b-voltar-audio').onclick = () => { pararAudioEstudio(); desenharInicio(); mostrar('inicio', 'b-audio-novo'); };
+
+// ---------- teste: cursor de áudio (protótipo) ----------
+let ctAudio = null, ctTocando = false;
+$('b-ct-abrir').onclick = () => { mostrar('ct'); };
+$('b-ct-audio').onclick = () => { audioPara = 'ct'; if (A) A.escolherAudio(); };
+function ctUsarAudio(a) {
+  ctAudio = { uri: a.uri, nome: a.nome, duracao: a.duracao || 0 };
+  $('ct-situacao').textContent = a.nome + ', ' + relogio((a.duracao || 0) * 1000) + '.';
+  $('ct-controles').hidden = false;
+  const r = $('ct-posicao'); r.max = Math.max(1000, Math.round((a.duracao || 0) * 1000)); r.value = 0;
+  $('ct-pos-texto').textContent = '0:00'; r.setAttribute('aria-valuetext', falarTempo(0));
+  anunciar('Áudio escolhido: ' + a.nome + ', ' + falarTempo(a.duracao || 0) + '.');
+}
+$('b-ct-tocar').onclick = () => {
+  if (!A || !ctAudio) return;
+  if (ctTocando) { ctPararTudo(); return; }
+  const e = A.tocarAudio(ctAudio.uri, +$('ct-posicao').value, 1);
+  if (e) { anunciar(e); return; }
+  ctTocando = true; $('b-ct-tocar').textContent = 'Parar';
+};
+$('ct-posicao').addEventListener('input', () => {
+  const v = +$('ct-posicao').value;
+  $('ct-pos-texto').textContent = relogio(v);
+  $('ct-posicao').setAttribute('aria-valuetext', falarTempo(Math.round(v / 1000)));
+  if (ctTocando && A) A.pularAudio(v);
+});
+function ctPararTudo() {
+  if (ctTocando && A) A.pararAudio();
+  ctTocando = false;
+  const b = $('b-ct-tocar'); if (b) b.textContent = 'Tocar';
+}
+$('b-voltar-ct').onclick = () => { ctPararTudo(); mostrar('inicio', 'b-ct-abrir'); };
 
 window.anunciarDoAndroid = t => anunciar(t);
 

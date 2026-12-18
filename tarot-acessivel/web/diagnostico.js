@@ -5,6 +5,19 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.47': [
+    ['Correções depois da 1.46 (novo)', [
+      ['A tela inicial não tem mais o texto solto sobre Consultar: o TalkBack lê só os botões.', 'testado no navegador; TalkBack não testado'],
+      ['Em Nova consulta, o botão e o popup dizem "Consulente" (antes saía "Consultente").', 'testado no navegador'],
+      ['Apagar um consulente apaga de vez: feche e abra o app e ele não volta. As tiragens soltas dele continuam em Para mim.', 'testado no navegador, incluindo reabrir a página; no aparelho não'],
+      ['Predefinições (combinações salvas de oráculos) não aparece mais em nenhuma tela.', 'testado no navegador']
+    ]],
+    ['Botões no lugar dos triângulos (novo)', [
+      ['Mais opções, Mais ações, Anotações e recados, Dados da consulta, Cortar à mão e os 4 de gestos são botões que abrem e fecham, e o TalkBack diz aberto ou fechado, sem falar "triângulo de divulgação".', 'testado no navegador; leitura do TalkBack não conferida'],
+      ['Ao abrir um desses botões, o conteúdo aparece logo abaixo e dá para fechar de novo com o mesmo botão.', 'testado no navegador'],
+      ['Ainda ficam com o triângulo antigo: cada resultado dentro de uma consulta e a lista de sons por oráculo.', 'conhecido, ainda não arrumado']
+    ]]
+  ],
   '1.46': [
     ['Tela inicial mais curta (novo)', [
       ['A tela inicial tem só Consultar, Consulentes e Perfil e ajustes como botões fixos. Repetir só aparece se você ligar "Mostrar o botão Repetir na tela inicial" em Aparência e abertura, e só depois de jogar algo. Voltar para a consulta em andamento só aparece quando há uma, já na primeira tela aberta (antes só aparecia depois de navegar e voltar pra Início).', 'testado no navegador com Playwright, sem TalkBack'],

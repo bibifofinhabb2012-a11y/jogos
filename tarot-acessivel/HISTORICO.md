@@ -332,3 +332,11 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 - Mais oráculos: os 9 botões soltos viraram 4 grupos com `<h3>` (Rápidos, Corpo e símbolos, Palavras e frases, Lançamentos), em vez de uma lista só.
 - Corrigido outro bug de verdade, mais antigo: no carregamento do app, `PREPARAR.inicio()` era chamado de dentro de `anima.js`, ANTES de `consulta-mesa.js` carregar — então a versão com a lógica de Repetir e "Voltar para a consulta em andamento" nunca rodava na abertura do app, só depois de navegar e voltar pra Início. Um `setTimeout(0)` não resolvia (as tags `<script>` seguintes ainda baixam da rede durante esse intervalo). Corrigido chamando `PREPARAR.inicio()` direto no fim de `consulta-mesa.js` (o último arquivo que o envolve) em vez de em `anima.js`.
 - Testes: Playwright no navegador (fluxo Consultar com o popup novo, Jogar agora, grupos de Mais oráculos, ajuste Repetir ligando/desligando e persistindo, "Adicionar outro oráculo" sem reabrir o popup de consulente), sem erro de JavaScript. TalkBack e aparelho não testados.
+
+## Versão 1.47 — correções de acessibilidade depois da 1.46 (18/12/2026, só testada no navegador com Playwright)
+- Texto órfão da tela inicial sobre Consultar, tirado. "Consultente" corrigido para "Consulente" (botão e popup de Nova consulta).
+- Apagar consulente não apagava de vez: `csMigrar()` recriava o consulente sozinho, do nome que ficava nas tiragens soltas, toda vez que o app abria. Agora essas tiragens ganham a marca `semConsulente` e a migração pula quem já tem ela.
+- Predefinições (combinações salvas de oráculos) tirado, sem uso.
+- Todo `<details>/<summary>` nativo da página (Mais opções, Mais ações, Anotações e recados, Dados da consulta, Cortar à mão, os 4 de gestos) virou botão com `aria-expanded` (`web/detalhes.js`), porque o marcador nativo é lido pelo TalkBack como "triângulo de divulgação" na WebView; mesmo padrão de `ajuda.js` em Como usar.
+- Falta: os `<details>` criados por JavaScript em tempo de execução (cada resultado de uma consulta, em `csDesenharItem`, e a lista de sons por oráculo, em `somLinha`) ainda têm o triângulo.
+- Teste: Playwright no navegador (`detalhes`, fluxo de consulentes), sem erro de JavaScript. TalkBack e aparelho não testados.

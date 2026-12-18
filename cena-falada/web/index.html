@@ -467,6 +467,7 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   </div>
   <button id="b-onde" class="so-video">Onde estou</button>
   <button id="b-ir" class="so-video">Ir para um tempo</button>
+  <button id="b-cursor-clipe" class="so-video">Cursor de precisão, com som (tela nova)</button>
   <button id="b-inicio-clipe" class="so-video">Ir para o começo</button>
   <h2>Ver</h2>
   <button id="b-desc-momento" class="so-video">Descrever este momento</button>
@@ -1154,10 +1155,13 @@ const A = temAndroid ? window.Android : null;
 
 // ---------- falar ----------
 let ultimoAnuncio = 0;
+// Enquanto o cursor nativo aplica uma ação, o que seria falado vai junto na resposta (a página fica por baixo, sem voz).
+let capturaFala = null;
 // Sem role="status": com ele o TalkBack dizia a palavra "status" depois de cada aviso (2.8, como no Ânima 1.12).
 // O texto some depois de lido, para não ser achado ao passar o dedo; quem enxerga vê o aviso numa faixa embaixo.
 let relogioAnuncio = 0, relogioAviso = 0;
 function anunciar(t) {
+  if (capturaFala && t) capturaFala.push(String(t));
   const s = $('status');
   // muda o texto mesmo se for igual, para o leitor de tela falar de novo
   s.textContent = '';
@@ -1426,16 +1430,16 @@ function moverTextos(c, desloc, limite) {
       return t;
     });
 }
-function comecarAqui() {
-  const p = pos(), c = C();
+function comecarAqui(p = pos()) {
+  const c = C();
   if (p < 100) { anunciar('Você está no começo do clipe. Avance até o ponto onde ele deve começar.'); return; }
   lembrar();
   c.ini += p; moverTextos(c, p, duracaoClipe(c));
   salvar(); recarregarTocador(0); desenharClipe();
   anunciar('Cortado. Tirei ' + falarTempo(p) + ' do começo. O clipe agora tem ' + falarTempo(duracaoClipe(c)) + '.');
 }
-function terminarAqui() {
-  const p = pos(), c = C();
+function terminarAqui(p = pos()) {
+  const c = C();
   if (duracaoClipe(c) - p < 100) { anunciar('Você está no fim do clipe. Volte até o ponto onde ele deve terminar.'); return; }
   if (p < 100) { anunciar('Você está no começo: o clipe ficaria vazio. Para tirar o clipe todo, use Apagar este clipe.'); return; }
   lembrar();
@@ -1455,8 +1459,8 @@ function dividirEm(c, p) {
   }
   return b;
 }
-function dividir() {
-  const p = pos(), c = C();
+function dividir(p = pos()) {
+  const c = C();
   if (p < 100 || duracaoClipe(c) - p < 100) { anunciar('Pare num ponto do meio do clipe para dividir.'); return; }
   lembrar();
   const b = dividirEm(c, p);
@@ -2786,16 +2790,75 @@ $('b-ir').onclick = async () => {
 $('b-inicio-clipe').onclick = () => { if (A) A.irPara(0); anunciar('Começo do clipe.'); };
 $('b-desc-momento').onclick = () => descrever('momento');
 $('b-desc-clipe').onclick = () => descrever('clipe');
-$('b-comecar-aqui').onclick = comecarAqui;
-$('b-terminar-aqui').onclick = terminarAqui;
-$('b-dividir').onclick = dividir;
-$('b-marca-a').onclick = () => { marcaA = pos(); desenharClipe(); anunciar('Começo do trecho em ' + falarTempo(marcaA) + '.' + (marcaB === null ? ' Agora ande até o fim do trecho e marque o fim.' : '')); };
-$('b-marca-b').onclick = () => {
-  marcaB = pos(); desenharClipe();
+// Sem argumento de propósito: o clique entregaria o evento no lugar da posição (o cursor nativo passa a posição dele).
+$('b-comecar-aqui').onclick = () => comecarAqui();
+$('b-terminar-aqui').onclick = () => terminarAqui();
+$('b-dividir').onclick = () => dividir();
+function marcarA(p = pos()) {
+  marcaA = p; desenharClipe();
+  anunciar('Começo do trecho em ' + falarTempo(marcaA) + '.' + (marcaB === null ? ' Agora ande até o fim do trecho e marque o fim.' : ''));
+}
+function marcarB(p = pos()) {
+  marcaB = p; desenharClipe();
   anunciar('Fim do trecho em ' + falarTempo(marcaB) + '.' + (marcaA === null ? ' Falta marcar o começo.' : ' Trecho de ' + falarTempo(Math.abs(marcaB - marcaA)) + '. Ouça para conferir, ou tire.'));
-};
+}
+$('b-marca-a').onclick = () => marcarA();
+$('b-marca-b').onclick = () => marcarB();
 $('b-ouvir-trecho').onclick = () => { if (A && marcaA !== null && marcaB !== null) A.trecho(Math.min(marcaA, marcaB), Math.max(marcaA, marcaB)); };
 $('b-tirar-trecho').onclick = tirarTrecho;
+
+// ---------- cursor de precisão (tela nativa, 3.5) ----------
+// A tela nativa dá a posição exata e o som; quem aplica cada corte é o código acima, com desfazer e textos acompanhando.
+function estadoCursor(posNova) {
+  const c = C();
+  return {
+    uri: c.uri, ini: c.ini, fim: c.fim, volume: c.volume, vel: vel(c),
+    clipe: iClipe + 1, total: P.clipes.length,
+    marcaA: marcaA === null ? -1 : marcaA, marcaB: marcaB === null ? -1 : marcaB,
+    pos: Math.max(0, Math.min(posNova, duracaoClipe(c)))
+  };
+}
+$('b-cursor-clipe').onclick = () => {
+  if (!A || !A.abrirCursorClipe) { anunciar('O cursor de precisão só existe no app instalado.'); return; }
+  const c = C();
+  if (!c || c.imagem) { anunciar('O cursor de precisão é só para clipes de vídeo.'); return; }
+  A.abrirCursorClipe(JSON.stringify(estadoCursor(pos())));
+};
+window.cursorAcao = (acao, p) => {
+  if (!A) return;
+  if (!P || iClipe < 0 || !C() || C().imagem) { A.cursorAtualizar('', 'O clipe não está aberto no app. Feche o cursor e abra de novo pelo clipe.'); return; }
+  p = Math.round(+p || 0);
+  const mudanca = () => JSON.stringify([C().ini, C().fim, P.clipes.length]);
+  const antes = mudanca();
+  capturaFala = [];
+  let posNova = p, fechar = false;
+  try {
+    if (acao === 'comecar') { comecarAqui(p); if (mudanca() !== antes) posNova = 0; }
+    else if (acao === 'terminar') terminarAqui(p);
+    else if (acao === 'dividir') dividir(p);
+    else if (acao === 'marcarA') marcarA(p);
+    else if (acao === 'marcarB') marcarB(p);
+    else if (acao === 'tirarTrecho') {
+      if (marcaA === null || marcaB === null) anunciar('Marque o começo e o fim do trecho primeiro.');
+      else { const a = Math.min(marcaA, marcaB); tirarTrecho(); if (mudanca() !== antes) posNova = a; }
+    } else if (acao === 'desfazer') {
+      const id = C().id;
+      if (desfazer()) {
+        const i = P.clipes.findIndex(c => c.id === id);
+        if (i < 0) { if (A) A.fecharTocador(); abrirProjeto(P); anunciar('Esse clipe deixou de existir. Voltando ao projeto.'); fechar = true; }
+        else { iClipe = i; recarregarTocador(0); desenharClipe(); }
+      }
+    } else anunciar('Ação desconhecida: ' + acao + '.');
+  } catch (e) { anunciar('Erro ao aplicar ' + acao + ': ' + e.message); }
+  const fala = capturaFala.join(' ');
+  capturaFala = null;
+  A.cursorAtualizar(JSON.stringify(fechar ? { fechar: true } : estadoCursor(posNova)), fala);
+};
+window.cursorFechou = () => {
+  if (telaAtual !== 'clipe' || !P || iClipe < 0 || !C()) return;
+  anunciar('De volta ao clipe ' + (iClipe + 1) + '.');
+  setTimeout(() => { const b = $('b-cursor-clipe'); if (b && !b.hidden) b.focus(); }, 350);
+};
 $('cl-volume').onchange = () => {
   lembrar(); C().volume = +$('cl-volume').value; salvar();
   if (A) A.volumeTocador(Math.min(1, C().volume / 100));

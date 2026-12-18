@@ -343,6 +343,14 @@ public class Ponte {
     /** Abre o protótipo nativo do cursor (3.4), pra comparar com o teste em HTML. */
     @JavascriptInterface public void abrirCursorNativo() { tela.startActivity(new android.content.Intent(tela, TelaCursorNativo.class)); }
 
+    /** Abre o cursor de precisão no clipe aberto (json: uri, ini, fim, volume, vel, clipe, total, marcaA, marcaB, pos). */
+    @JavascriptInterface public void abrirCursorClipe(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorNativo.class).putExtra("clipe", json)); }
+
+    /** A página aplicou a ação do cursor: devolve o clipe como ficou (json, ou "{fechar:true}") e o que ela falaria. */
+    @JavascriptInterface public void cursorAtualizar(String json, String fala) {
+        tela.runOnUiThread(() -> { TelaCursorNativo t = TelaCursorNativo.atual; if (t != null) t.receber(json, fala); });
+    }
+
     /** Várias fotos, na ordem escolhida. Resposta: window.arquivosEscolhidos('slides', json). */
     @JavascriptInterface public void escolherSlides() { tela.escolher("slides"); }
 

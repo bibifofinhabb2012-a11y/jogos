@@ -19,7 +19,9 @@ import android.widget.TextView;
 import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -48,6 +50,18 @@ public class TelaCursorNativo extends ComponentActivity {
     private boolean tocando = false;
     private boolean ouvirAoMover = true;
     private boolean cortando = false;
+
+    /** A página (MainActivity) manda as ações do clipe pra cá e recebe de volta o clipe como ficou. */
+    static TelaCursorNativo atual;
+    private boolean modoClipe = false, esperando = false;
+    private String clipeUri = "";
+    private long clipeIni, clipeFim, marcaA = -1, marcaB = -1;
+    private float clipeVolume = 1f, clipeVel = 1f;
+    private int clipeNum, clipeTotal;
+    private final Runnable respostaDemorou = () -> {
+        esperando = false;
+        dizer("O projeto não respondeu. Feche o cursor e abra de novo pelo clipe.", "O projeto não respondeu.");
+    };
     private final Runnable pararPreview = () -> { if (!tocando && tocador != null) tocador.pause(); };
 
     private TextView situacao, posTexto;
@@ -63,6 +77,9 @@ public class TelaCursorNativo extends ComponentActivity {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        atual = this;
+        String clipeJson = getIntent().getStringExtra("clipe");
+        modoClipe = clipeJson != null;
 
         int pad = dp(16);
         LinearLayout raiz = new LinearLayout(this);
@@ -70,13 +87,17 @@ public class TelaCursorNativo extends ComponentActivity {
         raiz.setPadding(pad, pad, pad, pad);
 
         TextView titulo = new TextView(this);
-        titulo.setText("Cursor nativo (protótipo)");
+        titulo.setText(modoClipe ? "Cursor do clipe" : "Cursor nativo (protótipo)");
         titulo.setTextSize(22);
         if (Build.VERSION.SDK_INT >= 28) titulo.setAccessibilityHeading(true);
         raiz.addView(titulo, linha());
 
         TextView ajuda = new TextView(this);
-        ajuda.setText("Escolha um áudio. Os botões Voltar e Avançar ficam logo abaixo de Tocar e são o caminho "
+        ajuda.setText(modoClipe ? "Cursor de precisão do clipe, só com som. Os botões Voltar e Avançar andam um passo "
+                + "exato e, com o clipe parado, tocam um pedacinho de onde o cursor parou. Para cortar, dividir, marcar "
+                + "um trecho ou desfazer no ponto do cursor, use o botão Ações no cursor, o toque longo na barra, ou o "
+                + "menu de ações do TalkBack em cima dela. O projeto é atualizado na hora, e esta tela fica aberta."
+                : "Escolha um áudio. Os botões Voltar e Avançar ficam logo abaixo de Tocar e são o caminho "
                 + "principal: cada toque anda um passo exato. O controle deslizante vem depois deles, pra quem "
                 + "preferir o dedo pra cima e pra baixo. Com o áudio parado, cada passo toca um pedacinho de onde "
                 + "o cursor parou. Para agir no ponto onde o cursor está, use o botão Ações no cursor, o toque "
@@ -93,6 +114,7 @@ public class TelaCursorNativo extends ComponentActivity {
         btEscolher.setText("Escolher um áudio");
         btEscolher.setOnClickListener(v -> escolherAudio.launch(new String[]{"audio/*"}));
         raiz.addView(btEscolher, linha());
+        if (modoClipe) btEscolher.setVisibility(View.GONE);
 
         btTocar = new Button(this);
         btTocar.setText("Tocar");
@@ -211,6 +233,115 @@ public class TelaCursorNativo extends ComponentActivity {
         ScrollView rolagem = new ScrollView(this);
         rolagem.addView(raiz);
         setContentView(rolagem);
+        if (modoClipe) abrirClipe(clipeJson);
+    }
+
+    // ---------- modo clipe: o projeto vive na página; aqui ficam só o cursor e o som ----------
+
+    private void abrirClipe(String json) {
+        try { aplicarEstado(new org.json.JSONObject(json), -1); }
+        catch (Exception e) { dizer("Não consegui abrir o clipe: " + e.getMessage(), "Não consegui abrir o clipe: " + e.getMessage()); }
+    }
+
+    /** Põe na tela o clipe que a página mandou. posNova negativo: usa o "pos" que veio no json. */
+    private void aplicarEstado(org.json.JSONObject o, long posNova) throws Exception {
+        String uri = o.getString("uri");
+        long ini = o.getLong("ini"), fim = o.getLong("fim");
+        boolean mudou = tocador == null || !uri.equals(clipeUri) || ini != clipeIni || fim != clipeFim;
+        clipeUri = uri; clipeIni = ini; clipeFim = fim;
+        clipeVolume = (float) Math.min(1.0, o.optDouble("volume", 100) / 100.0);
+        clipeVel = (float) o.optDouble("vel", 1);
+        clipeNum = o.optInt("clipe", 1);
+        clipeTotal = o.optInt("total", 1);
+        marcaA = o.optLong("marcaA", -1);
+        marcaB = o.optLong("marcaB", -1);
+        duracaoMs = Math.max(1, fim - ini);
+        if (mudou) {
+            soltarTocador();
+            audioUri = Midia.uri(uri);
+            String erro = prepararTocador();
+            if (!erro.isEmpty()) throw new Exception(erro);
+        }
+        long pos = Math.max(0, Math.min(duracaoMs, posNova >= 0 ? posNova : o.optLong("pos", 0)));
+        barra.setMax((int) duracaoMs);
+        barra.setProgress((int) pos);
+        barra.setEnabled(true);
+        btTocar.setEnabled(true);
+        atualizarPosTexto(pos);
+        pular(pos);
+        situacao.setText(resumoClipe());
+    }
+
+    private String resumoClipe() {
+        String s = "Clipe " + clipeNum + " de " + clipeTotal + ", " + falarTempo(duracaoMs) + ".";
+        if (marcaA >= 0) s += " Começo do trecho em " + falarTempo(marcaA) + ".";
+        if (marcaB >= 0) s += " Fim do trecho em " + falarTempo(marcaB) + ".";
+        return s;
+    }
+
+    /** A página respondeu a uma ação (ou mandou o clipe de novo): atualiza a tela e fala o que ela disse. */
+    void receber(String json, String fala) {
+        h.removeCallbacks(respostaDemorou);
+        esperando = false;
+        String falado = fala == null || fala.isEmpty() ? "Pronto." : fala;
+        try {
+            if (json != null && !json.isEmpty()) {
+                org.json.JSONObject o = new org.json.JSONObject(json);
+                if (o.optBoolean("fechar")) { dizer(falado, falado); h.postDelayed(this::finish, 1800); return; }
+                aplicarEstado(o, o.optLong("pos", 0));
+            }
+        } catch (Exception e) { falado = "Não consegui atualizar o clipe: " + e.getMessage() + ". " + falado; }
+        dizer(falado, falado + " " + resumoClipe());
+    }
+
+    /** Manda a ação pra página, com o ponto do cursor, e espera ela devolver o clipe. */
+    private void enviar(String acao) {
+        MainActivity m = MainActivity.atual;
+        if (m == null) { dizer("O app principal não está aberto. Feche esta tela e abra o cursor de novo pelo clipe.", "O app principal não está aberto."); return; }
+        if (esperando) { dizer("Ainda aplicando a ação anterior.", "Ainda aplicando a ação anterior."); return; }
+        esperando = true;
+        h.removeCallbacks(pararPreview);
+        if (tocador != null) tocador.pause();
+        tocando = false;
+        atualizarRotulos();
+        h.postDelayed(respostaDemorou, 6000);
+        m.js("window.cursorAcao && window.cursorAcao(" + org.json.JSONObject.quote(acao) + "," + barra.getProgress() + ")");
+    }
+
+    private void ouvirDaqui() {
+        if (tocador == null) return;
+        h.removeCallbacks(pararPreview);
+        pular(barra.getProgress());
+        tocador.play();
+        tocando = true;
+        atualizarRotulos();
+    }
+
+    private void ouvirTrecho() {
+        if (tocador == null) return;
+        if (marcaA < 0 || marcaB < 0) { dizer("Marque o começo e o fim do trecho primeiro.", "Marque o começo e o fim do trecho primeiro."); return; }
+        long a = Math.min(marcaA, marcaB), b = Math.max(marcaA, marcaB);
+        h.removeCallbacks(pararPreview);
+        tocando = false;
+        pular(a);
+        tocador.play();
+        h.postDelayed(pararPreview, b - a);
+    }
+
+    /** Lista fixa (a mesma ordem sempre): o TalkBack guarda o número de cada ação, e uma lista que muda no meio trocaria uma ação por outra. */
+    private java.util.List<Object[]> acoesClipe() {
+        java.util.List<Object[]> as = new java.util.ArrayList<>();
+        as.add(new Object[]{"Ouvir daqui", (Runnable) this::ouvirDaqui});
+        as.add(new Object[]{"Começar o clipe aqui (tira o que vem antes)", (Runnable) () -> enviar("comecar")});
+        as.add(new Object[]{"Terminar o clipe aqui (tira o que vem depois)", (Runnable) () -> enviar("terminar")});
+        as.add(new Object[]{"Dividir em dois clipes aqui", (Runnable) () -> enviar("dividir")});
+        as.add(new Object[]{"Marcar o começo de um trecho para tirar", (Runnable) () -> enviar("marcarA")});
+        as.add(new Object[]{"Marcar o fim do trecho", (Runnable) () -> enviar("marcarB")});
+        as.add(new Object[]{"Ouvir o trecho marcado", (Runnable) this::ouvirTrecho});
+        as.add(new Object[]{"Tirar o trecho marcado", (Runnable) () -> enviar("tirarTrecho")});
+        as.add(new Object[]{"Desfazer a última ação", (Runnable) () -> enviar("desfazer")});
+        as.add(new Object[]{"Fechar o cursor e voltar ao clipe", (Runnable) this::finish});
+        return as;
     }
 
     // ---------- áudio ----------
@@ -254,7 +385,15 @@ public class TelaCursorNativo extends ComponentActivity {
                     }
                 }
             });
-            novo.setMediaItem(MediaItem.fromUri(audioUri));
+            if (modoClipe) {
+                // Só o som, e só o trecho do clipe: a posição do tocador passa a ser contada do começo do clipe,
+                // igual à da página, e o fim do clipe é o fim do áudio.
+                novo.setMediaItem(new MediaItem.Builder().setUri(audioUri).setClippingConfiguration(
+                        new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(clipeIni).setEndPositionMs(clipeFim).build()).build());
+                novo.setTrackSelectionParameters(novo.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
+                novo.setVolume(clipeVolume);
+                if (Math.abs(clipeVel - 1f) > 0.01f) novo.setPlaybackParameters(new PlaybackParameters(clipeVel));
+            } else novo.setMediaItem(MediaItem.fromUri(audioUri));
             novo.prepare();
             tocador = novo;
             return "";
@@ -324,15 +463,9 @@ public class TelaCursorNativo extends ComponentActivity {
 
     /** Lista {rótulo, Runnable}: alimenta o menu de ações do TalkBack e o diálogo do toque longo. */
     private java.util.List<Object[]> acoes() {
+        if (modoClipe) return acoesClipe();
         java.util.List<Object[]> as = new java.util.ArrayList<>();
-        as.add(new Object[]{"Ouvir daqui", (Runnable) () -> {
-            if (tocador == null) return;
-            h.removeCallbacks(pararPreview);
-            pular(barra.getProgress());
-            tocador.play();
-            tocando = true;
-            atualizarRotulos();
-        }});
+        as.add(new Object[]{"Ouvir daqui", (Runnable) this::ouvirDaqui});
         as.add(new Object[]{"Cortar: guardar só até aqui", (Runnable) () -> cortar(0, barra.getProgress())});
         as.add(new Object[]{"Cortar: guardar só daqui pra frente", (Runnable) () -> cortar(barra.getProgress(), duracaoMs)});
         return as;
@@ -432,5 +565,9 @@ public class TelaCursorNativo extends ComponentActivity {
     protected void onDestroy() {
         super.onDestroy();
         soltarTocador();
+        h.removeCallbacksAndMessages(null);
+        if (atual == this) atual = null;
+        // A página volta pro botão que abriu o cursor, com o clipe como ficou.
+        if (modoClipe) { MainActivity m = MainActivity.atual; if (m != null) m.js("window.cursorFechou && window.cursorFechou()"); }
     }
 }

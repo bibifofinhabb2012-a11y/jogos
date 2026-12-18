@@ -5,6 +5,25 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.46': [
+    ['Tela inicial mais curta (novo)', [
+      ['A tela inicial tem só Consultar, Consulentes e Perfil e ajustes como botões fixos. Repetir só aparece se você ligar "Mostrar o botão Repetir na tela inicial" em Aparência e abertura, e só depois de jogar algo. Voltar para a consulta em andamento só aparece quando há uma, já na primeira tela aberta (antes só aparecia depois de navegar e voltar pra Início).', 'testado no navegador com Playwright, sem TalkBack'],
+      ['O botão Atualizar o Ânima saiu da tela inicial. Avisos de versão nova e o botão Baixar e instalar agora ficam só em Perfil e ajustes, Bateria e atualização.', 'testado no navegador; a fala automática de versão nova não foi ouvida (precisa de uma versão nova de verdade no servidor)']
+    ]],
+    ['Jogar agora dentro de Consultar (novo)', [
+      ['Jogar agora não é mais um botão da tela inicial: é um botão dentro da tela Consultar ("Jogar agora, sem ficha. O que sair fica em Para mim."), logo acima do botão Consultente.', 'testado no navegador']
+    ]],
+    ['Popup para escolher o consultente (novo)', [
+      ['Na tela Consultar, o campo "Quem é" virou um botão "Consultente: <nome>" que abre um popup com a lista de consulentes e Novo consulente, no mesmo estilo do popup de oráculos logo abaixo.', 'testado no navegador: escolher um consulente existente e criar um novo pelo popup'],
+      ['Ao usar Adicionar outro oráculo numa consulta já aberta, esse popup de consultente não aparece (só o de oráculos).', 'testado no navegador']
+    ]],
+    ['Mais oráculos em grupos (novo)', [
+      ['A tela Mais oráculos tem os 9 oráculos em 4 grupos com título: Rápidos, Corpo e símbolos, Palavras e frases e Lançamentos, em vez de uma lista só.', 'testado no navegador']
+    ]],
+    ['Texto de ajuda corrigido em Jogar agora', [
+      ['Depois do botão Cálculos, aparece só o texto dele. Depois do botão Mais oráculos, um texto mais curto só sobre ele (antes, o texto de Mais oráculos vinha junto com o de Cálculos, fora de ordem).', 'testado no navegador']
+    ]]
+  ],
   '1.42': [
     ['Entrada: Consultar e Jogar agora (novo)', [
       ['A tela inicial tem Consultar, Jogar agora, Consulentes e Perfil e ajustes. Repetir: <oráculo> aparece depois do primeiro uso. Voltar para a consulta em andamento só aparece quando há uma.', 'testado no navegador, sem TalkBack'],

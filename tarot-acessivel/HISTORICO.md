@@ -300,3 +300,35 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 - `tela-arquivo` (`ar-*`) substitui os 10 botões de arquivo da ficha e da consulta (`cn-arquivo`, `cc-arquivo`, `csAbrirArquivo` em `consulentes.js`).
 - Removido: `praticar.js`, `tela-quiz`, bloco `e-praticar`, texto Praticar do Como usar, `modoPraticar`.
 - Testes: navegador (390 px), todos os botões abrem a tela certa, nenhum erro de JavaScript. TalkBack e PDF no aparelho não testados.
+
+## Versão 1.42 — entrada e consultas refeitas (18/12/2026, só testada no navegador, sem TalkBack; lista em `DIAG_LISTAS`)
+- Início: Consultar (pede o consulente e os oráculos, abre direto a mesa da consulta), Jogar agora (sem consulente; o que sair vai para a consulta fixa Para mim, `q-eu`) e Repetir o último oráculo.
+- Todo oráculo roda dentro de uma consulta: o resultado entra sozinho (`web/consulta-mesa.js` observa o texto de cada oráculo), sem botão de guardar; no oráculo há Outra jogada e Voltar à consulta.
+- Mesa da consulta: oráculos pendentes ou com N jogadas, Adicionar outro oráculo, resultados recolhíveis com pergunta, anotação (só sua), recado (vai no arquivo), Mostrar a imagem, e Para a próxima consulta (lembrete na seguinte).
+- Arquivo do consulente: Mandar o arquivo = PDF com todas as consultas da mais nova para a mais antiga, perguntas, imagens, textos e recados, nunca anotações (imagens dos oráculos no IndexedDB `anima-consultas`, cartas refeitas do baralho). Barra Ações do resultado (`acoes-padrao.js`), sem botões Ouvir, imagens fechadas (ajuste em Aparência).
+- Antes: bloco duplicado do `index.html` removido, Praticar removido.
+- Falta (na época): vocabulário (tiragem/carta só em Cartas) revisto só nas telas principais; Sinastria ainda usa os mapas guardados; link para baixar o PDF grande não feito.
+
+## Versão 1.43 — sem "main"/"status" em inglês (18/12/2026, não testada no aparelho)
+- Tirado o `<main>` e os 4 `role="status"` (cn-salvo, cnv-contagem, ar-aviso, rm-estado) que faziam o TalkBack falar "main"/"status" em inglês — agora só `aria-live`.
+- Texto do contador de oráculos (tela Nova consulta) unificado. Limpo o `nome` repetido de Cálculos/Mais em `CS_ORACULOS`.
+
+## Versão 1.44 — Ajustes e Nova consulta recolhidos (18/12/2026, não testada no aparelho)
+- Nova consulta: lista de 8 oráculos virou popup (`<dialog>`), rótulo "Consulente" trocado pra "Quem é" (não repetia mais a palavra).
+- Mesa da consulta: Anotações e recados e "Mais ações" (Outras opções do arquivo, Apagar) viram `<details>` fechados; o mesmo pra "Mais opções" na ficha do consulente.
+- Sons dos oráculos: cada oráculo virou `<details>` (9 itens recolhidos em vez de ~70 controles soltos), textos dos controles não repetem mais o nome do oráculo, "Escolher/Gravar/Apagar meu som" só aparecem com "Meu som" selecionado.
+- Gestos: 4 blocos (embaralhar, cortar, tirar, trocar) também em `<details>`, corrigido texto quebrado da opção "Nenhum" do gesto de trocar baralho.
+- Visual: checkbox e slider usavam azul do sistema, agora dourado (`accent-color`). "Mostrar as imagens dos resultados já abertas" (Aparência) agora vem ligado por padrão — bug de verdade corrigido: o ajuste nunca funcionava porque o código checava `window.CFG`, que não existe (CFG é `const` de script, não é propriedade de `window`).
+
+## Versão 1.45 — "Ações"/"Adicionar" em popup (18/12/2026, sem teste no aparelho ainda)
+- Botões soltos demais em 5 telas viraram "Ações"/"Adicionar" com popup (`<dialog>`): Mesa (Imagem para mandar + Recomeçar/Apagar em "Ações da tiragem"), Carta (ajustes de foto em "Ajustar a foto", já existia desde antes), Perfis (renomear/copiar/senha/mandar/guardar/importar/apagar em "Ações do perfil"), Baralho (fotos das cartas em "Adicionar fotos"; renomear/adicionar carta/mandar/guardar/apagar em "Ações do baralho") e Material (as 4 "Adicionar..." em "Adicionar página").
+- Bug de verdade corrigido: fechar um popup à mão (`.close()`) e logo em seguida usar `voltar()` não navegava — o evento `close` do `<dialog>` é assíncrono (task), então a variável `dialogoAberto` só era zerada depois, e `voltar()` via ela ainda "aberta" e só fechava de novo em vez de voltar. Corrigido zerando `dialogoAberto` na hora, junto do `.close()` manual (`m-apagar`, `bd-apagar`, `ct-sem-foto`).
+- Testado no navegador com Playwright (abrir/fechar os 5 popups, apagar baralho e tiragem guardada dentro do popup, sem travar).
+
+## Versão 1.46 — menos informação solta pro TalkBack (18/12/2026, só testada no navegador com Playwright)
+- Início: tirado o botão Repetir fixo (virou ajuste liga/desliga em Aparência e abertura, "Mostrar o botão Repetir na tela inicial", desligado por padrão) e o botão Jogar agora (virou atalho `cnv-jogar-agora` dentro da tela Nova consulta: "Jogar agora, sem ficha. O que sair fica em Para mim."). Tirado também o botão Atualizar o Ânima, condicional e instável na ordem de arrasto: a atualização agora só vive em Perfil e ajustes > Bateria e atualização (`at-estado` já dizia o estado; a fala automática de versão nova agora manda pra lá em vez de citar um botão que não existe mais na Início).
+- Nova consulta: o `<select>` "Quem é" (que repetia o `<h3>` "Quem é o consulente" logo acima) virou popup (`cnv-consulente-abrir`/`cnv-consulente-dialogo`), no mesmo estilo do popup de oráculos: botão "Consultente: <nome>", lista de consulentes e "Novo consulente" dentro do popup.
+- Corrigido bug de verdade: a tela Jogar agora (catálogo) tinha um parágrafo de ajuda só, depois dos botões Cabala e Mais oráculos, que descrevia DOIS botões diferentes (Cálculos, lá em cima, e Mais oráculos) de uma vez — por isso o TalkBack lia uma descrição de Cálculos ao arrastar o dedo depois de Mais oráculos. Separado em dois parágrafos curtos, cada um no seu botão; o de Mais oráculos ficou bem mais curto (a lista completa já está na tela de dentro).
+- Mais oráculos: os 9 botões soltos viraram 4 grupos com `<h3>` (Rápidos, Corpo e símbolos, Palavras e frases, Lançamentos), em vez de uma lista só.
+- Corrigido outro bug de verdade, mais antigo: no carregamento do app, `PREPARAR.inicio()` era chamado de dentro de `anima.js`, ANTES de `consulta-mesa.js` carregar — então a versão com a lógica de Repetir e "Voltar para a consulta em andamento" nunca rodava na abertura do app, só depois de navegar e voltar pra Início. Um `setTimeout(0)` não resolvia (as tags `<script>` seguintes ainda baixam da rede durante esse intervalo). Corrigido chamando `PREPARAR.inicio()` direto no fim de `consulta-mesa.js` (o último arquivo que o envolve) em vez de em `anima.js`.
+- Testes: Playwright no navegador (fluxo Consultar com o popup novo, Jogar agora, grupos de Mais oráculos, ajuste Repetir ligando/desligando e persistindo, "Adicionar outro oráculo" sem reabrir o popup de consulente), sem erro de JavaScript. TalkBack e aparelho não testados.

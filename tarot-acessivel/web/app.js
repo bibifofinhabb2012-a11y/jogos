@@ -89,7 +89,7 @@ const CFG = Object.assign({
   oraculista: '', oraculistaImagem: true, oraculistaPdf: true,
   abertura: 'completa', somAbertura: 'tigela-eletronica', volumeAbertura: 80, falarBoasVindas: true, somMeu: null,
   tema: 'noite', fonteTitulo: 'cinzel', fonteTexto: 'sistema', letra: 'normal', botoes: 'brilho', icones: true, fundoTela: 'estrelas', animacoes: 'todas', simples: false,
-  artes: {}, gestos: true, imagensAbertas: true
+  artes: {}, gestos: true, imagensAbertas: true, mostrarRepetir: false
 }, guardado('tarot.cfg', {}));
 const salvarCfg = () => guardar('tarot.cfg', CFG);
 if (!['cristais', 'numeros'].includes(CFG.marca)) {

@@ -12,6 +12,7 @@
 
 const CS_EU = 'q-eu', CS_ANT = 'tarot.consultaAnterior', CS_ULT = 'tarot.ultimoOraculo';
 let csAbrirId = null, csVendoQ = null, csModoNova = 'nova', csMarcados = new Set(), csConsulentePre = null, csUltimoItemId = null;
+let cnvConsultenteId = '', cnvNovoNome = '';
 
 const csEhEu = (q) => !!(q && q.eu);
 const csDebounce = (f, ms) => { let t = 0; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms || 700); }; };
@@ -140,11 +141,16 @@ PREPARAR.inicio = () => {
   $('b-consulta-aberta').hidden = !q;
   if (q) $('b-consulta-aberta').textContent = 'Voltar para a consulta em andamento' + (csNomeDe(q) ? ': ' + csNomeDe(q) : '');
   const o = CS_ORACULOS.find((x) => x.id === guardado(CS_ULT, null));
-  $('b-repetir').hidden = !o;
+  $('b-repetir').hidden = !o || !CFG.mostrarRepetir;
   if (o) $('b-repetir').textContent = 'Repetir: ' + csNomeOraculo(o.id);
 };
+// última envoltória de PREPARAR.inicio (depois de app.js e anima.js): chama agora, já com a cadeia completa.
+// anima.js (comecar) não chama mais PREPARAR.inicio() direto, porque os scripts depois dele ainda nem carregaram.
+PREPARAR.inicio();
+$('cf-mostrar-repetir').checked = !!CFG.mostrarRepetir;
+$('cf-mostrar-repetir').onchange = () => { CFG.mostrarRepetir = $('cf-mostrar-repetir').checked; salvarCfg(); };
 $('b-consultar').onclick = () => csAbrirNova(null);
-$('b-jogar').onclick = () => ir('catalogo');
+$('cnv-jogar-agora').onclick = () => ir('catalogo');
 $('b-config').onclick = () => ir('config');
 $('b-consulentes').onclick = () => ir('consulentes');
 $('b-consulta-aberta').onclick = () => {
@@ -218,18 +224,46 @@ PREPARAR['consulta-nova'] = () => {
   $('cnv-oraculos-titulo').textContent = mudar ? 'Oráculos desta consulta' : 'Quais oráculos';
   $('cnv-abrir').textContent = mudar ? 'Salvar e voltar à consulta' : 'Começar a consulta';
   if (!mudar) {
-    const s = $('cnv-consulente'); s.innerHTML = '';
-    const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); };
-    const alvo = csConsulentePre || (consulentes.length ? '' : '+');
-    if (consulentes.length) add('', 'Escolha o consulente...');
-    consulentes.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).forEach((c) => add(c.id, c.nome));
-    add('+', 'Novo consulente...');
-    s.value = alvo; if (s.value !== alvo) s.selectedIndex = 0;
-    $('cnv-novo-caixa').hidden = s.value !== '+'; $('cnv-nome').value = '';
+    cnvConsultenteId = csConsulentePre || (consulentes.length ? '' : '+'); cnvNovoNome = '';
+    csAtualizarBotaoConsulente();
   }
   csDesenharLista(); csListarPredefinicoes();
 };
-$('cnv-consulente').onchange = () => { $('cnv-novo-caixa').hidden = $('cnv-consulente').value !== '+'; if (!$('cnv-novo-caixa').hidden) $('cnv-nome').focus(); };
+function csNomeConsultenteEscolhido() {
+  if (cnvConsultenteId === '+') return cnvNovoNome;
+  const c = consulentes.find((x) => x.id === cnvConsultenteId);
+  return c ? c.nome : '';
+}
+function csAtualizarBotaoConsulente() {
+  const nome = csNomeConsultenteEscolhido();
+  $('cnv-consulente-abrir').textContent = 'Consultente: ' + (nome || 'escolher');
+}
+function csDesenharConsulentes() {
+  const caixa = $('cnv-consulente-lista'); caixa.innerHTML = '';
+  consulentes.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).forEach((c) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = c.nome;
+    b.onclick = () => { cnvConsultenteId = c.id; csAtualizarBotaoConsulente(); $('cnv-consulente-dialogo').close(); };
+    caixa.appendChild(b);
+  });
+}
+$('cnv-consulente-abrir').onclick = () => {
+  csDesenharConsulentes();
+  $('cnv-novo-caixa').hidden = true; $('cnv-nome').value = '';
+  const d = $('cnv-consulente-dialogo');
+  d.onclose = () => { dialogoAberto = null; };
+  dialogoAberto = d;
+  d.showModal();
+  setTimeout(() => $('cnv-consulente-dialogo-titulo').focus(), 50);
+};
+$('cnv-novo-abrir').onclick = () => { $('cnv-novo-caixa').hidden = false; $('cnv-nome').focus(); };
+$('cnv-novo-usar').onclick = () => {
+  const nome = $('cnv-nome').value.trim();
+  if (!nome) { falar('Escreva o nome do novo consulente.', true); $('cnv-nome').focus(); return; }
+  cnvConsultenteId = '+'; cnvNovoNome = nome;
+  csAtualizarBotaoConsulente();
+  $('cnv-consulente-dialogo').close();
+};
+$('cnv-consulente-fechar').onclick = () => $('cnv-consulente-dialogo').close();
 $('cnv-pre-usar').onclick = () => {
   const p = predefinicoes.find((x) => x.id === $('cnv-pre').value);
   if (!p) { falar('Escolha uma predefinição.', true); return; }
@@ -260,12 +294,11 @@ $('cnv-abrir').onclick = () => {
     voltar();
     return;
   }
-  let cid = $('cnv-consulente').value;
-  if (!cid) { falar('Escolha o consulente ou crie um novo.', true); $('cnv-consulente').focus(); return; }
+  let cid = cnvConsultenteId;
+  if (!cid) { falar('Escolha o consultente ou crie um novo.', true); $('cnv-consulente-abrir').focus(); return; }
   if (cid === '+') {
-    const nome = $('cnv-nome').value.trim();
-    if (!nome) { falar('Escreva o nome do novo consulente.', true); $('cnv-nome').focus(); return; }
-    cid = csPorNome(nome, true).id;
+    if (!cnvNovoNome) { falar('Escreva o nome do novo consulente.', true); $('cnv-consulente-abrir').focus(); return; }
+    cid = csPorNome(cnvNovoNome, true).id;
   }
   const q = { id: csId('q'), consulenteId: cid, data: Date.now(), oraculos: ordem, itens: [], nota: '', recado: '', proxima: '', v2: 1 };
   consultas.unshift(q); csSalvarQ(); csDefinirAtiva(q.id); csVendoQ = q.id;

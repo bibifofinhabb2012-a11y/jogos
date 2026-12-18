@@ -3,6 +3,11 @@
 'use strict';
 
 let maisVisao = 'lista', maisDef = null, maisR = null, maisSalva = null;
+const MAIS_GRUPOS = [
+  ['Corpo e símbolos', ['chakras', 'animais']],
+  ['Palavras e frases', ['afirmacao', 'livro', 'palavra']],
+  ['Lançamentos', ['litomancia', 'astragalo', 'varetas', 'omikuji']]
+];
 
 function maisMostrar(visao) {
   maisVisao = visao;
@@ -18,9 +23,14 @@ function maisLista(focoId) {
   $('ms-titulo').textContent = 'Mais oráculos';
   const caixa = $('ms-botoes');
   if (!caixa.children.length) {
-    MAIS.forEach((d) => {
-      const b = document.createElement('button'); b.id = 'ms-b-' + d.id; b.textContent = d.nome + '. ' + d.resumo.split('. ')[0].replace(/\.$/, '') + '.';
-      b.onclick = () => maisAbrir(d); caixa.appendChild(b);
+    MAIS_GRUPOS.forEach(([titulo, ids]) => {
+      const h = document.createElement('h3'); h.textContent = titulo; caixa.appendChild(h);
+      ids.forEach((id) => {
+        const d = MAIS.find((x) => x.id === id);
+        if (!d) return;
+        const b = document.createElement('button'); b.id = 'ms-b-' + d.id; b.textContent = d.nome + '. ' + d.resumo.split('. ')[0].replace(/\.$/, '') + '.';
+        b.onclick = () => maisAbrir(d); caixa.appendChild(b);
+      });
     });
   }
   maisFoco(focoId && $('ms-b-' + focoId) ? $('ms-b-' + focoId) : $('ms-titulo'));

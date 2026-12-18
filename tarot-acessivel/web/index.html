@@ -188,11 +188,8 @@
   </div>
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
   <button class="principal" id="b-consultar" data-icone="mesa">Consultar</button>
-  <p class="ajuda">Para uma pessoa: ficha, perguntas e arquivo para mandar.</p>
-  <button id="b-jogar" data-icone="cartas">Jogar agora</button>
-  <p class="ajuda">Só para você, direto no oráculo. O que sair fica em Para mim.</p>
+  <p class="ajuda">Escolha a pessoa, ou jogue direto sem ficha.</p>
   <button id="b-repetir" data-icone="cartas" hidden>Repetir</button>
-  <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar ao oráculo em andamento</button>
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
   <button id="b-consulentes" data-icone="perfil">Consulentes</button>
@@ -214,10 +211,11 @@
   <button id="b-sinastria" data-icone="livro">Sinastria</button>
   <h3>Números e datas</h3>
   <button id="b-calculos" data-icone="livro">Cálculos</button>
+  <p class="ajuda">Numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos.</p>
   <h3>Tradições e outros oráculos</h3>
   <button id="b-cabala" data-icone="livro">Cabala</button>
   <button id="b-mais" data-icone="cartas">Mais oráculos</button>
-  <p class="ajuda">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos. Mais oráculos: oráculos rápidos, chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji.</p>
+  <p class="ajuda">9 outros jogos de reflexão: rápidos, chakras, animais de poder, afirmações, pedras, palavras e mais.</p>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -277,13 +275,19 @@
 <section class="tela" id="tela-consulta-nova" hidden>
   <h2 tabindex="-1" id="cnv-titulo">Nova consulta</h2>
   <div id="cnv-quem">
-    <h3>Quem é o consulente</h3>
-    <label for="cnv-consulente">Quem é</label>
-    <select id="cnv-consulente"></select>
-    <div id="cnv-novo-caixa" hidden>
-      <label for="cnv-nome">Nome do novo consulente</label>
-      <input type="text" id="cnv-nome" autocomplete="off">
-    </div>
+    <button type="button" id="cnv-jogar-agora" data-icone="cartas">Jogar agora, sem ficha. O que sair fica em Para mim.</button>
+    <button type="button" id="cnv-consulente-abrir" data-icone="perfil">Consultente: escolher</button>
+    <dialog id="cnv-consulente-dialogo">
+      <h3 tabindex="-1" id="cnv-consulente-dialogo-titulo">Escolher consultente</h3>
+      <div id="cnv-consulente-lista"></div>
+      <button type="button" id="cnv-novo-abrir">Novo consulente</button>
+      <div id="cnv-novo-caixa" hidden>
+        <label for="cnv-nome">Nome do novo consulente</label>
+        <input type="text" id="cnv-nome" autocomplete="off">
+        <button type="button" class="principal" id="cnv-novo-usar">Usar este nome</button>
+      </div>
+      <button type="button" class="principal" id="cnv-consulente-fechar">Fechar</button>
+    </dialog>
   </div>
   <h3 id="cnv-oraculos-titulo">Quais oráculos</h3>
   <button type="button" id="cnv-oraculos-abrir" data-icone="cartas">Nenhum oráculo marcado. Dá para começar assim e adicionar depois.</button>
@@ -1105,6 +1109,9 @@
   <label for="cf-volume-abertura">Volume do som de abertura</label>
   <input type="range" id="cf-volume-abertura" min="0" max="100" step="5">
   <label class="marca"><input type="checkbox" id="cf-falar-boas-vindas"> Falar "Bem-vindo(a) ao Ânima" ao abrir</label>
+  <h3>Tela inicial</h3>
+  <label class="marca"><input type="checkbox" id="cf-mostrar-repetir"> Mostrar o botão Repetir na tela inicial</label>
+  <p class="ajuda">Repetir joga de novo o último oráculo, sem passar pela ficha.</p>
   <h3>Imagens dos resultados</h3>
   <label class="marca"><input type="checkbox" id="cf-imagens-abertas"> Mostrar as imagens dos resultados já abertas</label>
   <p class="ajuda">Desligado, cada resultado traz o botão Mostrar a imagem. O leitor de tela não lê as imagens de qualquer jeito.</p>
@@ -1655,6 +1662,7 @@
   <h2 tabindex="-1" id="ms-titulo">Mais oráculos</h2>
   <div id="ms-lista">
     <p class="ajuda">Escolha um oráculo. Em cada um você pode ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente guardar.</p>
+    <h3>Rápidos</h3>
     <button id="ms-rapidos">Oráculos rápidos. Carta do dia, sim ou não, pêndulo e Ogham.</button>
     <div id="ms-botoes"></div>
     <button id="ms-caderno-abrir">Caderno do consulente: reunir consultas guardadas num PDF.</button>

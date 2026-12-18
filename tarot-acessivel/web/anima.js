@@ -875,7 +875,7 @@ PREPARAR.como = () => {
 // ---------------------------------------------------------------- Começo
 (async function comecar() {
   aplicarAparencia();
-  PREPARAR.inicio();
+  // PREPARAR.inicio() só é chamado depois, em consulta-mesa.js (o último arquivo que o envolve)
   const trocou = sessionStorage.getItem('anima.trocou') === '1';
   sessionStorage.removeItem('anima.trocou');
   const p = perfilAtual();

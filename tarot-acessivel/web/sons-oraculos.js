@@ -517,7 +517,7 @@ maisExibir = function (r, indiceSalvo) {
   }
 };
 // Consulta: sino ao abrir e ao encerrar; o toque suave ao guardar um resultado vem de csAutoGuardar (consulta-mesa.js)
-$('cnv-abrir').addEventListener('click', () => { if (csModoNova !== 'mudar' && $('cnv-consulente').value) somOraculo('consulta', 'resultado'); });
+$('cnv-abrir').addEventListener('click', () => { if (csModoNova !== 'mudar' && cnvConsultenteId) somOraculo('consulta', 'resultado'); });
 $('cc-encerrar').addEventListener('click', () => somOraculo('consulta', 'resultado', { receita: 'sino' }));
 
 // ---------------------------------------------------------------- tela de ajustes: Sons dos oráculos

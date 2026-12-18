@@ -39,6 +39,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // nome de pacote diferente do app de verdade: instala do lado, sem pedir pra desinstalar
+            // (a assinatura de depuração também é diferente da chave fixa, então nunca instalaria "por cima" mesmo).
+            applicationIdSuffix '.debug'
+        }
         release {
             minifyEnabled false
             signingConfig System.getenv('CENA_CHAVE') ? signingConfigs.fixa : signingConfigs.debug

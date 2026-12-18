@@ -60,7 +60,7 @@ import java.util.Locale;
 public class MainActivity extends Activity implements SensorEventListener {
     static volatile MainActivity ref;
     private static final int PEDIDO_VOZ = 11, PEDIDO_NOTIF = 12;
-    private static final int T_IDADE = 0, T_BUSCA = 1, T_RESULT = 2, T_PLAYER = 3, T_FAV = 4, T_AJUSTES = 5, T_BAIXADOS = 6;
+    private static final int T_IDADE = 0, T_BUSCA = 1, T_RESULT = 2, T_PLAYER = 3, T_FAV = 4, T_AJUSTES = 5, T_BAIXADOS = 6, T_SITE_NOVO = 7;
 
     // cores
     private static final int FUNDO = Color.parseColor("#120E1A"), CARTAO = Color.parseColor("#201A2E"), CARTAO2 = Color.parseColor("#2B2340");
@@ -163,6 +163,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             case T_PLAYER: { boolean eraLocal = local; fecharPlayer(); if (eraLocal) mostrarBaixados(); else if (itens.isEmpty()) mostrarBusca(); else desenharResultados(true); break; }
             case T_RESULT: site.cancelar(); mostrarBusca(); break;
             case T_FAV: case T_AJUSTES: case T_BAIXADOS: mostrarBusca(); break;
+            case T_SITE_NOVO: mostrarAjustes(); break;
             default: super.onBackPressed();
         }
     }
@@ -371,6 +372,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(botao("Buscar", () -> buscar(campo.getText().toString())));
         c.addView(botao("Falar a busca", this::ouvirBusca));
         c.addView(bSite);
+        c.addView(botao("Tocar link copiado", this::tocarLinkCopiado));
         List<String> hist = Dados.historico(this);
         if (!hist.isEmpty()) {
             c.addView(subtitulo("Buscas recentes"));
@@ -411,6 +413,43 @@ public class MainActivity extends Activity implements SensorEventListener {
         termo = t; pagina = 1;
         Dados.lembrarBusca(this, t);
         buscarPagina();
+    }
+
+    // ---------------------------------------------------------------- link colado
+    /** Lê o link da área de transferência e tenta tocar direto, sem passar pela busca. */
+    private void tocarLinkCopiado() {
+        String t = null;
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                if (cs != null) t = cs.toString().trim();
+            }
+        } catch (Exception e) { Reg.a("área de transferência: " + e); }
+        if (t == null || t.isEmpty()) { falar("Nada copiado. Copie o link do vídeo e tente de novo."); return; }
+        tocarLink(t);
+    }
+
+    /** Toca um link direto de vídeo: acha o site cadastrado pelo host, ou tenta mesmo assim se não achar. */
+    private void tocarLink(String url) {
+        Uri u;
+        try { u = Uri.parse(url); } catch (Exception e) { u = null; }
+        String host = u == null ? null : u.getHost();
+        if (host == null || !"https".equalsIgnoreCase(u.getScheme())) {
+            falar("Isso não parece um link de vídeo (precisa começar com https://)."); return;
+        }
+        Nav.Cfg cfg = Nav.porHost(host);
+        boolean conhecido = cfg != null;
+        if (cfg == null) {
+            cfg = new Nav.Cfg();
+            cfg.id = "tmp_" + host.replaceAll("[^a-zA-Z0-9]", "_");
+            cfg.nome = host; cfg.base = "https://" + host; cfg.hosts.add(host);
+            Nav.registrarTemporario(cfg);
+        }
+        Item it = new Item();
+        it.k = url; it.u = url; it.t = cfg.nome; it.s = cfg.id;
+        falar(conhecido ? "Abrindo link do " + cfg.nome : "Esse site não está cadastrado. Vou tentar tocar mesmo assim, pode não funcionar.");
+        abrirPlayer(new ArrayList<>(java.util.Collections.singletonList(it)), 0, Dados.soAudio(this));
     }
 
     private void buscarPagina() {
@@ -513,6 +552,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             });
             c.addView(b);
         }
+        c.addView(subtitulo("Sites"));
+        c.addView(botao("Adicionar site", this::mostrarAdicionarSite));
         c.addView(subtitulo("Manutenção"));
         c.addView(botao("Apagar buscas recentes", () -> { Dados.limparBuscas(this); falar("Buscas apagadas"); }));
         c.addView(botao("Copiar relatório de erros", () -> { copiar("relatório", Reg.relatorio(versao())); falar("Relatório copiado. Cole na conversa."); }));
@@ -526,6 +567,65 @@ public class MainActivity extends Activity implements SensorEventListener {
         c.addView(texto("Versão " + versao(), true));
         c.addView(botao("Fechar o app e apagar a busca", this::fecharApp));
         c.addView(botao("Voltar", this::mostrarBusca));
+        focar(t);
+    }
+
+    // ---------------------------------------------------------------- tela: adicionar site
+    private EditText campoTexto(String dica) {
+        EditText e = new EditText(this);
+        e.setHint(dica);
+        e.setContentDescription(dica + ". Campo de texto");
+        e.setTextColor(TEXTO);
+        e.setHintTextColor(SUAVE);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(16));
+        e.setSingleLine(true);
+        e.setPadding(dp(18), dp(12), dp(18), dp(12));
+        e.setMinHeight(dp(56));
+        StateListDrawable st = new StateListDrawable();
+        st.addState(new int[]{android.R.attr.state_focused}, forma(CARTAO2, DESTAQUE, dp(3)));
+        st.addState(new int[]{}, forma(CARTAO, CARTAO2, dp(1)));
+        e.setBackground(st);
+        return e;
+    }
+
+    private void mostrarAdicionarSite() {
+        LinearLayout c = nova(T_SITE_NOVO);
+        TextView t = cabecalho("Adicionar site");
+        c.addView(t);
+        c.addView(texto("Cadastre um site pra tocar os links dele mais fácil (abre direto com \"Tocar link copiado\"). Isso não cria busca nesse site: cole o link de cada vídeo.", false));
+        EditText campoNome = campoTexto("Nome do site");
+        EditText campoBase = campoTexto("Endereço do site (https://exemplo.com)");
+        EditText campoCookie = campoTexto("Cookie de idade, opcional (nome=valor)");
+        c.addView(campoNome, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        c.addView(campoBase, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        c.addView(campoCookie, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        c.addView(botao("Salvar site", () -> {
+            String nome = campoNome.getText().toString().trim();
+            String base = campoBase.getText().toString().trim();
+            String cookie = campoCookie.getText().toString().trim();
+            if (base.isEmpty()) base = "https://" + base;
+            if (!base.toLowerCase(Locale.ROOT).startsWith("https://")) base = "https://" + base.replaceFirst("^https?://", "");
+            Uri u;
+            try { u = Uri.parse(base); } catch (Exception e) { u = null; }
+            String host = u == null ? null : u.getHost();
+            if (host == null || host.isEmpty()) { falar("Não entendi o endereço. Digite algo como https://exemplo.com"); return; }
+            if (nome.isEmpty()) nome = host;
+            Nav.Cfg s = new Nav.Cfg();
+            s.id = Dados.idDeHost(host); s.nome = nome; s.base = "https://" + host; s.hosts.add(host);
+            if (!cookie.isEmpty()) s.cookies.add(cookie);
+            Dados.salvarSiteExtra(this, s);
+            Nav.carregarExtras(this);
+            falar("Site " + nome + " cadastrado.");
+            mostrarAdicionarSite();
+        }));
+        List<Nav.Cfg> extras = Dados.sitesExtras(this);
+        if (!extras.isEmpty()) {
+            c.addView(subtitulo("Sites cadastrados"));
+            for (Nav.Cfg s : extras)
+                c.addView(botaoComAcoes(s.nome, s.nome + ", " + s.base, () -> falar(s.nome + ", " + s.base),
+                        new String[]{"Apagar"}, new Runnable[]{() -> { Dados.apagarSiteExtra(this, s.id); Nav.carregarExtras(this); falar("Site apagado."); mostrarAdicionarSite(); }}));
+        }
+        c.addView(botao("Voltar", this::mostrarAjustes));
         focar(t);
     }
 
@@ -893,6 +993,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             Reg.a("abrindo baixado " + it.t);
             iniciarTocador(it.u, null);
             return;
+        }
+        if (it.siteId().startsWith("tmp_")) {
+            // link de site não cadastrado: se o app foi reaberto, o registro temporário sumiu; refaz pelo link guardado.
+            String host = Uri.parse(it.url()).getHost();
+            Nav.Cfg cfgTmp = new Nav.Cfg(); cfgTmp.id = it.siteId(); cfgTmp.nome = host; cfgTmp.base = "https://" + host; cfgTmp.hosts.add(host);
+            Nav.registrarTemporario(cfgTmp);
         }
         Nav.usar(it.siteId());
         final String cookie = Nav.atual.cookieTexto(), pagina = it.url();

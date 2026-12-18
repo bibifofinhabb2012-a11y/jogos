@@ -17,7 +17,9 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Os sites e a configuração das páginas escondidas (a que lê os resultados e a do vídeo): só o site em uso e os servidores
@@ -33,35 +35,59 @@ class Nav {
     }
 
     static final List<Cfg> sites = new ArrayList<>();
+    /** Sites que a pessoa cadastrou pelo app (Ajustes > Adicionar site). Só tocam link colado, não têm busca. */
+    static final List<Cfg> extras = new ArrayList<>();
+    /** Sites de um link colado que não bateu com nenhum cadastrado: vale só enquanto o vídeo está tocando. */
+    static final Map<String, Cfg> temporarios = new HashMap<>();
     static Cfg atual;
     static volatile boolean bloquear = true;
 
     static void carregarConfig(Context c) {
-        if (!sites.isEmpty()) return;
-        try {
-            JSONArray a = new JSONObject(lerAsset(c, "site.json")).getJSONArray("sites");
-            for (int i = 0; i < a.length(); i++) {
-                JSONObject j = a.getJSONObject(i);
-                Cfg s = new Cfg();
-                s.id = j.getString("id"); s.nome = j.getString("nome"); s.base = j.getString("base");
-                s.busca = j.getString("busca"); s.extrair = j.getString("extrair"); s.pag0 = j.optInt("pag0", 1);
-                s.mp4Baixa = j.optString("mp4Baixa", null); s.mp4Alta = j.optString("mp4Alta", null);
-                JSONArray h = j.optJSONArray("hosts"); if (h != null) for (int k = 0; k < h.length(); k++) s.hosts.add(h.getString(k));
-                JSONArray ck = j.optJSONArray("cookies"); if (ck != null) for (int k = 0; k < ck.length(); k++) s.cookies.add(ck.getString(k));
-                sites.add(s);
-            }
-        } catch (Exception e) { Reg.a("site.json: " + e); }
+        if (sites.isEmpty()) {
+            try {
+                JSONArray a = new JSONObject(lerAsset(c, "site.json")).getJSONArray("sites");
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject j = a.getJSONObject(i);
+                    Cfg s = new Cfg();
+                    s.id = j.getString("id"); s.nome = j.getString("nome"); s.base = j.getString("base");
+                    s.busca = j.getString("busca"); s.extrair = j.getString("extrair"); s.pag0 = j.optInt("pag0", 1);
+                    s.mp4Baixa = j.optString("mp4Baixa", null); s.mp4Alta = j.optString("mp4Alta", null);
+                    JSONArray h = j.optJSONArray("hosts"); if (h != null) for (int k = 0; k < h.length(); k++) s.hosts.add(h.getString(k));
+                    JSONArray ck = j.optJSONArray("cookies"); if (ck != null) for (int k = 0; k < ck.length(); k++) s.cookies.add(ck.getString(k));
+                    sites.add(s);
+                }
+            } catch (Exception e) { Reg.a("site.json: " + e); }
+        }
+        carregarExtras(c);
         usar(Dados.site(c));
         bloquear = Dados.bloquear(c);
     }
 
+    static void carregarExtras(Context c) {
+        extras.clear();
+        extras.addAll(Dados.sitesExtras(c));
+    }
+
     static Cfg porId(String id) {
         for (Cfg s : sites) if (s.id.equals(id)) return s;
+        for (Cfg s : extras) if (s.id.equals(id)) return s;
+        if (temporarios.containsKey(id)) return temporarios.get(id);
         return sites.isEmpty() ? null : sites.get(0);
     }
     static void usar(String id) { atual = porId(id); }
 
-    /** Relê site.json (depois que os arquivos foram atualizados). */
+    /** Registra um site encontrado por um link colado que não bate com nenhum cadastrado. */
+    static void registrarTemporario(Cfg c) { temporarios.put(c.id, c); }
+
+    /** Procura pelo host (do link colado) entre os sites de fábrica e os cadastrados pela pessoa. */
+    static Cfg porHost(String host) {
+        if (host == null) return null;
+        for (Cfg s : sites) for (String h : s.hosts) if (host.equals(h) || host.endsWith("." + h)) return s;
+        for (Cfg s : extras) for (String h : s.hosts) if (host.equals(h) || host.endsWith("." + h)) return s;
+        return null;
+    }
+
+    /** Relê site.json (depois que os arquivos foram atualizados) e os sites cadastrados pela pessoa. */
     static void recarregar(Context c) { String id = atual == null ? Dados.site(c) : atual.id; sites.clear(); carregarConfig(c); usar(id); }
     static Cfg proximo(Cfg s) { return sites.get((sites.indexOf(s) + 1) % sites.size()); }
 

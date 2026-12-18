@@ -49,6 +49,46 @@ class Dados {
         catch (Exception e) { /* vazio */ }
         return r;
     }
+    /** Sites que a pessoa cadastrou em Ajustes > Adicionar site (só tocam link colado, não têm busca). */
+    static List<Nav.Cfg> sitesExtras(Context c) {
+        List<Nav.Cfg> r = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(p(c).getString("sitesExtras", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject j = a.getJSONObject(i);
+                Nav.Cfg s = new Nav.Cfg();
+                s.id = j.getString("id"); s.nome = j.getString("nome"); s.base = j.getString("base");
+                JSONArray h = j.optJSONArray("hosts"); if (h != null) for (int k = 0; k < h.length(); k++) s.hosts.add(h.getString(k));
+                JSONArray ck = j.optJSONArray("cookies"); if (ck != null) for (int k = 0; k < ck.length(); k++) s.cookies.add(ck.getString(k));
+                r.add(s);
+            }
+        } catch (Exception e) { /* vazio */ }
+        return r;
+    }
+    /** Gera o id a partir do host (ex.: "exemplo.com" vira "x_exemplo_com"). */
+    static String idDeHost(String host) { return "x_" + host.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "_"); }
+    private static void guardarSitesExtras(Context c, List<Nav.Cfg> l) {
+        JSONArray a = new JSONArray();
+        for (Nav.Cfg s : l) {
+            org.json.JSONObject j = new org.json.JSONObject();
+            try { j.put("id", s.id).put("nome", s.nome).put("base", s.base).put("hosts", new JSONArray(s.hosts)).put("cookies", new JSONArray(s.cookies)); }
+            catch (Exception e) { /* nada */ }
+            a.put(j);
+        }
+        p(c).edit().putString("sitesExtras", a.toString()).apply();
+    }
+    static void salvarSiteExtra(Context c, Nav.Cfg novo) {
+        List<Nav.Cfg> l = sitesExtras(c);
+        for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).id.equals(novo.id)) l.remove(i);
+        l.add(novo);
+        guardarSitesExtras(c, l);
+    }
+    static void apagarSiteExtra(Context c, String id) {
+        List<Nav.Cfg> l = sitesExtras(c);
+        for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).id.equals(id)) l.remove(i);
+        guardarSitesExtras(c, l);
+    }
+
     static boolean ehFavorito(Context c, Item it) { for (Item f : favoritos(c)) if (f.k.equals(it.k)) return true; return false; }
     /** Devolve true se virou favorito, false se saiu. */
     static boolean alternarFavorito(Context c, Item it) {

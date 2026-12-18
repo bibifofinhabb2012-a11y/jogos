@@ -172,7 +172,9 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
     - Dois filhos de um `ViewGroup` não podem dividir o mesmo objeto de `LayoutParams`: com largura 0 e peso, os botões colapsam e somem da tela sem erro nenhum.
     - Quem só ouve não distingue "chegou ao fim" de "travou": todo fim de áudio e todo erro do tocador precisam ser falados, nunca só logados.
     - Cursor nunca pode passar da duração real (duração 0 vindo do metadata vira barra que aponta pra lugar nenhum); tocar de lá não dá som e parece travamento.
-  - Próximo: menu de ações no ponto do cursor e levar o cursor pra dentro de clipe/projeto (hoje é só áudio solto).
+  - Ressalva honesta sobre essas três rodadas: ela pode ter aberto a tela HTML por engano numa delas, então parte dos relatos de "não mudou nada" talvez fosse a tela errada, não o conserto falhando. Os bugs listados acima eram reais (conferidos no código), mas a ordem em que cada um apareceu não é confiável. Por isso o protótipo HTML saiu na 3.4: com os dois botões na mesma tela, dava pra testar o errado sem perceber.
+  - Feito na 3.4: menu de ações no ponto do cursor, por três caminhos (botão "Ações no cursor", toque longo na barra, e o menu de ações do TalkBack pelas ações personalizadas da `SeekBar`). Ações: "Ouvir daqui" e dois cortes de verdade ("guardar só até aqui" / "só daqui pra frente"), pelo `EstudioAudio.processar` com `ini`/`fim` — primeira vez que o pipeline de codec do `EstudioAudio` roda em aparelho, então é aí que ele se prova ou falha.
+  - Próximo: levar o cursor pra dentro de clipe/projeto (hoje é só áudio solto). O caro é que o projeto todo vive no JS da WebView: precisa passar dados pra tela nativa e devolver o resultado.
 
 - Ouvir a emenda entre dois clipes.
 - Transição de verdade entre dois clipes em movimento (hoje a imagem anterior fica parada enquanto some).

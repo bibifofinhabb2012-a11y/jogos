@@ -38,6 +38,7 @@ import androidx.media3.exoplayer.SeekParameters;
  */
 public class TelaCursorNativo extends ComponentActivity {
     private static final long PREVIEW_MS = 450; // pedacinho tocado ao mover com o áudio parado
+    private static final int BASE_ACAO = 0x7f0a0100; // ids próprios das ações do cursor no menu do TalkBack
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private ExoPlayer tocador;
@@ -46,6 +47,7 @@ public class TelaCursorNativo extends ComponentActivity {
     private long passoMs = 1000; // fino (1s) por padrão; alterna pra 5000 (grande)
     private boolean tocando = false;
     private boolean ouvirAoMover = true;
+    private boolean cortando = false;
     private final Runnable pararPreview = () -> { if (!tocando && tocador != null) tocador.pause(); };
 
     private TextView situacao, posTexto;
@@ -77,7 +79,9 @@ public class TelaCursorNativo extends ComponentActivity {
         ajuda.setText("Escolha um áudio. Os botões Voltar e Avançar ficam logo abaixo de Tocar e são o caminho "
                 + "principal: cada toque anda um passo exato. O controle deslizante vem depois deles, pra quem "
                 + "preferir o dedo pra cima e pra baixo. Com o áudio parado, cada passo toca um pedacinho de onde "
-                + "o cursor parou. Se algo travar, o botão Diagnóstico do tocador fala o que está acontecendo.");
+                + "o cursor parou. Para agir no ponto onde o cursor está, use o botão Ações no cursor, o toque "
+                + "longo na barra, ou o menu de ações do TalkBack em cima dela. Se algo travar, o botão "
+                + "Diagnóstico do tocador fala o que está acontecendo.");
         ajuda.setPadding(0, dp(4), 0, dp(12));
         raiz.addView(ajuda, linha());
 
@@ -111,6 +115,7 @@ public class TelaCursorNativo extends ComponentActivity {
         barra = new SeekBar(this);
         barra.setEnabled(false);
         barra.setContentDescription("Cursor");
+        barra.setOnLongClickListener(v -> { menuDeAcoes(); return true; }); // mesmo menu sem depender do gesto (padrão #5)
         barra.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int progresso, boolean doUsuario) {
                 atualizarPosTexto(progresso);
@@ -124,7 +129,19 @@ public class TelaCursorNativo extends ComponentActivity {
         // Assume as ações de ajuste do TalkBack (dedo pra cima/baixo e "ajustar o valor") pra mover um passo
         // fixo, mexer no áudio e falar só o valor novo, sem repetir "controle deslizante" a cada passo.
         barra.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            // As ações do ponto do cursor entram no menu de ações do TalkBack (gesto de cima-então-baixo),
+            // sem inventar gesto novo. O toque longo abre a mesma lista, pra quem não usa esse menu (padrão #5).
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                java.util.List<Object[]> as = acoes();
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
+                for (int k = 0; k < as.size(); k++)
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(BASE_ACAO + k, (String) as.get(k)[0]));
+            }
             @Override public boolean performAccessibilityAction(View host, int acao, Bundle args) {
+                java.util.List<Object[]> as = acoes();
+                int k = acao - BASE_ACAO;
+                if (k >= 0 && k < as.size()) { ((Runnable) as.get(k)[1]).run(); return true; }
                 if (acao == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) { irPara(barra.getProgress() + passoMs, true); return true; }
                 if (acao == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) { irPara(barra.getProgress() - passoMs, true); return true; }
                 // Alguns caminhos do TalkBack mandam a posição pronta em vez de "um passo pra lá".
@@ -144,6 +161,11 @@ public class TelaCursorNativo extends ComponentActivity {
         posTexto.setGravity(Gravity.END);
         posTexto.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); // só visual; quem enxerga vê, TalkBack não repete (padrão #2)
         raiz.addView(posTexto, linha());
+
+        Button btAcoes = new Button(this);
+        btAcoes.setText("Ações no cursor");
+        btAcoes.setOnClickListener(v -> menuDeAcoes());
+        raiz.addView(btAcoes, linhaComMargem());
 
         btPasso = new Button(this);
         btPasso.setOnClickListener(v -> alternarPasso());
@@ -296,6 +318,57 @@ public class TelaCursorNativo extends ComponentActivity {
         btOuvir.setText(ouvirAoMover ? "Ouvir ao mover: sim" : "Ouvir ao mover: não");
         btMostrarBotoes.setText(linhaBotoes.getVisibility() == View.VISIBLE ? "Esconder botões de passo" : "Mostrar botões de passo");
         btTocar.setText(tocando ? "Parar" : "Tocar");
+    }
+
+    // ---------- ações no ponto do cursor ----------
+
+    /** Lista {rótulo, Runnable}: alimenta o menu de ações do TalkBack e o diálogo do toque longo. */
+    private java.util.List<Object[]> acoes() {
+        java.util.List<Object[]> as = new java.util.ArrayList<>();
+        as.add(new Object[]{"Ouvir daqui", (Runnable) () -> {
+            if (tocador == null) return;
+            h.removeCallbacks(pararPreview);
+            pular(barra.getProgress());
+            tocador.play();
+            tocando = true;
+            atualizarRotulos();
+        }});
+        as.add(new Object[]{"Cortar: guardar só até aqui", (Runnable) () -> cortar(0, barra.getProgress())});
+        as.add(new Object[]{"Cortar: guardar só daqui pra frente", (Runnable) () -> cortar(barra.getProgress(), duracaoMs)});
+        return as;
+    }
+
+    private void menuDeAcoes() {
+        java.util.List<Object[]> as = acoes();
+        String[] rotulos = new String[as.size()];
+        for (int k = 0; k < as.size(); k++) rotulos[k] = (String) as.get(k)[0];
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Ações em " + falarTempo(barra.getProgress()))
+                .setItems(rotulos, (d, k) -> ((Runnable) as.get(k)[1]).run())
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    /** Corta de ini a fim (ms) pelo EstudioAudio, que guarda em audios/ e em Música/Linear Video. */
+    private void cortar(long ini, long fim) {
+        if (audioUri == null) return;
+        if (fim - ini < 500) { dizer("Trecho curto demais pra cortar: mova o cursor primeiro.", "Trecho curto demais pra cortar."); return; }
+        if (cortando) { dizer("Já estou cortando outro trecho.", "Já estou cortando outro trecho."); return; }
+        cortando = true;
+        dizer("Cortando de " + falarTempo(ini) + " a " + falarTempo(fim) + ".", "Cortando...");
+        String opcoes;
+        try { opcoes = new org.json.JSONObject().put("ini", ini).put("fim", fim).toString(); }
+        catch (Exception e) { cortando = false; dizer("Não consegui montar o corte: " + e.getMessage(), "Erro no corte."); return; }
+        new EstudioAudio(this).processar(audioUri.toString(), Midia.nome(this, audioUri), opcoes, new EstudioAudio.Retorno() {
+            @Override public void progresso(int pct) { /* corte é rápido; sem aviso a cada passo */ }
+            @Override public void pronto(String json, String erro) {
+                h.post(() -> {
+                    cortando = false;
+                    if (erro != null && !erro.isEmpty()) { dizer("Não consegui cortar: " + erro, "Não consegui cortar: " + erro); return; }
+                    dizer("Pronto. O trecho cortado está em Música, pasta Linear Video.", "Trecho cortado, em Música/Linear Video.");
+                });
+            }
+        });
     }
 
     private String nomeEstado(int e) {

@@ -67,6 +67,15 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Pasta dizer "recolhida" ou "expandida"** quando o Poco receber o Android 16.
 - **Trocar o jeito de falar avisos** quando o Poco receber o Android 16 (o atual foi marcado como obsoleto).
 
+### Ânima
+
+- **Um só botão "Continuar" na tela inicial** (anotada em 18/12/2026)
+  - Hoje Repetir, Voltar à tiragem em andamento e Voltar à consulta em andamento aparecem cada um por sua conta; dá para os três aparecerem juntos, meio repetidos. Trocar pelos três por um só botão "Continuar", escolhendo o mais específico (consulta em andamento > tiragem em andamento > repetir).
+- **Título "Com quem" em Nova consulta** (anotada em 18/12/2026)
+  - Jogar agora e Consulente: escolher ficam soltos, sem `<h3>`, enquanto o grupo de baixo já tem "Quais oráculos". Um `<h3>` "Com quem" por cima deixa a estrutura de títulos igual nas duas partes da tela.
+- **Tirar o `<h3>` solto "Cartas e materiais" em Consulentes** (anotada em 18/12/2026)
+  - Hoje só agrupa um botão (Tiragens de cartas guardadas e materiais em PDF). Sem necessidade de título pra um item só.
+
 ### Papo de regra
 
 - **Regra de "dev confiável" no CLAUDE.md ou na memória** (anotada em 17/12/2026)

@@ -482,12 +482,6 @@
   <ul class="lista posicoes" id="mesa-lista"></ul>
   <h3 id="mesa-clar-titulo" class="espaco-titulo" hidden>Espaço 2: Clarificação</h3>
   <ul class="lista posicoes" id="mesa-lista-clar" hidden></ul>
-  <h3 data-op="imagem">Imagem para mandar</h3>
-  <button class="principal" id="m-mandar" data-op="imagem">Mandar a imagem da tiragem</button>
-  <label class="marca" data-op="imagem"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
-  <button id="m-guardar" data-op="imagem">Guardar a imagem na galeria</button>
-  <button id="m-ver" data-op="ver">Mostrar a imagem aqui (para quem enxerga conferir)</button>
-  <img class="previa" id="m-previa" hidden alt="">
   <label for="m-cliente" data-op="cliente">Nome de quem recebe (título da imagem)</label>
   <input type="text" id="m-cliente" autocomplete="off" data-op="cliente">
   <details id="m-consulta" data-op="consulta">
@@ -504,9 +498,19 @@
   </details>
   <label for="m-notas" data-op="notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
   <textarea id="m-notas" rows="4" data-op="notas"></textarea>
-  <button id="m-pdf" data-op="pdf">Inserir esta tiragem num material em PDF</button>
-  <button id="m-nova">Recomeçar a tiragem</button>
-  <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
+  <button type="button" id="m-acoes-abrir">Ações da tiragem</button>
+  <dialog id="m-acoes-dialogo">
+    <h3 tabindex="-1" id="m-acoes-dialogo-titulo">Ações da tiragem</h3>
+    <button class="principal" id="m-mandar" data-op="imagem">Mandar a imagem da tiragem</button>
+    <label class="marca" data-op="imagem"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
+    <button id="m-guardar" data-op="imagem">Guardar a imagem na galeria</button>
+    <button id="m-ver" data-op="ver">Mostrar a imagem aqui (para quem enxerga conferir)</button>
+    <img class="previa" id="m-previa" hidden alt="">
+    <button id="m-pdf" data-op="pdf">Inserir esta tiragem num material em PDF</button>
+    <button id="m-nova">Recomeçar a tiragem</button>
+    <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
+    <button type="button" class="principal" id="m-acoes-fechar">Fechar</button>
+  </dialog>
   <button class="voltar">Voltar</button>
   </div>
   <div role="tabpanel" id="painel-consulente" aria-labelledby="aba-consulente" hidden>
@@ -608,10 +612,15 @@
   <button id="mt-guardar">Guardar o PDF na pasta Download</button>
   <h3>Páginas</h3>
   <ol class="lista" id="mt-paginas"></ol>
-  <button id="mt-add-capa">Adicionar uma capa</button>
-  <button id="mt-add-texto">Adicionar uma página de texto</button>
-  <button id="mt-add-tiragem">Adicionar uma tiragem guardada</button>
-  <button id="mt-add-cartas">Adicionar uma página para cada carta de uma tiragem</button>
+  <button type="button" id="mt-add-abrir">Adicionar página</button>
+  <dialog id="mt-add-dialogo">
+    <h3 tabindex="-1" id="mt-add-dialogo-titulo">Adicionar página</h3>
+    <button id="mt-add-capa">Adicionar uma capa</button>
+    <button id="mt-add-texto">Adicionar uma página de texto</button>
+    <button id="mt-add-tiragem">Adicionar uma tiragem guardada</button>
+    <button id="mt-add-cartas">Adicionar uma página para cada carta de uma tiragem</button>
+    <button type="button" class="principal" id="mt-add-fechar">Fechar</button>
+  </dialog>
   <h3>Aparência</h3>
   <p class="ajuda">Vale para todas as páginas deste material.</p>
   <label for="mt-pagina">Tamanho da página</label>
@@ -795,19 +804,29 @@
   <button class="principal" id="bd-usar">Usar este baralho nas tiragens</button>
   <div id="bd-meu">
     <h3>Fotos das cartas</h3>
-    <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
-    <button id="bd-visivel">Tirar fotos com ajuda visual: montagem do baralho (câmera do celular, editar cada foto, próxima carta)</button>
-    <button id="bd-sequencia">Fotografar com o app de câmera do celular (as cartas sem foto, uma depois da outra; a foto fica como sai)</button>
-    <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
-    <button id="bd-pdf">Trazer as cartas de um arquivo PDF</button>
-    <p class="ajuda explica">As fotos entram na ordem em que a câmera tirou: fotografe as cartas na ordem da lista abaixo.</p>
+    <button type="button" id="bd-fotos-abrir">Adicionar fotos</button>
+    <dialog id="bd-fotos-dialogo">
+      <h3 tabindex="-1" id="bd-fotos-dialogo-titulo">Adicionar fotos</h3>
+      <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
+      <button id="bd-visivel">Tirar fotos com ajuda visual: montagem do baralho (câmera do celular, editar cada foto, próxima carta)</button>
+      <button id="bd-sequencia">Fotografar com o app de câmera do celular (as cartas sem foto, uma depois da outra; a foto fica como sai)</button>
+      <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
+      <button id="bd-pdf">Trazer as cartas de um arquivo PDF</button>
+      <p class="ajuda explica">As fotos entram na ordem em que a câmera tirou: fotografe as cartas na ordem da lista abaixo.</p>
+      <button type="button" class="principal" id="bd-fotos-fechar">Fechar</button>
+    </dialog>
     <h3>Este baralho</h3>
-    <button id="bd-renomear">Mudar o nome do baralho</button>
-    <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
-    <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
-    <button id="bd-mandar">Mandar o baralho para alguém (arquivo .zip)</button>
-    <button id="bd-download">Guardar uma cópia do baralho na pasta Download</button>
-    <button id="bd-apagar" class="perigo">Apagar este baralho</button>
+    <button type="button" id="bd-acoes-abrir">Ações do baralho</button>
+    <dialog id="bd-acoes-dialogo">
+      <h3 tabindex="-1" id="bd-acoes-dialogo-titulo">Ações do baralho</h3>
+      <button id="bd-renomear">Mudar o nome do baralho</button>
+      <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
+      <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
+      <button id="bd-mandar">Mandar o baralho para alguém (arquivo .zip)</button>
+      <button id="bd-download">Guardar uma cópia do baralho na pasta Download</button>
+      <button id="bd-apagar" class="perigo">Apagar este baralho</button>
+      <button type="button" class="principal" id="bd-acoes-fechar">Fechar</button>
+    </dialog>
   </div>
   <div id="bd-embutido">
     <label class="marca" id="bd-sem-texto-caixa"><input type="checkbox" id="bd-sem-texto"> Cartas sem o texto em francês (o app apagou o texto impresso e deixou só o número)</label>
@@ -832,7 +851,10 @@
     <button id="ct-editor">Editar a foto com o editor visual (recortar arrastando, girar, embelezar)</button>
     <button id="ct-galeria">Escolher a foto na galeria</button>
     <div id="ct-ajustes">
-      <h3>Editar a foto</h3>
+      <button type="button" id="ct-ajustes-abrir">Ajustar a foto</button>
+    </div>
+    <dialog id="ct-ajustes-dialogo">
+      <h3 tabindex="-1" id="ct-ajustes-dialogo-titulo">Ajustar a foto</h3>
       <p class="ajuda" id="ct-foto-info"></p>
       <button id="ct-conferir">Conferir com a IA se a carta está inteira na foto</button>
       <div class="lado">
@@ -875,7 +897,8 @@
       </details>
       <button id="ct-original">Desfazer as edições (volta ao jeito que foi tirada)</button>
       <button id="ct-sem-foto" class="perigo">Apagar a foto</button>
-    </div>
+      <button type="button" class="principal" id="ct-ajustes-fechar">Fechar</button>
+    </dialog>
   </div>
   <div class="lado">
     <button id="ct-anterior">Carta anterior</button>
@@ -1298,14 +1321,19 @@
   <ul class="lista" id="pf-lista"></ul>
   <button class="principal" id="pf-novo" data-icone="mais">Criar um perfil novo</button>
   <h3 id="pf-titulo-uso">Perfil em uso</h3>
-  <button id="pf-renomear">Mudar o nome do(a) oraculista deste perfil</button>
-  <button id="pf-duplicar">Fazer uma cópia deste perfil (para usar de modelo)</button>
-  <button id="pf-senha">Inserir ou tirar a senha deste perfil</button>
-  <button id="pf-mandar">Mandar este perfil para outro celular</button>
-  <button id="pf-guardar">Guardar este perfil na pasta Download</button>
-  <button id="pf-importar">Abrir um perfil recebido</button>
-  <button id="pf-apagar" class="perigo">Apagar este perfil</button>
+  <button type="button" id="pf-acoes-abrir">Ações do perfil</button>
   <label class="marca"><input type="checkbox" id="pf-perguntar"> Perguntar quem vai atender toda vez que abrir o app</label>
+  <dialog id="pf-acoes-dialogo">
+    <h3 tabindex="-1" id="pf-acoes-dialogo-titulo">Ações do perfil</h3>
+    <button id="pf-renomear">Mudar o nome do(a) oraculista deste perfil</button>
+    <button id="pf-duplicar">Fazer uma cópia deste perfil (para usar de modelo)</button>
+    <button id="pf-senha">Inserir ou tirar a senha deste perfil</button>
+    <button id="pf-mandar">Mandar este perfil para outro celular</button>
+    <button id="pf-guardar">Guardar este perfil na pasta Download</button>
+    <button id="pf-importar">Abrir um perfil recebido</button>
+    <button id="pf-apagar" class="perigo">Apagar este perfil</button>
+    <button type="button" class="principal" id="pf-acoes-fechar">Fechar</button>
+  </dialog>
   <h3 id="sp-titulo">Perfis no celular e no computador</h3>
   <p class="ajuda explica" id="sp-explica">Deixa os perfis iguais no celular e no computador. Os dois precisam estar ligados.</p>
   <button id="sp-sincronizar" data-icone="perfil">Sincronizar os perfis (vale o que foi mudado por último)</button>

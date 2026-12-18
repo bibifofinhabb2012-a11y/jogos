@@ -127,6 +127,7 @@ function perguntar(texto, opcoes) {
   opcoes = opcoes || {};
   return new Promise((resolver) => {
     const d = $('dialogo');
+    const anterior = dialogoAberto;
     $('dlg-texto').textContent = texto;
     $('dlg-campo-caixa').hidden = !opcoes.campo;
     $('dlg-rotulo').textContent = opcoes.rotulo || 'Texto';
@@ -139,7 +140,7 @@ function perguntar(texto, opcoes) {
     $('dlg-nao').textContent = opcoes.nao || 'Cancelar';
     d.returnValue = '';
     d.onclose = () => {
-      dialogoAberto = null;
+      dialogoAberto = anterior;
       if (d.returnValue !== 'sim') resolver(null);
       else resolver(opcoes.campo ? $(campoId).value.trim() : true);
     };
@@ -155,6 +156,7 @@ let dialogoAberto = null;
 let telaAtual = 'inicio';
 const pilha = [];
 function ir(nome, semPilha) {
+  if (dialogoAberto) dialogoAberto.close();
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
   if (telaAtual === 'iching' && nome !== 'iching') pararSensor();
   if (telaAtual === 'oraculos' && nome !== 'oraculos') pararSensor();
@@ -1329,6 +1331,14 @@ $('m-cliente').onchange = () => {
   $('mesa-titulo').textContent = leituraNaMesa.tiragem.nome + (leituraNaMesa.cliente ? ', ' + leituraNaMesa.cliente : '');
 };
 $('m-legenda').onchange = () => { CFG.legenda = $('m-legenda').checked; salvarCfg(); };
+$('m-acoes-abrir').onclick = () => {
+  const d = $('m-acoes-dialogo');
+  d.onclose = () => { dialogoAberto = null; };
+  dialogoAberto = d;
+  d.showModal();
+  setTimeout(() => $('m-acoes-dialogo-titulo').focus(), 50);
+};
+$('m-acoes-fechar').onclick = () => $('m-acoes-dialogo').close();
 $('m-nova').onclick = () => {
   const l = leituraNaMesa, b = acharBaralho(l.baralhoId);
   if (!b) return;
@@ -1393,6 +1403,7 @@ const digitando = () => { const s = CFG.pausaDigitando == null ? 2.5 : Number(CF
 
 $('m-apagar').onclick = async () => {
   if (!(await perguntar('Apagar esta tiragem guardada?', { sim: 'Apagar' }))) return;
+  $('m-acoes-dialogo').close(); dialogoAberto = null;
   historico = historico.filter((h) => h.id !== leituraNaMesa.id); guardar('tarot.historico', historico);
   falar('Apagada.'); voltar();
 };
@@ -2049,6 +2060,22 @@ PREPARAR.baralho = () => {
     li.appendChild(bt); ol.appendChild(li);
   });
 };
+$('bd-fotos-abrir').onclick = () => {
+  const d = $('bd-fotos-dialogo');
+  d.onclose = () => { dialogoAberto = null; };
+  dialogoAberto = d;
+  d.showModal();
+  setTimeout(() => $('bd-fotos-dialogo-titulo').focus(), 50);
+};
+$('bd-fotos-fechar').onclick = () => $('bd-fotos-dialogo').close();
+$('bd-acoes-abrir').onclick = () => {
+  const d = $('bd-acoes-dialogo');
+  d.onclose = () => { dialogoAberto = null; };
+  dialogoAberto = d;
+  d.showModal();
+  setTimeout(() => $('bd-acoes-dialogo-titulo').focus(), 50);
+};
+$('bd-acoes-fechar').onclick = () => $('bd-acoes-dialogo').close();
 $('bd-usar').onclick = () => {
   CFG.baralho = baralhoAberto; salvarCfg();
   PREPARAR.baralho();
@@ -2124,6 +2151,7 @@ window.baralhoExportado = (ok, msg) => { if (!ok) falar('Não consegui: ' + msg,
 $('bd-apagar').onclick = async () => {
   const b = acharBaralho(baralhoAberto);
   if (!(await perguntar('Apagar o baralho ' + b.nome + ' com todas as fotos? Não dá para desfazer.', { sim: 'Apagar' }))) return;
+  $('bd-acoes-dialogo').close(); dialogoAberto = null;
   A.apagarBaralho(b.id);
   localStorage.removeItem('tarot.monte.' + b.id);
   if (CFG.baralho === b.id) { CFG.baralho = 'rws'; salvarCfg(); }
@@ -2461,6 +2489,14 @@ $('ct-folga').onchange = () => {
   if (!c.ajuste || !c.ajuste.cantos) { falar('Esta foto ainda não tem a carta achada. Use antes o botão Achar a carta na foto e endireitar.', true); return; }
   emSequencia = false; ajustar((a) => { a.folga = +$('ct-folga').value; a.inteira = false; }); falar('Mudando a folga.');
 };
+$('ct-ajustes-abrir').onclick = () => {
+  const d = $('ct-ajustes-dialogo');
+  d.onclose = () => { dialogoAberto = null; };
+  dialogoAberto = d;
+  d.showModal();
+  setTimeout(() => $('ct-ajustes-dialogo-titulo').focus(), 50);
+};
+$('ct-ajustes-fechar').onclick = () => $('ct-ajustes-dialogo').close();
 $('ct-brilho').onchange = () => { emSequencia = false; ajustar((a) => { a.brilho = +$('ct-brilho').value; }); falar('Mudando o brilho.'); };
 $('ct-contraste').onchange = () => { emSequencia = false; ajustar((a) => { a.contraste = +$('ct-contraste').value; }); falar('Mudando o contraste.'); };
 $('ct-conferir').onclick = () => {
@@ -2502,6 +2538,7 @@ $('ct-original').onclick = () => {
 $('ct-sem-foto').onclick = async () => {
   const b = acharBaralho(baralhoAberto), c = cartaAtual();
   if (!(await perguntar('Apagar a foto de ' + c.nome + '?', { sim: 'Apagar' }))) return;
+  $('ct-ajustes-dialogo').close(); dialogoAberto = null;
   A.apagarFoto(b.id, c.id);
   delete c.ajuste; salvarBaralho(b);
   carregarBaralhos(); PREPARAR.carta(); falar('Foto apagada.');

@@ -467,6 +467,14 @@ PREPARAR.perfis = () => {
   $('pf-perguntar').checked = localStorage.getItem('anima.perguntar') === '1';
 };
 $('pf-perguntar').onchange = () => localStorage.setItem('anima.perguntar', $('pf-perguntar').checked ? '1' : '0');
+$('pf-acoes-abrir').onclick = () => {
+  const d = $('pf-acoes-dialogo');
+  d.onclose = () => { dialogoAberto = null; };
+  dialogoAberto = d;
+  d.showModal();
+  setTimeout(() => $('pf-acoes-dialogo-titulo').focus(), 50);
+};
+$('pf-acoes-fechar').onclick = () => $('pf-acoes-dialogo').close();
 
 async function conferirSenha(p) {
   if (!p.senha) return true;

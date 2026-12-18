@@ -29,7 +29,9 @@ import java.nio.ShortBuffer;
  * Guarda em audios/ (pasta do app) e em Música/Linear Video.
  *
  * Só usa android.media (sem bibliotecas externas), para dar para conferir a compilação aqui.
- * ATENÇÃO: o pipeline de codec ainda NÃO foi testado em aparelho — conferir no uso (ver cena-falada/ANOTACOES.md).
+ * ATENÇÃO: em aparelho (3.4) só rodou o caminho do corte por tempo — decodificar, cortar, recodificar em AAC
+ * e guardar, com dois áudios curtos, sem erro. Reduzir ruído, tirar silêncios, normalizar, volume e fades
+ * continuam sem teste em aparelho, assim como áudios longos e formatos fora de m4a/aac (ver ANOTACOES.md).
  */
 final class EstudioAudio {
     interface Retorno {

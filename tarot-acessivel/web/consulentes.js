@@ -11,16 +11,11 @@
 //   O arquivo para o consulente leva resultados e recados, nunca anotações.
 'use strict';
 
-const CS_C = 'tarot.consulentes', CS_Q = 'tarot.consultas', CS_ATIVA = 'tarot.consultaAtiva', CS_PRE = 'tarot.predefinicoes';
+const CS_C = 'tarot.consulentes', CS_Q = 'tarot.consultas', CS_ATIVA = 'tarot.consultaAtiva';
 let consulentes = guardado(CS_C, []);
 let consultas = guardado(CS_Q, []);
 let consultaAtivaId = guardado(CS_ATIVA, null);
 let csRapida = false; // tiragem rápida: não entra na consulta em andamento
-const CS_PRE_PADRAO = [
-  { id: 'pre-completa', nome: 'Consulta completa: cartas, I Ching e mapa astral', oraculos: ['cartas', 'iching', 'mapa'] },
-  { id: 'pre-cartas', nome: 'Só cartas', oraculos: ['cartas'] }
-];
-let predefinicoes = guardado(CS_PRE, CS_PRE_PADRAO);
 
 /** Oráculos que podem entrar numa consulta, por grupo. `tela` é a tela onde se faz; `coleta` devolve o resultado de agora. */
 const CS_ORACULOS = [
@@ -38,7 +33,6 @@ const csTelaDe = (tela) => { const o = CS_ORACULOS.find((x) => x.tela === tela);
 
 const csSalvarC = () => guardar(CS_C, consulentes);
 const csSalvarQ = () => guardar(CS_Q, consultas);
-const csSalvarPre = () => guardar(CS_PRE, predefinicoes);
 const csDefinirAtiva = (id) => { consultaAtivaId = id; guardar(CS_ATIVA, id); };
 const csId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const csSemAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -68,11 +62,12 @@ function csGravarLeitura(id, campos) {
   if (typeof leituraNaMesa !== 'undefined' && leituraNaMesa && leituraNaMesa.id === id && leituraNaMesa !== leitura) Object.assign(leituraNaMesa, campos);
 }
 
-/** Tiragens antigas e novas que só têm o nome escrito passam a ter consulente (sem apagar nada). Pode rodar de novo sem estragar. */
+/** Tiragens antigas e novas que só têm o nome escrito passam a ter consulente (sem apagar nada). Pode rodar de novo sem estragar.
+ * `semConsulente` marca quem já teve o vínculo apagado de propósito (csApagarConsulente): essas não voltam a ganhar um consulente aqui. */
 function csMigrar() {
   let mudou = false;
   historico.forEach((h) => {
-    if (!h.consulenteId && h.cliente && h.cliente.trim()) { const c = csPorNome(h.cliente, true); if (c) { h.consulenteId = c.id; mudou = true; } }
+    if (!h.consulenteId && !h.semConsulente && h.cliente && h.cliente.trim()) { const c = csPorNome(h.cliente, true); if (c) { h.consulenteId = c.id; mudou = true; } }
   });
   if (mudou) guardar('tarot.historico', historico);
 }
@@ -239,7 +234,7 @@ $('cn-apagar').onclick = async () => {
   csConsultasDe(c.id).forEach((q) => csApagarImgsDe(q));
   consultas = consultas.filter((q) => q.consulenteId !== c.id); csSalvarQ();
   consulentes = consulentes.filter((x) => x.id !== c.id); csSalvarC();
-  historico.forEach((h) => { if (h.consulenteId === c.id) delete h.consulenteId; if (ids.has(h.consultaId)) delete h.consultaId; });
+  historico.forEach((h) => { if (h.consulenteId === c.id) { delete h.consulenteId; h.semConsulente = true; } if (ids.has(h.consultaId)) delete h.consultaId; });
   guardar('tarot.historico', historico);
   if (ids.has(consultaAtivaId)) csDefinirAtiva(null);
   falar('Apaguei ' + c.nome + '.');

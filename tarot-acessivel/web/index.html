@@ -188,7 +188,6 @@
   </div>
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
   <button class="principal" id="b-consultar" data-icone="mesa">Consultar</button>
-  <p class="ajuda">Escolha a pessoa, ou jogue direto sem ficha.</p>
   <button id="b-repetir" data-icone="cartas" hidden>Repetir</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar ao oráculo em andamento</button>
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
@@ -276,9 +275,9 @@
   <h2 tabindex="-1" id="cnv-titulo">Nova consulta</h2>
   <div id="cnv-quem">
     <button type="button" id="cnv-jogar-agora" data-icone="cartas">Jogar agora, sem ficha. O que sair fica em Para mim.</button>
-    <button type="button" id="cnv-consulente-abrir" data-icone="perfil">Consultente: escolher</button>
+    <button type="button" id="cnv-consulente-abrir" data-icone="perfil">Consulente: escolher</button>
     <dialog id="cnv-consulente-dialogo">
-      <h3 tabindex="-1" id="cnv-consulente-dialogo-titulo">Escolher consultente</h3>
+      <h3 tabindex="-1" id="cnv-consulente-dialogo-titulo">Escolher consulente</h3>
       <div id="cnv-consulente-lista"></div>
       <button type="button" id="cnv-novo-abrir">Novo consulente</button>
       <div id="cnv-novo-caixa" hidden>
@@ -297,13 +296,6 @@
     <button type="button" class="principal" id="cnv-oraculos-fechar">Pronto</button>
   </dialog>
   <p class="ajuda">Dá para mudar durante a consulta, em Adicionar outro oráculo.</p>
-  <details id="cnv-pre-det"><summary>Predefinições</summary>
-  <label for="cnv-pre">Combinações guardadas</label>
-  <select id="cnv-pre"></select>
-  <button id="cnv-pre-usar">Marcar os oráculos da predefinição</button>
-  <button id="cnv-pre-salvar">Guardar os oráculos marcados como predefinição</button>
-  <button id="cnv-pre-apagar" class="perigo">Apagar a predefinição escolhida</button>
-  </details>
   <button class="principal" id="cnv-abrir" data-icone="mesa">Começar a consulta</button>
   <button class="voltar">Voltar</button>
 </section>
@@ -1388,7 +1380,7 @@
   <h2 tabindex="-1">Como usar</h2>
   <h3>Consultar e Jogar agora</h3>
   <p>Consultar é para uma pessoa: escolha ou crie o consulente e marque os oráculos. Abre a consulta, onde cada oráculo é um botão, pendente até ser jogado. O resultado entra na consulta sozinho, com a pergunta que você escreveu. Dentro do oráculo, Outra jogada repete o oráculo e Voltar à consulta traz de volta. Em cada resultado há a Anotação, só sua, e o Recado, que vai no arquivo. Para a próxima consulta guarda um lembrete que aparece quando a mesma pessoa voltar. Mandar o arquivo gera um PDF com todas as consultas da pessoa, da mais nova para a mais antiga, com perguntas, imagens, textos e recados, sem as suas anotações, e abre o compartilhar do celular.</p>
-  <p>Jogar agora é para você, sem ficha: escolha o oráculo e jogue. O que sair fica em Para mim, em Consulentes. Repetir, na tela inicial, abre de novo o último oráculo.</p>
+  <p>Jogar agora é para você, sem ficha: dentro de Consultar, toque em Jogar agora, escolha o oráculo e jogue. O que sair fica em Para mim, em Consulentes. Repetir, na tela inicial, abre de novo o último oráculo.</p>
   <h3>Baralho em PDF</h3>
   <p>Dá para trazer um baralho de um arquivo PDF: o PDF de imprimir, com várias cartas por folha, ou um PDF com uma carta por página. Para um baralho novo: Adicionar um baralho, De um arquivo PDF, escolha o modelo das cartas (assim elas já vêm com os nomes) e toque em Criar. Para um baralho que já existe: na tela dele, Trazer as cartas de um arquivo PDF.</p>
   <p>O app lê o PDF e diz quantas cartas achou em cada página. As cartas entram na ordem em que aparecem: página por página, de cima para baixo e da esquerda para a direita. Por isso, o modelo de nomes precisa estar na mesma ordem do PDF; confira algumas cartas depois, ou mude o nome de cada uma na tela da carta.</p>
@@ -1735,6 +1727,7 @@
 <script src="runas.js"></script>
 <script src="sinos.js"></script>
 <script src="app.js"></script>
+<script src="detalhes.js"></script>
 <script src="material.js"></script>
 <script src="anima.js"></script>
 <script src="visual.js"></script>

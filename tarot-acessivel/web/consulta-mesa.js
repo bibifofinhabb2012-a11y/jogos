@@ -212,11 +212,6 @@ $('cnv-oraculos-abrir').onclick = () => {
   setTimeout(() => $('cnv-dialogo-titulo').focus(), 50);
 };
 $('cnv-oraculos-fechar').onclick = () => $('cnv-oraculos-dialogo').close();
-function csListarPredefinicoes() {
-  const s = $('cnv-pre'); s.innerHTML = '';
-  if (!predefinicoes.length) { const o = document.createElement('option'); o.textContent = 'Nenhuma predefinição guardada'; o.value = ''; s.appendChild(o); }
-  predefinicoes.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.nome; s.appendChild(o); });
-}
 PREPARAR['consulta-nova'] = () => {
   const mudar = csModoNova === 'mudar';
   $('cnv-quem').hidden = mudar;
@@ -227,7 +222,7 @@ PREPARAR['consulta-nova'] = () => {
     cnvConsultenteId = csConsulentePre || (consulentes.length ? '' : '+'); cnvNovoNome = '';
     csAtualizarBotaoConsulente();
   }
-  csDesenharLista(); csListarPredefinicoes();
+  csDesenharLista();
 };
 function csNomeConsultenteEscolhido() {
   if (cnvConsultenteId === '+') return cnvNovoNome;
@@ -236,7 +231,7 @@ function csNomeConsultenteEscolhido() {
 }
 function csAtualizarBotaoConsulente() {
   const nome = csNomeConsultenteEscolhido();
-  $('cnv-consulente-abrir').textContent = 'Consultente: ' + (nome || 'escolher');
+  $('cnv-consulente-abrir').textContent = 'Consulente: ' + (nome || 'escolher');
 }
 function csDesenharConsulentes() {
   const caixa = $('cnv-consulente-lista'); caixa.innerHTML = '';
@@ -264,27 +259,6 @@ $('cnv-novo-usar').onclick = () => {
   $('cnv-consulente-dialogo').close();
 };
 $('cnv-consulente-fechar').onclick = () => $('cnv-consulente-dialogo').close();
-$('cnv-pre-usar').onclick = () => {
-  const p = predefinicoes.find((x) => x.id === $('cnv-pre').value);
-  if (!p) { falar('Escolha uma predefinição.', true); return; }
-  csMarcados = new Set(p.oraculos.filter((id) => CS_ORACULOS.some((o) => o.id === id)));
-  csDesenharLista();
-  falar('Marquei: ' + Array.from(csMarcados).map(csNomeOraculo).join(', ') + '.');
-};
-$('cnv-pre-salvar').onclick = async () => {
-  if (!csMarcados.size) { falar('Marque pelo menos um oráculo antes.', true); return; }
-  const nome = await perguntar('Nome da predefinição', { campo: true, rotulo: 'Nome', sim: 'Guardar' });
-  if (!nome) return;
-  predefinicoes.push({ id: csId('pre'), nome, oraculos: Array.from(csMarcados) }); csSalvarPre();
-  csListarPredefinicoes(); falar('Guardei a predefinição ' + nome + '.');
-};
-$('cnv-pre-apagar').onclick = async () => {
-  const p = predefinicoes.find((x) => x.id === $('cnv-pre').value);
-  if (!p) return;
-  if (!(await perguntar('Apagar a predefinição ' + p.nome + '?', { sim: 'Apagar' }))) return;
-  predefinicoes = predefinicoes.filter((x) => x.id !== p.id); csSalvarPre();
-  csListarPredefinicoes(); falar('Apaguei.');
-};
 $('cnv-abrir').onclick = () => {
   const ordem = CS_ORACULOS.map((o) => o.id).filter((id) => csMarcados.has(id));
   if (csModoNova === 'mudar') {
@@ -295,7 +269,7 @@ $('cnv-abrir').onclick = () => {
     return;
   }
   let cid = cnvConsultenteId;
-  if (!cid) { falar('Escolha o consultente ou crie um novo.', true); $('cnv-consulente-abrir').focus(); return; }
+  if (!cid) { falar('Escolha o consulente ou crie um novo.', true); $('cnv-consulente-abrir').focus(); return; }
   if (cid === '+') {
     if (!cnvNovoNome) { falar('Escreva o nome do novo consulente.', true); $('cnv-consulente-abrir').focus(); return; }
     cid = csPorNome(cnvNovoNome, true).id;
@@ -401,7 +375,7 @@ PREPARAR.consulta = () => {
   itens.forEach((x) => caixa.appendChild(csDesenharItem(q, x)));
   csUltimoItemId = null;
   $('cc-nota').value = q.nota || ''; $('cc-recado').value = q.recado || ''; $('cc-proxima').value = q.proxima || '';
-  $('cc-notas-det').open = !!(q.nota || q.recado || q.proxima);
+  detalhesAbrir('cc-notas-det', !!(q.nota || q.recado || q.proxima));
   $('cc-recado-caixa').hidden = eu;
   $('cc-recado-rot').textContent = 'Recado para ' + (nome || 'a pessoa') + ' sobre esta consulta (vai no arquivo)';
   $('cc-mandar-arquivo').hidden = eu; $('cc-arquivo').hidden = eu;

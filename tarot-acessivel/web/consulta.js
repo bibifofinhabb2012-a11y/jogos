@@ -43,7 +43,7 @@ PREPARAR.mesa = () => {
   $('m-data-consulta').value = isoDoDia(l.data);
   $('m-pergunta').value = l.pergunta || '';
   $('m-pergunta-imagem').checked = !!CFG.perguntaNaImagem;
-  $('m-consulta').open = false;
+  detalhesAbrir('m-consulta', false);
   mostrarConversaNoApp();
 };
 function campoDaConsulta(id, chave, limpar) {

@@ -468,6 +468,8 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <button id="b-onde" class="so-video">Onde estou</button>
   <button id="b-ir" class="so-video">Ir para um tempo</button>
   <button id="b-cursor-clipe" class="so-video">Cursor de precisão, com som (tela nova)</button>
+  <button id="b-emenda-ant" hidden>Ouvir a emenda com o clipe anterior</button>
+  <button id="b-emenda-prox" hidden>Ouvir a emenda com o próximo clipe</button>
   <button id="b-inicio-clipe" class="so-video">Ir para o começo</button>
   <h2>Ver</h2>
   <button id="b-desc-momento" class="so-video">Descrever este momento</button>
@@ -694,6 +696,7 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <p id="mt-resumo-itens"></p>
   <div id="mt-itens"></div>
   <button id="b-mt-escolher">Escolher fotos e vídeos da galeria</button>
+  <button id="b-mt-fotos-app">Pôr uma foto do app (Minhas fotos)</button>
   <button id="b-mt-limpar" class="vermelho" hidden>Tirar todos da lista</button>
   <h2>2. Música</h2>
   <p id="mt-musica"></p>
@@ -989,6 +992,8 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <p id="ex-progresso" class="caixa" hidden></p>
   <button id="b-compartilhar" hidden>Mandar o vídeo para alguém</button>
   <button id="b-ouvir-pronto" hidden>Ouvir o vídeo pronto</button>
+  <button id="b-revisar-pronto" hidden>Revisar o vídeo pronto: tela preta, trechos mudos, som estourado</button>
+  <p id="ex-revisao" class="caixa" hidden tabindex="-1"></p>
   <button id="b-voltar-exportar">Voltar ao projeto</button>
 </section>
 
@@ -1035,6 +1040,10 @@ body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transi
   <label for="cf-qualidade">Qualidade da gravação</label>
   <select id="cf-qualidade">
     <option value="1080">1080p (padrão)</option><option value="720">720p: arquivos menores</option><option value="4k">4K, se o celular tiver</option>
+  </select>
+  <label for="cf-revisar">Revisar o vídeo sozinho depois de exportar</label>
+  <select id="cf-revisar">
+    <option value="sim">Sim: procura tela preta, trechos mudos e som estourado e me conta</option><option value="nao">Não: só quando eu pedir, na tela de exportar</option>
   </select>
   <label for="cf-guia-antes">Guia antes de começar a gravar</label>
   <select id="cf-guia-antes">
@@ -1389,6 +1398,7 @@ function desenharClipe() {
   const tr = c.transicao || { tipo: 'nenhuma', dur: 500 };
   $('cl-transicao').value = tr.tipo; $('cl-trans-dur').value = String(tr.dur || 500);
   for (const id of ['t-transicao', 'rot-transicao', 'cl-transicao']) $(id).hidden = iClipe === 0;
+  $('b-emenda-ant').hidden = iClipe <= 0; $('b-emenda-prox').hidden = iClipe >= P.clipes.length - 1;
   $('cl-trans-dur').hidden = $('rot-trans-dur').hidden = iClipe === 0 || tr.tipo === 'nenhuma';
   $('cl-usa-fundo').hidden = $('rot-usa-fundo').hidden = !P.fundo;
   const r = resumoEfeitos(c);
@@ -2576,7 +2586,7 @@ function abrirExportar() {
   $('ex-nome').value = P.nome;
   if (P.formato) $('ex-formato').value = P.formato;
   $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (P.musica ? ', com música' : '') + (P.narracao ? ', com narração' : '') + '.';
-  $('ex-progresso').hidden = true; $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = true;
+  $('ex-progresso').hidden = true; $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = $('b-revisar-pronto').hidden = true; $('ex-revisao').hidden = true;
   $('b-comecar-export').hidden = false; $('b-cancelar-export').hidden = true;
   if (A) A.fecharTocador();
   mostrar('exportar');
@@ -2608,8 +2618,10 @@ window.exportou = json => {
   $('ex-progresso').textContent = t;
   $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false; $('b-comecar-export').textContent = 'Exportar de novo';
   $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = false;
-  anunciar(t);
+  $('b-revisar-pronto').hidden = !(A && A.revisarVideo); $('ex-revisao').hidden = true;
+  anunciar(t + (CFG.revisar !== 'nao' && A && A.revisarVideo ? ' Vou revisar o vídeo agora.' : ''));
   setTimeout(() => $('b-compartilhar').focus(), 300);
+  if (CFG.revisar !== 'nao') setTimeout(revisarPronto, 600);
 };
 window.exportErro = motivo => {
   exportandoAgora = false; ultimaDezena = -1;
@@ -2618,11 +2630,60 @@ window.exportErro = motivo => {
   anunciar(motivo);
 };
 
+// ---------- revisão do vídeo pronto ----------
+let revisaoPedido = null;
+/** Qual clipe do projeto está tocando naquele instante do vídeo pronto (0 se não der para saber). */
+function clipeNaHora(ms) {
+  if (!P) return 0;
+  let t = 0;
+  for (let i = 0; i < P.clipes.length; i++) { t += duracaoFinal(P.clipes[i]); if (ms < t) return i + 1; }
+  return P.clipes.length;
+}
+function textoRevisao(r) {
+  const L = [], db = x => 'menos ' + Math.abs(Math.round(x)) + ' decibéis';
+  const onde = (de, ate) => 'de ' + falarTempo(de) + ' a ' + falarTempo(ate) + (clipeNaHora(de + 1) ? ', no clipe ' + clipeNaHora(de + 1) : '');
+  if (r.semSom) L.push('O vídeo não tem trilha de som.');
+  if (r.mudoTodo) L.push('O som está mudo do começo ao fim.');
+  if (r.escuroTodo) L.push('A imagem está escura o tempo todo.');
+  const por = tipo => (r.achados || []).filter(a => a.tipo === tipo);
+  const lista = (tipo, frase) => {
+    const l = por(tipo);
+    if (!l.length) return;
+    L.push(l.length === 1 ? frase.um + ' ' + onde(l[0].de, l[0].ate) + '.' : frase.varios.replace('N', l.length) + ' ' + l.slice(0, 4).map(a => onde(a.de, a.ate)).join('; ') + (l.length > 4 ? '; e mais ' + (l.length - 4) : '') + '.');
+  };
+  lista('preto', { um: 'Tela preta', varios: 'Tela preta em N trechos:' });
+  lista('mudo', { um: 'Sem nenhum som', varios: 'Sem nenhum som em N trechos:' });
+  lista('estourado', { um: 'Som estourado, cortado no máximo,', varios: 'Som estourado em N trechos:' });
+  if (!r.semSom && !r.mudoTodo && r.mediaDb < -30) L.push('O volume está baixo, média de ' + db(r.mediaDb) + '. Dá para subir o volume dos clipes ou da música.');
+  if (!L.length) return 'Revisão: não achei tela preta, trechos mudos nem som estourado. Volume médio ' + db(r.mediaDb) + ', pico ' + db(r.picoDb) + '.';
+  const tem = (r.achados || []).some(a => a.tipo === 'preto');
+  return 'Revisão: ' + L.join(' ') + (tem ? ' Se a tela preta é de uma entrada ou saída que você pôs, está certo.' : '');
+}
+function revisarPronto() {
+  if (!A || !A.revisarVideo || !exportado) { anunciar('A revisão só funciona no app, com o vídeo já exportado.'); return; }
+  if (revisaoPedido) { anunciar('Ainda estou revisando.'); return; }
+  revisaoPedido = 'rv' + Date.now();
+  $('b-revisar-pronto').disabled = true;
+  $('ex-revisao').hidden = false; $('ex-revisao').textContent = 'Revisando o vídeo pronto: imagem e som…';
+  anunciar('Revisando o vídeo pronto: imagem e som.');
+  A.revisarVideo(revisaoPedido, exportado.uri);
+}
+$('b-revisar-pronto').onclick = revisarPronto;
+window.revisaoProgresso = (id, t) => { if (id === revisaoPedido) $('ex-revisao').textContent = t; };
+window.revisao = (id, json, erro) => {
+  if (id !== revisaoPedido) return;
+  revisaoPedido = null; $('b-revisar-pronto').disabled = false;
+  let r = null; try { r = json ? JSON.parse(json) : null; } catch (e) { r = null; }
+  const t = erro || !r ? (erro || 'A revisão voltou vazia.') : textoRevisao(r);
+  $('ex-revisao').hidden = false; $('ex-revisao').textContent = t;
+  anunciar(t);
+};
+
 // ---------- configurações ----------
 function desenharConfig() {
   desenharAparencia();
   $('cf-descricao').value = CFG.descricao; $('cf-chave').value = CFG.chave; $('cf-modelo').value = CFG.modelo;
-  $('cf-qualidade').value = CFG.qualidade; $('cf-guia-antes').value = CFG.guiaAntes;
+  $('cf-qualidade').value = CFG.qualidade; $('cf-revisar').value = CFG.revisar === 'nao' ? 'nao' : 'sim'; $('cf-guia-antes').value = CFG.guiaAntes;
   for (const f of CAMPOS_LIVE) if (f.c) $('cf-' + f.c).value = CFG[f.c] || '';
   $('cf-modelo-imagem').value = CFG.modeloImagem; $('cf-pixabay').value = CFG.pixabay; $('cf-pexels').value = CFG.pexels;
 }
@@ -2689,6 +2750,7 @@ for (const [campo, nome] of [['pixabay', 'Pixabay'], ['pexels', 'Pexels']]) {
   };
 }
 $('cf-qualidade').onchange = () => { CFG.qualidade = $('cf-qualidade').value; salvar(); };
+$('cf-revisar').onchange = () => { CFG.revisar = $('cf-revisar').value; salvar(); anunciar(CFG.revisar === 'nao' ? 'Sem revisão automática.' : 'O vídeo será revisado sozinho depois de exportar.'); };
 $('cf-guia-antes').onchange = () => { CFG.guiaAntes = $('cf-guia-antes').value; salvar(); };
 
 $('b-gravar').onclick = botaoGravar;
@@ -3034,11 +3096,11 @@ function abrirFotos(foco) {
     const b = document.createElement('button');
     b.id = 'foto-' + f.id;
     b.textContent = 'Foto ' + (fotos.length - i) + ', ' + (f.origem === 'galeria' ? 'da galeria, ' : '') + dataCurta(f.quando) + (temEdicao(f) ? ', editada' : '') + '.' + (f.desc ? ' ' + f.desc.replace(/\s+/g, ' ').slice(0, 140) : '');
-    b.onclick = () => { if (escolhendoPara) fotoNoProjeto(escolhendoPara, f); else abrirFoto(f); };
+    b.onclick = () => { if (escolhendoPara === 'montagem') fotoNaMontagem(f); else if (escolhendoPara) fotoNoProjeto(escolhendoPara, f); else abrirFoto(f); };
     l.appendChild(b);
   });
   $('sem-fotos').hidden = fotos.length > 0;
-  $('t-fotos').textContent = escolhendoPara ? 'Escolha a foto para o vídeo' : 'Minhas fotos';
+  $('t-fotos').textContent = escolhendoPara === 'montagem' ? 'Escolha a foto para a montagem' : escolhendoPara ? 'Escolha a foto para o vídeo' : 'Minhas fotos';
   for (const id of ['b-fotos-tirar', 'b-fotos-galeria']) $(id).hidden = !!escolhendoPara;
   mostrar('fotos', foco);
 }
@@ -3163,6 +3225,7 @@ $('b-ft-apagar').onclick = async () => {
 };
 $('b-voltar-foto').onclick = () => { const f = fotoAberta; abrirFotos(f && fotos.includes(f) ? 'foto-' + f.id : null); };
 $('b-voltar-fotos').onclick = () => {
+  if (escolhendoPara === 'montagem') { escolhendoPara = null; desenharMontagem(); mostrar('montagem', 'b-mt-fotos-app'); return; }
   if (escolhendoPara) { const p = escolhendoPara; escolhendoPara = null; abrirProjeto(p, 'b-pr-foto'); return; }
   desenharInicio(); mostrar('inicio', 'b-fotos-lista');
 };
@@ -3486,6 +3549,21 @@ window.fotosPreparadas = (id, json, erro) => {
   if (telaAtual === 'montagem') desenharMontagem();
   anunciar(erro ? 'Não consegui preparar as fotos: ' + erro : 'Fotos prontas.' + (ruins ? ' ' + ruins + (ruins === 1 ? ' não abriu e saiu' : ' não abriram e saíram') + ' da lista.' : ''));
 };
+$('b-mt-fotos-app').onclick = () => {
+  if (!fotos.length) { anunciar('Você ainda não tirou nem abriu fotos no app. Use Tirar fotos, ou escolha da galeria.'); return; }
+  escolhendoPara = 'montagem'; abrirFotos();
+};
+/** Uma foto de "Minhas fotos" (com a edição que tem) entra no fim da lista da montagem e volta para ela. */
+function fotoNaMontagem(f) {
+  if (!A) return;
+  const it = { id: novoId(), tipo: 'foto', uri: f.caminho, origem: f.caminho, nome: f.nome || '', largura: f.largura, altura: f.altura, preparando: true, desc: f.desc || '' };
+  M.itens.push(it);
+  const e = { uri: f.caminho }; if (f.edicao && temEdicao(f)) e.edicao = f.edicao;
+  mtEsperando = 'fp' + (++mtPedido); A.prepararFotos(mtEsperando, JSON.stringify([e]));
+  escolhendoPara = null;
+  desenharMontagem(); mostrar('montagem', 'b-mt-fotos-app');
+  anunciar('Foto posta na lista, que agora tem ' + M.itens.length + '. Preparando…');
+}
 function itensEscolhidosMt(lista) {
   const fotos = [];
   let videos = 0;
@@ -3776,10 +3854,10 @@ function aplicarAparencia() {
 }
 
 // ---- o quadro ----
-let palcoAgora = '', imagemRecusada = false, projetoTocandoAgora = false;
+let palcoAgora = '', imagemRecusada = false, projetoTocandoAgora = false; let emendaTocando = null;
 function qualPalco() {
   if (CFG.imagem !== 'sim' || !A || !A.palco) return '';
-  if (telaAtual === 'projeto' && projetoTocandoAgora) return 'projeto';
+  if ((telaAtual === 'projeto' || (telaAtual === 'clipe' && emendaTocando)) && projetoTocandoAgora) return 'projeto';
   if (telaAtual === 'clipe') return (P && C() && C().imagem) ? '' : 'video';
   const t = cam();
   if (t === 'live') return (liveNoAr || liveComecando) ? 'live' : (imagemRecusada ? '' : 'camera');
@@ -3949,10 +4027,12 @@ $('cl-ini').oninput = () => { $('cl-ini-texto').textContent = relogio(+$('cl-ini
 $('cl-fim').oninput = () => { $('cl-fim-texto').textContent = relogio(+$('cl-fim').value); };
 
 // ---- o projeto inteiro na tela (e no som) ----
+const TEXTO_EMENDA = { ant: 'Ouvir a emenda com o clipe anterior', prox: 'Ouvir a emenda com o próximo clipe' };
 function pararProjetoInteiro(frase) {
   if (!projetoTocandoAgora) return;
   projetoTocandoAgora = false;
   if (A && A.pararProjeto) A.pararProjeto();
+  if (emendaTocando) { emendaTocando = null; $('b-emenda-ant').textContent = TEXTO_EMENDA.ant; $('b-emenda-prox').textContent = TEXTO_EMENDA.prox; }
   $('b-ver-projeto').textContent = 'Tocar o projeto inteiro, com música, fundo e efeitos';
   atualizarPalco();
   if (frase) anunciar(frase);
@@ -3971,7 +4051,29 @@ $('b-ver-projeto').onclick = () => {
   }));
   anunciar('Tocando o projeto inteiro, ' + falarTempo(duracaoProjeto(P)) + '.');
 };
-window.projetoAcabou = () => pararProjetoInteiro('Fim do projeto.');
+window.projetoAcabou = () => pararProjetoInteiro(emendaTocando ? 'Fim da emenda.' : 'Fim do projeto.');
+/**
+ * Ouve só a emenda entre o clipe i e o seguinte: os últimos 2 segundos de um e os primeiros 2 do outro, com a
+ * transição e os efeitos de saída e entrada de verdade (a mesma montagem do projeto inteiro), sem música e sem textos.
+ */
+function ouvirEmenda(i, qual) {
+  if (!A || !A.tocarProjeto || !P) { anunciar('Ouvir a emenda só funciona no app instalado.'); return; }
+  if (projetoTocandoAgora) { const era = emendaTocando; pararProjetoInteiro('Parado.'); if (era) return; }
+  const a = P.clipes[i], b = P.clipes[i + 1];
+  if (!a || !b) { anunciar('Não há clipe do outro lado.'); return; }
+  const J = 2000;
+  const ca = Object.assign({}, a, { ini: Math.max(a.ini, a.fim - Math.round(J * vel(a))), textos: [], transicao: null, efeitos: Object.assign({}, a.efeitos || {}, { entrada: 0, pulsoLigado: false }) });
+  const cb = Object.assign({}, b, { fim: Math.min(b.fim, b.ini + Math.round(J * vel(b))), textos: [], efeitos: Object.assign({}, b.efeitos || {}, { saida: 0, pulsoLigado: false }) });
+  pararMusica();
+  projetoTocandoAgora = true; emendaTocando = qual;
+  $('b-emenda-' + qual).textContent = 'Parar a emenda';
+  atualizarPalco();
+  A.tocarProjeto(JSON.stringify({ formato: P.formato || 'original', altura: 720, clipes: clipesParaMontar({ clipes: [ca, cb], musica: null }), musica: null, narracao: null, fundo: P.fundo || null }));
+  const tr = b.transicao && b.transicao.tipo !== 'nenhuma' ? ' com transição ' + NOMES_TRANSICAO[b.transicao.tipo] : ', corte seco';
+  anunciar('Tocando a emenda entre o clipe ' + (i + 1) + ' e o ' + (i + 2) + tr + ': ' + falarTempo(duracaoFinal(ca) + duracaoFinal(cb)) + '.');
+}
+$('b-emenda-ant').onclick = () => ouvirEmenda(iClipe - 1, 'ant');
+$('b-emenda-prox').onclick = () => ouvirEmenda(iClipe, 'prox');
 window.projetoTocando = () => {};
 window.projetoErro = m => {
   pararProjetoInteiro();

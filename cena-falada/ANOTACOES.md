@@ -179,8 +179,8 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
   - Risco aberto: com a tela nativa por cima a `MainActivity` está parada (`onStop`) e a página precisa responder mesmo assim; o `js()` usa `evaluateJavascript`, que em geral roda com a WebView invisível, mas não foi visto no aparelho. Pra não ficar mudo, sem resposta em 6 s a tela nativa fala "O projeto não respondeu".
   - Próximo (antes de escolher o 3.5): montagem de clipe/projeto com o cursor nativo. Conferido lendo `web/index.html` (3.4): `dividirEm`/`dividir` clonam o clipe (mesmo `uri`, `ini`/`fim` novos, textos movidos por `moverTextos`, efeitos de entrada/saída repartidos), `tirarTrecho` usa marcas A/B, e há "Começar aqui"/"Terminar aqui", tudo com desfazer (`lembrar()`). Ou seja, o modelo já aceita dois clipes do mesmo arquivo e a montagem já existe; o que falta é a posição precisa, que hoje vem da barra HTML `cl-posicao`. Desenho: a tela nativa recebe um clipe (uri, `ini`, `fim`, volume) e devolve ao JS "ação + posição em ms desde o início do clipe"; o JS aplica com as funções que já tem, sem reescrever lógica em Java. Em aberto: fechar a tela a cada ação ou mantê-la aberta com o JS empurrando o clipe atualizado; imagem ou só som no começo; onde fica o botão na tela do clipe. Risco a testar de propósito: o Android matar o app com a tela nativa aberta (a volta se perderia).
 
-- Ouvir a emenda entre dois clipes.
-- Transição de verdade entre dois clipes em movimento (hoje a imagem anterior fica parada enquanto some).
+- Feito na 3.5 (não testado em aparelho): ouvir a emenda entre dois clipes; fotos do app (Minhas fotos) na montagem; revisão automática do vídeo pronto (tela preta, trechos mudos, som estourado, volume baixo).
+- Transição de verdade entre dois clipes em movimento (hoje a imagem anterior fica parada enquanto some). Precisa de clipes sobrepostos na Media3; deixado de fora por risco sem aparelho.
 - Detectar fala no som do vídeo sem IA, para abaixar a música sozinho.
-- Montagem: pôr fotos do app (Minhas fotos) na lista; modelos com frases prontas.
-- Revisão automática do vídeo pronto (tela preta, som estourado).
+- Montagem: modelos com frases prontas.
+- Revisão: ideias para depois — quadro congelado, trecho de fala cortado no meio, ouvir o trecho achado direto de dentro da revisão.

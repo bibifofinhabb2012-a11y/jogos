@@ -325,7 +325,7 @@ final class Foto {
     }
 
     /**
-     * Várias fotos da galeria viram fotos de clipe (montagem rápida). lista: [{uri}], resposta window.fotosPreparadas(id, json, erro)
+     * Várias fotos da galeria viram fotos de clipe (montagem rápida). lista: [{uri, edicao?}] (edicao: a das Minhas fotos, opcional), resposta window.fotosPreparadas(id, json, erro)
      * com [{uri, caminho, largura, altura} ou {uri, erro}], na mesma ordem; andamento em window.fotosPreparando(id, feitas, total).
      */
     static void prepararVarias(MainActivity tela, String id, String lista) {
@@ -334,8 +334,9 @@ final class Foto {
                 JSONArray ent = new JSONArray(lista), saida = new JSONArray();
                 for (int i = 0; i < ent.length(); i++) {
                     String u = ent.getJSONObject(i).getString("uri");
+                    JSONObject ed = ent.getJSONObject(i).optJSONObject("edicao");
                     JSONObject o;
-                    try { o = paraClipe(tela, u, ""); }
+                    try { o = paraClipe(tela, u, ed == null ? "" : ed.toString()); }
                     catch (Throwable e) { o = new JSONObject().put("erro", String.valueOf(e.getMessage())); }
                     saida.put(o.put("uri", u));
                     tela.js("window.fotosPreparando && window.fotosPreparando(" + JSONObject.quote(id) + "," + (i + 1) + "," + ent.length() + ")");

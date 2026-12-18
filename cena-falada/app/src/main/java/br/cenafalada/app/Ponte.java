@@ -290,6 +290,9 @@ public class Ponte {
     /** Batidas da música. Resposta: window.batidas(id, json, erro). */
     @JavascriptInterface public void batidas(String id, String uri) { Batidas.analisar(tela, id, uri); }
 
+    /** Revisão do vídeo pronto (tela preta, trechos mudos, som estourado). Resposta: window.revisao(id, json, erro); andamento em window.revisaoProgresso(id, texto). */
+    @JavascriptInterface public void revisarVideo(String id, String uri) { Revisao.revisar(tela, id, uri); }
+
     /** Fotos da galeria em fotos de clipe. Resposta: window.fotosPreparadas(id, json, erro). */
     @JavascriptInterface public void prepararFotos(String id, String lista) { Foto.prepararVarias(tela, id, lista); }
 

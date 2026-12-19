@@ -75,6 +75,8 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
   - Jogar agora e Consulente: escolher ficam soltos, sem `<h3>`, enquanto o grupo de baixo já tem "Quais oráculos". Um `<h3>` "Com quem" por cima deixa a estrutura de títulos igual nas duas partes da tela.
 - **Tirar o `<h3>` solto "Cartas e materiais" em Consulentes** (anotada em 18/12/2026)
   - Hoje só agrupa um botão (Tiragens de cartas guardadas e materiais em PDF). Sem necessidade de título pra um item só.
+- **Exportação de baralhos não leva os nomes editados** (anotada em 19/12/2026)
+  - Os nomes das cartas editados no aplicativo não saem no PDF nem no zip exportados. Investigar.
 
 ### Papo de regra
 

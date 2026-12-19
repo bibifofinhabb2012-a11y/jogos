@@ -100,8 +100,15 @@ function cbMostrar(r) {
   const box = $('cb-res-texto'); box.innerHTML = '';
   r.partes.forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
   $('cb-resultado').hidden = false;
+  cabMostrar(r.notas);
   falar(r.titulo + '. ' + r.partes.slice(0, 2).join(' ') + (r.partes.length > 2 ? ' O restante está na tela, por itens.' : ''));
   setTimeout(() => $('cb-res-titulo').focus(), 120);
+}
+
+/** Desenho da árvore com as esferas do resultado em destaque. */
+async function cabImagem() { const cv = document.createElement('canvas'); await cabArvore(cv, cbUltimo ? cbUltimo.notas : []); return cv.toDataURL('image/jpeg', 0.9); }
+function cabMostrar(notas) {
+  cabImagem().then((url) => { $('cb-arvore').src = url; $('cb-arvore').alt = cabDescricao(notas); $('cb-arvore').hidden = false; }).catch(() => { $('cb-arvore').hidden = true; });
 }
 
 PREPARAR.cabala = () => {
@@ -122,5 +129,7 @@ $('cb-b-nome').onclick = () => cbMostrar(cbNome($('cb-nome').value));
 $('cb-nome').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); cbMostrar(cbNome($('cb-nome').value)); } });
 $('cb-b-carta').onclick = () => cbMostrar(cbCarta(+$('cb-carta').value));
 $('cb-b-tiragem').onclick = () => cbMostrar(cbTiragem());
-$('cb-ouvir').onclick = () => { if (cbUltimo) falar(cbUltimo.partes.join(' ')); };
 $('cb-mandar').onclick = () => { if (cbUltimo) A.mandarTexto(cbUltimo.titulo + '\n' + cbUltimo.partes.join('\n')); };
+const cabNome = () => 'Ânima - ' + (cbUltimo ? cbUltimo.titulo : 'Árvore da Vida');
+$('cb-mandar-img').onclick = async () => { if (!cbUltimo) return; try { falar('Montando a imagem.'); A.mandarImagem(await cabImagem(), '', cabNome()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };
+$('cb-guardar-img').onclick = async () => { if (!cbUltimo) return; try { falar('Montando a imagem.'); A.guardarImagem(await cabImagem(), cabNome()); } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); } };

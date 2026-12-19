@@ -45,9 +45,13 @@ public class MainActivity extends ComponentActivity {
     Atualizar atualizar;
     private String videoRecebido = "";
 
+    /** A tela do cursor (TelaCursorNativo) manda as ações do clipe pra página por aqui. */
+    static MainActivity atual;
+
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        atual = this;
         vigiarFone();
         gravador = new Gravador(this);
         webcam = new Webcam(this);
@@ -367,6 +371,7 @@ public class MainActivity extends ComponentActivity {
         comentarios.parar();
         voz.soltar();
         ServicoLive.desligar(this);
+        if (atual == this) atual = null;
         super.onDestroy();
     }
 

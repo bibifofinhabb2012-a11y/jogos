@@ -147,7 +147,7 @@ const GESTO_DA_ACAO = { embaralhar: 'gestoEmbaralhar', cortar: 'gestoCortar', ti
 function rotularBotoesTeste() {
   Object.entries(BOTAO_TESTE).forEach(([acao, id]) => {
     const b = $(id);
-    b.textContent = TESTE.acao === acao ? 'Parar o teste do gesto de ' + NOME_ACAO[acao] : 'Experimentar o gesto de ' + NOME_ACAO[acao];
+    b.textContent = TESTE.acao === acao ? 'Parar o teste' : 'Experimentar';
     const g = CFG[GESTO_DA_ACAO[acao]];
     b.disabled = CFG.gestos === false || g === 'nenhum' || !A.temAcelerometro();
   });

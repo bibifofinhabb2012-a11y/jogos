@@ -11,3 +11,6 @@ tarot-acessivel/pc-tauri/src-tauri/target/
 tarot-acessivel/pc-tauri/src-tauri/recursos/
 tarot-acessivel/pc-tauri/src-tauri/gen/
 tarot-acessivel/pc-tauri/teste/target/
+brinca/.gradle/
+brinca/build/
+brinca/app/build/

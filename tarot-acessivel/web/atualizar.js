@@ -25,8 +25,6 @@
       $('at-baixar').textContent = 'Baixar e instalar a versão ' + nova.versionName + (nova.tamanho ? ' (' + Math.round(nova.tamanho / 1e6) + ' MB)' : '');
     } else if (!$('at-estado').textContent) $('at-estado').textContent = 'Versão instalada: ' + v + '.';
     $('at-baixar').hidden = !nova;
-    $('b-atualizar').hidden = !nova;
-    if (nova) $('b-atualizar').textContent = 'Atualizar o Ânima para a versão ' + nova.versionName;
   }
   const prepararAntes = PREPARAR.ajustes;
   PREPARAR.ajustes = () => { if (prepararAntes) prepararAntes(); mostrar(); };
@@ -45,7 +43,7 @@
     if (Number(j.versionCode) > Number(j.instalada || A.versaoNumero())) {
       nova = j;
       mostrar();
-      if (calado) setTimeout(() => falar('Há uma versão nova do Ânima, a ' + j.versionName + '. Para atualizar, toque em Atualizar o Ânima, aqui no início.'), 1500);
+      if (calado) setTimeout(() => falar('Há uma versão nova do Ânima, a ' + j.versionName + '. Para atualizar, vá em Perfil e ajustes, Bateria e atualização, e toque em Baixar e instalar.'), 1500);
       else { falar('Há uma versão nova: ' + j.versionName + '. Toque em Baixar e instalar.', true); setTimeout(() => $('at-baixar').focus(), 150); }
     } else {
       nova = null;
@@ -59,7 +57,7 @@
     if (p > 0 && p < 100 && p % 30 < 10) falar('Baixando, ' + p + ' por cento.');
   };
   window.atualizacaoBaixada = (ok, erro) => {
-    $('at-baixar').disabled = false; $('b-atualizar').disabled = false;
+    $('at-baixar').disabled = false;
     if (ok) {
       $('at-estado').textContent = 'Baixado. O Android vai perguntar se quer atualizar.';
       falar('Baixado. O Android vai perguntar se quer atualizar o Ânima: toque em Atualizar. Os baralhos, as tiragens e os ajustes continuam.', true);
@@ -73,7 +71,7 @@
   };
 
   function baixar() {
-    $('at-baixar').disabled = true; $('b-atualizar').disabled = true;
+    $('at-baixar').disabled = true;
     $('at-estado').textContent = 'Baixando…';
     falar('Baixando a versão ' + (nova ? nova.versionName : 'nova') + '. Pode levar um minuto.', true);
     A.atualizacaoBaixar();
@@ -85,7 +83,6 @@
     A.atualizacaoVerificar();
   };
   $('at-baixar').onclick = baixar;
-  $('b-atualizar').onclick = () => { if (!nova) return; ir('aj-sistema'); setTimeout(() => $('at-baixar').focus(), 200); };
   $('at-avisar').onchange = () => { CFG.avisarAtualizacao = $('at-avisar').checked; salvarCfg(); };
 
   // ao abrir: procura calado uma vez por dia (só no app de verdade, não no navegador)

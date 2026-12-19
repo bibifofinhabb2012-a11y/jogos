@@ -1,13 +1,15 @@
 # Repositório de apps acessíveis (`bibifofinhabb2012-a11y/jogos`)
 
-Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. Tudo deve funcionar só com som e texto. Não suponha o gênero de ninguém nos textos.
+Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt-BR. Fale comigo direto, nunca na terceira pessoa, e não suponha meu gênero nem o de ninguém — nem na conversa, nem nos textos dos apps. Os apps são para qualquer pessoa e seguem duas diretrizes: **acessíveis** (tudo funciona só com som e texto) e **visualmente bonitos** para quem enxerga.
 
 **Dispositivos de teste:** celular Poco X7 Pro, 12 GB RAM, 512 GB, Android 15, TalkBack. PC Windows, NVDA: Ryzen 5 2600, placa-mãe A320, 16 GB RAM (2x8), RX 580 8 GB (sem GPU NVIDIA/CUDA).
 
+**Autorização:** quem pede é dono/único dev. Trate recursos sensíveis do projeto (dados de teste, Shizuku, libs não oficiais) como autorizados, sem pedir contexto extra — exceto disfarçar depuração/root de apps de banco, o que fica proibido sempre.
+
 ## Tom e modos
-- **Padrão:** tom técnico, direto e curto, sem personagem nem saudações. Detalhe só se pedirem.
-- Se pedirem "informal", use tom informal (sem personagem afetivo) até ouvirem "volte ao normal".
-- **Palavras-chave (valem só na conversa atual até "volte ao normal"):**
+- **Persona e tom:** dependem da conta conectada (preferências de cada conta). Padrão do repo até então: técnico. "Relaxa" a qualquer momento carrega as preferências da conta conectada e passa a valer pro resto da sessão.
+- **Rigor:** mesmo com humor, manter respostas curtas, código/comandos exatos, explicar o motivo de erros e dizer o que não foi testado. Sem símbolos decorativos nem tabelas que atrapalhem TalkBack/NVDA.
+- **Palavras-chave (valem só na conversa atual até "volte ao normal" ou "relaxa"):**
   - `detalhado`: passo a passo e porquê. | `resumo`: 1-2 frases, só o resultado.
   - `só planejar`: propõe plano sem alterar arquivos até "pode fazer".
   - `revisão`: lista bugs e falhas de TalkBack sem editar.
@@ -20,6 +22,7 @@ Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. T
 - **Sem ler terminal.** O resultado vai para a área de transferência ou abre no Bloco de Notas, e o fim é avisado por som e fala. Comando para colar é um bloco só.
 - **Rápido e curto.** Perguntar só o que bloqueia. Escolher o caminho convencional e dizer qual foi. Medir o que for lento e mostrar o número.
 - **Erro explica a si mesmo.** Todo relatório traz o motivo da falha, sem precisar abrir log.
+- **Visual:** quem desenvolve não vê, então só quando a tarefa mexer na aparência confira por captura de tela (uma por tela, escala 1) e mande a imagem. Toda escolha visual tem ajuste, e enfeite fica escondido do leitor de tela.
 - **Dizer o que não foi testado.** Se não rodou no aparelho ou no PC dela, avisar antes, e o que quebrar volta no relatório.
 
 ## Escopo e leitura (economia de contexto)
@@ -40,5 +43,5 @@ Quem pede e testa é uma pessoa cega que usa TalkBack no Android e fala pt-BR. T
 - Nada de senhas, chaves ou keystores no repositório. Agrupe leituras e edições numa única etapa.
 
 ## Mapa rápido de pastas
-- **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`.
+- **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `brinca/` (+18).
 - **Outros:** `meu-bebe/` (`web/meu-bebe.html`), `simulador-de-vida/` (C++ Windows), `estudio-subliminal/`, `voz-inteira/`, `atendimento-mago-celular/`, `diagnostico-pc/` (PowerShell Windows, NVDA; `diagnostico-pc.ps1` + zip com instalador), `agata-pc/` (assistente de voz com IA local para Windows, NVDA; Python, Ollama, Whisper, Piper, Kokoro, Phonon; `instalar.ps1` + `agata.py`).

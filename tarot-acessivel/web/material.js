@@ -204,6 +204,14 @@ $('mt-tema').onchange = () => {
   falar('Cores trocadas: fundo ' + nomeCor(t.fundo).toLowerCase() + ', texto ' + nomeCor(t.texto).toLowerCase() + ', títulos e moldura ' + nomeCor(t.destaque).toLowerCase() + '.');
 };
 
+$('mt-add-abrir').onclick = () => {
+  const d = $('mt-add-dialogo');
+  d.onclose = () => { dialogoAberto = null; };
+  dialogoAberto = d;
+  d.showModal();
+  setTimeout(() => $('mt-add-dialogo-titulo').focus(), 50);
+};
+$('mt-add-fechar').onclick = () => $('mt-add-dialogo').close();
 $('mt-add-capa').onclick = () => adicionarPagina({ tipo: 'capa', titulo: 'Leitura de Tarot', subtitulo: '', cliente: '', data: true });
 $('mt-add-texto').onclick = () => adicionarPagina({ tipo: 'texto', titulo: '', texto: '' });
 $('mt-add-tiragem').onclick = () => abrirEscolhaTiragem('Escolha a tiragem para inserir no material', (h) => {

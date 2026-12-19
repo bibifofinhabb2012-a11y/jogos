@@ -135,6 +135,7 @@ public class PermissoesActivity extends TelaBase {
             linha("Pedir tudo agora", "Pedir tudo agora, " + (falta == 1 ? "falta 1" : "faltam " + falta), this::pedirTudo, null);
             if (Privilegio.pronto()) linha("Liberar tudo com o Shizuku", "Liberar tudo com o Shizuku, sem abrir telas", this::comShizuku, null);
             if (Privilegio.instalado(this)) interruptor("Conceder sozinho pelo Shizuku", "ao abrir o Lançador, libera as permissões que faltam sem abrir telas (precisa do Shizuku pronto)", autoLigado(this), v -> autoLigado(this, v));
+            if (Privilegio.instalado(this)) interruptor("Ligar a assistente nos outros apps sozinha", "a cada abertura do Lançador, liga sozinha, pelo Shizuku (padrão: desligado; bancos como o Nubank podem ver esse serviço sempre ligado como suspeito; quando precisar dela, a própria tela pede para ligar)", Ajudante.autoLigar(this), v -> Ajudante.autoLigar(this, v));
             if (Build.VERSION.SDK_INT >= 33 && (!Avisos.permitido(this) || !Ajudante.ligado(this)))
                 linha("Se aparecer Configuração restrita", "Se o Android disser Configuração restrita ao ligar as notificações ou a assistente nos outros apps: toque aqui, depois em Mais opções, no alto, e em Permitir configurações restritas. Depois volte e tente de novo.",
                         () -> abrirTela(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))), null);
@@ -270,11 +271,16 @@ public class PermissoesActivity extends TelaBase {
     /**
      * 2.8: ao abrir o Lançador, se o Shizuku está pronto e falta permissão, libera tudo sozinho pelo Shizuku, uma vez
      * por abertura do app. Avisa a pessoa (nada é escondido). Sem Shizuku pronto, não faz nada.
+     * 2.38: a assistente nos outros apps (Ajudante) NÃO entra mais nessa liberação automática por padrão — ela é um
+     * serviço de acessibilidade, e ficar sempre ligada é o tipo de coisa que o antifraude de banco observa. Agora só
+     * liga sozinha se a pessoa ligar "Ligar a assistente nos outros apps sozinha" (Ajudante.autoLigar); o resto das
+     * permissões continua liberando normalmente. Quem usa agente, rotinas ou leitura de tela liga pela tela deles,
+     * que já pede isso quando falta.
      */
     static void autoLiberar(Context c) {
         if (jaAutoLiberou || Ajudante.pausando || !autoLigado(c) || !Privilegio.pronto() || faltando(c) == 0) return;
         jaAutoLiberou = true;
         Fala.falar(c, "Shizuku pronto. Liberando sozinho as permissões do Lançador.");
-        liberarComShizuku(c, true, null);
+        liberarComShizuku(c, Ajudante.autoLigar(c), null);
     }
 }

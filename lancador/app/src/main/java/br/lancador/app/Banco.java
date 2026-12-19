@@ -82,4 +82,24 @@ class Banco {
 
     /** Só pausa (e religa) sozinho quando o Shizuku está pronto, que é quem religa o serviço depois. */
     static boolean pausaAutomatica(Context c) { return pausarLigado(c) && Privilegio.pronto(); }
+
+    /**
+     * 2.37: Shizuku ou a depuração (USB/Wi-Fi) ligados enquanto um banco abre. Isto NÃO dá para desligar sozinho:
+     * a depuração é o que mantém o próprio Shizuku rodando, então apagá-la na hora derruba a ligação antes do
+     * script terminar, e ninguém religa nada depois — nem o Shizuku nem o Ajudante. Só avisa, para a pessoa
+     * desligar na mão antes de entrar no banco.
+     */
+    static String risco(Context c) {
+        StringBuilder r = new StringBuilder();
+        try { if (android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.ADB_ENABLED, 0) == 1) r.append("depuração USB, "); } catch (Exception e) { /* nada */ }
+        try { if (android.provider.Settings.Global.getInt(c.getContentResolver(), "adb_wifi_enabled", 0) == 1) r.append("depuração por Wi-Fi, "); } catch (Exception e) { /* nada */ }
+        if (Privilegio.rodando()) r.append("Shizuku, ");
+        return r.length() == 0 ? "" : r.substring(0, r.length() - 2);
+    }
+
+    /** Avisa, falando, se houver risco (chamar antes ou junto de abrir um banco; silencioso se não houver nada ligado). */
+    static void avisarRisco(Context c) {
+        String r = risco(c);
+        if (!r.isEmpty()) Fala.falar(c, "Atenção: " + r + " ligado. O banco pode acusar fraude; desligue antes de continuar.", true);
+    }
 }

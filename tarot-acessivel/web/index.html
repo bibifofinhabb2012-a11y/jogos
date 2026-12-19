@@ -57,7 +57,8 @@
   .lado > * { flex: 1; }
   label { display: block; margin: 0.7rem 0 0.2rem; }
   label.marca { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; }
-  label.marca input { width: 1.5rem; height: 1.5rem; }
+  label.marca input { width: 1.5rem; height: 1.5rem; flex: none; }
+  input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--borda); }
   select, input[type=text], input[type=number], input[type=password] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
     background: var(--campo); color: var(--campo-texto); }
   input[type=range] { width: 100%; min-height: 2.6rem; }
@@ -83,6 +84,11 @@
   .lista-conversa li.minha { align-self: flex-end; border-bottom-right-radius: 0.2rem; background: color-mix(in srgb, var(--borda) 30%, var(--cartao)); }
   .lista-conversa .quem { display: block; font-size: 0.78rem; opacity: 0.8; font-weight: 700; }
   #chat-caixa textarea { width: 100%; }
+  #ms-guardar-lista, #ms-apagar { display: none !important; } /* o resultado já é guardado pela consulta */
+  .img-fechada:not(.img-aberta) { display: none !important; }
+  body.imagens-abertas .img-fechada { display: block !important; }
+  .resultado-item { background: var(--cartao); border-radius: 0.6rem; padding: 0.4rem 0.9rem; margin: 0.6rem 0; }
+  .resultado-item summary { min-height: 2.8rem; display: flex; align-items: center; cursor: pointer; font-weight: bold; }
   .barra-consulta { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
   .barra-som { margin: 0.5rem 0; }
   fieldset { border: 1px solid var(--borda); border-radius: 0.6rem; margin: 0.6rem 0; padding: 0.4rem 0.8rem; }
@@ -102,10 +108,6 @@
   .visor .moldura { height: 82%; aspect-ratio: var(--prop, 0.6); border: 3px dashed var(--borda); border-radius: 0.6rem; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.35); }
   .visor .moldura.ok { border-style: solid; border-color: #6fe08a; }
   body.camera-na-tela .painel-camera { background: color-mix(in srgb, var(--fundo) 92%, transparent); border-radius: 0.8rem; padding: 0.6rem 0.8rem; }
-  .quiz-opcoes button { text-align: left; }
-  .quiz-opcoes button.certa { outline: 4px solid #6fe08a; }
-  .quiz-opcoes button.errada { outline: 4px solid #ff6b6b; }
-  img.quiz-imagem { display: block; max-width: 60%; max-height: 45vh; margin: 0.6rem auto; border-radius: 0.4rem; }
   .mt-quadro { position: relative; margin: 0.6rem 0; touch-action: none; }
   #mt-canvas { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #111; border-radius: 0.4rem; touch-action: none; }
   #tela-montagem fieldset { border: 1px solid var(--borda); border-radius: 0.6rem; margin: 0.8rem 0; padding: 0.4rem 0.8rem 0.8rem; }
@@ -163,6 +165,7 @@
   dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }
   dialog::backdrop { background: #000a; }
 </style>
+<link rel="stylesheet" href="visual.css">
 </head>
 <body>
 <div id="ceu" aria-hidden="true"></div>
@@ -175,7 +178,7 @@
     <div class="ab-frase" id="ab-frase">Bem-vindo(a) ao Ânima</div>
   </div>
 </div>
-<main>
+<div>
 
 <!-- ===================== Início ===================== -->
 <section class="tela" id="tela-inicio">
@@ -184,56 +187,58 @@
     <h1 tabindex="-1">Ânima</h1>
   </div>
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
-  <p id="inicio-baralho" class="ajuda"></p>
-  <button class="principal" id="b-consultar" data-icone="mesa">Nova consulta: consulente, oráculos e mesa</button>
-  <button id="b-nova" data-icone="cartas">Tiragem rápida de cartas, sem consulente</button>
-  <button id="b-atualizar" data-icone="seta" hidden>Atualizar o Ânima</button>
-  <button id="b-continuar" data-icone="mesa" hidden>Voltar para a tiragem em andamento</button>
+  <button class="principal" id="b-consultar" data-icone="mesa">Consultar</button>
+  <button id="b-repetir" data-icone="cartas" hidden>Repetir</button>
+  <button id="b-continuar" data-icone="mesa" hidden>Voltar ao oráculo em andamento</button>
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
-  <button id="b-consulentes" data-icone="perfil">Consulentes e arquivos</button>
-  <button id="b-catalogo" data-icone="livro">Oráculos por grupo: I Ching, mapa astral, cálculos, cabala e mais</button>
-  <button id="b-biblioteca" data-icone="baralho">Biblioteca: tiragens guardadas, baralhos e ferramentas</button>
-  <button id="b-perfil" data-icone="perfil">Perfil</button>
-  <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
-  <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
+  <button id="b-consulentes" data-icone="perfil">Consulentes</button>
+  <button id="b-config" data-icone="engrenagem">Perfil e ajustes</button>
+  <button id="b-nova" hidden>Cartas</button>
 </section>
 
-<!-- ===================== Oráculos por grupo ===================== -->
+<!-- ===================== Um oráculo agora ===================== -->
 <section class="tela" id="tela-catalogo" hidden>
-  <h2 tabindex="-1">Oráculos por grupo</h2>
+  <h2 tabindex="-1">Jogar agora</h2>
+  <p class="ajuda">Escolha um oráculo. O resultado fica guardado sozinho em Para mim.</p>
+  <button id="b-ver-eu" data-icone="livro">Ver Para mim</button>
   <h3>Cartas e baralhos</h3>
-  <button id="cat-cartas" data-icone="cartas">Tiragem de cartas (tarot, runas, lenormand e baralhos próprios)</button>
-  <button id="b-praticar" data-icone="livro">Praticar: tiragem de estudo ou quiz das cartas</button>
+  <button id="cat-cartas" data-icone="cartas">Cartas</button>
   <h3>Moedas</h3>
-  <button id="b-iching" data-icone="cartas">I Ching: hexagrama com três moedas</button>
+  <button id="b-iching" data-icone="cartas">I Ching</button>
   <h3>Astrologia</h3>
-  <button id="b-mapa" data-icone="livro">Mapa astral: planetas, Ascendente e casas pela data, hora e lugar</button>
-  <button id="b-sinastria" data-icone="livro">Sinastria: comparar dois mapas astrais</button>
+  <button id="b-mapa" data-icone="livro">Mapa astral</button>
+  <button id="b-sinastria" data-icone="livro">Sinastria</button>
   <h3>Números e datas</h3>
-  <button id="b-calculos" data-icone="livro">Cálculos: numerologia, Tzolkin, signo chinês, biorritmo, lua, sonhos e mais</button>
-  <h3>Tradições e oráculos rápidos</h3>
-  <button id="b-cabala" data-icone="livro">Cabala: árvore da vida, Sephirot, caminhos e tiragem</button>
-  <button id="b-mais" data-icone="cartas">Mais oráculos: oráculos rápidos, chakras, animais, afirmações, pedras, livro das respostas, palavra, ossos, varetas e omikuji</button>
+  <button id="b-calculos" data-icone="livro">Cálculos</button>
+  <p class="ajuda">Numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos.</p>
+  <h3>Tradições e outros oráculos</h3>
+  <button id="b-cabala" data-icone="livro">Cabala</button>
+  <button id="b-mais" data-icone="cartas">Mais oráculos</button>
+  <p class="ajuda">9 outros jogos de reflexão: rápidos, chakras, animais de poder, afirmações, pedras, palavras e mais.</p>
   <button class="voltar">Voltar</button>
 </section>
 
-<!-- ===================== Biblioteca e ferramentas ===================== -->
-<section class="tela" id="tela-biblioteca" hidden>
-  <h2 tabindex="-1">Biblioteca e ferramentas</h2>
-  <button id="b-historico" data-icone="livro">Tiragens guardadas e materiais em PDF</button>
-  <button id="b-baralhos" data-icone="baralho">Baralhos</button>
+<!-- ===================== Perfil e ajustes ===================== -->
+<section class="tela" id="tela-config" hidden>
+  <h2 tabindex="-1">Perfil e ajustes</h2>
+  <button id="b-perfil" data-icone="perfil">Perfil</button>
+  <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
+  <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <!-- ===================== Consulentes (1.38) ===================== -->
 <section class="tela" id="tela-consulentes" hidden>
-  <h2 tabindex="-1">Consulentes e arquivos</h2>
-  <p class="ajuda">Cada consulente tem as suas consultas, e cada consulta junta os oráculos usados. Dali sai o arquivo da pessoa, como um caderno.</p>
+  <h2 tabindex="-1">Consulentes</h2>
+  <p class="ajuda">Cada consulente tem as suas consultas. Delas sai o arquivo da pessoa, para mandar.</p>
   <button class="principal" id="cs-novo" data-icone="perfil">Novo consulente</button>
-  <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Eles aparecem aqui sozinhos quando você escreve o nome numa tiragem.</p>
+  <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Toque em Novo consulente, ou em Consultar na tela inicial.</p>
+  <button id="cs-eu" data-icone="livro">Para mim</button>
   <ul class="lista" id="cs-lista"></ul>
+  <h3>Cartas e materiais</h3>
+  <button id="b-historico" data-icone="livro">Tiragens de cartas guardadas e materiais em PDF</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -247,9 +252,9 @@
   <input type="text" id="cn-hora" autocomplete="off">
   <label for="cn-lugar">Cidade de nascimento (opcional, só para você lembrar)</label>
   <input type="text" id="cn-lugar" autocomplete="off">
-  <label for="cn-notas">Anotações sobre a pessoa (só suas, nunca vão no arquivo para entregar)</label>
+  <label for="cn-notas">Anotações sobre a pessoa (só suas, nunca vão no arquivo)</label>
   <textarea id="cn-notas" rows="4"></textarea>
-  <p id="cn-salvo" class="ajuda" role="status"></p>
+  <p id="cn-salvo" class="ajuda" aria-live="polite" aria-atomic="true"></p>
   <button class="principal" id="cn-nova-consulta" data-icone="mesa">Nova consulta com esta pessoa</button>
   <h3>Consultas</h3>
   <p id="cn-vazio" class="ajuda">Nenhuma consulta ainda.</p>
@@ -257,84 +262,96 @@
   <h3 id="cn-soltas-titulo">Tiragens avulsas</h3>
   <ul class="lista" id="cn-soltas"></ul>
   <h3>Arquivo da pessoa</h3>
-  <p class="ajuda">Reúne todas as consultas e tiragens. O arquivo completo é seu, com todas as anotações. O arquivo para entregar leva só o que você marcou como entregável.</p>
-  <button id="cn-arq-completo-g">Arquivo completo em PDF: guardar</button>
-  <button id="cn-arq-completo-m">Arquivo completo em PDF: mandar</button>
-  <button id="cn-arq-entrega-g">Arquivo para entregar em PDF: guardar</button>
-  <button id="cn-arq-entrega-m">Arquivo para entregar em PDF: mandar</button>
-  <button id="cn-arq-texto">Arquivo para entregar em texto: mandar</button>
+  <p class="ajuda">Reúne as consultas da mais nova para a mais antiga, com resultados, imagens e recados. Suas anotações nunca vão nele.</p>
+  <button class="principal" id="cn-mandar-arquivo">Mandar o arquivo</button>
+  <details id="cn-mais-det"><summary>Mais opções</summary>
+  <button id="cn-arquivo">Outras opções do arquivo</button>
   <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
+  </details>
   <button class="voltar">Voltar</button>
 </section>
 
 <section class="tela" id="tela-consulta-nova" hidden>
   <h2 tabindex="-1" id="cnv-titulo">Nova consulta</h2>
   <div id="cnv-quem">
-    <label for="cnv-consulente">Consulente</label>
-    <select id="cnv-consulente"></select>
-    <div id="cnv-novo-caixa" hidden>
-      <label for="cnv-nome">Nome do novo consulente</label>
-      <input type="text" id="cnv-nome" autocomplete="off">
-    </div>
-    <label for="cnv-pergunta">Pergunta ou assunto da consulta (opcional)</label>
-    <textarea id="cnv-pergunta" rows="2"></textarea>
-    <label for="cnv-tema">Tema</label>
-    <select id="cnv-tema"><option value="">Sem tema</option><option>Amor</option><option>Trabalho</option><option>Decisão</option><option>Mês</option><option>Saúde e bem-estar</option><option>Espiritualidade</option><option>Outro</option></select>
+    <button type="button" id="cnv-jogar-agora" data-icone="cartas">Jogar agora, sem ficha. O que sair fica em Para mim.</button>
+    <button type="button" id="cnv-consulente-abrir" data-icone="perfil">Consulente: escolher</button>
+    <dialog id="cnv-consulente-dialogo">
+      <h3 tabindex="-1" id="cnv-consulente-dialogo-titulo">Escolher consulente</h3>
+      <div id="cnv-consulente-lista"></div>
+      <button type="button" id="cnv-novo-abrir">Novo consulente</button>
+      <div id="cnv-novo-caixa" hidden>
+        <label for="cnv-nome">Nome do novo consulente</label>
+        <input type="text" id="cnv-nome" autocomplete="off">
+        <button type="button" class="principal" id="cnv-novo-usar">Usar este nome</button>
+      </div>
+      <button type="button" class="principal" id="cnv-consulente-fechar">Fechar</button>
+    </dialog>
   </div>
-  <h3>Oráculos desta consulta</h3>
-  <p class="ajuda" id="cnv-contagem" role="status">Nenhum oráculo marcado.</p>
-  <div id="cnv-grupos"></div>
-  <h3>Predefinições</h3>
-  <label for="cnv-pre">Combinações guardadas</label>
-  <select id="cnv-pre"></select>
-  <button id="cnv-pre-usar">Marcar os oráculos da predefinição</button>
-  <button id="cnv-pre-salvar">Guardar os oráculos marcados como predefinição</button>
-  <button id="cnv-pre-apagar" class="perigo">Apagar a predefinição escolhida</button>
-  <button class="principal" id="cnv-abrir" data-icone="mesa">Abrir a mesa da consulta</button>
+  <h3 id="cnv-oraculos-titulo">Quais oráculos</h3>
+  <button type="button" id="cnv-oraculos-abrir" data-icone="cartas">Nenhum oráculo marcado. Dá para começar assim e adicionar depois.</button>
+  <dialog id="cnv-oraculos-dialogo">
+    <h3 tabindex="-1" id="cnv-dialogo-titulo">Escolher oráculos</h3>
+    <div id="cnv-lista"></div>
+    <button type="button" class="principal" id="cnv-oraculos-fechar">Pronto</button>
+  </dialog>
+  <p class="ajuda">Dá para mudar durante a consulta, em Adicionar outro oráculo.</p>
+  <button class="principal" id="cnv-abrir" data-icone="mesa">Começar a consulta</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <section class="tela" id="tela-consulta" hidden>
   <h2 tabindex="-1" id="cc-titulo">Consulta</h2>
   <p id="cc-dados" class="ajuda"></p>
-  <h3>Oráculos marcados</h3>
+  <div id="cc-lembrete-caixa" class="barra-consulta" hidden>
+    <h3>Lembrete da última vez</h3>
+    <p id="cc-lembrete"></p>
+    <button id="cc-lembrete-ok">Apagar o lembrete</button>
+  </div>
+  <h3>Oráculos</h3>
   <ul class="lista" id="cc-roteiro"></ul>
-  <h3>Resultados desta consulta</h3>
-  <p id="cc-vazio" class="ajuda">Nada guardado ainda. Faça um oráculo e use Guardar na consulta.</p>
-  <ul class="lista" id="cc-itens"></ul>
-  <h3>Anotação da consulta</h3>
-  <label for="cc-nota">Anotação (só sua, a menos que marque entregar)</label>
-  <textarea id="cc-nota" rows="4"></textarea>
-  <label class="marca"><input type="checkbox" id="cc-nota-entregar"> Entregar esta anotação ao consulente</label>
-  <h3>Arquivo desta consulta</h3>
-  <button id="cc-arq-completo-g">Completo em PDF: guardar</button>
-  <button id="cc-arq-completo-m">Completo em PDF: mandar</button>
-  <button id="cc-arq-entrega-g">Para entregar em PDF: guardar</button>
-  <button id="cc-arq-entrega-m">Para entregar em PDF: mandar</button>
-  <button id="cc-arq-texto">Para entregar em texto: mandar</button>
-  <button id="cc-mudar">Mudar os oráculos marcados</button>
+  <button id="cc-mudar" data-icone="cartas">Adicionar outro oráculo</button>
+  <h3>Resultados</h3>
+  <p id="cc-vazio" class="ajuda">Nada ainda. Abra um oráculo acima: o resultado entra aqui sozinho.</p>
+  <div id="cc-itens"></div>
+  <details id="cc-notas-det"><summary>Anotações e recados</summary>
+  <label for="cc-nota">Anotação desta consulta (só sua, nunca vai no arquivo)</label>
+  <textarea id="cc-nota" rows="3"></textarea>
+  <div id="cc-recado-caixa">
+    <label for="cc-recado" id="cc-recado-rot">Recado sobre esta consulta (vai no arquivo)</label>
+    <textarea id="cc-recado" rows="3"></textarea>
+    <label for="cc-proxima">Para a próxima consulta (só seu, aparece como lembrete)</label>
+    <textarea id="cc-proxima" rows="2"></textarea>
+  </div>
+  </details>
+  <h3>Ações</h3>
+  <button class="principal" id="cc-mandar-arquivo">Mandar o arquivo</button>
   <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
-  <button id="cc-apagar" class="perigo">Apagar esta consulta</button>
+  <details id="cc-mais-det"><summary>Mais ações</summary>
+  <button id="cc-arquivo">Outras opções do arquivo</button>
+  <button id="cc-apagar" class="perigo">Apagar</button>
+  </details>
   <button class="voltar">Voltar</button>
 </section>
 
-<section class="tela" id="tela-consulta-item" hidden>
-  <h2 tabindex="-1" id="ci-titulo">Resultado</h2>
-  <p id="ci-tipo" class="ajuda"></p>
-  <div id="ci-texto"></div>
-  <button id="ci-ouvir">Ouvir</button>
-  <button id="ci-mandar">Mandar o texto</button>
-  <button id="ci-mesa" hidden>Abrir a tiragem na mesa</button>
-  <label for="ci-nota">Anotação sobre este resultado</label>
-  <textarea id="ci-nota" rows="3"></textarea>
-  <label class="marca"><input type="checkbox" id="ci-entregar"> Entregar este resultado e a anotação ao consulente</label>
-  <button id="ci-apagar" class="perigo">Tirar este resultado da consulta</button>
+<section class="tela" id="tela-arquivo" hidden>
+  <h2 tabindex="-1" id="ar-titulo">Arquivo</h2>
+  <p class="ajuda">O arquivo leva os resultados, as perguntas e os recados. Suas anotações nunca vão nele. As consultas saem da mais nova para a mais antiga.</p>
+  <label for="ar-escopo">O que incluir</label>
+  <select id="ar-escopo"><option value="tudo">Tudo da pessoa</option><option value="consulta">Só esta consulta</option></select>
+  <label for="ar-formato">Formato</label>
+  <select id="ar-formato"><option value="pdf">PDF</option><option value="texto">Texto para colar numa mensagem</option></select>
+  <p id="ar-aviso" class="ajuda" aria-live="polite" aria-atomic="true"></p>
+  <button class="principal" id="ar-mandar">Mandar</button>
+  <button id="ar-guardar">Guardar na pasta Download</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <!-- ===================== Escolher a tiragem ===================== -->
 <section class="tela" id="tela-escolha" hidden>
-  <h2 tabindex="-1">Nova tiragem</h2>
+  <h2 tabindex="-1">Cartas: nova tiragem</h2>
+  <p id="inicio-baralho" class="ajuda"></p>
+  <button id="b-baralhos" data-icone="baralho">Meus baralhos: ver, fotografar e adicionar</button>
   <label for="e-baralho">Baralho</label>
   <select id="e-baralho"></select>
   <label for="e-tiragem" id="e-tiragem-rotulo">Tiragem</label>
@@ -353,23 +370,6 @@
     <input type="text" id="e-titulo-car" autocomplete="off">
     <label for="e-formato">Formato das imagens</label>
     <select id="e-formato"><option value="45">Retrato 4 por 5, 1080 por 1350 pixels (o maior que o feed mostra)</option><option value="11">Quadrado, 1080 por 1080 pixels</option></select>
-  </div>
-  <div id="e-praticar" hidden>
-    <label for="e-pratica-modo">Como praticar</label>
-    <select id="e-pratica-modo">
-      <option value="estudo">Tiragem de estudo: tira as cartas para treinar a leitura, sem guardar e sem consulente</option>
-      <option value="quiz">Quiz das cartas: o app pergunta e você responde, com placar</option>
-    </select>
-    <div id="e-estudo-caixa">
-      <label for="e-pratica-tiragem">Qual tiragem praticar</label>
-      <select id="e-pratica-tiragem"></select>
-    </div>
-    <div id="e-quiz-caixa" hidden>
-      <label for="e-quiz-tipo">Tipo de pergunta</label>
-      <select id="e-quiz-tipo"></select>
-      <label for="e-quiz-qtd">Quantas perguntas</label>
-      <select id="e-quiz-qtd"><option value="5">5 perguntas</option><option value="10" selected>10 perguntas</option><option value="20">20 perguntas</option><option value="0">Sem fim, até eu parar</option></select>
-    </div>
   </div>
   <div id="e-europeu" hidden>
     <label for="e-menores">Quantos arcanos menores junto com o maior</label>
@@ -478,12 +478,6 @@
   <ul class="lista posicoes" id="mesa-lista"></ul>
   <h3 id="mesa-clar-titulo" class="espaco-titulo" hidden>Espaço 2: Clarificação</h3>
   <ul class="lista posicoes" id="mesa-lista-clar" hidden></ul>
-  <h3 data-op="imagem">Imagem para mandar</h3>
-  <button class="principal" id="m-mandar" data-op="imagem">Mandar a imagem da tiragem</button>
-  <label class="marca" data-op="imagem"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
-  <button id="m-guardar" data-op="imagem">Guardar a imagem na galeria</button>
-  <button id="m-ver" data-op="ver">Mostrar a imagem aqui (para quem enxerga conferir)</button>
-  <img class="previa" id="m-previa" hidden alt="">
   <label for="m-cliente" data-op="cliente">Nome de quem recebe (título da imagem)</label>
   <input type="text" id="m-cliente" autocomplete="off" data-op="cliente">
   <details id="m-consulta" data-op="consulta">
@@ -500,9 +494,19 @@
   </details>
   <label for="m-notas" data-op="notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
   <textarea id="m-notas" rows="4" data-op="notas"></textarea>
-  <button id="m-pdf" data-op="pdf">Inserir esta tiragem num material em PDF</button>
-  <button id="m-nova">Recomeçar a tiragem</button>
-  <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
+  <button type="button" id="m-acoes-abrir">Ações da tiragem</button>
+  <dialog id="m-acoes-dialogo">
+    <h3 tabindex="-1" id="m-acoes-dialogo-titulo">Ações da tiragem</h3>
+    <button class="principal" id="m-mandar" data-op="imagem">Mandar a imagem da tiragem</button>
+    <label class="marca" data-op="imagem"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
+    <button id="m-guardar" data-op="imagem">Guardar a imagem na galeria</button>
+    <button id="m-ver" data-op="ver">Mostrar a imagem aqui (para quem enxerga conferir)</button>
+    <img class="previa" id="m-previa" hidden alt="">
+    <button id="m-pdf" data-op="pdf">Inserir esta tiragem num material em PDF</button>
+    <button id="m-nova">Recomeçar a tiragem</button>
+    <button id="m-apagar" class="perigo" hidden>Apagar esta tiragem guardada</button>
+    <button type="button" class="principal" id="m-acoes-fechar">Fechar</button>
+  </dialog>
   <button class="voltar">Voltar</button>
   </div>
   <div role="tabpanel" id="painel-consulente" aria-labelledby="aba-consulente" hidden>
@@ -576,6 +580,7 @@
 </section>
 
 <!-- ===================== Histórico ===================== -->
+<!-- ===================== Histórico ===================== -->
 <section class="tela" id="tela-historico" hidden>
   <h2 tabindex="-1">Tiragens guardadas</h2>
   <button id="hist-materiais" data-icone="livro">Materiais em PDF para o consulente</button>
@@ -603,10 +608,15 @@
   <button id="mt-guardar">Guardar o PDF na pasta Download</button>
   <h3>Páginas</h3>
   <ol class="lista" id="mt-paginas"></ol>
-  <button id="mt-add-capa">Adicionar uma capa</button>
-  <button id="mt-add-texto">Adicionar uma página de texto</button>
-  <button id="mt-add-tiragem">Adicionar uma tiragem guardada</button>
-  <button id="mt-add-cartas">Adicionar uma página para cada carta de uma tiragem</button>
+  <button type="button" id="mt-add-abrir">Adicionar página</button>
+  <dialog id="mt-add-dialogo">
+    <h3 tabindex="-1" id="mt-add-dialogo-titulo">Adicionar página</h3>
+    <button id="mt-add-capa">Adicionar uma capa</button>
+    <button id="mt-add-texto">Adicionar uma página de texto</button>
+    <button id="mt-add-tiragem">Adicionar uma tiragem guardada</button>
+    <button id="mt-add-cartas">Adicionar uma página para cada carta de uma tiragem</button>
+    <button type="button" class="principal" id="mt-add-fechar">Fechar</button>
+  </dialog>
   <h3>Aparência</h3>
   <p class="ajuda">Vale para todas as páginas deste material.</p>
   <label for="mt-pagina">Tamanho da página</label>
@@ -790,19 +800,29 @@
   <button class="principal" id="bd-usar">Usar este baralho nas tiragens</button>
   <div id="bd-meu">
     <h3>Fotos das cartas</h3>
-    <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
-    <button id="bd-visivel">Tirar fotos com ajuda visual: montagem do baralho (câmera do celular, editar cada foto, próxima carta)</button>
-    <button id="bd-sequencia">Fotografar com o app de câmera do celular (as cartas sem foto, uma depois da outra; a foto fica como sai)</button>
-    <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
-    <button id="bd-pdf">Trazer as cartas de um arquivo PDF</button>
-    <p class="ajuda explica">As fotos entram na ordem em que a câmera tirou: fotografe as cartas na ordem da lista abaixo.</p>
+    <button type="button" id="bd-fotos-abrir">Adicionar fotos</button>
+    <dialog id="bd-fotos-dialogo">
+      <h3 tabindex="-1" id="bd-fotos-dialogo-titulo">Adicionar fotos</h3>
+      <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
+      <button id="bd-visivel">Tirar fotos com ajuda visual: montagem do baralho (câmera do celular, editar cada foto, próxima carta)</button>
+      <button id="bd-sequencia">Fotografar com o app de câmera do celular (as cartas sem foto, uma depois da outra; a foto fica como sai)</button>
+      <button id="bd-galeria">Escolher várias fotos da galeria para as cartas sem foto</button>
+      <button id="bd-pdf">Trazer as cartas de um arquivo PDF</button>
+      <p class="ajuda explica">As fotos entram na ordem em que a câmera tirou: fotografe as cartas na ordem da lista abaixo.</p>
+      <button type="button" class="principal" id="bd-fotos-fechar">Fechar</button>
+    </dialog>
     <h3>Este baralho</h3>
-    <button id="bd-renomear">Mudar o nome do baralho</button>
-    <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
-    <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
-    <button id="bd-mandar">Mandar o baralho para alguém (arquivo .zip)</button>
-    <button id="bd-download">Guardar uma cópia do baralho na pasta Download</button>
-    <button id="bd-apagar" class="perigo">Apagar este baralho</button>
+    <button type="button" id="bd-acoes-abrir">Ações do baralho</button>
+    <dialog id="bd-acoes-dialogo">
+      <h3 tabindex="-1" id="bd-acoes-dialogo-titulo">Ações do baralho</h3>
+      <button id="bd-renomear">Mudar o nome do baralho</button>
+      <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
+      <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
+      <button id="bd-mandar">Mandar o baralho para alguém (arquivo .zip)</button>
+      <button id="bd-download">Guardar uma cópia do baralho na pasta Download</button>
+      <button id="bd-apagar" class="perigo">Apagar este baralho</button>
+      <button type="button" class="principal" id="bd-acoes-fechar">Fechar</button>
+    </dialog>
   </div>
   <div id="bd-embutido">
     <label class="marca" id="bd-sem-texto-caixa"><input type="checkbox" id="bd-sem-texto"> Cartas sem o texto em francês (o app apagou o texto impresso e deixou só o número)</label>
@@ -827,7 +847,10 @@
     <button id="ct-editor">Editar a foto com o editor visual (recortar arrastando, girar, embelezar)</button>
     <button id="ct-galeria">Escolher a foto na galeria</button>
     <div id="ct-ajustes">
-      <h3>Editar a foto</h3>
+      <button type="button" id="ct-ajustes-abrir">Ajustar a foto</button>
+    </div>
+    <dialog id="ct-ajustes-dialogo">
+      <h3 tabindex="-1" id="ct-ajustes-dialogo-titulo">Ajustar a foto</h3>
       <p class="ajuda" id="ct-foto-info"></p>
       <button id="ct-conferir">Conferir com a IA se a carta está inteira na foto</button>
       <div class="lado">
@@ -870,7 +893,8 @@
       </details>
       <button id="ct-original">Desfazer as edições (volta ao jeito que foi tirada)</button>
       <button id="ct-sem-foto" class="perigo">Apagar a foto</button>
-    </div>
+      <button type="button" class="principal" id="ct-ajustes-fechar">Fechar</button>
+    </dialog>
   </div>
   <div class="lado">
     <button id="ct-anterior">Carta anterior</button>
@@ -985,7 +1009,7 @@
 <!-- ===================== Celular como baralho do computador (versão 1.23) ===================== -->
 <section class="tela" id="tela-remoto" hidden>
   <h2 tabindex="-1">Celular como baralho do computador</h2>
-  <p id="rm-estado" role="status"></p>
+  <p id="rm-estado" aria-live="polite" aria-atomic="true"></p>
   <div id="rm-cel">
     <p class="ajuda explica">O celular vira o baralho do Ânima aberto no computador: embaralhe, corte e tire as cartas pelos gestos.</p>
     <label for="rm-codigo">Código que aparece no Ânima do computador (9 números)</label>
@@ -1012,19 +1036,6 @@
 </section>
 
 <!-- ===================== Quiz ===================== -->
-<section class="tela" id="tela-quiz" hidden>
-  <h2 tabindex="-1" id="qz-titulo">Quiz das cartas</h2>
-  <p id="qz-placar" class="ajuda"></p>
-  <p id="qz-pergunta" tabindex="-1"></p>
-  <img class="quiz-imagem" id="qz-imagem" alt="" aria-hidden="true" hidden>
-  <div class="quiz-opcoes" id="qz-opcoes"></div>
-  <p id="qz-resultado"></p>
-  <button class="principal" id="qz-proxima" hidden>Próxima pergunta</button>
-  <button id="qz-ouvir">Ouvir a pergunta de novo</button>
-  <button id="qz-de-novo" hidden>Jogar de novo</button>
-  <button class="voltar">Parar e voltar</button>
-</section>
-
 <!-- ===================== Ajustes ===================== -->
 <section class="tela" id="tela-ajustes" hidden>
   <h2 tabindex="-1">Ajustes</h2>
@@ -1090,6 +1101,12 @@
   <label for="cf-volume-abertura">Volume do som de abertura</label>
   <input type="range" id="cf-volume-abertura" min="0" max="100" step="5">
   <label class="marca"><input type="checkbox" id="cf-falar-boas-vindas"> Falar "Bem-vindo(a) ao Ânima" ao abrir</label>
+  <h3>Tela inicial</h3>
+  <label class="marca"><input type="checkbox" id="cf-mostrar-repetir"> Mostrar o botão Repetir na tela inicial</label>
+  <p class="ajuda">Repetir joga de novo o último oráculo, sem passar pela ficha.</p>
+  <h3>Imagens dos resultados</h3>
+  <label class="marca"><input type="checkbox" id="cf-imagens-abertas"> Mostrar as imagens dos resultados já abertas</label>
+  <p class="ajuda">Desligado, cada resultado traz o botão Mostrar a imagem. O leitor de tela não lê as imagens de qualquer jeito.</p>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1158,17 +1175,20 @@
   <h2 tabindex="-1" id="aj-gestos-titulo">Gestos</h2>
   <p class="ajuda explica">Quanto maior a sensibilidade, mais leve o gesto. Se disparar sem querer, abaixe; se custar a pegar, aumente. Experimentar testa por 30 segundos, sem mexer em tiragem.</p>
   <label class="marca"><input type="checkbox" id="cf-gestos"> Usar gestos (desligado, só os botões)</label>
-  <label for="cf-gesto-embaralhar">Gesto para embaralhar</label>
+  <details id="cf-det-embaralhar"><summary>Embaralhar</summary>
+  <label for="cf-gesto-embaralhar">Gesto</label>
   <select id="cf-gesto-embaralhar">
     <option value="lado">Balançar de um lado para o outro</option>
     <option value="qualquer">Sacudir em qualquer direção</option>
     <option value="girar" data-giro>Girar o pulso de um lado para o outro</option>
     <option value="nenhum">Nenhum (só o botão)</option>
   </select>
-  <label for="cf-sens-embaralhar">Sensibilidade do embaralhar</label>
+  <label for="cf-sens-embaralhar">Sensibilidade</label>
   <input type="range" id="cf-sens-embaralhar" min="5" max="100" step="5">
-  <button id="cf-testar-embaralhar">Experimentar o gesto de embaralhar</button>
-  <label for="cf-gesto-cortar">Gesto para cortar o monte</label>
+  <button id="cf-testar-embaralhar">Experimentar</button>
+  </details>
+  <details id="cf-det-cortar"><summary>Cortar o monte</summary>
+  <label for="cf-gesto-cortar">Gesto</label>
   <select id="cf-gesto-cortar">
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
     <option value="batidas3">Três batidinhas nas costas do celular</option>
@@ -1176,10 +1196,12 @@
     <option value="inclinar">Inclinar a ponta de cima para baixo e voltar</option>
     <option value="nenhum">Nenhum (só o botão)</option>
   </select>
-  <label for="cf-sens-cortar">Sensibilidade do corte</label>
+  <label for="cf-sens-cortar">Sensibilidade</label>
   <input type="range" id="cf-sens-cortar" min="5" max="100" step="5">
-  <button id="cf-testar-cortar">Experimentar o gesto de cortar</button>
-  <label for="cf-gesto-tirar">Gesto para tirar a carta na mesa</label>
+  <button id="cf-testar-cortar">Experimentar</button>
+  </details>
+  <details id="cf-det-tirar"><summary>Tirar a carta na mesa</summary>
+  <label for="cf-gesto-tirar">Gesto</label>
   <select id="cf-gesto-tirar">
     <option value="virar">Virar o celular de tela para baixo e voltar</option>
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
@@ -1189,10 +1211,12 @@
     <option value="girar" data-giro>Girar o pulso como quem vira uma chave, e voltar</option>
     <option value="nenhum">Nenhum (só o botão)</option>
   </select>
-  <label for="cf-sens-tirar">Sensibilidade do tirar</label>
+  <label for="cf-sens-tirar">Sensibilidade</label>
   <input type="range" id="cf-sens-tirar" min="5" max="100" step="5">
-  <button id="cf-testar-tirar">Experimentar o gesto de tirar a carta</button>
-  <label for="cf-gesto-trocar">Gesto para trocar de baralho na mesa</label>
+  <button id="cf-testar-tirar">Experimentar</button>
+  </details>
+  <details id="cf-det-trocar"><summary>Trocar de baralho na mesa</summary>
+  <label for="cf-gesto-trocar">Gesto</label>
   <select id="cf-gesto-trocar">
     <option value="girar" data-giro>Girar o pulso como quem vira uma chave, e voltar</option>
     <option value="batidas2">Duas batidinhas nas costas do celular</option>
@@ -1200,11 +1224,12 @@
     <option value="inclinar">Inclinar a ponta de cima para baixo e voltar</option>
     <option value="virar">Virar o celular de tela para baixo e voltar</option>
     <option value="puxao">Um puxão seco</option>
-    <option value="nenhum">Nenhum (só a lista O gesto de tirar tira do)</option>
+    <option value="nenhum">Nenhum (só o botão)</option>
   </select>
-  <label for="cf-sens-trocar">Sensibilidade do trocar de baralho</label>
+  <label for="cf-sens-trocar">Sensibilidade</label>
   <input type="range" id="cf-sens-trocar" min="5" max="100" step="5">
-  <button id="cf-testar-trocar">Experimentar o gesto de trocar o baralho</button>
+  <button id="cf-testar-trocar">Experimentar</button>
+  </details>
   <label for="cf-pausa-digitando">Enquanto você digita, os gestos param por</label>
   <select id="cf-pausa-digitando"><option value="2.5">2,5 segundos depois da última letra</option><option value="5">5 segundos depois da última letra</option><option value="0">Não param</option></select>
   <button class="voltar">Voltar</button>
@@ -1295,14 +1320,19 @@
   <ul class="lista" id="pf-lista"></ul>
   <button class="principal" id="pf-novo" data-icone="mais">Criar um perfil novo</button>
   <h3 id="pf-titulo-uso">Perfil em uso</h3>
-  <button id="pf-renomear">Mudar o nome do(a) oraculista deste perfil</button>
-  <button id="pf-duplicar">Fazer uma cópia deste perfil (para usar de modelo)</button>
-  <button id="pf-senha">Inserir ou tirar a senha deste perfil</button>
-  <button id="pf-mandar">Mandar este perfil para outro celular</button>
-  <button id="pf-guardar">Guardar este perfil na pasta Download</button>
-  <button id="pf-importar">Abrir um perfil recebido</button>
-  <button id="pf-apagar" class="perigo">Apagar este perfil</button>
+  <button type="button" id="pf-acoes-abrir">Ações do perfil</button>
   <label class="marca"><input type="checkbox" id="pf-perguntar"> Perguntar quem vai atender toda vez que abrir o app</label>
+  <dialog id="pf-acoes-dialogo">
+    <h3 tabindex="-1" id="pf-acoes-dialogo-titulo">Ações do perfil</h3>
+    <button id="pf-renomear">Mudar o nome do(a) oraculista deste perfil</button>
+    <button id="pf-duplicar">Fazer uma cópia deste perfil (para usar de modelo)</button>
+    <button id="pf-senha">Inserir ou tirar a senha deste perfil</button>
+    <button id="pf-mandar">Mandar este perfil para outro celular</button>
+    <button id="pf-guardar">Guardar este perfil na pasta Download</button>
+    <button id="pf-importar">Abrir um perfil recebido</button>
+    <button id="pf-apagar" class="perigo">Apagar este perfil</button>
+    <button type="button" class="principal" id="pf-acoes-fechar">Fechar</button>
+  </dialog>
   <h3 id="sp-titulo">Perfis no celular e no computador</h3>
   <p class="ajuda explica" id="sp-explica">Deixa os perfis iguais no celular e no computador. Os dois precisam estar ligados.</p>
   <button id="sp-sincronizar" data-icone="perfil">Sincronizar os perfis (vale o que foi mudado por último)</button>
@@ -1328,6 +1358,10 @@
   <label for="ap-botoes">Estilo dos botões</label>
   <select id="ap-botoes"><option value="brilho">Com brilho e degradê</option><option value="liso">Lisos, de uma cor só</option><option value="contorno">Só o contorno</option></select>
   <label class="marca"><input type="checkbox" id="ap-icones"> Desenhos pequenos nos botões</label>
+  <label class="marca"><input type="checkbox" id="ap-ornamentos"> Traço dourado sob os títulos das telas</label>
+  <label class="marca"><input type="checkbox" id="ap-menu-linhas"> Menus com título e descrição em linhas separadas</label>
+  <label for="ap-densidade">Espaço entre os itens</label>
+  <select id="ap-densidade"><option value="conforto">Confortável</option><option value="compacto">Compacto: mais itens por tela</option></select>
   <label for="ap-fundo">Fundo das telas</label>
   <select id="ap-fundo"><option value="estrelas">Estrelas que piscam</option><option value="paradas">Estrelas paradas</option><option value="liso">Liso</option></select>
   <label for="ap-animacoes">Animações</label>
@@ -1344,6 +1378,9 @@
 <!-- ===================== Como usar ===================== -->
 <section class="tela" id="tela-como" hidden>
   <h2 tabindex="-1">Como usar</h2>
+  <h3>Consultar e Jogar agora</h3>
+  <p>Consultar é para uma pessoa: escolha ou crie o consulente e marque os oráculos. Abre a consulta, onde cada oráculo é um botão, pendente até ser jogado. O resultado entra na consulta sozinho, com a pergunta que você escreveu. Dentro do oráculo, Outra jogada repete o oráculo e Voltar à consulta traz de volta. Em cada resultado há a Anotação, só sua, e o Recado, que vai no arquivo. Para a próxima consulta guarda um lembrete que aparece quando a mesma pessoa voltar. Mandar o arquivo gera um PDF com todas as consultas da pessoa, da mais nova para a mais antiga, com perguntas, imagens, textos e recados, sem as suas anotações, e abre o compartilhar do celular.</p>
+  <p>Jogar agora é para você, sem ficha: dentro de Consultar, toque em Jogar agora, escolha o oráculo e jogue. O que sair fica em Para mim, em Consulentes. Repetir, na tela inicial, abre de novo o último oráculo.</p>
   <h3>Baralho em PDF</h3>
   <p>Dá para trazer um baralho de um arquivo PDF: o PDF de imprimir, com várias cartas por folha, ou um PDF com uma carta por página. Para um baralho novo: Adicionar um baralho, De um arquivo PDF, escolha o modelo das cartas (assim elas já vêm com os nomes) e toque em Criar. Para um baralho que já existe: na tela dele, Trazer as cartas de um arquivo PDF.</p>
   <p>O app lê o PDF e diz quantas cartas achou em cada página. As cartas entram na ordem em que aparecem: página por página, de cima para baixo e da esquerda para a direita. Por isso, o modelo de nomes precisa estar na mesma ordem do PDF; confira algumas cartas depois, ou mude o nome de cada uma na tela da carta.</p>
@@ -1392,8 +1429,6 @@
   <p>Em Aparência e artes: tema de cores, letra dos títulos e do texto, tamanho da letra, jeito dos botões, desenhos nos botões, fundo com estrelas, animações e o modo simples, que tira todos os enfeites. Cada arte (logo, fundo, verso de cada baralho) pode ser a do app, uma imagem do celular ou uma arte encomendada; escreva no campo Arte por o nome de quem fez, e ele aparece aqui nos créditos. O leitor de tela lê tudo igual em qualquer aparência.</p>
   <h3>Adicionar um baralho</h3>
   <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; o botão Inserir a chave da IA leva para Ajustes, IA). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Na tela de cada baralho, em Tiragem padrão, escolha a tiragem que já vem escolhida na Nova tiragem.</p>
-  <h3>Praticar</h3>
-  <p>No início, toque em Praticar e escolha como. Tiragem de estudo: funciona como uma tiragem normal, mas não é guardada e não tem consulente. Quiz das cartas: o app pergunta qual é a carta de um número, qual é o número de uma carta, ou mostra a imagem para quem enxerga, e dá 4 respostas; diz se acertou e conta os pontos.</p>
   <h3>Conversa por escrito com o consulente</h3>
   <p>Depois de mandar o link da mesa, aparece na mesa a Conversa por escrito: o consulente escreve no próprio link, sem som nem vídeo, e você responde no campo Sua mensagem. Cada mensagem que chega é lida em voz alta, com uma vibração curta. A conversa fica guardada com a tiragem, inclusive as mensagens que chegarem com o app fechado: aparecem ao abrir a mesa de novo. Desmarque Deixar o consulente escrever para fechar a conversa. Ao inserir a tiragem num material em PDF, o app pergunta se a conversa entra numa página, como registro das perguntas. Cada mesa guarda até 300 mensagens, e elas somem do servidor junto com o link.</p>
   <h3>Cobrar pelo link: entrada e perguntas extras</h3>
@@ -1423,7 +1458,7 @@
   <button class="voltar">Voltar</button>
 </section>
 
-</main>
+</div>
 
 <dialog id="dialogo">
   <form method="dialog">
@@ -1457,7 +1492,6 @@
     <h3 id="ic-res-titulo" tabindex="-1"></h3>
     <p id="ic-res-pergunta" class="ajuda" hidden></p>
     <div id="ic-res-texto"></div>
-    <button id="ic-ouvir">Ouvir de novo</button>
     <button id="ic-mandar">Mandar a imagem e o texto</button>
     <button id="ic-guardar">Guardar a imagem na galeria</button>
     <canvas id="ic-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
@@ -1485,7 +1519,6 @@
   <div id="cl-resultado" hidden>
     <h3 id="cl-res-titulo" tabindex="-1"></h3>
     <div id="cl-res-texto"></div>
-    <button id="cl-ouvir">Ouvir de novo</button>
     <button id="cl-mandar">Mandar o texto</button>
   </div>
   <button id="cl-esquecer">Apagar o nome e a data guardados neste aparelho</button>
@@ -1509,7 +1542,6 @@
   <div id="mp-resultado" hidden>
     <h3 id="mp-res-titulo" tabindex="-1"></h3>
     <div id="mp-res-texto"></div>
-    <button id="mp-ouvir">Ouvir de novo</button>
     <button id="mp-mandar">Mandar o texto</button>
     <button id="mp-mandar-roda">Mandar a imagem da roda</button>
     <button id="mp-guardar-roda">Guardar a imagem da roda na galeria</button>
@@ -1519,7 +1551,6 @@
   <div id="mp-leitura" hidden>
     <h3 id="mp-leitura-titulo" tabindex="-1">Leitura do mapa</h3>
     <div id="mp-leitura-texto"></div>
-    <button id="mp-ouvir-leitura">Ouvir a leitura de novo</button>
     <button id="mp-mandar-leitura">Mandar o mapa e a leitura</button>
   </div>
   <h3 id="mp-salvos-titulo" hidden>Mapas guardados</h3>
@@ -1544,7 +1575,6 @@
     <h3 id="sn-res-titulo" tabindex="-1"></h3>
     <img id="sn-capa" alt="" hidden style="display:block;max-width:100%;height:auto;margin:8px auto;border-radius:10px">
     <p id="sn-res-resumo"></p>
-    <button id="sn-ouvir-resumo">Ouvir o resumo da relação</button>
     <div id="sn-temas"></div>
     <img id="sn-roda" alt="" hidden style="display:block;max-width:100%;height:auto;margin:12px auto;border-radius:10px">
     <button id="sn-mandar-capa">Mandar a capa</button>
@@ -1554,7 +1584,6 @@
     <h3 class="topico-titulo"><button class="topico" id="sn-todos" aria-expanded="false" aria-controls="sn-todos-corpo">Todos os contatos, casas e mapa composto</button></h3>
     <div id="sn-todos-corpo" class="topico-corpo" hidden>
       <div id="sn-res-texto"></div>
-      <button id="sn-ouvir">Ouvir de novo</button>
       <button id="sn-mandar">Mandar o texto</button>
       <button id="sn-ler">Ler os contatos, com os significados</button>
     </div>
@@ -1566,7 +1595,6 @@
   <div id="sn-leitura" hidden>
     <h3 id="sn-leitura-titulo" tabindex="-1">Leitura da sinastria</h3>
     <div id="sn-leitura-texto"></div>
-    <button id="sn-ouvir-leitura">Ouvir a leitura de novo</button>
     <button id="sn-mandar-leitura">Mandar a sinastria e a leitura</button>
   </div>
   <h3 id="sn-salvos-titulo" hidden>Sinastrias guardadas</h3>
@@ -1594,7 +1622,9 @@
   <div id="cb-resultado" hidden>
     <h3 id="cb-res-titulo" tabindex="-1"></h3>
     <div id="cb-res-texto"></div>
-    <button id="cb-ouvir">Ouvir de novo</button>
+    <img id="cb-arvore" alt="" aria-hidden="true" hidden style="display:block;max-width:100%;height:auto;margin:12px auto;border-radius:10px">
+    <button id="cb-mandar-img">Mandar o desenho da árvore</button>
+    <button id="cb-guardar-img">Guardar o desenho da árvore na galeria</button>
     <button id="cb-mandar">Mandar o texto</button>
   </div>
   <button class="voltar">Voltar</button>
@@ -1615,7 +1645,6 @@
   <div id="or-resultado" hidden>
     <h3 id="or-res-titulo" tabindex="-1"></h3>
     <div id="or-res-texto"></div>
-    <button id="or-ouvir">Ouvir de novo</button>
     <button id="or-mandar">Mandar o texto</button>
   </div>
   <button class="voltar">Voltar</button>
@@ -1625,6 +1654,7 @@
   <h2 tabindex="-1" id="ms-titulo">Mais oráculos</h2>
   <div id="ms-lista">
     <p class="ajuda">Escolha um oráculo. Em cada um você pode ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente guardar.</p>
+    <h3>Rápidos</h3>
     <button id="ms-rapidos">Oráculos rápidos. Carta do dia, sim ou não, pêndulo e Ogham.</button>
     <div id="ms-botoes"></div>
     <button id="ms-caderno-abrir">Caderno do consulente: reunir consultas guardadas num PDF.</button>
@@ -1639,7 +1669,6 @@
       <h3 id="ms-res-titulo" tabindex="-1"></h3>
       <div id="ms-res-texto"></div>
       <canvas id="ms-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
-      <button id="ms-ouvir">Ouvir de novo</button>
       <button id="ms-guardar-lista">Guardar na minha lista</button>
       <button id="ms-apagar" hidden>Apagar esta consulta da minha lista</button>
       <button id="ms-mandar-texto">Mandar o texto</button>
@@ -1648,7 +1677,7 @@
       <button id="ms-guardar-pdf">Guardar a consulta em PDF</button>
       <button id="ms-mandar-pdf">Mandar a consulta em PDF</button>
     </div>
-    <button id="ms-minhas">Minhas consultas deste oráculo</button>
+    <button id="ms-minhas">Resultados antigos deste oráculo</button>
     <ul id="ms-minhas-lista" class="lista" hidden></ul>
     <button id="ms-livreto-guardar">Guardar o livreto deste oráculo em PDF</button>
     <button id="ms-livreto-mandar">Mandar o livreto deste oráculo em PDF</button>
@@ -1698,15 +1727,17 @@
 <script src="runas.js"></script>
 <script src="sinos.js"></script>
 <script src="app.js"></script>
+<script src="detalhes.js"></script>
 <script src="material.js"></script>
 <script src="anima.js"></script>
-<script src="praticar.js"></script>
+<script src="visual.js"></script>
 <script src="iching-dados.js"></script>
 <script src="iching-linhas.js"></script>
 <script src="iching.js"></script>
 <script src="calculos-dados.js"></script>
 <script src="calculos.js"></script>
 <script src="vendor/astronomy.browser.min.js"></script>
+<script src="roda-comum.js"></script>
 <script src="mapa-asteroides.js"></script>
 <script src="mapa-motor.js"></script>
 <script src="mapa-dados.js"></script>
@@ -1718,6 +1749,7 @@
 <script src="sinastria-temas.js"></script>
 <script src="sinastria.js"></script>
 <script src="cabala-dados.js"></script>
+<script src="cabala-arvore.js"></script>
 <script src="cabala.js"></script>
 <script src="oraculos-dados.js"></script>
 <script src="oraculos.js"></script>
@@ -1744,6 +1776,8 @@
 <script src="anotacoes.js"></script>
 <script src="consulta.js"></script>
 <script src="consulentes.js"></script>
+<script src="consulta-mesa.js"></script>
+<script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>
 <script src="pdfbaralho.js"></script>

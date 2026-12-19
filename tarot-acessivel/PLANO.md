@@ -64,7 +64,7 @@ Tela `Sinastria` com dois mapas guardados: contatos, casas cruzadas, elementos, 
 Ordem sugerida: bloqueio (9a), diário de consultas (9b), backup e importação (9c), depois o resto. Detalhe abaixo.
 - Diário de consultas, backup e importação, pesquisa nas consultas antigas, aviso de padrões repetidos.
 - Pergunta guiada, tiragens salvas por tema (amor, trabalho, decisão, mês), leitura resumida em sequência com pausas, exportar consulta em texto e áudio.
-- Significado combinado por vizinhas (runas, Lenormand), modo estudo (molde em `web/praticar.js`), tutorial falado de cada oráculo, glossário falado (odu, ættir, hexagrama).
+- Significado combinado por vizinhas (runas, Lenormand), ~~modo estudo~~ (removido na 1.41), tutorial falado de cada oráculo, glossário falado (odu, ættir, hexagrama).
 - Som de ambiente por oráculo (desligável; sons pela skill `freesound`), roda do ano, fichas de cristais e ervas, mesa com duas pessoas tirando, perfil de oraculista com oráculo preferido (`web/anima.js`).
 - Modo atendimento: fila de consulentes. Não abrir `atendimento-mago-celular` sem ordem.
 - Outras: tiragem combinada (tarot, runa e hexagrama na mesma consulta), feng shui e Ba Gua (ferramenta de consulta, fora da lógica de baralho), sonhos.

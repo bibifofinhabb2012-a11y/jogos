@@ -48,6 +48,15 @@ public class Ajudante extends AccessibilityService {
     static boolean nomearBotoes(Context c) { return prefs(c).getBoolean("botoes", false) && !IA.chave(c).isEmpty(); }
 
     /**
+     * 2.38: liga a assistente nos outros apps sozinha a cada abertura do Lançador (padrão: NÃO — ela fica desligada
+     * até a pessoa pedir, numa das telas que já avisam quando falta). Antes disto, o Ajudante ligava sozinho sempre
+     * que o Shizuku estava pronto (ver PermissoesActivity.autoLiberar), e por isso ficava ligado o tempo todo, o que
+     * é exatamente o tipo de serviço de acessibilidade que o antifraude de banco observa.
+     */
+    static boolean autoLigar(Context c) { return prefs(c).getBoolean("auto_ligar", false); }
+    static void autoLigar(Context c, boolean v) { prefs(c).edit().putBoolean("auto_ligar", v).apply(); }
+
+    /**
      * 1.9.1: o que o Ajudante faz (Configurações, IA e assistente, Assistente nos outros apps, O que faz nos outros apps). Cada ajuda se liga e desliga sozinha;
      * "volume" e "botoes" já existiam com essas chaves. As outras começam ligadas.
      */
@@ -526,7 +535,7 @@ public class Ajudante extends AccessibilityService {
         if (t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             Agente.telaMudou();
             String pkg = e.getPackageName() == null ? "" : e.getPackageName().toString();
-            if (!pkg.equals(getPackageName()) && Banco.pausaAutomatica(this) && Banco.eBanco(this, pkg)) pausarPorBanco(this);
+            if (!pkg.equals(getPackageName()) && Banco.pausaAutomatica(this) && Banco.eBanco(this, pkg)) { Banco.avisarRisco(this); pausarPorBanco(this); }
         }
         if (t == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) Agente.telaMudou();
         if (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { if (!faz(this, "whatsapp")) return; try { Atendimento.digitando(this, e); } catch (Throwable x) { /* nada */ } return; }

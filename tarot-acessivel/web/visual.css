@@ -1,0 +1,32 @@
+/* Ânima 1.40: visual comum. Carregado depois do <style> da página; tudo aqui liga e desliga em Ajustes, Aparência e artes
+   (classes no body: ornamentos, menu-linhas, compacto). Nada daqui entra no que o leitor de tela lê: os enfeites são só CSS. */
+
+/* traço dourado sob o título de cada tela */
+body.ornamentos .tela > h2::after {
+  content: ''; display: block; height: 1px; width: 72%; margin: 0.5rem auto 0.9rem;
+  background: linear-gradient(90deg, transparent, var(--borda), transparent);
+}
+
+/* botões de menu com título e descrição em linhas separadas (visual.js separa o texto; o nome falado continua inteiro) */
+.bt-texto { display: flex; flex-direction: column; gap: 0.12rem; text-align: left; min-width: 0; }
+.bt-titulo { font-weight: 700; }
+.bt-sub { font-size: 0.86em; font-weight: 400; opacity: 0.88; }
+
+/* resultados em blocos de leitura, em vez de texto corrido */
+#cb-res-texto p, #cl-res-texto p, #ic-res-texto p, #mp-res-texto p, #mp-leitura-texto p, #ms-res-texto p, #or-res-texto p, #sn-leitura-texto p {
+  margin: 0.5rem 0; padding: 0.55rem 0.8rem; border-left: 3px solid var(--borda); border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--cartao) 75%, transparent);
+}
+#cb-res-texto p:first-child, #cl-res-texto p:first-child, #ic-res-texto p:first-child, #mp-res-texto p:first-child, #ms-res-texto p:first-child, #or-res-texto p:first-child { font-weight: 700; }
+
+/* explicações no alto das telas, com filete */
+.tela > p.ajuda { border-left: 3px solid color-mix(in srgb, var(--borda) 55%, transparent); padding-left: 0.7rem; }
+
+/* imagens geradas (roda, capa, árvore) com moldura dourada */
+#mp-roda, #sn-roda, #sn-capa, #cb-arvore { border: 1px solid color-mix(in srgb, var(--borda) 70%, transparent); box-shadow: 0 6px 22px #0006; }
+
+/* densidade compacta: mais coisa por tela, para quem enxerga e prefere assim */
+body.compacto .tela button { min-height: 2.5rem; margin: 0.25rem 0; padding: 0.35rem 0.8rem; }
+body.compacto .tela h3 { margin: 0.7rem 0 0.3rem; }
+body.compacto .sn-cartao { margin: 0.4rem 0; padding-top: 0.2rem; padding-bottom: 0.3rem; }
+body.compacto .bt-sub { font-size: 0.8em; }

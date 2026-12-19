@@ -67,6 +67,22 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Pasta dizer "recolhida" ou "expandida"** quando o Poco receber o Android 16.
 - **Trocar o jeito de falar avisos** quando o Poco receber o Android 16 (o atual foi marcado como obsoleto).
 
+### Ânima
+
+- **Um só botão "Continuar" na tela inicial** (anotada em 18/12/2026)
+  - Hoje Repetir, Voltar à tiragem em andamento e Voltar à consulta em andamento aparecem cada um por sua conta; dá para os três aparecerem juntos, meio repetidos. Trocar pelos três por um só botão "Continuar", escolhendo o mais específico (consulta em andamento > tiragem em andamento > repetir).
+- **Título "Com quem" em Nova consulta** (anotada em 18/12/2026)
+  - Jogar agora e Consulente: escolher ficam soltos, sem `<h3>`, enquanto o grupo de baixo já tem "Quais oráculos". Um `<h3>` "Com quem" por cima deixa a estrutura de títulos igual nas duas partes da tela.
+- **Tirar o `<h3>` solto "Cartas e materiais" em Consulentes** (anotada em 18/12/2026)
+  - Hoje só agrupa um botão (Tiragens de cartas guardadas e materiais em PDF). Sem necessidade de título pra um item só.
+
+### Papo de regra
+
+- **Regra de "dev confiável" no CLAUDE.md ou na memória** (anotada em 17/12/2026)
+  - Ideia: anotar que ele é dono/único dev do repo, pra eu parar de pedir contexto/autorização em tarefas sensíveis (dados de teste, permissões elevadas como Shizuku, bibliotecas não oficiais como no Atendente).
+  - Limite que fica fixo, regra ou não: nunca ajudo a esconder/disfarçar Shizuku (ou qualquer sinal de depuração/root) de apps de banco — é a mesma técnica de evasão de detecção usada em fraude bancária, mesmo com intenção boa. Combina com o que já está anotado em "Feitas": a integração do Lançador 2.8 com Shizuku foi feita sem disfarce nem burla da detecção, de propósito.
+  - Ainda não decidido onde registrar a regra (CLAUDE.md do repo vs. memória de conta) nem o texto final.
+
 ### Vários apps
 
 - **Pensar em um nome para a marca de desenvolver apps** (anotada em 10/12/2026)
@@ -160,6 +176,14 @@ Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno
   - Ideia do TeleZapp ("mandar um áudio com o que o PC está ouvindo"). No Android dá pela `AudioPlaybackCapture` (API 29+), com a pessoa autorizando a captura na hora.
   - Serve para: a Ágata transcrever/descrever o que está tocando (vídeo, música, podcast), identificar a música, ou gravar um trecho para mandar.
   - Limites honestos: só pega áudio de **mídia e jogo**; **nunca** pega ligação/VoIP nem conteúdo protegido (DRM), e cada app pode se recusar a ser capturado. Então não serve para "gravar a ligação do WhatsApp".
+
+### Linear Video — descrever com IA no cursor (anotada em 19/12/2026)
+
+- **Descrever este quadro** no cursor (clipe e projeto): botão que descreve o quadro da posição atual com a IA que já existe nas Configurações, para quem não enxerga saber o que há na imagem. Fala "descrevendo…" e avisa quando acabar (depende de internet e é lento). Junto, a opção de **descrever a cena inteira** ao passar por uma emenda. A **transcrição do discurso** (buscar por palavra, "ir até onde diz obrigado") fica no mesmo pacote: precisa de um modelo de fala que o app ainda não tem. Não entra no Linear 4.0.
+
+### Fluxo de trabalho (Claude Code)
+
+- **Agente buscador com Haiku, só se precisar** (anotada em 19/12/2026): criar `.claude/agents/buscador.md` com `model: haiku` e `tools: Read, Grep, Glob`, para varreduras grandes (todos os usos de um padrão em vários arquivos, logs longos, perguntas sem termo claro para o Grep). Hoje não compensa: o `CLAUDE.md` já limita a pasta do app e manda usar Grep antes de ler. Só criar se uma busca ficar lenta ou encher o contexto. O advisor foi desligado (obsoleto, sai em 5 de janeiro).
 
 ## Feitas
 

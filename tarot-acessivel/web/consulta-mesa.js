@@ -345,7 +345,7 @@ function csDesenharItem(q, x) {
     falar('Tirei da consulta.'); PREPARAR.consulta(); $('cc-titulo').focus();
   };
   d.appendChild(t);
-  return d;
+  return detalhesCriar(d, 'ci-det-' + x.id);
 }
 PREPARAR.consulta = () => {
   if (!csVendoQ && consultaAtivaId) csVendoQ = consultaAtivaId;

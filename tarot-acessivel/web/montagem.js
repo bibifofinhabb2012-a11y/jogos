@@ -118,7 +118,7 @@
     const i = b.cartas.indexOf(c);
     $('mt-progresso').textContent = 'Carta ' + (i + 1) + ' de ' + b.cartas.length + '.';
     $('mt-proxima').textContent = MT.soEditar ? 'Guardar e voltar' : 'Próxima carta';
-    $('mt-guardar').hidden = MT.soEditar;
+    $('mo-guardar').hidden = MT.soEditar;
     $('mt-sobre-foto').textContent = 'Abrindo a foto...';
     const f = b.fotos && b.fotos[c.id];
     const v = f ? f.v : Date.now();
@@ -130,7 +130,7 @@
       refazerPrevia();
       $('mt-sobre-foto').textContent = 'Foto de ' + img.naturalWidth + ' por ' + img.naturalHeight + ' pontos.';
       falar((novaFoto ? 'Foto tirada. ' : '') + 'Editor da foto de ' + c.nome + '. Quem enxerga pode arrastar os cantos do quadro para recortar. O nome e o botão ' + $('mt-proxima').textContent + ' estão logo abaixo da foto.', true);
-      setTimeout(() => $('mt-titulo').focus(), 100);
+      setTimeout(() => $('mo-titulo').focus(), 100);
     };
     img.onerror = () => {
       if (!tentouPronta) { tentouPronta = true; img.src = 'meus/' + b.id + '/' + c.id + '.jpg?v=' + v; return; }
@@ -457,17 +457,17 @@
     delete c.ajuste; delete c.ajusteTirada;
     if (!salvarBaralho(b)) return;
     MT.depois = depoisDisso;
-    for (const id of ['mt-proxima', 'mt-guardar']) $(id).disabled = true;
+    for (const id of ['mt-proxima', 'mo-guardar']) $(id).disabled = true;
     falar('Guardando a foto.');
     setTimeout(() => {
       try { A.guardarEditada(b.id, c.id, gerarFinal()); }
-      catch (err) { for (const id of ['mt-proxima', 'mt-guardar']) $(id).disabled = false; falar('Não consegui montar a foto: ' + err.message, true); }
+      catch (err) { for (const id of ['mt-proxima', 'mo-guardar']) $(id).disabled = false; falar('Não consegui montar a foto: ' + err.message, true); }
     }, 50);
   }
   $('mt-proxima').onclick = () => guardar(MT.soEditar ? 'voltar' : 'proxima');
-  $('mt-guardar').onclick = () => guardar('ficar');
+  $('mo-guardar').onclick = () => guardar('ficar');
   window.editadaGuardada = (bid, cid, infoJson, erro) => {
-    for (const id of ['mt-proxima', 'mt-guardar']) $(id).disabled = false;
+    for (const id of ['mt-proxima', 'mo-guardar']) $(id).disabled = false;
     if (!infoJson) { falar('Não consegui guardar a foto: ' + erro, true); return; }
     carregarBaralhos();
     const b = acharBaralho(bid), c = acharCarta(b, cid);

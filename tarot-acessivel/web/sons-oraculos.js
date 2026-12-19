@@ -545,7 +545,7 @@ function somLinha(def) {
     ou.onclick = () => { const ef = somDoOraculo(def.id).efeito; if (ef === 'nenhum') { falar('Este oráculo está sem som.'); return; } somOraculo(def.id, 'ouvir', { notas: [4] }); };
     caixa.appendChild(l1); caixa.appendChild(s1); caixa.appendChild(ou); caixa.appendChild(esc); caixa.appendChild(gr); caixa.appendChild(ap);
   }
-  if (def.id === 'consulta') return caixa;
+  if (def.id === 'consulta') return detalhesCriar(caixa, caixa.id);
   const l2 = document.createElement('label'), s2 = document.createElement('select'); s2.id = 'sn-amb-' + def.id;
   l2.htmlFor = s2.id; l2.textContent = 'Som de ambiente';
   somOptions(s2, SOM_AMBIENTES.concat([['meu', 'Meu ambiente' + (meuAmb && meuAmb.url ? ': ' + meuAmb.nome : ', ainda não escolhido')]]), c.ambiente || 'nenhum');
@@ -557,7 +557,7 @@ function somLinha(def) {
   const oa = document.createElement('button'); oa.textContent = 'Ouvir o ambiente por alguns segundos';
   oa.onclick = () => somAmbOuvir(def.id);
   caixa.appendChild(l2); caixa.appendChild(s2); caixa.appendChild(oa); caixa.appendChild(ea); caixa.appendChild(apa);
-  return caixa;
+  return detalhesCriar(caixa, caixa.id);
 }
 let somOuvindoTimer = 0;
 function somAmbOuvir(id) {
@@ -573,10 +573,10 @@ PREPARAR['aj-sons-oraculos'] = () => {
   $('sn-ligado').checked = s.ligado; $('sn-entrada').checked = !!s.entrada;
   $('sn-vol-ef').value = String(s.volEfeitos); $('sn-vol-amb').value = String(s.volAmbiente);
   const lista = $('sn-lista');
-  const abertos = new Set(Array.from(lista.querySelectorAll('details[open]')).map((d) => d.id));
+  const abertos = new Set(detalhesAbertosEm(lista));
   lista.innerHTML = '';
   SOM_ORACULOS.forEach((d) => lista.appendChild(somLinha(d)));
-  abertos.forEach((id) => { const d = document.getElementById(id); if (d) d.open = true; });
+  abertos.forEach((id) => detalhesAbrir(id, true));
 };
 $('sn-ligado').onchange = () => { somCfg().ligado = $('sn-ligado').checked; salvarCfg(); if (!$('sn-ligado').checked) somAmbParar(0.5); falar($('sn-ligado').checked ? 'Sons dos oráculos ligados.' : 'Sons dos oráculos desligados.'); };
 $('sn-entrada').onchange = () => { somCfg().entrada = $('sn-entrada').checked; salvarCfg(); };

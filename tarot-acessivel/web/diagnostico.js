@@ -5,6 +5,20 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.49': [
+    ['Seções que abrem e fecham (novo)', [
+      ['Em Ajustes, Sons dos oráculos, cada oráculo é um botão. O TalkBack fala o nome e "recolhido" ou "expandido", sem falar "triângulo de divulgação".', 'testado no Chromium; TalkBack não testado'],
+      ['Abrir um oráculo e mudar uma opção (Som, Som de ambiente) não fecha os outros que estavam abertos.', 'testado no Chromium'],
+      ['Em Para mim e em cada consulta, cada resultado é um botão que abre e fecha. Dentro vêm o texto, as anotações, Mostrar a imagem, Mandar o texto e Tirar este resultado.', 'testado no Chromium; TalkBack não testado']
+    ]],
+    ['Montagem do baralho (corrigido)', [
+      ['Na tela de edição da foto, Guardar sem passar para a próxima funciona e o foco vai para o título da edição, não para o da tela de Material.', 'testado só a estrutura da página; câmera e editor não testados no aparelho']
+    ]],
+    ['Nomes que o TalkBack fala (novo)', [
+      ['Em Aparência e artes, cada botão diz de qual arte é: "Escolher imagem do celular para <arte>", "Mostrar a arte <arte>" e "Tirar a imagem do celular de <arte>".', 'testado no Chromium; TalkBack não testado'],
+      ['No Diagnóstico, o botão de cada área diz "Marcar tudo de <área> como funcionou".', 'testado no Chromium']
+    ]]
+  ],
   '1.48': [
     ['Sibilla Italiana (novo)', [
       ['Em Consultar, na lista de baralhos, aparece "Sibilla Italiana, 52 cartas, vem com o app". Ao escolher, a tiragem usa as 52 cartas com a arte própria.', 'testado no navegador; TalkBack não testado'],

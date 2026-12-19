@@ -16,6 +16,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
   - `diag <app>` (ou `diagnóstico <app> [versão]`): gera a página de diagnóstico com botões que alternam, para ela preencher e mandar o relatório. Skill `diag`. Se já existir `<app>/diagnosticos/<versão>.md`, mostra esse.
   - `teste`: roda testes após cada mudança e resume em 1 linha.
   - `áudio`: frases curtas para TalkBack, sem tabelas, listas longas ou símbolos.
+  - `zoeira [leve|pesado|sem freio] [app|tudo]`: roast em português com gíria e palavrão. Skill `zoeira`. Autorizado: pode zoar minha prática de oraculista e bruxaria, e o Ânima; religião de outras pessoas nunca.
 
 ## Jeito de trabalhar (regra)
 - **Automação primeiro.** Entregar pronto, num comando ou clique só, que pode ser repetido sem estragar nada. Nada de passos manuais encadeados.

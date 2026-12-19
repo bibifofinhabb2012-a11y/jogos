@@ -34,6 +34,14 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **`CADERNO.md`:** não leia nem edite sem ordem. `"Anote ..."` = adicione com data e app e pare. `"Mostre as ideias"` = liste por app.
 - **Skills:** use `nova-versao`, `diag`, `freesound` e `copia-elliphas` somente quando a tarefa pedir.
 
+## Modelo certo para cada tarefa (aviso)
+- Quem troca o modelo é a pessoa, com `/model`. Eu **aviso em uma frase, antes de começar**, e sigo sem esperar resposta.
+- **Opus, pesado:** código nativo difícil (Media3, cursor nativo, download, junção de mídia, serviços), mudança que atravessa vários arquivos ou o modelo de dados, plano grande, bug que já falhou duas vezes, o que o teste no celular não pega.
+- **Sonnet, mediano:** telas e botões da página, ponte, testes com Playwright, TalkBack, revisão, lançar versão, diagnóstico.
+- **Haiku, simples:** documentação, `CONTEXTO.md` e `ANOTACOES.md`, textos falados, "Anote ...", renomear, procurar termo, commit e push.
+- Avisar uma vez por mudança de fase, nunca no meio de uma tarefa. Se estiver num modelo mais fraco que o pedido, avisar o risco e fazer mesmo assim.
+- **Ajudante:** tarefa só de texto ou busca pode ir para a skill `ajudante-simples` (subagente no Haiku) sem pedir troca. Autorizado de forma fixa; depois dizer em uma linha o que ele fez. Nunca para código, compilar, push ou decisão.
+
 ## Git, builds e entrega
 - **Nunca compile nem faça push/merge na `main` sem ordem direta.** (Push na `main`, na pasta do app ou em `atendente/bot/**` dispara build).
 - Sem ordem de compilação, trabalhe apenas na branch de trabalho usando `[skip ci]` nos commits.

@@ -177,6 +177,10 @@ Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno
   - Serve para: a Ágata transcrever/descrever o que está tocando (vídeo, música, podcast), identificar a música, ou gravar um trecho para mandar.
   - Limites honestos: só pega áudio de **mídia e jogo**; **nunca** pega ligação/VoIP nem conteúdo protegido (DRM), e cada app pode se recusar a ser capturado. Então não serve para "gravar a ligação do WhatsApp".
 
+### Fluxo de trabalho (Claude Code)
+
+- **Agente buscador com Haiku, só se precisar** (anotada em 19/12/2026): criar `.claude/agents/buscador.md` com `model: haiku` e `tools: Read, Grep, Glob`, para varreduras grandes (todos os usos de um padrão em vários arquivos, logs longos, perguntas sem termo claro para o Grep). Hoje não compensa: o `CLAUDE.md` já limita a pasta do app e manda usar Grep antes de ler. Só criar se uma busca ficar lenta ou encher o contexto. O advisor foi desligado (obsoleto, sai em 5 de janeiro).
+
 ## Feitas
 
 - **Resposta em áudio no Modo ausente (voz da Ágata), pelo Atendente** (anotada em 11/12/2026): entrou na versão 2.20 do Lançador (a Ágata manda nota de voz pelo Atendente, no "Quer responder?" e no Modo ausente). Na 2.22 o áudio passou a tocar em qualquer aparelho (OGG/Opus feito no Atendente) e a sair na voz certa dela. Na 2.23 virou atendimento completo: a Ágata responde cada mensagem ou deixa um recado (modo escolhido no Atendente).

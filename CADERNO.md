@@ -87,6 +87,13 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 
 ### Vários apps
 
+- **Diagnóstico de dentro do app, enviado para o repositório** (anotada em 19/12/2026)
+  - Cada app com tela de Diagnóstico ganha o botão "Enviar relatório", além do Copiar. Ele cria uma issue com o rótulo `diag` no `elliphas/apps` (privado), com título "Diagnóstico <app> <versão>" e o relatório no corpo.
+  - Na conversa seguinte, o Claude anexa o `elliphas/apps`, lê as issues `diag`, grava em `<app>/diagnosticos/<versão>.md`, atualiza `BUGS.md` e `CONTEXTO.md` e fecha a issue. Assim ele deixa de perguntar o que já foi testado e de repetir "não testado no Poco".
+  - Token fino do GitHub, só do `elliphas/apps` e só com Issues em leitura e escrita; colado uma vez na tela de Diagnóstico, guardado no armazenamento privado do app, nunca no repositório. Sem token, o Copiar continua como hoje.
+  - Começar pelo Ânima (`web/diagnostico.js`), com um módulo de envio reutilizável, e levar para os outros. Registrar o padrão em `_padroes/integracao.md` e ajustar a skill `diag` para ler as issues.
+  - A conferir: se o WebView chama o GitHub sem ponte nativa; se o GitHub deixa criar token restrito para colaboradora no repositório da dona (por isso o destino é o `elliphas/apps`).
+
 - **Pensar em um nome para a marca de desenvolver apps** (anotada em 10/12/2026)
   - A marca reúne os apps acessíveis e bonitos (Lançador, Orfeu, Atendente, Ânima, Linear Video e os próximos), pensando em publicar.
   - No Lançador, a seção "Mais apps" mostra os apps da marca.

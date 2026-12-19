@@ -52,6 +52,10 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **APK inédito:** informe `https://github.com/bibifofinhabb2012-a11y/jogos/raw/main/downloads/<app>.apk` (apps têm auto-update).
 - Nada de senhas, chaves ou keystores no repositório. Agrupe leituras e edições numa única etapa.
 
+## Automações fixas
+- Rodam sozinhas no GitHub, sem ordem e sem compilar: `teste-acessibilidade` (Ânima), `validar-mudancas` (PR), `motivo-da-falha` (qualquer fluxo que falhar) e `copia-atrasada` (só no elliphas/apps). Detalhes e como mudar: `_padroes/automacoes.md`.
+- Ao criar um fluxo novo, acrescentar o nome dele na lista de `motivo-da-falha.yml`.
+
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `brinca/` (+18).
 - **Outros:** `meu-bebe/` (`web/meu-bebe.html`), `simulador-de-vida/` (C++ Windows), `estudio-subliminal/`, `voz-inteira/`, `atendimento-mago-celular/`, `diagnostico-pc/` (PowerShell Windows, NVDA; `diagnostico-pc.ps1` + zip com instalador), `agata-pc/` (assistente de voz com IA local para Windows, NVDA; Python, Ollama, Whisper, Piper, Kokoro, Phonon; `instalar.ps1` + `agata.py`).

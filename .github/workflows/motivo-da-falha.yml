@@ -1,0 +1,64 @@
+name: Motivo da falha
+
+# Fixo: quando qualquer outro fluxo falha, escreve em texto curto qual etapa quebrou e por quê, sem precisar abrir o log.
+# O texto vai para o resumo desta execução, vira artefato (motivo-da-falha.txt) e é comentado no commit.
+# Só vale depois de estar na main (gatilho workflow_run só vê fluxos que estão na branch principal).
+# Ao criar um fluxo novo, acrescente o nome dele na lista abaixo.
+on:
+  workflow_run:
+    workflows:
+      - "Ágata PC - biblioteca do Phonon"
+      - "Ânima - servidor do link da mesa"
+      - "Ânima para Windows (Tauri, em teste)"
+      - "Ânima para Windows"
+      - "Gerar APK do Atendente"
+      - "Publicar o programa do Atendente"
+      - "Gerar APK do Brinca"
+      - "Gerar APK do Linear Video (Cena Falada)"
+      - "Linear Video para Windows (editor e webcam)"
+      - "Buscar imagens no Wikimedia Commons"
+      - "Copiar do repositório original"
+      - "Gerar APK do Dobi"
+      - "Gerar APK do Estúdio Subliminal"
+      - "Gerar APK do Figurinhas Acessíveis"
+      - "Buscar sons no Freesound"
+      - "Gerar APK do Lançador Acessível"
+      - "Gerar APK do Meu Bebê"
+      - "Gerar APK do Orfeu"
+      - "Orfeu para Windows"
+      - "Simulador de Vida para Windows"
+      - "Gerar APK do app Ânima (Tarot Acessível)"
+      - "Compilar o TDLib para Android (Dobi)"
+      - "Teste de acessibilidade do Ânima"
+      - "Validar mudanças do pull request"
+      - "Gerar APK do Voz Inteira"
+      - "Voz Inteira - servidor de nomes"
+      - "Voz Inteira para Windows"
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  motivo:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Escrever o motivo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          bash .github/scripts/motivo-da-falha.sh "${{ github.event.workflow_run.id }}" > motivo-da-falha.txt
+          { echo '## Motivo da falha'; echo '```'; cat motivo-da-falha.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motivo-da-falha
+          path: motivo-da-falha.txt
+      - name: Comentar no commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/commits/${{ github.event.workflow_run.head_sha }}/comments" -F body=@motivo-da-falha.txt >/dev/null || echo "Não consegui comentar no commit (sem problema, o texto está no resumo)."

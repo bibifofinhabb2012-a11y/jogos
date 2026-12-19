@@ -1,17 +1,23 @@
-name: Teste de acessibilidade (piloto Ânima)
+name: Teste de acessibilidade do Ânima
 
-# Não roda em push: não dispara nem atrasa build. Roda na mão ou em pull request que mexe na página.
+# Fixo: roda sozinho em todo push na main que mexe na página do Ânima, em todo pull request que mexe nela
+# e uma vez por semana (pega quebra por mudança de navegador ou de biblioteca). Não compila nada.
+# Falha o fluxo se achar erro estrutural de acessibilidade; o relatório com o motivo vem no resumo da execução.
 on:
-  workflow_dispatch:
-    inputs:
-      rigido:
-        description: 'Falhar o fluxo se houver falha de acessibilidade (true) ou só relatar (false)'
-        default: 'false'
+  push:
+    branches: [main]
+    paths:
+      - 'tarot-acessivel/web/**'
+      - 'tarot-acessivel/ferramentas/testar_acessibilidade.js'
+      - '.github/workflows/teste-acessibilidade.yml'
   pull_request:
     paths:
       - 'tarot-acessivel/web/**'
       - 'tarot-acessivel/ferramentas/testar_acessibilidade.js'
       - '.github/workflows/teste-acessibilidade.yml'
+  schedule:
+    - cron: '41 8 * * 1'   # segunda, 5h41 em Brasília
+  workflow_dispatch:
 
 jobs:
   anima:
@@ -29,21 +35,22 @@ jobs:
         id: teste
         run: |
           set +e
-          node tarot-acessivel/ferramentas/testar_acessibilidade.js > relatorio.txt 2>&1
-          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+          A11Y_VERBOSO=1 node tarot-acessivel/ferramentas/testar_acessibilidade.js > relatorio.txt 2>&1
+          codigo=$?
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
           {
             echo '## Teste de acessibilidade do Ânima'
             echo '```'
             cat relatorio.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: relatorio-acessibilidade-anima
           path: relatorio.txt
-      - name: Falhar só no modo rígido (ou se o teste quebrou)
+      - name: Falhar se houver falha de acessibilidade ou se o teste quebrar
         run: |
           codigo='${{ steps.teste.outputs.codigo }}'
-          if [ "$codigo" = "2" ]; then echo 'O teste quebrou (código 2). Veja o relatório.'; exit 1; fi
-          if [ "$codigo" = "1" ] && [ '${{ github.event.inputs.rigido }}' = "true" ]; then echo 'Há falhas de acessibilidade.'; exit 1; fi
-          exit 0
+          if [ "$codigo" = "1" ]; then echo 'Há falhas de acessibilidade. O motivo de cada uma está no resumo desta execução.'; exit 1; fi
+          if [ "$codigo" != "0" ]; then echo "O teste quebrou (código $codigo). Veja o resumo desta execução."; exit 1; fi

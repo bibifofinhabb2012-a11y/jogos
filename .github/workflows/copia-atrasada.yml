@@ -1,0 +1,38 @@
+name: Alerta de cópia atrasada
+
+# Fixo, só no elliphas/apps: todo dia confere se a main do original (bibifofinhabb2012-a11y/jogos) já chegou aqui.
+# Se há commit do original esperando há mais de 36 horas, a execução falha com o motivo, e o GitHub avisa.
+# Independe do fluxo "Copiar do repositório original": pega também o caso de ele falhar ou não rodar.
+on:
+  schedule:
+    - cron: '23 14 * * *'   # 11h23 em Brasília, depois da cópia das 6h17
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conferir:
+    if: github.repository == 'elliphas/apps'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Comparar com o original
+        run: |
+          git fetch -q https://github.com/bibifofinhabb2012-a11y/jogos main
+          faltam=$(git rev-list --count HEAD..FETCH_HEAD)
+          if [ "$faltam" = "0" ]; then
+            echo "Cópia em dia: nada do original está esperando." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mais_antigo=$(git rev-list --reverse HEAD..FETCH_HEAD | head -1)
+          idade=$(( ( $(date +%s) - $(git log -1 --format=%ct "$mais_antigo") ) / 3600 ))
+          texto="$faltam commit(s) do original ainda não chegaram aqui; o mais antigo tem $idade hora(s): $(git log -1 --format='%h %s' "$mais_antigo")."
+          echo "$texto" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$idade" -gt 36 ]; then
+            echo "::error::Cópia atrasada. $texto Veja o fluxo 'Copiar do repositório original' (pode ter falhado) e rode-o na mão em Actions, Run workflow."
+            exit 1
+          fi

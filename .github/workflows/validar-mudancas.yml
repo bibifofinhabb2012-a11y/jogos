@@ -1,0 +1,21 @@
+name: Validar mudanças do pull request
+
+# Fixo: em todo pull request. Falha só se entrar chave, keystore ou token. Versão sem subir, novidades e
+# CONTEXTO.md sem atualizar viram aviso na tela da execução. Não compila nada.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Conferir o que mudou
+        run: |
+          echo '## Validação do pull request' >> "$GITHUB_STEP_SUMMARY"
+          bash .github/scripts/validar-mudancas.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"

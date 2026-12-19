@@ -11,3 +11,4 @@ description: Como funciona a cópia do repositório original (bibifofinhabb2012-
 - Copiar na hora: Actions do `elliphas/apps`, esse fluxo, "Run workflow".
 - Os APKs chegam lá prontos em `downloads/`.
 - Fluxos de APK só podem ser disparados à mão (`workflow_dispatch`) quando estão na `main`; nas outras branches, rodam com push na pasta do app.
+- O fluxo `copia-atrasada.yml` (só no `elliphas/apps`, todo dia às 11h23 de Brasília) falha se algum commit do original estiver esperando há mais de 36 horas. Se ele falhar, rode o fluxo de cópia na mão. O `motivo-da-falha.yml` explica se foi a própria cópia que quebrou.

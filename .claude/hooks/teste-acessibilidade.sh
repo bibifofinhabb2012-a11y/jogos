@@ -8,7 +8,7 @@ command -v node >/dev/null || exit 0
 export NODE_PATH="$(npm root -g 2>/dev/null)${NODE_PATH:+:$NODE_PATH}"
 node -e "require('playwright')" 2>/dev/null || exit 0
 marca="${TMPDIR:-/tmp}/anima-a11y-ok-$(printf '%s' "$PWD" | cksum | cut -d' ' -f1)"
-alvos="tarot-acessivel/web tarot-acessivel/ferramentas/testar_acessibilidade.js"
+alvos="tarot-acessivel/web tarot-acessivel/ferramentas/testar_acessibilidade.js _padroes/a11y/auditar.js"
 if [ -f "$marca" ]; then
   mudou=$(find $alvos -type f -newer "$marca" 2>/dev/null | head -1)
 else

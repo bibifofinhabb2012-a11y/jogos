@@ -1,0 +1,61 @@
+name: Teste de acessibilidade dos apps em WebView
+
+# Fixo: roda sozinho em push na main e em pull request que mexe na página de Linear Video, Estúdio Subliminal,
+# Voz Inteira, Meu Bebê, Orfeu ou Figurinhas, e toda segunda. (O Ânima tem fluxo próprio.) Não compila nada.
+# Apps com `rigido: true` em _padroes/a11y/apps.js derrubam o fluxo se aparecer falha; os outros só relatam.
+# O motivo de cada falha vem no resumo da execução.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cena-falada/web/**'
+      - 'estudio-subliminal/web/**'
+      - 'voz-inteira/web/**'
+      - 'meu-bebe/web/**'
+      - 'orfeu/web/**'
+      - 'figurinhas/web/**'
+      - '_padroes/a11y/**'
+      - '.github/workflows/teste-acessibilidade-apps.yml'
+  pull_request:
+    paths:
+      - 'cena-falada/web/**'
+      - 'estudio-subliminal/web/**'
+      - 'voz-inteira/web/**'
+      - 'meu-bebe/web/**'
+      - 'orfeu/web/**'
+      - 'figurinhas/web/**'
+      - '_padroes/a11y/**'
+      - '.github/workflows/teste-acessibilidade-apps.yml'
+  schedule:
+    - cron: '47 8 * * 1'   # segunda, 5h47 em Brasília
+  workflow_dispatch:
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar Playwright e Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Rodar o teste
+        id: teste
+        run: |
+          set +e
+          node _padroes/a11y/rodar.js > relatorio.txt 2>&1
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+          { echo '## Teste de acessibilidade dos apps'; echo '```'; cat relatorio.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-acessibilidade-apps
+          path: relatorio.txt
+      - name: Falhar se um app rígido tiver falha ou se o teste quebrar
+        run: |
+          codigo='${{ steps.teste.outputs.codigo }}'
+          if [ "$codigo" = "1" ]; then echo 'Falha de acessibilidade em app rígido. O motivo está no resumo desta execução.'; exit 1; fi
+          if [ "$codigo" != "0" ]; then echo "O teste quebrou (código $codigo). Veja o resumo desta execução."; exit 1; fi

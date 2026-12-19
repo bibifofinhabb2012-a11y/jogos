@@ -9,11 +9,13 @@ on:
     paths:
       - 'tarot-acessivel/web/**'
       - 'tarot-acessivel/ferramentas/testar_acessibilidade.js'
+      - '_padroes/a11y/auditar.js'
       - '.github/workflows/teste-acessibilidade.yml'
   pull_request:
     paths:
       - 'tarot-acessivel/web/**'
       - 'tarot-acessivel/ferramentas/testar_acessibilidade.js'
+      - '_padroes/a11y/auditar.js'
       - '.github/workflows/teste-acessibilidade.yml'
   schedule:
     - cron: '41 8 * * 1'   # segunda, 5h41 em Brasília

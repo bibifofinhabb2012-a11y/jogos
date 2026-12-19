@@ -30,6 +30,7 @@ on:
       - "Gerar APK do app Ânima (Tarot Acessível)"
       - "Compilar o TDLib para Android (Dobi)"
       - "Teste de acessibilidade do Ânima"
+      - "Teste de acessibilidade dos apps em WebView"
       - "Validar mudanças do pull request"
       - "Gerar APK do Voz Inteira"
       - "Voz Inteira - servidor de nomes"

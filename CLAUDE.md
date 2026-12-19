@@ -53,7 +53,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - Nada de senhas, chaves ou keystores no repositório. Agrupe leituras e edições numa única etapa.
 
 ## Automações fixas
-- Rodam sozinhas no GitHub, sem ordem e sem compilar: `teste-acessibilidade` (Ânima), `validar-mudancas` (PR), `motivo-da-falha` (qualquer fluxo que falhar) e `copia-atrasada` (só no elliphas/apps). Detalhes e como mudar: `_padroes/automacoes.md`.
+- Rodam sozinhas no GitHub, sem ordem e sem compilar: `teste-acessibilidade` (Ânima), `teste-acessibilidade-apps` (os outros apps em WebView), `validar-mudancas` (PR), `motivo-da-falha` (qualquer fluxo que falhar) e `copia-atrasada` (só no elliphas/apps). Detalhes e como mudar: `_padroes/automacoes.md`.
 - Ao criar um fluxo novo, acrescentar o nome dele na lista de `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas

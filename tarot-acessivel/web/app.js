@@ -119,7 +119,33 @@ function falar(texto, urgente) {
     $('avisos').textContent = texto;
     clearTimeout(avisoRelogio); avisoRelogio = setTimeout(() => { if ($('avisos').textContent === texto) $('avisos').textContent = ''; }, 9000);
   }
+  falarNoPopup(texto, urgente);
 }
+// Com um popup (<dialog> modal) aberto, o resto da página fica inerte e o leitor de tela NÃO ouve #fala nem #alerta
+// (foi o que calou o "Guardei na galeria" depois da 1.45). Por isso a fala também vai para uma região dentro do popup aberto.
+function regiaoDoPopup(d, urgente) {
+  const cls = urgente ? 'fala-popup-alerta' : 'fala-popup';
+  let r = d.querySelector('.' + cls);
+  if (!r) {
+    r = document.createElement('div');
+    r.className = 'so-leitor ' + cls;
+    r.setAttribute('aria-live', urgente ? 'assertive' : 'polite');
+    r.setAttribute('aria-atomic', 'true');
+    d.appendChild(r);
+  }
+  return r;
+}
+function falarNoPopup(texto, urgente) {
+  const d = document.querySelector('dialog[open]');
+  if (!d) return;
+  const r = regiaoDoPopup(d, urgente);
+  r.textContent = '';
+  setTimeout(() => { r.textContent = texto; }, 60);
+  clearTimeout(r._relogio);
+  r._relogio = setTimeout(() => { r.textContent = ''; }, 2500 + texto.length * 60);
+}
+// as regiões já existem antes de abrir o popup, para o leitor de tela perceber a primeira fala
+document.querySelectorAll('dialog').forEach((d) => { regiaoDoPopup(d, false); regiaoDoPopup(d, true); });
 window.aviso = (t) => falar(t);
 
 // ---------------------------------------------------------------- Diálogo (prompt e confirm não funcionam na WebView)
@@ -1641,15 +1667,20 @@ $('m-mandar').onclick = async () => {
   } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); }
   ocupado = false;
 };
+let guardandoImagem = 0; // quando mandou guardar; zera quando o app responde (evita guardar duas ou três vezes por toque repetido)
 $('m-guardar').onclick = async () => {
-  if (ocupado) return; ocupado = true;
+  if (ocupado) return;
+  if (guardandoImagem && Date.now() - guardandoImagem < 15000) { falar('Ainda estou guardando a imagem. Espere o aviso.', true); return; }
+  ocupado = true;
   try {
     falar('Montando a imagem.');
-    A.guardarImagem(await imagemDaMesa(), nomeArquivo(leituraNaMesa));
-  } catch (e) { falar('Não consegui montar a imagem: ' + e.message, true); }
+    const img = await imagemDaMesa();
+    guardandoImagem = Date.now();
+    A.guardarImagem(img, nomeArquivo(leituraNaMesa));
+  } catch (e) { guardandoImagem = 0; falar('Não consegui montar a imagem: ' + e.message, true); }
   ocupado = false;
 };
-window.imagemGuardada = (ok, msg) => falar(ok ? msg : 'Não consegui guardar: ' + msg, !ok);
+window.imagemGuardada = (ok, msg) => { guardandoImagem = 0; falar(ok ? msg : 'Não consegui guardar: ' + msg, !ok); };
 $('m-ver').onclick = async () => {
   const im = $('m-previa');
   im.src = await imagemDaMesa();

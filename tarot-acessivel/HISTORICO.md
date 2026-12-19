@@ -340,3 +340,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 - Todo `<details>/<summary>` nativo da página (Mais opções, Mais ações, Anotações e recados, Dados da consulta, Cortar à mão, os 4 de gestos) virou botão com `aria-expanded` (`web/detalhes.js`), porque o marcador nativo é lido pelo TalkBack como "triângulo de divulgação" na WebView; mesmo padrão de `ajuda.js` em Como usar.
 - Falta: os `<details>` criados por JavaScript em tempo de execução (cada resultado de uma consulta, em `csDesenharItem`, e a lista de sons por oráculo, em `somLinha`) ainda têm o triângulo.
 - Teste: Playwright no navegador (`detalhes`, fluxo de consulentes), sem erro de JavaScript. TalkBack e aparelho não testados.
+
+## Versão 1.48 — Sibilla Italiana e aviso ao guardar (19/12/2026, só testada no Chromium com Playwright)
+- Sibilla Italiana embutida: 52 imagens 512x768 em `web/sibilla/s01–s52.jpg`, ordem Copas, Paus, Espadas, Ouros, Ás a Rei; nomes italianos impressos + valor de naipe (`SIBILLA_52`); entrada `sibilla` em `EMBUTIDOS`, proporção 2/3; `'sibilla'` em `PASTAS` do `mesa/mesa.js`. A carta 11 tem "F" no canto no lugar do "J" (arte original).
+- `falar` escreve também numa região viva dentro do `<dialog>` aberto (`falarNoPopup`, classes `fala-popup`/`fala-popup-alerta`); `imagemGuardada` libera a trava `guardandoImagem` (15 s).

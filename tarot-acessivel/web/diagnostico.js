@@ -5,6 +5,17 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.48': [
+    ['Sibilla Italiana (novo)', [
+      ['Em Consultar, na lista de baralhos, aparece "Sibilla Italiana, 52 cartas, vem com o app". Ao escolher, a tiragem usa as 52 cartas com a arte própria.', 'testado no navegador; TalkBack não testado'],
+      ['Cada carta é lida com o nome italiano impresso e o valor de naipe, por exemplo "Conversazione (Ás de Copas)". As duas "L\'Amante" são Valete e Dama de Copas.', 'testado no navegador; leitura no TalkBack não testada'],
+      ['O link da mesa para o consulente só mostra a Sibilla depois que o servidor da mesa for publicado.', 'conhecido, depende de publicar']
+    ]],
+    ['Aviso ao guardar na galeria (corrigido)', [
+      ['Dentro do popup Ações da tiragem, ao tocar em Guardar a imagem, o TalkBack fala "Guardei na galeria." quando termina.', 'testado no navegador; TalkBack não testado'],
+      ['Tocar de novo antes do aviso fala "Ainda estou guardando a imagem. Espere o aviso." e não guarda outra cópia.', 'testado no navegador']
+    ]]
+  ],
   '1.47': [
     ['Correções depois da 1.46 (novo)', [
       ['A tela inicial não tem mais o texto solto sobre Consultar: o TalkBack lê só os botões.', 'testado no navegador; TalkBack não testado'],

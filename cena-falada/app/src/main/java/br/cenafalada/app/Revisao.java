@@ -47,6 +47,15 @@ final class Revisao {
     }
 
     static JSONObject analisar(android.content.Context ctx, String uri, Batidas.Aviso aviso) throws Exception {
+        return analisar(ctx, uri, aviso, true, true, 0);
+    }
+
+    /**
+     * imagem/som: o que olhar (o cursor do projeto pede o som primeiro, que é rápido, e a imagem depois).
+     * pausasMinMs > 0 também acha "pausa": trechos bem mais baixos que a média da voz (12% dela, uns -18 dB),
+     * de pelo menos pausasMinMs. Serve para fala, onde o silêncio de verdade (-60 dB) quase nunca acontece.
+     */
+    static JSONObject analisar(android.content.Context ctx, String uri, Batidas.Aviso aviso, boolean imagem, boolean som, long pausasMinMs) throws Exception {
         JSONArray achados = new JSONArray();
         long duracaoMs = 0;
         boolean escuroTodo = false;
@@ -58,7 +67,7 @@ final class Revisao {
             String d = mr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
             duracaoMs = d == null ? 0 : Long.parseLong(d);
             boolean temVideo = "yes".equals(mr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO));
-            if (temVideo && duracaoMs > 0) {
+            if (imagem && temVideo && duracaoMs > 0) {
                 if (aviso != null) aviso.dizer("Olhando a imagem.");
                 long passo = Math.max(1000, duracaoMs / 240);
                 int n = (int) (duracaoMs / passo) + 1;
@@ -82,6 +91,7 @@ final class Revisao {
         }
 
         // ---- som ----
+        if (!som) return new JSONObject().put("duracao", duracaoMs).put("escuroTodo", escuroTodo).put("achados", achados);
         MediaExtractor ex = new MediaExtractor();
         ex.setDataSource(ctx, Midia.uri(uri), null);
         int faixa = -1;
@@ -188,6 +198,15 @@ final class Revisao {
         }
         boolean mudoTodo = baldesMudos >= usados * 0.97;
         if (!mudoTodo) for (long[] tr : trechos(mudo, BALDE_MS, 3000)) achados.put(new JSONObject().put("tipo", "mudo").put("de", tr[0]).put("ate", tr[1]));
+        if (pausasMinMs > 0) {
+            double st = 0; long ct = 0;
+            for (int b = 0; b < usados; b++) { st += soma[b]; ct += cont[b]; }
+            float media = ct == 0 ? 0 : (float) Math.sqrt(st / ct);
+            float lim = Math.max(RMS_MUDO, media * 0.12f);
+            boolean[] calado = new boolean[usados];
+            for (int b = 0; b < usados; b++) calado[b] = cont[b] == 0 || Math.sqrt(soma[b] / cont[b]) < lim;
+            for (long[] tr : trechos(calado, BALDE_MS, pausasMinMs)) achados.put(new JSONObject().put("tipo", "pausa").put("de", tr[0]).put("ate", tr[1]));
+        }
         int baldesEstourados = 0;
         for (boolean e : estourado) if (e) baldesEstourados++;
         if (baldesEstourados >= 3) for (long[] tr : trechos(estourado, BALDE_MS, 200)) achados.put(new JSONObject().put("tipo", "estourado").put("de", tr[0]).put("ate", tr[1]));

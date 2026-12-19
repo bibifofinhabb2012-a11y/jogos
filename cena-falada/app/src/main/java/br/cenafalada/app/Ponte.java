@@ -352,6 +352,14 @@ public class Ponte {
     /** 4.0: cursor num áudio inteiro do projeto (json: uri, ini 0, fim = duração, nome, trecho, marcaA, marcaB, pos). Ações: window.cursorFonteAcao. */
     @JavascriptInterface public void abrirCursorFonte(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorNativo.class).putExtra("fonte", json)); }
 
+    /** 4.0: cursor do projeto inteiro (json: nome, pos, cenas [id, uri, nome, ini, fim, vel, volume, foto, temAudio], marcadores [nome, pos]). */
+    @JavascriptInterface public void abrirCursorProjeto(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorProjeto.class).putExtra("projeto", json)); }
+
+    /** A página aplicou a ação do cursor do projeto: linha do tempo como ficou (ou {fechar:true}) e o que ela falaria. */
+    @JavascriptInterface public void cursorProjetoAtualizar(String json, String fala) {
+        tela.runOnUiThread(() -> { TelaCursorProjeto t = TelaCursorProjeto.atual; if (t != null) t.receber(json, fala); });
+    }
+
     /** A página aplicou a ação do cursor: devolve o clipe como ficou (json, ou "{fechar:true}") e o que ela falaria. */
     @JavascriptInterface public void cursorAtualizar(String json, String fala) {
         tela.runOnUiThread(() -> { TelaCursorNativo t = TelaCursorNativo.atual; if (t != null) t.receber(json, fala); });

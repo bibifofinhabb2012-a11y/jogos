@@ -53,6 +53,10 @@
             android:name=".TelaCursorNativo"
             android:exported="false"
             android:label="Cursor nativo (protótipo)" />
+        <activity
+            android:name=".TelaCursorProjeto"
+            android:exported="false"
+            android:label="Cursor do projeto" />
         <receiver android:name=".Atualizar$Resultado" android:exported="false" />
         <receiver android:name=".Atualizar$Instalado" android:exported="false">
             <intent-filter>

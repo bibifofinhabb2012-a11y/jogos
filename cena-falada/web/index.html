@@ -325,8 +325,12 @@
   <div id="painel-linha" class="painel" role="tabpanel" aria-labelledby="aba-linha" hidden>
     <h2 id="h-linha" tabindex="-1">Linha do tempo</h2>
     <p id="pr-montagem" class="caixa" hidden tabindex="-1"></p>
+    <button id="b-cursor-projeto" class="grande">Cursor do projeto, com som (tela nova): anda pelas cenas, divide e corta</button>
     <h3>Cenas, na ordem do vídeo</h3>
     <div id="lista-clipes"></div>
+    <h3 id="h-marcadores" tabindex="-1">Marcadores</h3>
+    <p id="sem-marcadores" class="ajuda">Nenhum marcador. Ponha marcadores pelo cursor do projeto, para voltar rápido a um ponto.</p>
+    <div id="lista-marcadores"></div>
     <button id="b-lista-falada">Ler a linha do tempo inteira: cenas, música e faixas</button>
     <p id="pr-lista-falada" class="caixa" hidden tabindex="-1"></p>
   </div>
@@ -448,6 +452,7 @@
     <div class="linha">
       <button id="b-mini-tocar">Tocar o projeto</button>
       <button id="b-mini-parar" hidden>Parar</button>
+      <button id="b-mini-cursor" aria-label="Cursor do projeto">Cursor</button>
       <button id="b-desfazer">Desfazer</button>
     </div>
   </div>
@@ -1204,6 +1209,7 @@
 <script src="js/slides.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/abas.js"></script>
+<script src="js/cursor-projeto.js"></script>
 <script src="js/comeco.js"></script>
 </body>
 </html>

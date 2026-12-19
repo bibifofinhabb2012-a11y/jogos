@@ -149,3 +149,6 @@ button.trecho-item.aberto { border-left-color: var(--destaque); }
 .trecho-caixa { background: var(--campo); margin: 8px 0 16px; padding: 12px; border-radius: 14px; border: 1px solid var(--destaque); }
 button.fonte-item { text-align: left; }
 button.fonte-inteiro { margin-left: 18px; width: calc(100% - 18px); }
+/* 4.0: marcadores do projeto */
+button.marcador-item { text-align: left; }
+button.marcador-tirar { margin-left: 18px; width: calc(100% - 18px); }

@@ -104,8 +104,9 @@ function desenharAbas() {
   if (!P) return;
   const fotosNoVideo = P.clipes.filter(ehFotoClipe).length, album = fotosDoAlbum(P).length;
   rotuloAba($('aba-linha'), 'Linha do tempo', P.clipes.length ? (P.clipes.length === 1 ? '1 cena' : P.clipes.length + ' cenas') : 'vazia');
-  rotuloAba($('aba-midia'), 'Mídia', fotosNoVideo || album ? fotosNoVideo + ' fotos no vídeo' + (album ? ', ' + album + ' no álbum' : '') : 'vídeos e fotos',
-    fotosNoVideo || album ? fotosNoVideo + ' fotos' + (album ? ' · ' + album + ' álbum' : '') : 'vídeos e fotos');
+  const nFotos = fotosNoVideo === 1 ? '1 foto' : fotosNoVideo + ' fotos';
+  rotuloAba($('aba-midia'), 'Mídia', fotosNoVideo || album ? nFotos + ' no vídeo' + (album ? ', ' + album + ' no álbum' : '') : 'vídeos e fotos',
+    fotosNoVideo || album ? nFotos + (album ? ' · ' + album + ' álbum' : '') : 'vídeos e fotos');
   const fx = faixasDe(P), trs = fx.reduce((n, f) => n + f.trechos.length, 0);
   const partes = [P.musica ? 'com música' : 'sem música'];
   if (fx.length) partes.push(fx.length === 1 ? '1 faixa' : fx.length + ' faixas');
@@ -635,7 +636,7 @@ function atualizarMini() {
   const total = P ? duracaoProjeto(P) : 0;
   $('b-mini-tocar').textContent = !projetoTocandoAgora ? 'Tocar o projeto' : projetoPausado ? 'Continuar' : 'Pausar';
   $('b-mini-parar').hidden = !projetoTocandoAgora;
-  $('b-mini-tocar').disabled = !P || !P.clipes.length;
+  $('b-mini-tocar').disabled = $('b-mini-cursor').disabled = !P || !P.clipes.length;
   $('mini-pos').textContent = relogio(projetoTocandoAgora ? posProjeto : 0);
   $('mini-total').textContent = relogio(total);
   $('mini-feito').style.width = (total && projetoTocandoAgora ? Math.min(100, posProjeto / total * 100) : 0) + '%';

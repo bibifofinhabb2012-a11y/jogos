@@ -183,6 +183,44 @@ final class Exportador {
         JSONArray fx = p.optJSONArray("faixas");
         if (fx != null) for (int k = 0; k < fx.length() && k < 4; k++) {
             JSONObject f = fx.getJSONObject(k);
+            // 4.0: a faixa é uma lista de trechos (cada um aponta para um áudio do projeto e diz onde entra).
+            // Vira uma sequência só: espera, trecho, espera, trecho... A página já mandou em ordem, sem sobrepor,
+            // e com "ocupa" = quanto tempo do vídeo o trecho cobre (com repetir, as cópias enchem até o próximo).
+            JSONArray trs = f.optJSONArray("trechos");
+            if (trs != null) {
+                float volF = f.optInt("volume", 100) / 100f;
+                EditedMediaItemSequence.Builder sb = new EditedMediaItemSequence.Builder();
+                long agora = 0; int nItens = 0; boolean primeiro = true;
+                for (int t = 0; t < trs.length() && nItens < 400; t++) {
+                    JSONObject tr = trs.getJSONObject(t);
+                    String turi = tr.optString("uri");
+                    long a = Math.max(0, tr.optLong("ini", 0)), b = tr.optLong("fim", 0);
+                    long entra = Math.max(agora, tr.optLong("entra", 0)), ocupa = tr.optLong("ocupa", 0);
+                    long len = b - a;
+                    if (turi.isEmpty() || len <= 20 || ocupa <= 20) continue;
+                    if (entra > agora) {
+                        sb.addGap((entra - agora) * 1000);
+                        // a Media3 exige forçar a trilha de som quando a sequência começa com um vazio
+                        if (primeiro) sb.experimentalSetForceAudioTrack(true);
+                    }
+                    primeiro = false;
+                    long falta = ocupa;
+                    while (falta > 20 && nItens < 400) {
+                        long d = Math.min(len, falta);
+                        List<AudioProcessor> af = new ArrayList<>();
+                        af.add(volume(volF));
+                        MediaItem.ClippingConfiguration cc = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(a).setEndPositionMs(a + d).build();
+                        sb.addItem(new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(turi)).setClippingConfiguration(cc).build())
+                                .setRemoveVideo(true)
+                                .setEffects(new Effects(af, new ArrayList<>()))
+                                .build());
+                        falta -= d; nItens++;
+                    }
+                    agora = entra + ocupa;
+                }
+                if (nItens > 0) seqs.add(sb.build());
+                continue;
+            }
             if (f.optString("uri").isEmpty()) continue;
             long a = Math.max(0, f.optLong("ini", 0)), b = f.optLong("fim", 0);
             long entra = Math.max(0, f.optLong("entra", 0)), ate = f.optLong("ate", 0);

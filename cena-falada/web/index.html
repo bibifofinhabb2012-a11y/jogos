@@ -379,15 +379,34 @@
   <div id="painel-faixa" class="painel" role="tabpanel" aria-labelledby="aba-faixa-0" hidden>
     <h2 id="h-faixa" tabindex="-1">Faixa</h2>
     <p id="fx-resumo"></p>
-    <button id="b-fx-escolher" class="grande">Escolher o áudio</button>
-    <button id="b-fx-ouvir">Ouvir a faixa</button>
-    <button id="b-fx-entra">Em que momento do vídeo a faixa entra</button>
-    <button id="b-fx-ini">Onde o áudio começa</button>
-    <button id="b-fx-fim">Onde o áudio termina</button>
+    <h3>Trechos, na ordem do vídeo</h3>
+    <p id="fx-sem-trechos" class="ajuda">Nenhum trecho ainda. Cada trecho é um pedaço de um áudio do projeto, posto num momento do vídeo. O mesmo áudio pode entrar em vários trechos.</p>
+    <div id="fx-trechos"></div>
+    <div id="fx-trecho" class="trecho-caixa" hidden>
+      <h3 id="h-trecho" tabindex="-1">Trecho</h3>
+      <p id="tr-resumo"></p>
+      <button id="b-tr-ouvir">Ouvir o trecho</button>
+      <button id="b-tr-cursor">Ajustar o trecho com o cursor, com som (tela nova)</button>
+      <button id="b-tr-entra">Momento em que entra no vídeo</button>
+      <button id="b-tr-ini">Onde o trecho começa no áudio</button>
+      <button id="b-tr-fim">Onde o trecho termina no áudio</button>
+      <label for="tr-repetir">Quando o trecho acaba</label>
+      <select id="tr-repetir"><option value="nao">Para, não repete</option><option value="sim">Repete até o próximo trecho ou o fim do vídeo</option></select>
+      <button id="b-tr-copiar">Copiar este trecho, para colar em outro lugar</button>
+      <button id="b-tr-tirar" class="vermelho">Tirar este trecho</button>
+      <button id="b-tr-fechar">Fechar o trecho</button>
+    </div>
+    <h3>Pôr áudio nesta faixa</h3>
+    <button id="b-fx-colar" class="grande" hidden>Colar o trecho copiado</button>
+    <button id="b-fx-escolher" class="grande">Trazer um áudio do celular</button>
+    <button id="b-fx-gravar-voz">Gravar a sua voz aqui</button>
+    <h3>Áudios do projeto</h3>
+    <p class="ajuda">Cada áudio é carregado uma vez só. Abra no cursor para marcar um trecho e copiar, quantas vezes quiser.</p>
+    <p id="fx-sem-fontes" class="ajuda">O projeto ainda não tem áudios.</p>
+    <div id="fx-fontes"></div>
+    <h3>Ajustes da faixa</h3>
     <label for="fx-volume">Volume da faixa</label>
     <select id="fx-volume"></select>
-    <label for="fx-repetir">Quando o áudio acaba</label>
-    <select id="fx-repetir"><option value="nao">Para, não repete</option><option value="sim">Repete até o fim do vídeo</option></select>
     <label for="fx-abaixar">Música de fundo enquanto a faixa toca</label>
     <select id="fx-abaixar"><option value="nao">Continua no mesmo volume</option><option value="sim">Abaixa</option></select>
     <label for="fx-nome">Nome da faixa</label>

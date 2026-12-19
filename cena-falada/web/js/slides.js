@@ -29,6 +29,7 @@ function slDuracaoFoto(i) {
   return Math.max(300, fim - F[i].inicio);
 }
 function abrirSlides(projeto, so) {
+  vozParaFaixa = null;
   if (projeto && projeto.slides) S = JSON.parse(JSON.stringify(projeto.slides));
   else if (projeto) { S = slNovo(projeto); S.narracao = projeto.narracao ? Object.assign({}, projeto.narracao) : null; S.formato = projeto.formato && projeto.formato !== 'original' ? projeto.formato : 'vertical'; }
   else { let r = null; try { r = JSON.parse(localStorage.getItem('cena.slides') || 'null'); } catch (e) { r = null; } S = r && !r.projeto ? r : slNovo(null); }
@@ -87,7 +88,8 @@ $('b-voltar-slides').onclick = () => {
   if (gravandoVoz) { anunciar('Termine a gravação antes de sair.'); return; }
   const p = S && S.projeto ? projetos.find(x => x.id === S.projeto) : null;
   if (!S.projeto) slGuardar();
-  if (p) abrirProjeto(p, S.so ? 'b-pr-narracao' : 'b-pr-slides'); else { desenharInicio(); mostrar('inicio', 'b-slides-novo'); }
+  const paraFaixa = S.so && vozParaFaixa; vozParaFaixa = null;
+  if (p) abrirProjeto(p, paraFaixa ? 'b-fx-gravar-voz' : S.so ? 'b-pr-narracao' : 'b-pr-slides'); else { desenharInicio(); mostrar('inicio', 'b-slides-novo'); }
 };
 
 // ---- gravar a voz ----
@@ -355,6 +357,8 @@ $('b-sl-montar').onclick = () => {
   let p = S.projeto ? projetos.find(x => x.id === S.projeto) : null;
   if (S.so) {
     if (!p || !S.narracao) return;
+    // 4.0: "Gravar a sua voz aqui" numa faixa: a voz vira um trecho da faixa
+    if (vozParaFaixa && vozNaFaixa(p, S.narracao)) return;
     P = p; lembrar();
     p.narracao = Object.assign({}, S.narracao);
     salvar(); abrirProjeto(p, 'pr-narracao');

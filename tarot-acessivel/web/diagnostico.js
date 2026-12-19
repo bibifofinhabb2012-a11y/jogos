@@ -5,6 +5,30 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.50': [
+    ['Bloqueio do diário (novo)', [
+      ['Em Ajustes, Diário: bloqueio e cópia, Ligar o bloqueio com senha avisa que não há recuperação, pede a senha de 4 a 8 números duas vezes e liga. O campo é de senha: o TalkBack não lê os dígitos.', 'testado no Chromium com ponte de mentira; Cofre.java e TalkBack não testados'],
+      ['Com o bloqueio ligado, fechar o app e abrir de novo: Tiragens guardadas, Consulentes e o arquivo pedem a senha. Sortear cartas e os oráculos abrem sem senha.', 'testado no Chromium; no aparelho não'],
+      ['Senha errada fala "tentativa 2 de 5". No quinto erro fala quanto esperar (30 segundos) e não deixa tentar. Fechar e abrir o app durante a espera não zera a contagem.', 'contagem testada só na ponte de mentira; a real (Cofre.java) não testada'],
+      ['Depois de 2 minutos com o app em segundo plano, o diário fecha e, se estava numa tela dele, volta para o início. Com Modo atendimento ligado, fica aberto até fechar o app.', 'testado só simulando o evento; voltar do segundo plano no aparelho não testado'],
+      ['Mudar a senha pede a atual e a nova. Desligar o bloqueio pede a senha. Esqueci a senha: só apaga o diário se escrever APAGAR.', 'testado no Chromium']
+    ]],
+    ['Digital, rosto ou PIN (novo)', [
+      ['Se o aparelho tem digital, rosto ou PIN, aparece a opção "Abrir com digital, rosto ou PIN". Ao ligar, o sistema pede a conferência na hora.', 'não testado no aparelho (BiometricPrompt)'],
+      ['Com ela ligada, abrir o diário pede a digital ou o PIN do aparelho; se falhar ou cancelar, cai na senha do app.', 'não testado no aparelho'],
+      ['A janela do sistema é lida com clareza pelo TalkBack e o foco volta ao app depois.', 'não testado no aparelho']
+    ]],
+    ['Cópia só do diário (novo)', [
+      ['Guardar a cópia do diário cria "Diário do Ânima AAAA-MM-DD.json" na pasta Download e fala o tamanho.', 'testado no Chromium com ponte de mentira; gravar em Download não testado'],
+      ['Mandar a cópia do diário abre a lista do Android para enviar o arquivo.', 'não testado no aparelho'],
+      ['Importar uma cópia: o app diz quantos itens o arquivo tem, quantos já existem e quantos entram. Juntar não apaga nem repete; importar o mesmo arquivo duas vezes não muda nada.', 'testado no Chromium; escolher arquivo real não testado'],
+      ['Substituir guarda o diário de antes dentro do app e Desfazer a última substituição devolve.', 'testado no Chromium'],
+      ['Arquivo errado ou de outra coisa: o app diz o motivo e nada muda.', 'testado no Chromium']
+    ]],
+    ['Cópias com o diário fechado (novo)', [
+      ['Com o bloqueio ligado e o diário fechado, mandar ou guardar o perfil, a cópia de segurança completa e a cópia do diário pedem a senha antes.', 'testado no Chromium; no aparelho não']
+    ]]
+  ],
   '1.49': [
     ['Seções que abrem e fecham (novo)', [
       ['Em Ajustes, Sons dos oráculos, cada oráculo é um botão. O TalkBack fala o nome e "recolhido" ou "expandido", sem falar "triângulo de divulgação".', 'testado no Chromium; TalkBack não testado'],

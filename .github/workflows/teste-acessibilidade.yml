@@ -1,0 +1,49 @@
+name: Teste de acessibilidade (piloto Ânima)
+
+# Não roda em push: não dispara nem atrasa build. Roda na mão ou em pull request que mexe na página.
+on:
+  workflow_dispatch:
+    inputs:
+      rigido:
+        description: 'Falhar o fluxo se houver falha de acessibilidade (true) ou só relatar (false)'
+        default: 'false'
+  pull_request:
+    paths:
+      - 'tarot-acessivel/web/**'
+      - 'tarot-acessivel/ferramentas/testar_acessibilidade.js'
+      - '.github/workflows/teste-acessibilidade.yml'
+
+jobs:
+  anima:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar Playwright e Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Rodar o teste
+        id: teste
+        run: |
+          set +e
+          node tarot-acessivel/ferramentas/testar_acessibilidade.js > relatorio.txt 2>&1
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+          {
+            echo '## Teste de acessibilidade do Ânima'
+            echo '```'
+            cat relatorio.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-acessibilidade-anima
+          path: relatorio.txt
+      - name: Falhar só no modo rígido (ou se o teste quebrou)
+        run: |
+          codigo='${{ steps.teste.outputs.codigo }}'
+          if [ "$codigo" = "2" ]; then echo 'O teste quebrou (código 2). Veja o relatório.'; exit 1; fi
+          if [ "$codigo" = "1" ] && [ '${{ github.event.inputs.rigido }}' = "true" ]; then echo 'Há falhas de acessibilidade.'; exit 1; fi
+          exit 0

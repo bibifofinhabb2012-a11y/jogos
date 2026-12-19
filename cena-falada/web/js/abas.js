@@ -261,7 +261,7 @@ function desenharFaixa() {
     const usos = faixasDe(P).reduce((n, x) => n + x.trechos.filter(t2 => t2.fonte === fo.id).length, 0);
     const b = document.createElement('button');
     b.id = 'fonte-' + fo.id; b.className = 'fonte-item';
-    b.textContent = 'Abrir no cursor para marcar e copiar: ' + fo.nome + ', ' + falarTempo(fo.duracao || 0) + ', ' + (usos ? (usos === 1 ? 'usado em 1 trecho' : 'usado em ' + usos + ' trechos') : 'ainda sem uso') + '.';
+    b.textContent = 'Abrir no cursor para marcar e copiar: ' + fo.nome + ', ' + falarTempo(fo.duracao || 0) + (fo.origem ? ', do YouTube' : '') + ', ' + (usos ? (usos === 1 ? 'usado em 1 trecho' : 'usado em ' + usos + ' trechos') : 'ainda sem uso') + '.';
     b.onclick = () => abrirCursorFonte(fo.id, null);
     const inteiro = document.createElement('button');
     inteiro.className = 'fonte-inteiro';

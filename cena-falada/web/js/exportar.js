@@ -45,6 +45,37 @@ function musicaParaMontar(p) {
   return m;
 }
 
+// ---------- 4.0: material do YouTube e créditos ----------
+/** O que veio do YouTube e está de fato no vídeo: cenas baixadas e áudios que algum trecho usa. Sem repetir. */
+function origensYoutube(p) {
+  const achados = [], vistos = new Set();
+  const por = (o, tipo) => {
+    if (!o || !o.url || vistos.has(o.url + tipo)) return;
+    vistos.add(o.url + tipo); achados.push({ tipo, titulo: o.titulo || 'sem título', canal: o.canal || '', url: o.url });
+  };
+  for (const c of p.clipes) por(c.origemWeb, 'vídeo');
+  const usadas = new Set();
+  for (const f of faixasDe(p)) for (const t of f.trechos) usadas.add(t.fonte);
+  for (const fo of fontesDe(p)) if (usadas.has(fo.id)) por(fo.origem, 'som');
+  return achados;
+}
+function textoCreditos(lista) {
+  return 'Créditos:\n' + lista.map(o => (o.tipo === 'som' ? 'Som' : 'Vídeo') + ': ' + o.titulo + (o.canal ? ', de ' + o.canal : '') + ' (YouTube) ' + o.url).join('\n');
+}
+function desenharDireitos() {
+  const l = origensYoutube(P);
+  $('ex-direitos').hidden = !l.length;
+  if (!l.length) return;
+  $('ex-direitos-texto').textContent = (l.length === 1 ? 'Há 1 item' : 'Há ' + l.length + ' itens') + ' que você trouxe do YouTube: ' +
+    l.map(o => (o.tipo === 'som' ? 'o som' : 'o vídeo') + ' "' + o.titulo + '"' + (o.canal ? ' de ' + o.canal : '')).join('; ') + '.';
+}
+$('b-ex-creditos').onclick = () => {
+  const l = P ? origensYoutube(P) : [];
+  if (!l.length || !A) return;
+  A.copiar(textoCreditos(l));
+  anunciar('Créditos copiados. Cole na descrição do vídeo quando publicar.');
+};
+
 // ---------- exportar ----------
 let exportado = null, exportandoAgora = false, inicioExport = null;
 function abrirExportar() {
@@ -52,6 +83,7 @@ function abrirExportar() {
   $('ex-nome').value = P.nome;
   if (P.formato) $('ex-formato').value = P.formato;
   $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (P.musica ? ', com música' : '') + (P.narracao ? ', com narração' : '') + (faixasParaMontar(P).length ? ', ' + faixasParaMontar(P).length + ' de ' + MAX_FAIXAS + ' faixas de áudio' : '') + '.';
+  desenharDireitos();
   $('ex-progresso').hidden = true; $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = $('b-revisar-pronto').hidden = true; $('ex-revisao').hidden = true;
   $('b-comecar-export').hidden = false; $('b-cancelar-export').hidden = true;
   if (A) A.fecharTocador();

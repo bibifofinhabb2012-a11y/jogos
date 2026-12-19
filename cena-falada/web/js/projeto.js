@@ -20,7 +20,7 @@ function desenharProjeto() {
     const textos = c.textos.length ? ', ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '';
     const vol = c.volume !== 100 ? ', som em ' + c.volume + ' por cento' : '';
     const ef = resumoEfeitos(c);
-    b.textContent = 'Cena ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'ia' ? ', criado por IA' : c.origem === 'foto' || (c.origem === 'montagem' && c.imagem) ? ', foto' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
+    b.textContent = 'Cena ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'youtube' ? ', do YouTube' : c.origem === 'ia' ? ', criado por IA' : c.origem === 'foto' || (c.origem === 'montagem' && c.imagem) ? ', foto' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
     l.appendChild(b);
   });

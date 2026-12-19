@@ -3,6 +3,7 @@
 // O motor é o BuscaYoutube.java (NewPipe Extractor). Aqui: aviso dos riscos, busca, lista que fala tudo, detalhe e ouvir.
 // Fase 3: baixar o som ou o vídeo (BaixarYoutube.java) e pôr no projeto.
 let ytOrigem = 'projetos';            // de onde abriu: 'projeto' (aba Mídia) ou 'projetos' (tela Projetos)
+let ytCursor = null;                 // cursor aberto na internet: { a, b, pronto }
 let ytBaixando = null;               // download em andamento: { id, tipo, para, projeto, titulo }
 let ytPedido = 0, ytItens = [], ytTemMais = false, ytAberto = null, ytOuvindo = false, ytDetalhePedido = 0;
 
@@ -225,7 +226,7 @@ function ytBotoesBaixar(ligados) {
   $('b-yt-cancelar').hidden = ligados;
 }
 /** para: 'projeto' (entra num projeto) ou 'guardar' (só fica na pasta Música). */
-async function baixarYoutube(tipo, para) {
+async function baixarYoutube(tipo, para, pedaco) {
   if (!ytAberto) return;
   if (!A || !A.youtubeBaixar) { anunciar('Baixar só funciona no app instalado.'); return; }
   if (ytBaixando) { anunciar('Já tem um download em andamento. Espere ou cancele.'); return; }
@@ -243,7 +244,7 @@ async function baixarYoutube(tipo, para) {
   pararYoutube();
   ytBaixarN++;
   const titulo = ytAberto.item ? ytAberto.item.titulo : 'YouTube';
-  ytBaixando = { id: 'y' + ytBaixarN, tipo, para, projeto, titulo };
+  ytBaixando = { id: 'y' + ytBaixarN, tipo, para, projeto, titulo, pedaco: pedaco || null };
   ytBotoesBaixar(false);
   $('yt-baixando').hidden = false;
   $('yt-baixando').textContent = 'Começando…';
@@ -285,8 +286,10 @@ window.youtubeBaixou = (id, json, erro) => {
       const fo = fontePorArquivo(p, { uri: a.uri, nome: a.nome, duracao: a.duracao });
       fo.origem = origem;
       // fica copiado inteiro: é só abrir uma faixa e Colar, ou abrir no cursor para pegar um pedaço
-      trechoCopiado = { uri: fo.uri, nome: fo.nome, duracao: fo.duracao || 0, ini: 0, fim: fo.duracao || 0 };
-      f = 'Pronto. O som de ' + falarTempo(a.duracao || 0) + ' está nos áudios do projeto ' + p.nome + ' e já copiado. Abra uma faixa e toque em Colar.';
+      const ped = b.pedaco;
+      trechoCopiado = { uri: fo.uri, nome: fo.nome, duracao: fo.duracao || 0, ini: ped ? ped.a : 0, fim: ped ? ped.b : fo.duracao || 0 };
+      f = ped ? 'Pronto. O som está nos áudios do projeto ' + p.nome + ' e o pedaço que você marcou, de ' + falarTempo(ped.a) + ' a ' + falarTempo(ped.b) + ', já está copiado. Abra uma faixa e toque em Colar.'
+        : 'Pronto. O som de ' + falarTempo(a.duracao || 0) + ' está nos áudios do projeto ' + p.nome + ' e já copiado. Abra uma faixa e toque em Colar.';
     } else {
       const c = clipeDe(a, 'youtube');
       c.origemWeb = origem;
@@ -300,3 +303,56 @@ window.youtubeBaixou = (id, json, erro) => {
   }
   txt.textContent = f; anunciar(f);
 };
+
+
+// ---- cursor direto da internet (fase 4) ----
+// Abre o cursor de áudio (tela nativa) com o endereço do som no lugar do arquivo. Marcar começo e fim funciona igual;
+// "Copiar o trecho" avisa que o pedaço está marcado, e ao fechar o cursor o som é baixado já com o pedaço copiado.
+function ytEstadoCursor(pos) {
+  const a = ytAudioParaOuvir(), dur = ytAberto.item.duracao || 0;
+  return { uri: a.url, ini: 0, fim: dur, volume: 100, vel: 1, clipe: 1, total: 1, nome: ytAberto.item.titulo, trecho: '',
+    marcaA: ytCursor.a === null ? -1 : ytCursor.a, marcaB: ytCursor.b === null ? -1 : ytCursor.b, pos: Math.max(0, Math.min(pos, dur)) };
+}
+$('b-yt-cursor').onclick = () => {
+  if (!A || !A.abrirCursorFonte) { anunciar('O cursor só existe no app instalado.'); return; }
+  if (!ytAberto) return;
+  const a = ytAudioParaOuvir();
+  if (!a) { anunciar(ytAberto.audios ? 'Esse vídeo não tem som para o cursor.' : 'Ainda estou procurando o som. Espere um instante.'); return; }
+  if (!ytAberto.item.duracao || ytAberto.item.ao_vivo) { anunciar('Não sei a duração desse vídeo, então o cursor não abre.'); return; }
+  if (ytBaixando) { anunciar('Espere o download terminar.'); return; }
+  pararYoutube(); pararMusica(); if (typeof pararFaixa === 'function') pararFaixa();
+  ytCursor = { a: null, b: null, pronto: false };
+  A.abrirCursorFonte(JSON.stringify(ytEstadoCursor(0)));
+};
+{
+  const acaoAntes = window.cursorFonteAcao;
+  window.cursorFonteAcao = (acao, p) => {
+    if (!ytCursor) return acaoAntes(acao, p);
+    if (!A) return;
+    p = Math.round(+p || 0);
+    let fala = '';
+    if (acao === 'marcarA') { ytCursor.a = p; ytCursor.pronto = false; fala = 'Começo marcado em ' + falarTempo(p) + '.'; }
+    else if (acao === 'marcarB') { ytCursor.b = p; ytCursor.pronto = false; fala = 'Fim marcado em ' + falarTempo(p) + '.'; }
+    else if (acao === 'copiar') {
+      const { a, b } = ytCursor;
+      if (a === null || b === null) fala = 'Marque o começo e o fim do trecho primeiro.';
+      else if (Math.abs(b - a) <= 50) fala = 'O trecho marcado está vazio.';
+      else { ytCursor.pronto = true; fala = 'Pedaço de ' + falarTempo(Math.min(a, b)) + ' a ' + falarTempo(Math.max(a, b)) + ' marcado. Feche o cursor e eu baixo o som já com ele copiado.'; }
+    } else if (acao === 'desfazer') {
+      if (ytCursor.pronto) { ytCursor.pronto = false; fala = 'Pedaço desmarcado, as marcas continuam.'; }
+      else if (ytCursor.b !== null) { ytCursor.b = null; fala = 'Fim desmarcado.'; }
+      else if (ytCursor.a !== null) { ytCursor.a = null; fala = 'Começo desmarcado.'; }
+      else fala = 'Nada para desfazer.';
+    } else fala = 'Ação desconhecida: ' + acao + '.';
+    A.cursorAtualizar(JSON.stringify(ytEstadoCursor(p)), fala);
+  };
+  const fechouAntes = window.cursorFonteFechou;
+  window.cursorFonteFechou = () => {
+    if (!ytCursor) return fechouAntes();
+    const c = ytCursor; ytCursor = null;
+    if (telaAtual !== 'youtube') return;
+    if (c.pronto) { baixarYoutube('audio', 'projeto', { a: Math.min(c.a, c.b), b: Math.max(c.a, c.b) }); return; }
+    anunciar('De volta ao vídeo.' + (c.a !== null || c.b !== null ? ' As marcas não foram guardadas: para baixar o pedaço, use Copiar o trecho no cursor.' : ''));
+    setTimeout(() => $('b-yt-cursor').focus(), 350);
+  };
+}

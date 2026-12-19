@@ -12,7 +12,7 @@ if (CFG.economia === undefined) CFG.economia = true;
 // sem leitor de tela, o guia padrão passa a ser o desenhado na tela (quem já escolheu outro fica com o seu)
 if (!CFG.migrouVisual) { CFG.migrouVisual = true; if (!leitorLigado && !CFG.guiaEscolhido) { CFG.guiaGravando = 'tela'; CFG.liveGuia = 'tela'; CFG.guiaAntes = 'pedido'; } }
 const ICONES = {
-  'b-yt-abrir': '🔎', 'b-yt-abrir-hub': '🔎', 'b-yt-buscar': '🔎', 'b-yt-colar': '📋', 'b-yt-ouvir': '▶', 'b-yt-copiar': '📋', 'b-yt-mais': '➕', 'b-yt-baixar-audio': '🎵', 'b-yt-baixar-video': '🎬', 'b-yt-guardar-audio': '💾', 'b-yt-cancelar': '✖',
+  'b-yt-abrir': '🔎', 'b-yt-abrir-hub': '🔎', 'b-yt-buscar': '🔎', 'b-yt-colar': '📋', 'b-yt-ouvir': '▶', 'b-yt-copiar': '📋', 'b-yt-mais': '➕', 'b-yt-cursor': '✂', 'b-yt-baixar-audio': '🎵', 'b-yt-baixar-video': '🎬', 'b-yt-guardar-audio': '💾', 'b-yt-cancelar': '✖',
   'b-cursor-projeto': '🎯', 'b-mini-cursor': '🎯', 'b-lista-falada': '📜',
   'b-porta-gravar': '⏺', 'b-porta-projetos': '🎞', 'b-projeto-criar': '➕',
   'b-slides-novo': '🎙', 'b-som-novo': '🎵', 'b-audio-novo': '🎚', 'b-obter-chave': '🔑', 'b-obter-pixabay': '🔑', 'b-obter-pexels': '🔑', 'b-atualizar': '⬇', 'at-procurar': '🔄',

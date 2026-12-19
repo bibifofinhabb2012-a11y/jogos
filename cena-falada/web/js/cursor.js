@@ -141,7 +141,7 @@ $('b-voltar-exportar').onclick = () => {
 // voltar do Android
 window.voltarAndroid = () => {
   if ($('pergunta').open) { $('pg-cancelar').click(); return true; }
-  const mapa = { ajustes: 'b-voltar-ajustes', bipes: 'b-voltar-bipes', live: 'b-voltar-live', fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda', ia: 'b-voltar-ia', fotos: 'b-voltar-fotos', foto: 'b-voltar-foto' };
+  const mapa = { ajustes: 'b-voltar-ajustes', bipes: 'b-voltar-bipes', live: 'b-voltar-live', fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', gravarmenu: 'b-voltar-gravarmenu', projetos: 'b-voltar-projetos', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda', ia: 'b-voltar-ia', fotos: 'b-voltar-fotos', foto: 'b-voltar-foto' };
   if (!mapa[telaAtual]) return false;
   $(mapa[telaAtual]).click();
   return true;

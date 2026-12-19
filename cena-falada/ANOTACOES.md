@@ -161,6 +161,18 @@ Gravador e editor de vídeo para quem usa leitor de tela. Pedido dela: "um grava
 - APK em `downloads/cena-falada.apk`, link direto pela branch, e `downloads/cena-falada.json` (versão, tamanho, sha256, novidades) para a atualização automática. O próprio fluxo põe lá (passo "Pôr o APK em downloads/", com `contents: write`), só se o certificado for o da chave fixa; a sessão do Claude não consegue baixar artefatos do Actions (endereço de download bloqueado).
 - Cópia diária no repositório privado `elliphas/apps` (fluxo "Copiar do repositório original"; o trabalho é feito no original), com o segredo `VOZ_FRASE` cadastrado lá também. Os fluxos de APK só rodam por push nas pastas do app (o disparo manual só vale para fluxos que estão na `main`). Conferir o certificado no `chave.txt` dos dois lados. O Actions de lá precisou ser ligado à mão na primeira vez (aba Actions do repositório).
 
+## Linear 4.0: o projeto no centro (plano de 19/12/2026)
+
+Decidido na conversa: o Linear cria projeto; tudo em volta é ferramenta para editar esse projeto, que resulta num vídeo.
+
+- **Início com 3 portas** (feito, passo 1): Gravar um vídeo (`tela-gravarmenu`: gravar, fotos, webcam), Transmissão ao vivo (`b-live-abrir`, abre a tela da live) e Projetos (`tela-projetos`: criar projeto, lista, começar já com importar/montagem/slides/IA, ferramentas de áudio, Minhas fotos). Ajustes embaixo. `mostrar('inicio', foco)` leva sozinho à tela onde o botão do foco mora (`nucleo.js`), então os "voltar" antigos não mudaram.
+- **Passo 2 (a fazer):** gravar e importar perguntam em qual projeto entra o clipe (último aberto, novo, ou só galeria), lembrando a resposta. Estúdio de áudio e "Tirar o som" passam para dentro do projeto (aba de áudio).
+- **Passo 3 (a fazer, Opus):** fontes e trechos. O projeto guarda **Mídia** (fontes carregadas uma vez: música de 5 min, discurso de 10 min) e a linha do tempo guarda **trechos** que apontam para a fonte com início, fim e onde entram (`P.faixas[k].trechos[]`, hoje cada faixa tem uma fonte só). Marcar A/B, copiar trecho, colar no ponto do cursor. A aba Voz acaba: vira "Gravar voz aqui" em qualquer faixa. `Exportador.montar` já faz uma sequência por faixa com `addGap`; vários trechos viram vários itens da sequência. Risco: a prévia (`CompositionPlayer`) com 4 faixas e vários trechos.
+- **Passo 4 (a fazer):** abas em seis cômodos: Linha do tempo, Mídia, Áudio, Texto e efeitos, Criar com ajuda, Resultado. Lista falada da linha do tempo ("Faixa 1: música, 0:30 a 1:00, entra em 0:10").
+- **Passo 5 (a fazer, Opus):** cursor do projeto (atravessa as emendas) com saltos por emenda, silêncio, quadro preto e marcadores com nome; imagem do quadro opcional para quem enxerga (desligada por padrão).
+- **Fora do 4.0 (no `CADERNO.md`):** descrever o quadro com IA e transcrição do discurso.
+- Também: fade por trecho, "abaixar a música" automático sob a voz, desfazer do projeto todo, duplicar projeto, "ouvir só a emenda" para qualquer trecho.
+
 ## Ideias para depois
 
 - Cursor de mídia por gestos, "pegar como se pegasse na mão": deixar o jeito de tratar arquivos num projeto (fotos, vídeos, cortar, colar, mesclar) mais intuitivo, decidindo entre celular e PC pro fluxo de precisão.

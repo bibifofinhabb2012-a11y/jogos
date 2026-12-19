@@ -21,26 +21,45 @@
 
 <!-- ============ INÍCIO ============ -->
 <section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
-  <header class="marca"><h1 id="t-inicio" tabindex="-1">Linear Video</h1><p class="lema">Gravar, editar e mandar vídeos</p></header>
-  <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
-  <button class="grande" id="b-fotos-novo">Tirar fotos</button>
-  <button class="grande" id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
-  <button class="grande" id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
-  <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
-  <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
-  <button id="b-importar-novo">Editar um vídeo da galeria</button>
-  <button id="b-live-abrir">Fazer uma live</button>
-  <button id="b-webcam-novo">Usar o celular como webcam do computador</button>
-  <button id="b-ia-novo">Criar um vídeo com IA</button>
+  <header class="marca"><h1 id="t-inicio" tabindex="-1">Linear Video</h1><p class="lema">Tudo vira um projeto, e o projeto vira um vídeo</p></header>
+  <button class="grande porta" id="b-porta-gravar">Gravar um vídeo<span class="porta-desc">A câmera e tudo para produzir. O vídeo entra num projeto.</span></button>
+  <button class="grande porta" id="b-live-abrir">Transmissão ao vivo<span class="porta-desc">Escolha onde transmitir e converse com quem assiste.</span></button>
+  <button class="grande porta" id="b-porta-projetos">Projetos<span class="porta-desc" id="porta-projetos-desc"></span></button>
   <button class="grande" id="b-atualizar" hidden>Atualizar</button>
-  <h2>Meus projetos</h2>
-  <div id="lista-projetos"></div>
-  <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Cada vídeo que você grava ou traz da galeria vira um projeto, que pode ter vários clipes.</p>
-  <button id="b-fotos-lista">Minhas fotos</button>
-  <h2>Mais</h2>
+  <h2>Ajustes</h2>
   <button id="b-config">Configurações e descrição por IA</button>
   <button id="b-ajuda">Como usar</button>
   <button id="b-ct-nativo">Cursor de áudio (protótipo, não é recurso final)</button>
+</section>
+
+<!-- ============ GRAVAR (porta 1) ============ -->
+<section id="tela-gravarmenu" class="tela" aria-labelledby="t-gravarmenu" hidden>
+  <h1 id="t-gravarmenu" tabindex="-1">Gravar</h1>
+  <p class="ajuda">Tudo o que a câmera faz. O que você gravar entra num projeto: o app pergunta qual, ou cria um novo.</p>
+  <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
+  <button id="b-fotos-novo">Tirar fotos</button>
+  <button id="b-webcam-novo">Usar o celular como webcam do computador</button>
+  <button id="b-voltar-gravarmenu" class="voltar-projeto">Voltar ao início</button>
+</section>
+
+<!-- ============ PROJETOS (porta 3) ============ -->
+<section id="tela-projetos" class="tela" aria-labelledby="t-projetos" hidden>
+  <h1 id="t-projetos" tabindex="-1">Projetos</h1>
+  <button class="grande" id="b-projeto-criar">Criar um projeto novo</button>
+  <h2>Meus projetos</h2>
+  <div id="lista-projetos"></div>
+  <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Crie um, ou comece por uma das opções abaixo: cada uma já cria o projeto para você.</p>
+  <h2>Começar um projeto já com</h2>
+  <button id="b-importar-novo">Editar um vídeo da galeria</button>
+  <button id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
+  <button id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
+  <button id="b-ia-novo">Criar um vídeo com IA</button>
+  <h2>Ferramentas de áudio</h2>
+  <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
+  <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
+  <h2>Biblioteca</h2>
+  <button id="b-fotos-lista">Minhas fotos</button>
+  <button id="b-voltar-projetos" class="voltar-projeto">Voltar ao início</button>
 </section>
 
 <!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->

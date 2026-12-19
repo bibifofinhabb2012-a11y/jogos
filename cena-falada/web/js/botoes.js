@@ -131,10 +131,21 @@ $('b-apagar-projeto').onclick = () => {
   const n = P.nome;
   projetos = projetos.filter(p => p !== P); P = null; salvar();
   $('b-apagar-projeto').textContent = 'Apagar o projeto';
-  desenharInicio(); mostrar('inicio'); anunciar('Projeto ' + n + ' apagado.');
+  desenharInicio(); mostrar('projetos'); anunciar('Projeto ' + n + ' apagado.');
 };
 function pararMusica() { if (ouvindoMusica && A) { A.fecharTocador(); ouvindoMusica = false; $('b-ouvir-musica').textContent = 'Ouvir a música'; } }
-$('b-voltar-projeto').onclick = () => { pararMusica(); desenharInicio(); mostrar('inicio'); };
+$('b-voltar-projeto').onclick = () => { pararMusica(); desenharInicio(); mostrar('projetos', 'b-projeto-criar'); };
+$('b-porta-gravar').onclick = () => mostrar('gravarmenu');
+$('b-voltar-gravarmenu').onclick = () => mostrar('inicio', 'b-porta-gravar');
+$('b-porta-projetos').onclick = () => { desenharInicio(); mostrar('projetos'); };
+$('b-voltar-projetos').onclick = () => mostrar('inicio', 'b-porta-projetos');
+$('b-projeto-criar').onclick = async () => {
+  const n = await perguntar('Nome do projeto', '');
+  if (n === null) return;
+  const p = novoProjeto(n.trim() || undefined);
+  abrirProjeto(p);
+  anunciar('Projeto ' + p.nome + ' criado. Ele está vazio: grave, traga clipes ou use a montagem.');
+};
 
 $('b-tocar').onclick = () => {
   if (!A) return;

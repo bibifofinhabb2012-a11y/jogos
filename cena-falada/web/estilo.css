@@ -138,3 +138,7 @@ button.foto-tirar { min-height: 44px; font-size: 0.92rem; margin-top: -2px; marg
 button.voltar-projeto { margin-top: 12px; }
 .barra-projeto.tocando #b-mini-tocar { border-color: var(--destaque); }
 body.economia .barra-projeto { box-shadow: none; }
+
+/* 4.0: as 3 portas do início, cada uma com uma frase curta embaixo (a frase fica no mesmo botão, então o leitor fala tudo junto) */
+button.porta { text-align: left; min-height: 96px; margin: 10px 0; }
+button.porta .porta-desc { display: block; margin-top: 4px; font-size: 0.95rem; font-weight: 400; color: var(--suave); }

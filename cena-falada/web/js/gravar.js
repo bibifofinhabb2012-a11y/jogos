@@ -159,7 +159,7 @@ function sairDaGravacao() {
   if (modoCamera === 'webcam') { fecharWebcam(); modoCamera = 'video'; desenharModo(); desenharInicio(); mostrar('inicio', 'b-webcam-novo'); return; }
   if (modoCamera === 'foto' && !destinoGravacao) { if (fotosDaVez) { abrirFotos(); return; } desenharInicio(); mostrar('inicio', 'b-fotos-novo'); return; }
   if (destinoGravacao && destinoGravacao.clipes.length) abrirProjeto(destinoGravacao);
-  else { if (destinoGravacao && !destinoGravacao.clipes.length) { projetos = projetos.filter(x => x !== destinoGravacao); salvar(); } desenharInicio(); mostrar('inicio'); }
+  else { if (destinoGravacao && !destinoGravacao.clipes.length) { projetos = projetos.filter(x => x !== destinoGravacao); salvar(); } desenharInicio(); mostrar('inicio', 'b-gravar-novo'); }
 }
 
 // ---------- arquivos ----------

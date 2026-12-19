@@ -327,7 +327,7 @@ const DIAG_LISTAS = {
     const raiz = $('dg-lista'); raiz.textContent = '';
     areas.forEach(([area]) => {
       const h = document.createElement('h3'); h.textContent = area; raiz.appendChild(h);
-      const marcar = document.createElement('button'); marcar.textContent = 'Marcar tudo desta área como funcionou';
+      const marcar = document.createElement('button'); marcar.textContent = 'Marcar tudo desta área como funcionou'; marcar.setAttribute('aria-label', 'Marcar tudo de ' + area + ' como funcionou');
       marcar.onclick = () => { itens.filter((i) => i.area === area).forEach((i) => { ficha(i.n).s = 1; atualizar(i.n); }); guardar(); falar('Tudo de ' + area + ' marcado como funcionou.'); };
       raiz.appendChild(marcar);
       const ul = document.createElement('ul'); ul.className = 'lista'; raiz.appendChild(ul);

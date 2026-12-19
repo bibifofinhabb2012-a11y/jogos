@@ -383,7 +383,7 @@ function montarArtes() {
     const fs = document.createElement('fieldset'); fs.className = 'arte';
     const lg = document.createElement('legend'); lg.textContent = a.nome; fs.appendChild(lg);
     const idSel = 'ar-' + a.id;
-    const rot = document.createElement('label'); rot.htmlFor = idSel; rot.textContent = 'Qual arte usar'; fs.appendChild(rot);
+    const rot = document.createElement('label'); rot.htmlFor = idSel; rot.textContent = 'Qual arte usar em ' + a.nome; fs.appendChild(rot);
     const sel = document.createElement('select'); sel.id = idSel;
     const opcoes = [['padrao', a.id === 'fundo' ? 'A do app: as cores do tema' : 'A do app']];
     if (ARTES_ENCOMENDADAS[a.id]) opcoes.push(['encomendada', 'Arte encomendada: ' + ARTES_ENCOMENDADAS[a.id].autor]);
@@ -397,14 +397,14 @@ function montarArtes() {
       falar('Pronto.');
     };
     fs.appendChild(sel);
-    const bEsc = document.createElement('button'); bEsc.textContent = 'Escolher imagem do celular'; bEsc.dataset.icone = 'pincel';
+    const bEsc = document.createElement('button'); bEsc.textContent = 'Escolher imagem do celular'; bEsc.setAttribute('aria-label', 'Escolher imagem do celular para ' + a.nome); bEsc.dataset.icone = 'pincel';
     bEsc.onclick = () => { falar('Escolha a imagem.'); A.escolherArte(perfilId, a.id); };
     fs.appendChild(bEsc);
-    const bVer = document.createElement('button'); bVer.textContent = 'Mostrar esta arte (para quem enxerga conferir)';
+    const bVer = document.createElement('button'); bVer.textContent = 'Mostrar esta arte (para quem enxerga conferir)'; bVer.setAttribute('aria-label', 'Mostrar a arte ' + a.nome + ' (para quem enxerga conferir)');
     bVer.onclick = () => mostrarArte(a.id);
     fs.appendChild(bVer);
     if (atual.url) {
-      const bTirar = document.createElement('button'); bTirar.className = 'perigo'; bTirar.textContent = 'Tirar a imagem do celular';
+      const bTirar = document.createElement('button'); bTirar.className = 'perigo'; bTirar.textContent = 'Tirar a imagem do celular'; bTirar.setAttribute('aria-label', 'Tirar a imagem do celular de ' + a.nome);
       bTirar.onclick = () => {
         A.apagarArquivoPerfil(perfilId, a.id);
         CFG.artes[a.id] = { modo: 'padrao', credito: arte(a.id).credito || '' }; salvarCfg(); aplicarAparencia(); montarArtes();

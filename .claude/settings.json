@@ -24,7 +24,13 @@
       "Bash(git branch:*)",
       "Bash(git checkout:*)",
       "Bash(git push -u origin claude/*)",
-      "Bash(git push origin claude/*)"
+      "Bash(git push origin claude/*)",
+      "Bash(rm:/tmp/claude-*)",
+      "Bash(rm -rf /tmp/claude-*)",
+      "Bash(git rm:*)",
+      "Bash(git clean -n:*)",
+      "Bash(npm install:*)",
+      "Bash(npm ci:*)"
     ]
   },
   "hooks": {

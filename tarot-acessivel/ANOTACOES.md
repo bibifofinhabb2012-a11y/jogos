@@ -45,7 +45,7 @@ O que mudou em cada versão está em `tarot-acessivel/HISTORICO.md` (fora deste 
 - Página: `python3 -m http.server` em `web/` e Playwright; sem `window.Android` a página usa uma ponte de mentira (baralhos no localStorage, `window.__teste` guarda as imagens mandadas).
 - Servidor da mesa: em `mesa/`, copie `../web/sinos.js` para `sinos.txt` e `../web/sons/*.mp3` para `sons/` (o fluxo faz isso; estão no .gitignore), `npm install` e `npx wrangler dev --port 8787`. Na página do app, `window.__servidorMesa = 'http://127.0.0.1:8787'` antes de carregar troca o endereço.
 - Diário (1.50): `node tarot-acessivel/ferramentas/testar_diario.js` (junção em Node e a tela no Chromium).
-- Java: o Maven Central devolveu 429 nesta máquina; dá para checar com `javac` contra `android.jar` e um FileProvider de mentira. O APK sai no Actions.
+- Java: com `sdk.dir=/opt/android-sdk` em `tarot-acessivel/local.properties` (arquivo ignorado pelo git), `./gradlew --no-daemon :app:compileDebugJavaWithJavac` compila o app inteiro aqui (o androidx já está em cache). Se o Maven devolver 429 e o cache faltar, dá para checar com `javac` contra `android.jar` e stubs. O APK sai no Actions.
 
 ## Publicar
 

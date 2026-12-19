@@ -352,6 +352,13 @@ public class Ponte {
     /** 4.0: cursor num áudio inteiro do projeto (json: uri, ini 0, fim = duração, nome, trecho, marcaA, marcaB, pos). Ações: window.cursorFonteAcao. */
     @JavascriptInterface public void abrirCursorFonte(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorNativo.class).putExtra("fonte", json)); }
 
+    /** 4.0: busca não oficial no YouTube. filtro: tudo, musicas, videos. Resposta: window.youtubeResultados(id, json, erro). */
+    @JavascriptInterface public void youtubeBuscar(String id, String texto, String filtro) { BuscaYoutube.buscar(tela, id, texto, filtro); }
+    /** Mais resultados da última busca, pela mesma resposta. */
+    @JavascriptInterface public void youtubeMais(String id) { BuscaYoutube.mais(tela, id); }
+    /** Título, canal, duração e endereços de áudio e vídeo. Resposta: window.youtubeDetalhes(id, json, erro). */
+    @JavascriptInterface public void youtubeDetalhes(String id, String url) { BuscaYoutube.detalhes(tela, id, url); }
+
     /** 4.0: cursor do projeto inteiro (json: nome, pos, cenas [id, uri, nome, ini, fim, vel, volume, foto, temAudio], marcadores [nome, pos]). */
     @JavascriptInterface public void abrirCursorProjeto(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorProjeto.class).putExtra("projeto", json)); }
 

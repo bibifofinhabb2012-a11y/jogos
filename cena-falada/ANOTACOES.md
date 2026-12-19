@@ -173,6 +173,17 @@ Decidido na conversa: o Linear cria projeto; tudo em volta é ferramenta para ed
 - **Fora do 4.0 (no `CADERNO.md`):** descrever o quadro com IA e transcrição do discurso.
 - Também: fade por trecho, "abaixar a música" automático sob a voz, desfazer do projeto todo, duplicar projeto, "ouvir só a emenda" para qualquer trecho.
 
+## Busca não oficial no YouTube (plano de 19/12/2026)
+
+Pedido: buscar como no Snaptube e pôr no projeto. Biblioteca: NewPipe Extractor (`com.github.TeamNewPipe:NewPipeExtractor`, JitPack, GPL 3), sem API do Google, sem chave, sem login. Precisa de `coreLibraryDesugaring` (`desugar_jdk_libs_nio`). APK de depuração: 52,1 → 56,4 MB.
+- **Riscos avisados:** termos do YouTube proíbem baixar (sem conta, então só bloqueio temporário por "não é robô"); direitos autorais ao publicar (reclamação, som cortado, aviso; 3 avisos derrubam o canal); quebra quando o YouTube muda (subir a versão da biblioteca e lançar); GPL 3 obriga abrir o código se o APK for distribuído; fora da Play Store; dados móveis.
+- **Fase 1 (feita):** `BuscaYoutube.java` (fila própria, `Baixador` com HttpURLConnection, erros em português) e na `Ponte`: `youtubeBuscar(id, texto, filtro)` e `youtubeMais(id)` → `window.youtubeResultados(id, json, erro)`; `youtubeDetalhes(id, url)` → `window.youtubeDetalhes(id, json, erro)`. Resultado: `itens` (url, titulo, canal, duracao ms, views, quando ms, curto, ao_vivo) e `temMais`; detalhes com `audios` (url, formato, mime, ext, kbps, idioma) e `videos` (url, resolucao, altura, formato, soImagem). `detalhesAgora(url)` serve ao download (os endereços vencem em horas).
+- **Medido na JVM (v0.27.1):** busca 0,4 a 1,2 s, 20 por página; mais resultados 0,5 s; detalhes 0,6 a 1 s; youtu.be, Shorts e music.youtube.com abrem; vídeo inexistente dá erro em português. O filtro `music_songs` volta vazio sem erro: "Músicas" usa `music_videos` e cai para a busca geral se vier vazio. Datas em texto vêm em inglês: a página formata pelo `quando`.
+- **Não deu para testar aqui:** o download. Os endereços são presos ao IP de quem pediu e a rede da sessão sai por IP diferente a cada conexão (403). No celular pedido e download saem do mesmo IP, como no NewPipe.
+- **Fase 2 (Sonnet):** tela da busca na aba Mídia e na tela Projetos, aviso dos riscos no primeiro uso, lista acessível, detalhe, colar link, datas "há 3 anos".
+- **Fase 3 (Opus):** download em serviço com andamento falado, só Wi-Fi opcional; áudio vira fonte do projeto; vídeo junta imagem e som pela Media3 (sem vídeo com som junto acima de 360p).
+- **Fase 4 (Sonnet):** cursor tocando da internet antes de baixar, origem guardada na fonte, aviso de direitos ao exportar e créditos no fim.
+
 ## Ideias para depois
 
 - Cursor de mídia por gestos, "pegar como se pegasse na mão": deixar o jeito de tratar arquivos num projeto (fotos, vídeos, cortar, colar, mesclar) mais intuitivo, decidindo entre celular e PC pro fluxo de precisão.

@@ -53,6 +53,8 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+        // NewPipe Extractor usa java.time e java.nio do Java 11, que o Android só tem a partir do 8 e do 13
+        coreLibraryDesugaringEnabled true
     }
 }
 
@@ -77,4 +79,7 @@ dependencies {
     implementation 'com.google.mlkit:segmentation-selfie:16.0.0-beta6'
     // lives: transmissão RTMP/RTMPS para várias redes ao mesmo tempo
     implementation 'com.github.pedroSG94.RootEncoder:library:2.8.2'
+    // busca não oficial no YouTube (4.0), a mesma biblioteca do NewPipe; GPL 3. Quando o YouTube muda, subir a versão.
+    implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
 }

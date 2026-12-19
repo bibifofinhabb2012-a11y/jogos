@@ -157,6 +157,7 @@ window.revisao = (id, json, erro) => {
 // ---------- configurações ----------
 function desenharConfig() {
   desenharAparencia();
+  $('cf-destino').value = CFG.destino || 'perguntar';
   $('cf-descricao').value = CFG.descricao; $('cf-chave').value = CFG.chave; $('cf-modelo').value = CFG.modelo;
   $('cf-qualidade').value = CFG.qualidade; $('cf-revisar').value = CFG.revisar === 'nao' ? 'nao' : 'sim'; $('cf-guia-antes').value = CFG.guiaAntes;
   for (const f of CAMPOS_LIVE) if (f.c) $('cf-' + f.c).value = CFG[f.c] || '';

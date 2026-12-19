@@ -62,6 +62,15 @@
   <button id="b-voltar-projetos" class="voltar-projeto">Voltar ao início</button>
 </section>
 
+<!-- ============ EM QUAL PROJETO (4.0) ============ -->
+<dialog id="destino" aria-labelledby="ds-titulo">
+  <h2 id="ds-titulo" tabindex="-1">Em qual projeto entra?</h2>
+  <button id="ds-ultimo"></button>
+  <button id="ds-novo">Num projeto novo</button>
+  <label class="marcar"><input type="checkbox" id="ds-lembrar"> Lembrar a minha escolha</label>
+  <button id="ds-cancelar" type="button">Cancelar</button>
+</dialog>
+
 <!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->
 <dialog id="pergunta" aria-labelledby="pg-titulo">
   <form method="dialog" id="pg-form">
@@ -1065,6 +1074,12 @@
   <p id="cf-desempenho" class="caixa" hidden tabindex="-1"></p>
   <h2>Atualizações</h2>
   <p id="at-estado" class="ajuda" aria-live="polite"></p>
+  <label for="cf-destino">Ao gravar ou trazer um vídeo</label>
+  <select id="cf-destino">
+    <option value="perguntar">Perguntar em qual projeto entra</option>
+    <option value="ultimo">Entrar sempre no último projeto aberto</option>
+    <option value="novo">Criar sempre um projeto novo</option>
+  </select>
   <label for="cf-atualizar">Versões novas</label>
   <select id="cf-atualizar">
     <option value="sozinho">Atualizar sozinho: baixa no Wi-Fi e instala quando o app está parado no início</option>

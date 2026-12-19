@@ -1,7 +1,7 @@
 'use strict';
 // ---------- botões ----------
-$('b-gravar-novo').onclick = () => abrirGravacao(null);
-$('b-importar-novo').onclick = () => { destinoArquivos = null; if (A) A.escolherVideos(); };
+$('b-gravar-novo').onclick = async () => { const p = await escolherDestino(); if (p !== undefined) abrirGravacao(p); };
+$('b-importar-novo').onclick = async () => { const p = await escolherDestino(); if (p === undefined) return; destinoArquivos = p; if (A) A.escolherVideos(); };
 $('b-config').onclick = () => { desenharConfig(); mostrar('config'); };
 $('b-live-abrir').onclick = abrirLive;
 $('b-live').onclick = () => { if (liveNoAr || liveComecando) encerrarLive(); else entrarAoVivo(); };
@@ -190,3 +190,5 @@ $('b-marca-a').onclick = () => marcarA();
 $('b-marca-b').onclick = () => marcarB();
 $('b-ouvir-trecho').onclick = () => { if (A && marcaA !== null && marcaB !== null) A.trecho(Math.min(marcaA, marcaB), Math.max(marcaA, marcaB)); };
 $('b-tirar-trecho').onclick = tirarTrecho;
+
+$('cf-destino').onchange = () => { CFG.destino = $('cf-destino').value; salvar(); anunciar('Guardado.'); };

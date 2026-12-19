@@ -2,7 +2,8 @@
 // ---------- projeto ----------
 function abrirProjeto(p, foco) {
   if (P !== p) abaAtual = abasGuardadas[p.id] || 'cenas';
-  P = p; desenharProjeto(); mostrar('projeto', foco);
+  P = p; if (CFG.ultimoProjeto !== p.id) { CFG.ultimoProjeto = p.id; salvar(); }
+  desenharProjeto(); mostrar('projeto', foco);
 }
 function descricaoCurta(c) {
   if (!c.desc) return '';
@@ -54,3 +55,29 @@ function opcoesVolume(sel, max) {
 }
 opcoesVolume($('pr-vol-musica'), 100);
 opcoesVolume($('cl-volume'), 200);
+
+// ---------- 4.0: em qual projeto entra o que for gravado ou trazido ----------
+/** Devolve o projeto (ou null para criar um novo na hora) ou undefined se a pessoa cancelar. */
+function escolherDestino() {
+  const ult = projetos.find(x => x.id === CFG.ultimoProjeto) || null;
+  const modo = CFG.destino || 'perguntar';
+  if (modo === 'novo' || (modo === 'ultimo' && !ult)) return Promise.resolve(null);
+  if (modo === 'ultimo') return Promise.resolve(ult);
+  if (!projetos.length) return Promise.resolve(null);
+  return new Promise(ok => {
+    const d = $('destino');
+    $('ds-ultimo').hidden = !ult;
+    if (ult) $('ds-ultimo').textContent = 'No projeto ' + ult.nome + ', que você abriu por último';
+    $('ds-lembrar').checked = false;
+    const fim = (v, escolha) => {
+      if (escolha && $('ds-lembrar').checked) { CFG.destino = escolha; salvar(); anunciar('Escolha guardada. Dá para mudar em Configurações.'); }
+      d.onclose = null; if (d.open) d.close(); ok(v);
+    };
+    $('ds-ultimo').onclick = () => fim(ult, 'ultimo');
+    $('ds-novo').onclick = () => fim(null, 'novo');
+    $('ds-cancelar').onclick = () => fim(undefined);
+    d.onclose = () => fim(undefined);
+    d.showModal();
+    setTimeout(() => $('ds-titulo').focus(), 60);
+  });
+}

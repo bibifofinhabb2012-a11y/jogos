@@ -169,7 +169,8 @@ final class BuscaYoutube {
         if (v.getContent() == null || !v.getContent().startsWith("http")) return;
         vi.put(new JSONObject().put("url", v.getContent()).put("resolucao", v.getResolution()).put("altura", v.getHeight())
                 .put("formato", v.getFormat() == null ? "" : v.getFormat().getName())
-                .put("mime", v.getFormat() == null ? "" : v.getFormat().getMimeType()).put("soImagem", soImagem));
+                .put("mime", v.getFormat() == null ? "" : v.getFormat().getMimeType()).put("soImagem", soImagem)
+                .put("codec", v.getCodec() == null ? "" : v.getCodec()));
     }
 
     private static String lista(List<InfoItem> itens, boolean temMais) throws Exception {

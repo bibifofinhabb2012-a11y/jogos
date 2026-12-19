@@ -20,31 +20,42 @@ import android.os.PowerManager;
 public class ServicoExportar extends Service {
     private PowerManager.WakeLock cpu;
 
-    static void ligar(Context c) { mandar(c, -1); }
+    /** Exportando tem prioridade: o download do YouTube não troca o aviso nem desliga o serviço no meio de uma exportação. */
+    private static volatile boolean exportando = false, baixandoYt = false;
 
-    static void progresso(Context c, int pct) { mandar(c, pct); }
+    static void ligar(Context c) { exportando = true; mandar(c, -1, false); }
 
-    private static void mandar(Context c, int pct) {
+    static void progresso(Context c, int pct) { exportando = true; mandar(c, pct, false); }
+
+    /** 4.0: download do YouTube com a tela apagada. */
+    static void baixando(Context c, int pct) { baixandoYt = true; if (!exportando) mandar(c, pct, true); }
+
+    static void fimBaixar(Context c) { baixandoYt = false; if (!exportando) parar(c); }
+
+    private static void mandar(Context c, int pct, boolean baixar) {
         try {
-            Intent i = new Intent(c, ServicoExportar.class).putExtra("pct", pct);
+            Intent i = new Intent(c, ServicoExportar.class).putExtra("pct", pct).putExtra("baixar", baixar);
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
         } catch (Exception e) { /* sem o aviso a exportação segue, só sem proteção */ }
     }
 
-    static void desligar(Context c) { try { c.stopService(new Intent(c, ServicoExportar.class)); } catch (Exception e) { /* já parou */ } }
+    static void desligar(Context c) { exportando = false; if (baixandoYt) { mandar(c, -1, true); return; } parar(c); }
+
+    private static void parar(Context c) { try { c.stopService(new Intent(c, ServicoExportar.class)); } catch (Exception e) { /* já parou */ } }
 
     @Override
     @SuppressWarnings("deprecation")
     public int onStartCommand(Intent intent, int flags, int startId) {
         int pct = intent == null ? -1 : intent.getIntExtra("pct", -1);
+        boolean baixar = intent != null && intent.getBooleanExtra("baixar", false);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm != null)
             nm.createNotificationChannel(new NotificationChannel("exportar", "Exportação", NotificationManager.IMPORTANCE_LOW));
         PendingIntent abrir = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "exportar") : new Notification.Builder(this);
-        b.setSmallIcon(android.R.drawable.stat_sys_upload)
-                .setContentTitle("Linear Video: exportando")
+        b.setSmallIcon(baixar ? android.R.drawable.stat_sys_download : android.R.drawable.stat_sys_upload)
+                .setContentTitle(baixar ? "Linear Video: baixando do YouTube" : "Linear Video: exportando")
                 .setContentText(pct >= 0 ? pct + " por cento. Pode apagar a tela." : "Pode apagar a tela; eu continuo.")
                 .setContentIntent(abrir).setOngoing(true).setOnlyAlertOnce(true)
                 .setProgress(100, Math.max(0, pct), pct < 0);

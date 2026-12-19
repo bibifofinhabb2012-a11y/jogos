@@ -191,4 +191,5 @@ $('b-marca-b').onclick = () => marcarB();
 $('b-ouvir-trecho').onclick = () => { if (A && marcaA !== null && marcaB !== null) A.trecho(Math.min(marcaA, marcaB), Math.max(marcaA, marcaB)); };
 $('b-tirar-trecho').onclick = tirarTrecho;
 
+$('cf-yt-wifi').onchange = () => { CFG.ytSoWifi = $('cf-yt-wifi').checked; salvar(); anunciar($('cf-yt-wifi').checked ? 'Só no Wi-Fi.' : 'Baixa também nos dados móveis.'); };
 $('cf-destino').onchange = () => { CFG.destino = $('cf-destino').value; salvar(); anunciar('Guardado.'); };

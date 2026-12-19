@@ -1,8 +1,9 @@
 'use strict';
 // ---------- busca não oficial no YouTube (4.0, fase 2: tela) ----------
 // O motor é o BuscaYoutube.java (NewPipe Extractor). Aqui: aviso dos riscos, busca, lista que fala tudo, detalhe e ouvir.
-// Baixar para o projeto é a fase 3.
+// Fase 3: baixar o som ou o vídeo (BaixarYoutube.java) e pôr no projeto.
 let ytOrigem = 'projetos';            // de onde abriu: 'projeto' (aba Mídia) ou 'projetos' (tela Projetos)
+let ytBaixando = null;               // download em andamento: { id, tipo, para, projeto, titulo }
 let ytPedido = 0, ytItens = [], ytTemMais = false, ytAberto = null, ytOuvindo = false, ytDetalhePedido = 0;
 
 const REGEX_LINK_YT = /^\s*(https?:\/\/)?((www|m|music)\.)?(youtube\.com|youtu\.be)\/\S+\s*$/i;
@@ -212,4 +213,90 @@ $('b-yt-copiar').onclick = () => {
   if (!ytAberto || !A) return;
   A.copiar(ytAberto.url);
   anunciar('Link copiado.');
+};
+
+
+// ---- baixar (fase 3) ----
+let ytBaixarN = 0;
+$('yt-qualidade').value = String(CFG.ytAltura || 720);
+$('yt-qualidade').onchange = () => { CFG.ytAltura = +$('yt-qualidade').value; salvar(); };
+function ytBotoesBaixar(ligados) {
+  for (const b of ['b-yt-baixar-audio', 'b-yt-baixar-video', 'b-yt-guardar-audio']) $(b).disabled = !ligados;
+  $('b-yt-cancelar').hidden = ligados;
+}
+/** para: 'projeto' (entra num projeto) ou 'guardar' (só fica na pasta Música). */
+async function baixarYoutube(tipo, para) {
+  if (!ytAberto) return;
+  if (!A || !A.youtubeBaixar) { anunciar('Baixar só funciona no app instalado.'); return; }
+  if (ytBaixando) { anunciar('Já tem um download em andamento. Espere ou cancele.'); return; }
+  if (ytAberto.item && ytAberto.item.ao_vivo) { anunciar('É uma transmissão ao vivo, não dá para baixar.'); return; }
+  let projeto = null;
+  if (para === 'projeto') {
+    if (ytOrigem === 'projeto' && P) projeto = P;
+    else {
+      const d = await escolherDestino();
+      $(tipo === 'audio' ? 'b-yt-baixar-audio' : 'b-yt-baixar-video').focus();
+      if (d === undefined) return;
+      projeto = d;   // null: cria um projeto novo quando o download acabar
+    }
+  }
+  pararYoutube();
+  ytBaixarN++;
+  const titulo = ytAberto.item ? ytAberto.item.titulo : 'YouTube';
+  ytBaixando = { id: 'y' + ytBaixarN, tipo, para, projeto, titulo };
+  ytBotoesBaixar(false);
+  $('yt-baixando').hidden = false;
+  $('yt-baixando').textContent = 'Começando…';
+  anunciar('Baixando ' + (tipo === 'audio' ? 'o som' : 'o vídeo') + '. Pode sair desta tela, eu continuo e aviso quando acabar.');
+  A.youtubeBaixar(ytBaixando.id, ytAberto.url, tipo, +$('yt-qualidade').value || 720, !!CFG.ytSoWifi);
+}
+$('b-yt-baixar-audio').onclick = () => baixarYoutube('audio', 'projeto');
+$('b-yt-baixar-video').onclick = () => baixarYoutube('video', 'projeto');
+$('b-yt-guardar-audio').onclick = () => baixarYoutube('audio', 'guardar');
+$('b-yt-cancelar').onclick = () => { if (ytBaixando && A) { A.youtubeCancelar(ytBaixando.id); anunciar('Cancelando.'); } };
+
+let ytUltimaFala = 0;
+window.youtubeBaixando = (id, pct, texto) => {
+  if (!ytBaixando || id !== ytBaixando.id) return;
+  $('yt-baixando').textContent = (pct > 0 ? pct + ' por cento. ' : '') + texto;
+  // fala o andamento de 25 em 25 por cento, sem atropelar o TalkBack
+  const marco = Math.floor(pct / 25);
+  if (pct > 0 && pct < 100 && marco > ytUltimaFala) { ytUltimaFala = marco; anunciar(pct + ' por cento.'); }
+};
+window.youtubeBaixou = (id, json, erro) => {
+  if (!ytBaixando || id !== ytBaixando.id) return;
+  const b = ytBaixando; ytBaixando = null; ytUltimaFala = 0;
+  ytBotoesBaixar(true);
+  const txt = $('yt-baixando');
+  if (erro) {
+    const f = erro === 'cancelado' ? 'Download cancelado.' : 'Não consegui baixar. ' + erro;
+    txt.textContent = f; anunciar(f);
+    return;
+  }
+  let a; try { a = JSON.parse(json); } catch (e) { txt.textContent = 'A resposta veio quebrada.'; anunciar(txt.textContent); return; }
+  const origem = a.origem || { site: 'YouTube', titulo: b.titulo };
+  let f;
+  if (b.para === 'guardar') f = 'Pronto. ' + a.nome + ' está em Música, pasta Linear Video, YouTube.';
+  else {
+    let p = b.projeto && projetos.includes(b.projeto) ? b.projeto : null;
+    if (!p) p = novoProjeto((origem.titulo || 'YouTube').slice(0, 60));
+    if (P === p) lembrar();
+    if (b.tipo === 'audio') {
+      const fo = fontePorArquivo(p, { uri: a.uri, nome: a.nome, duracao: a.duracao });
+      fo.origem = origem;
+      // fica copiado inteiro: é só abrir uma faixa e Colar, ou abrir no cursor para pegar um pedaço
+      trechoCopiado = { uri: fo.uri, nome: fo.nome, duracao: fo.duracao || 0, ini: 0, fim: fo.duracao || 0 };
+      f = 'Pronto. O som de ' + falarTempo(a.duracao || 0) + ' está nos áudios do projeto ' + p.nome + ' e já copiado. Abra uma faixa e toque em Colar.';
+    } else {
+      const c = clipeDe(a, 'youtube');
+      c.origemWeb = origem;
+      p.clipes.push(c);
+      f = 'Pronto. O vídeo entrou como cena ' + p.clipes.length + ' do projeto ' + p.nome + '.' + (a.temAudio === false ? ' Atenção: veio sem som.' : '');
+    }
+    salvar();
+    ytOrigem = 'projeto'; P = p; CFG.ultimoProjeto = p.id; salvar();
+    if (telaAtual === 'projeto') desenharProjeto();
+    f += ' O Voltar leva para o projeto.';
+  }
+  txt.textContent = f; anunciar(f);
 };

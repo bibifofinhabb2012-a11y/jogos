@@ -358,6 +358,10 @@ public class Ponte {
     @JavascriptInterface public void youtubeMais(String id) { BuscaYoutube.mais(tela, id); }
     /** Título, canal, duração e endereços de áudio e vídeo. Resposta: window.youtubeDetalhes(id, json, erro). */
     @JavascriptInterface public void youtubeDetalhes(String id, String url) { BuscaYoutube.detalhes(tela, id, url); }
+    /** Fase 3: baixa para o aparelho. tipo "audio" ou "video"; altura máxima (720); soWifi recusa nos dados móveis.
+     *  Andamento: window.youtubeBaixando(id, pct, texto). Fim: window.youtubeBaixou(id, json, erro) — erro "cancelado" se cancelou. */
+    @JavascriptInterface public void youtubeBaixar(String id, String url, String tipo, int altura, boolean soWifi) { BaixarYoutube.baixar(tela, id, url, tipo, altura, soWifi); }
+    @JavascriptInterface public void youtubeCancelar(String id) { BaixarYoutube.cancelar(id); }
 
     /** 4.0: cursor do projeto inteiro (json: nome, pos, cenas [id, uri, nome, ini, fim, vel, volume, foto, temAudio], marcadores [nome, pos]). */
     @JavascriptInterface public void abrirCursorProjeto(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorProjeto.class).putExtra("projeto", json)); }

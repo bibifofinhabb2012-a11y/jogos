@@ -87,7 +87,19 @@
       <p id="yt-det-texto"></p>
       <button id="b-yt-ouvir">Ouvir um pedaço, direto da internet</button>
       <button id="b-yt-copiar">Copiar o link</button>
-      <p id="yt-baixar-aviso" class="ajuda">Baixar para o projeto vem na próxima parte desta busca. Por enquanto dá para ouvir e copiar o link.</p>
+      <h3 id="h-yt-baixar">Trazer para o aparelho</h3>
+      <button id="b-yt-baixar-audio" class="grande">Pôr o som no projeto</button>
+      <button id="b-yt-baixar-video">Pôr o vídeo no projeto</button>
+      <label for="yt-qualidade">Qualidade do vídeo</label>
+      <select id="yt-qualidade">
+        <option value="360">360p, arquivo pequeno</option>
+        <option value="480">480p</option>
+        <option value="720">720p, o padrão</option>
+        <option value="1080">1080p, arquivo grande</option>
+      </select>
+      <button id="b-yt-guardar-audio">Só guardar o som no aparelho</button>
+      <p id="yt-baixando" class="ajuda" tabindex="-1" hidden></p>
+      <button id="b-yt-cancelar" hidden>Cancelar o download</button>
       <button id="b-yt-fechar-det">Fechar este vídeo</button>
     </div>
   </div>
@@ -1158,6 +1170,7 @@
     <option value="ultimo">Entrar sempre no último projeto aberto</option>
     <option value="novo">Criar sempre um projeto novo</option>
   </select>
+  <label class="marcar"><input type="checkbox" id="cf-yt-wifi"> Baixar do YouTube só no Wi-Fi</label>
   <label for="cf-atualizar">Versões novas</label>
   <select id="cf-atualizar">
     <option value="sozinho">Atualizar sozinho: baixa no Wi-Fi e instala quando o app está parado no início</option>

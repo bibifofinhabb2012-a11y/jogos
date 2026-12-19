@@ -41,6 +41,8 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **Haiku, simples:** documentação, `CONTEXTO.md` e `ANOTACOES.md`, textos falados, "Anote ...", renomear, procurar termo, commit e push.
 - Avisar uma vez por mudança de fase, nunca no meio de uma tarefa. Se estiver num modelo mais fraco que o pedido, avisar o risco e fazer mesmo assim.
 - **Ajudante:** tarefa só de texto ou busca pode ir para a skill `ajudante-simples` (subagente no Haiku) sem pedir troca. Autorizado de forma fixa; depois dizer em uma linha o que ele fez. Nunca para código, compilar, push ou decisão.
+- **Ajudante pesado:** código difícil (lista do Opus acima) pode ir para a skill `ajudante-pesado` (subagente no Opus) sem pedir troca. Autorizado de forma fixa, dentro da pasta do app; depois dizer em uma linha o que ele fez e o que não foi testado. Nunca para compilar, push/merge na `main` ou decisão de projeto.
+- **Revisor e consultor:** `revisor` (Sonnet, só leitura) cumpre a palavra-chave `revisão` e lista bugs e falhas de TalkBack sem editar. `consultor` (Opus, só leitura) dá segunda opinião curta antes de decisão difícil de projeto. Os dois são autorizados de forma fixa; depois dizer em uma linha o que devolveram. Nenhum deles edita arquivos.
 
 ## Git, builds e entrega
 - **Nunca compile nem faça push/merge na `main` sem ordem direta.** (Push na `main`, na pasta do app ou em `atendente/bot/**` dispara build).

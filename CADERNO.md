@@ -131,6 +131,22 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Animações que respeitam o leitor** (anotada em 12/12/2026): movimento suave que para quando o TalkBack fala ou o sistema pede menos movimento.
 - **Logo vivo que muda com a hora do dia** (anotada em 12/12/2026).
 
+### Ideias para a vida da Carem ficar mais fácil
+
+Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributária. Não é app deste repositório; fica aqui só como lembrete.
+
+- **Reunião vira Jira, automático** (anotada em 19/12/2026)
+  - Transcrição de reunião cai numa pasta; uma rotina na nuvem lê, cruza com as tarefas abertas do projeto (JQL), monta uma proposta (comentário, status, data, frase que justifica, confiança) e só grava no Jira depois do OK da Carem.
+  - Skills previstas: `ata-para-jira`, `mapa-jira` (chave do projeto, status do fluxo, campos de data, nomes para usuários do Jira), `aplicar-jira` (com simulação) e `resumo-reuniao`.
+  - Conexão: conector oficial da Atlassian, se a empresa liberar; senão API REST com token guardado como credencial do ambiente.
+  - Segurança: nunca apaga, comentário marcado com a data da reunião, repetir a mesma transcrição não duplica nada, sem confiança alta só propõe.
+  - A conferir: Jira Cloud ou Data Center; se a BIP permite mandar transcrição para IA na nuvem (sigilo); origem e formato das transcrições; status e campos de data do fluxo.
+- **Pauta com códigos das tarefas** (anotada em 19/12/2026): antes da reunião, a pauta leva as chaves das tarefas; é o que mais aumenta o acerto do cruzamento com a transcrição.
+- **Efeito dominó nas datas** (anotada em 19/12/2026): quando uma data escorrega, avisar quais tarefas dependentes são afetadas.
+- **Compromissos viram rascunho de tarefa** (anotada em 19/12/2026): o que foi prometido e não tem tarefa vira rascunho para aprovar.
+- **Radar de risco** (anotada em 19/12/2026): "bloqueado", "depende de" e "atrasou" geram uma lista de riscos.
+- **Status semanal para a diretoria** (anotada em 19/12/2026): relatório montado do que mudou no Jira na semana.
+
 ## Desenvolvimento
 
 Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).

@@ -26,6 +26,27 @@ const CIGANO_36 = ['O Cavaleiro', 'O Trevo', 'O Navio', 'A Casa', 'A Árvore', '
   'O Cachorro', 'A Torre', 'O Jardim', 'A Montanha', 'Os Caminhos', 'Os Ratos', 'O Coração', 'O Anel', 'Os Livros',
   'A Carta', 'O Cigano', 'A Cigana', 'Os Lírios', 'O Sol', 'A Lua', 'A Chave', 'Os Peixes', 'A Âncora', 'A Cruz'];
 
+// Sibilla Italiana (52 cartas, arte própria). Ordem das imagens s01–s52: Copas, Paus, Espadas e Ouros, de Ás a Rei.
+// O nome impresso na carta (em italiano) vem primeiro; o valor e o naipe vêm depois, para o leitor de tela e para as duas
+// cartas "L'Amante" (Valete e Dama de Copas) não ficarem iguais.
+const SIBILLA_52 = [
+  // Copas
+  'Conversazione (Ás de Copas)', 'Casa (2 de Copas)', 'Belvedere (3 de Copas)', 'Amore (4 de Copas)',
+  'Allegrezza al cuore (5 de Copas)', 'Denari (6 de Copas)', 'Letterato (7 de Copas)', 'Speranza (8 de Copas)',
+  'Fedeltà (9 de Copas)', 'Costanza (10 de Copas)', "L'Amante (Valete de Copas)", "L'Amante (Dama de Copas)", 'Gran Signore (Rei de Copas)',
+  // Paus
+  'Imeneo (Ás de Paus)', 'Superbia (2 de Paus)', 'Viaggio (3 de Paus)', "L'Amica (4 de Paus)", 'Fortuna (5 de Paus)',
+  'Consolante Sorpresa (6 de Paus)', 'Gran Consolazione (7 de Paus)', 'Riunione (8 de Paus)', 'Allegria (9 de Paus)',
+  'Leggerezza (10 de Paus)', 'Domestico (Valete de Paus)', 'Giovine Fanciulla (Dama de Paus)', 'Dottore (Rei de Paus)',
+  // Espadas
+  'Dispiacere (Ás de Espadas)', 'Vecchia Signora (2 de Espadas)', 'Vedovo (3 de Espadas)', 'Ammalato (4 de Espadas)',
+  'Morte (5 de Espadas)', 'Sospiri (6 de Espadas)', 'Disgrazia (7 de Espadas)', 'Disperato per Gelosia (8 de Espadas)',
+  'Prigione (9 de Espadas)', 'Militare (10 de Espadas)', 'Il Nemico (Valete de Espadas)', 'La Nemica (Dama de Espadas)', 'Sacerdote (Rei de Espadas)',
+  // Ouros
+  'Stanza (Ás de Ouros)', 'Lettera (2 de Ouros)', 'Presente (3 de Ouros)', 'Falsità (4 de Ouros)', 'Malinconia (5 de Ouros)',
+  'Pensiero (6 de Ouros)', 'Bambino (7 de Ouros)', 'Donna di Servizio (8 de Ouros)', 'I Deliranti (9 de Ouros)', 'Ladro (10 de Ouros)',
+  'Messaggiere (Valete de Ouros)', 'Donna Maritata (Dama de Ouros)', 'Mercante (Rei de Ouros)'];
+
 /** Modelos de nomes para um baralho novo. */
 const MODELOS = {
   tarot78: { nome: 'Tarot completo, 78 cartas (nomes já escritos)', nomes: nomesTarot78 },
@@ -87,7 +108,9 @@ const EMBUTIDOS = [
   { id: 'lenormand', nome: 'Petit Lenormand francês (século XIX)', pasta: 'lenormand', prop: 516 / 760,
     // a mesma carta com o texto em francês apagado e o número reescrito (ferramentas/limpar_lenormand.py)
     pastaSemTexto: 'lenormand-limpo',
-    cartas: () => CIGANO_36.map((nome, i) => ({ id: 'l' + String(i + 1).padStart(2, '0'), nome })) }
+    cartas: () => CIGANO_36.map((nome, i) => ({ id: 'l' + String(i + 1).padStart(2, '0'), nome })) },
+  { id: 'sibilla', nome: 'Sibilla Italiana', pasta: 'sibilla', prop: 2 / 3,
+    cartas: () => SIBILLA_52.map((nome, i) => ({ id: 's' + String(i + 1).padStart(2, '0'), nome })) }
 ];
 
 /** Cristais que marcam os montes do carrossel: nome e cor (desenhados na hora, sem imagem). */

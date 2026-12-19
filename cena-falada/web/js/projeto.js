@@ -1,7 +1,7 @@
 'use strict';
 // ---------- projeto ----------
 function abrirProjeto(p, foco) {
-  if (P !== p) abaAtual = abasGuardadas[p.id] || 'cenas';
+  if (P !== p) abaAtual = abasGuardadas[p.id] || 'linha';
   P = p; if (CFG.ultimoProjeto !== p.id) { CFG.ultimoProjeto = p.id; salvar(); }
   desenharProjeto(); mostrar('projeto', foco);
 }
@@ -34,7 +34,6 @@ function desenharProjeto() {
   $('pr-vol-musica').value = String(P.musica ? P.musica.volume : 30);
   $('pr-vol-musica').disabled = !P.musica;
   $('pr-narracao').textContent = textoNarracao(P);
-  $('b-pr-narracao').textContent = P.narracao ? 'Trocar ou cortar a narração' : 'Gravar a narração, ou usar um áudio';
   $('b-tirar-narracao').hidden = !P.narracao;
   $('b-pr-slides').hidden = !P.slides;
   $('pr-vol-narracao').value = String(P.narracao ? P.narracao.volume || 100 : 100);

@@ -54,9 +54,6 @@
   <button id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
   <button id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
   <button id="b-ia-novo">Criar um vídeo com IA</button>
-  <h2>Ferramentas de áudio</h2>
-  <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
-  <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
   <h2>Biblioteca</h2>
   <button id="b-fotos-lista">Minhas fotos</button>
   <button id="b-voltar-projetos" class="voltar-projeto">Voltar ao início</button>
@@ -317,36 +314,30 @@
   <h1 id="t-projeto" tabindex="-1">Projeto</h1>
   <p id="pr-resumo"></p>
   <div id="pr-abas" class="abas" role="tablist" aria-label="Partes do projeto">
-    <button role="tab" id="aba-cenas" aria-controls="painel-cenas" data-icone="🎬"></button>
-    <button role="tab" id="aba-fotos" aria-controls="painel-fotos" data-icone="🖼"></button>
-    <button role="tab" id="aba-musica" aria-controls="painel-musica" data-icone="🎵"></button>
-    <button role="tab" id="aba-voz" aria-controls="painel-voz" data-icone="🎙"></button>
-    <button role="tab" id="aba-faixa-0" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
-    <button role="tab" id="aba-faixa-1" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
-    <button role="tab" id="aba-faixa-2" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
-    <button role="tab" id="aba-faixa-3" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
+    <button role="tab" id="aba-linha" aria-controls="painel-linha" data-icone="🎬"></button>
+    <button role="tab" id="aba-midia" aria-controls="painel-midia" data-icone="🖼"></button>
+    <button role="tab" id="aba-audio" aria-controls="painel-audio" data-icone="🎚"></button>
+    <button role="tab" id="aba-texto" aria-controls="painel-texto" data-icone="✨"></button>
+    <button role="tab" id="aba-criar" aria-controls="painel-criar" data-icone="🪄"></button>
     <button role="tab" id="aba-resultado" aria-controls="painel-resultado" data-icone="▶"></button>
   </div>
-  <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa de áudio</button>
 
-  <div id="painel-cenas" class="painel" role="tabpanel" aria-labelledby="aba-cenas" hidden>
-    <h2 id="h-cenas" tabindex="-1">Cenas, na ordem do vídeo</h2>
+  <div id="painel-linha" class="painel" role="tabpanel" aria-labelledby="aba-linha" hidden>
+    <h2 id="h-linha" tabindex="-1">Linha do tempo</h2>
     <p id="pr-montagem" class="caixa" hidden tabindex="-1"></p>
+    <h3>Cenas, na ordem do vídeo</h3>
     <div id="lista-clipes"></div>
-    <button id="b-pr-gravar">Gravar mais um clipe</button>
-    <button id="b-pr-importar">Trazer clipes da galeria</button>
-    <button id="b-pr-ia">Criar um clipe com IA</button>
-    <button id="b-pr-montagem">Montagem rápida com os clipes deste projeto</button>
-    <h3>Fundo atrás da pessoa</h3>
-    <p id="pr-fundo"></p>
-    <button id="b-fundo">Escolher um fundo</button>
-    <button id="b-desc-fundo" hidden>Descrever o fundo</button>
-    <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
+    <button id="b-lista-falada">Ler a linha do tempo inteira: cenas, música e faixas</button>
+    <p id="pr-lista-falada" class="caixa" hidden tabindex="-1"></p>
   </div>
 
-  <div id="painel-fotos" class="painel" role="tabpanel" aria-labelledby="aba-fotos" hidden>
-    <h2 id="h-fotos" tabindex="-1">Fotos do projeto</h2>
-    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na aba Cenas.</p>
+  <div id="painel-midia" class="painel" role="tabpanel" aria-labelledby="aba-midia" hidden>
+    <h2 id="h-midia" tabindex="-1">Mídia do projeto</h2>
+    <h3>Vídeos</h3>
+    <button id="b-pr-gravar">Gravar mais um clipe</button>
+    <button id="b-pr-importar">Trazer clipes da galeria</button>
+    <h3 id="h-fotos" tabindex="-1">Fotos</h3>
+    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na Linha do tempo.</p>
     <p id="pr-fotos-resumo"></p>
     <div id="lista-fotos-projeto"></div>
     <button id="b-pr-album" class="grande">Trazer fotos da galeria para o álbum</button>
@@ -355,8 +346,12 @@
     <button id="b-pr-album-todas" hidden>Pôr no vídeo todas as fotos do álbum que estão fora</button>
   </div>
 
-  <div id="painel-musica" class="painel" role="tabpanel" aria-labelledby="aba-musica" hidden>
-    <h2 id="h-musica" tabindex="-1">Música de fundo</h2>
+  <div id="painel-audio" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
+    <h2 id="h-audio" tabindex="-1">Áudio</h2>
+    <h3>Faixas, com os trechos de cada uma</h3>
+    <div id="lista-faixas"></div>
+    <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa de áudio</button>
+    <h3 id="h-musica" tabindex="-1">Música de fundo</h3>
     <p id="pr-musica"></p>
     <button id="b-musica" class="grande">Escolher a música</button>
     <button id="b-ouvir-musica" hidden>Ouvir a música</button>
@@ -364,19 +359,41 @@
     <label for="pr-vol-musica">Volume da música</label>
     <select id="pr-vol-musica"></select>
     <button id="b-tirar-musica" class="vermelho" hidden>Tirar a música</button>
+    <div id="sec-narracao" hidden>
+      <h3 id="h-voz" tabindex="-1">Narração dos slides</h3>
+      <p id="pr-narracao"></p>
+      <button id="b-pr-narracao">Trocar ou cortar a narração</button>
+      <label for="pr-vol-narracao">Volume da narração</label>
+      <select id="pr-vol-narracao"></select>
+      <button id="b-tirar-narracao" class="vermelho" hidden>Tirar a narração</button>
+    </div>
+    <h3>Ferramentas de áudio</h3>
+    <p class="ajuda">Tratam um áudio ou o som de um vídeo e guardam o resultado na pasta Música. Depois ele pode entrar numa faixa.</p>
+    <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
+    <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
   </div>
 
-  <div id="painel-voz" class="painel" role="tabpanel" aria-labelledby="aba-voz" hidden>
-    <h2 id="h-voz" tabindex="-1">Narração: a sua voz por cima</h2>
-    <p id="pr-narracao"></p>
-    <button id="b-pr-narracao" class="grande">Gravar a narração</button>
+  <div id="painel-texto" class="painel" role="tabpanel" aria-labelledby="aba-texto" hidden>
+    <h2 id="h-texto" tabindex="-1">Texto e efeitos</h2>
+    <p class="ajuda">Textos, filtros, zoom, velocidade e transições são de cada cena. Abra uma cena para mexer nelas.</p>
+    <button id="b-ir-cenas">Escolher uma cena na Linha do tempo</button>
+    <h3>Fundo atrás da pessoa</h3>
+    <p id="pr-fundo"></p>
+    <button id="b-fundo">Escolher um fundo</button>
+    <button id="b-desc-fundo" hidden>Descrever o fundo</button>
+    <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
+  </div>
+
+  <div id="painel-criar" class="painel" role="tabpanel" aria-labelledby="aba-criar" hidden>
+    <h2 id="h-criar" tabindex="-1">Criar com ajuda</h2>
+    <p class="ajuda">Atalhos que montam ou criam cenas para este projeto.</p>
+    <button id="b-pr-montagem" class="grande">Montagem rápida com os clipes deste projeto</button>
+    <button id="b-pr-ia">Criar um clipe com IA</button>
     <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
-    <label for="pr-vol-narracao">Volume da narração</label>
-    <select id="pr-vol-narracao"></select>
-    <button id="b-tirar-narracao" class="vermelho" hidden>Tirar a narração</button>
   </div>
 
-  <div id="painel-faixa" class="painel" role="tabpanel" aria-labelledby="aba-faixa-0" hidden>
+  <div id="painel-faixa" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
+    <button id="b-fx-voltar" class="voltar-projeto" data-icone="←">Voltar ao Áudio</button>
     <h2 id="h-faixa" tabindex="-1">Faixa</h2>
     <p id="fx-resumo"></p>
     <h3>Trechos, na ordem do vídeo</h3>

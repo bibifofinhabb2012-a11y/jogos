@@ -117,10 +117,11 @@ button.nova-faixa { min-height: 44px; text-align: center; border: 2px dashed var
 .painel > h2 { border-top: none; margin-top: 12px; }
 .painel h3 { font-size: 1rem; margin: 18px 0 6px; color: var(--suave); }
 /* uma cor por parte do projeto, só na borda: nada depende dela */
-#painel-cenas { border-left: 6px solid #5aa9ff; }
-#painel-fotos { border-left: 6px solid #4cd39b; }
-#painel-musica { border-left: 6px solid #c48bff; }
-#painel-voz { border-left: 6px solid #ff9f5a; }
+#painel-linha { border-left: 6px solid #5aa9ff; }
+#painel-midia { border-left: 6px solid #4cd39b; }
+#painel-audio { border-left: 6px solid #c48bff; }
+#painel-texto { border-left: 6px solid #ff9f5a; }
+#painel-criar { border-left: 6px solid #ff6fae; }
 #painel-faixa { border-left: 6px solid #ff6fa8; }
 #painel-resultado { border-left: 6px solid var(--destaque); }
 :root[data-tema="contraste"] .painel { border-left-color: var(--borda) !important; }

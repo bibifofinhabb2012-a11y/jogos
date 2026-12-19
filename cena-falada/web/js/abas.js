@@ -3,7 +3,9 @@
 // Um painel por vez. As 4 faixas dividem um painel só (#painel-faixa), preenchido com a faixa da aba escolhida.
 // Clicar numa aba leva o foco ao título do painel; no teclado (NVDA), as setas andam entre as abas.
 const MAX_FAIXAS = 4;
-let abaAtual = 'cenas';
+let abaAtual = 'linha';
+// 4.0: seis abas; nomes da 3.6 viram os novos
+const ALIAS_ABA = { cenas: 'linha', fotos: 'midia', musica: 'audio', voz: 'audio' };
 let abasGuardadas = {};
 try { abasGuardadas = JSON.parse(localStorage.getItem('cena.abas') || '{}'); } catch (e) { abasGuardadas = {}; }
 
@@ -101,40 +103,81 @@ function rotuloAba(b, nome, estado, curto) {
 function desenharAbas() {
   if (!P) return;
   const fotosNoVideo = P.clipes.filter(ehFotoClipe).length, album = fotosDoAlbum(P).length;
-  rotuloAba($('aba-cenas'), 'Cenas', P.clipes.length ? (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') : 'vazia');
-  rotuloAba($('aba-fotos'), 'Fotos', fotosNoVideo || album ? fotosNoVideo + ' no vídeo' + (album ? ', ' + album + ' no álbum' : '') : 'nenhuma',
-    fotosNoVideo || album ? fotosNoVideo + ' no vídeo' + (album ? ' · ' + album + ' álbum' : '') : '');
-  rotuloAba($('aba-musica'), 'Música', P.musica ? 'com música' : 'sem música');
-  // 4.0: voz nova entra numa faixa; a aba Voz só aparece para a narração antiga ou a dos slides
-  $('aba-voz').hidden = !P.narracao;
-  rotuloAba($('aba-voz'), 'Voz', P.narracao ? 'gravada' : 'vazia');
-  const fx = faixasDe(P);
-  for (let k = 0; k < MAX_FAIXAS; k++) {
-    const b = $('aba-faixa-' + k), f = fx[k];
-    b.hidden = !f;
-    if (f) rotuloAba(b, 'Faixa ' + (k + 1), f.trechos.length ? (f.nome ? f.nome + ', ' : '') + (f.trechos.length === 1 ? '1 trecho' : f.trechos.length + ' trechos') : 'vazia');
-  }
+  rotuloAba($('aba-linha'), 'Linha do tempo', P.clipes.length ? (P.clipes.length === 1 ? '1 cena' : P.clipes.length + ' cenas') : 'vazia');
+  rotuloAba($('aba-midia'), 'Mídia', fotosNoVideo || album ? fotosNoVideo + ' fotos no vídeo' + (album ? ', ' + album + ' no álbum' : '') : 'vídeos e fotos',
+    fotosNoVideo || album ? fotosNoVideo + ' fotos' + (album ? ' · ' + album + ' álbum' : '') : 'vídeos e fotos');
+  const fx = faixasDe(P), trs = fx.reduce((n, f) => n + f.trechos.length, 0);
+  const partes = [P.musica ? 'com música' : 'sem música'];
+  if (fx.length) partes.push(fx.length === 1 ? '1 faixa' : fx.length + ' faixas');
+  rotuloAba($('aba-audio'), 'Áudio', partes.join(', ') + (trs ? ', ' + (trs === 1 ? '1 trecho' : trs + ' trechos') : ''), partes.join(' · '));
+  rotuloAba($('aba-texto'), 'Texto e efeitos', P.fundo ? 'com fundo trocado' : 'textos e fundo', 'textos e fundo');
+  rotuloAba($('aba-criar'), 'Criar com ajuda', 'montagem e IA', 'montagem, IA');
   rotuloAba($('aba-resultado'), 'Resultado', P.clipes.length ? falarTempo(duracaoProjeto(P)) : 'sem vídeo');
   $('b-nova-faixa').hidden = fx.length >= MAX_FAIXAS;
   $('b-nova-faixa').textContent = 'Adicionar uma faixa de áudio (' + fx.length + ' de ' + MAX_FAIXAS + ')';
-  if (idxFaixa(abaAtual) >= fx.length || (abaAtual === 'voz' && !P.narracao)) abaAtual = 'resultado';
+  $('sec-narracao').hidden = !P.narracao;
+  if (idxFaixa(abaAtual) >= fx.length) abaAtual = 'audio';
   selecionarAba(abaAtual, false);
 }
+/** Aba Áudio: cada faixa é um botão que abre a faixa. */
+function desenharListaFaixas() {
+  const l = $('lista-faixas'); l.textContent = '';
+  const fx = faixasDe(P);
+  if (!fx.length) { const p = document.createElement('p'); p.className = 'ajuda'; p.textContent = 'Nenhuma faixa ainda. Uma faixa guarda trechos de áudio postos em momentos do vídeo: voz, música, efeitos.'; l.appendChild(p); }
+  fx.forEach((f, k) => {
+    const b = document.createElement('button');
+    b.id = 'b-faixa-' + k;
+    b.textContent = 'Faixa ' + (k + 1) + (f.nome ? ', ' + f.nome : '') + ': ' + (f.trechos.length ? (f.trechos.length === 1 ? '1 trecho' : f.trechos.length + ' trechos') : 'vazia') + (f.abaixar ? ', abaixa a música' : '') + '. Toque para abrir.';
+    b.onclick = () => selecionarAba('faixa-' + k, true);
+    l.appendChild(b);
+  });
+}
+/** A linha do tempo inteira em texto, para ouvir de uma vez. */
+function textoLinhaDoTempo(p) {
+  const total = duracaoProjeto(p), r = [];
+  r.push('Projeto ' + p.nome + ': ' + (p.clipes.length === 1 ? '1 cena' : p.clipes.length + ' cenas') + ', ' + falarTempo(total) + ' no total.');
+  let t = 0;
+  p.clipes.forEach((c, i) => {
+    const d = duracaoFinal(c);
+    r.push('Cena ' + (i + 1) + ': ' + (ehFotoClipe(c) ? 'foto' : 'vídeo') + (c.nome ? ' ' + c.nome : '') + ', de ' + falarTempo(t) + ' a ' + falarTempo(t + d) + (c.textos && c.textos.length ? ', com ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '') + '.');
+    t += d;
+  });
+  r.push(p.musica ? 'Música de fundo: ' + p.musica.nome + ', volume ' + p.musica.volume + ' por cento.' : 'Sem música de fundo.');
+  if (p.narracao) r.push('Narração dos slides: ' + falarTempo(narrDur(p.narracao)) + '.');
+  const fx = faixasDe(p);
+  if (!fx.length) r.push('Sem faixas de áudio.');
+  fx.forEach((f, k) => {
+    r.push('Faixa ' + (k + 1) + (f.nome ? ', ' + f.nome : '') + ', volume ' + (f.volume === undefined ? 100 : f.volume) + ' por cento' + (f.abaixar ? ', abaixa a música' : '') + (f.trechos.length ? ':' : ': vazia.'));
+    for (const v of vaosFaixa(f, total)) {
+      const fo = fonteDe(p, v.t.fonte);
+      r.push('  ' + (fo ? fo.nome : 'áudio que sumiu') + ', ' + falarTempo(lenTrecho(v.t)) + (v.t.ini ? ', a partir de ' + falarTempo(v.t.ini) + ' do áudio' : '') + ', toca de ' + falarTempo(v.t.entra || 0) + ' a ' + falarTempo((v.t.entra || 0) + v.ocupa) + (v.t.repetir ? ', repetindo' : '') + (v.ocupa <= 20 ? ', não toca' : '') + '.');
+    }
+  });
+  return r.join('\n');
+}
+$('b-lista-falada').onclick = () => {
+  const c = $('pr-lista-falada');
+  c.hidden = false; c.textContent = textoLinhaDoTempo(P);
+  setTimeout(() => c.focus(), 60);
+};
+$('b-ir-cenas').onclick = () => selecionarAba('linha', true);
 
 function selecionarAba(nome, focar) {
-  if (!$('aba-' + nome) || $('aba-' + nome).hidden) nome = 'cenas';
+  nome = ALIAS_ABA[nome] || nome;
+  const k = idxFaixa(nome), aba = k >= 0 ? 'audio' : nome;   // a faixa aberta fica dentro da aba Áudio
+  if (!$('aba-' + aba) || $('aba-' + aba).hidden) nome = 'linha';
   abaAtual = nome;
   if (P) { abasGuardadas[P.id] = nome; try { localStorage.setItem('cena.abas', JSON.stringify(abasGuardadas)); } catch (e) { /* tanto faz */ } }
-  const k = idxFaixa(nome);
   const painel = k >= 0 ? 'painel-faixa' : 'painel-' + nome;
   for (const t of document.querySelectorAll('#pr-abas [role=tab]')) {
-    const sel = t.id === 'aba-' + nome;
+    const sel = t.id === 'aba-' + (idxFaixa(nome) >= 0 ? 'audio' : nome);
     t.setAttribute('aria-selected', sel ? 'true' : 'false');
     t.tabIndex = sel ? 0 : -1;
   }
   for (const p of document.querySelectorAll('#tela-projeto .painel')) p.hidden = p.id !== painel;
-  if (k >= 0) { $('painel-faixa').setAttribute('aria-labelledby', 'aba-faixa-' + k); desenharFaixa(); }
-  if (nome === 'fotos') desenharFotosProjeto();
+  if (k >= 0) desenharFaixa();
+  if (nome === 'audio') desenharListaFaixas();
+  if (nome === 'midia') desenharFotosProjeto();
   if (nome === 'resultado') desenharResultado();
   document.body.dataset.aba = k >= 0 ? 'faixa' : nome;
   if (focar) {
@@ -167,7 +210,7 @@ function abaAoAbrir(foco) {
     if (painel.id === 'painel-faixa') return idxFaixa(abaAtual) >= 0 ? abaAtual : 'faixa-0';
     return painel.id.slice(7);
   }
-  return (P && abasGuardadas[P.id]) || 'cenas';
+  return (P && abasGuardadas[P.id]) || 'linha';
 }
 
 // ---- faixas de áudio (4.0: trechos) ----
@@ -253,6 +296,11 @@ function porTrecho(f, fo, ini, fim, entra, foco) {
   else if (v.corte) frase += ' Ele é cortado aos ' + falarTempo(v.ocupa) + (v.corte === 'proximo' ? ', porque o próximo trecho entra.' : ', porque o vídeo acaba.');
   mudouFaixa(frase, foco || 'h-trecho');
 }
+$('b-fx-voltar').onclick = () => {
+  const k = idxFaixa(abaAtual); pararFaixa(); trechoAberto = null;
+  selecionarAba('audio', false);
+  setTimeout(() => { const b = $('b-faixa-' + k); (b || $('h-audio')).focus(); }, 60);
+};
 $('b-nova-faixa').onclick = () => {
   const fx = faixasDe(P);
   if (fx.length >= MAX_FAIXAS) { anunciar('Já tem ' + MAX_FAIXAS + ' faixas, o máximo.'); return; }
@@ -412,7 +460,7 @@ $('b-fx-tirar').onclick = () => {
   confirmaTirarFaixa = 0; $('b-fx-tirar').textContent = 'Tirar esta faixa';
   pararFaixa(); lembrar();
   P.faixas.splice(k, 1); salvar();
-  abaAtual = P.faixas.length ? 'faixa-' + Math.min(k, P.faixas.length - 1) : 'musica';
+  abaAtual = 'audio';
   desenharAbas();
   selecionarAba(abaAtual, true);
   anunciar('Faixa ' + (k + 1) + ' tirada.' + (P.faixas.length > k ? ' As de depois subiram um número.' : ''));
@@ -535,7 +583,7 @@ let fotoAlbumPendente = null;
     antes(id, json, erro);
     if (alb && P && P.clipes.length > qtd) {
       P.clipes[P.clipes.length - 1].fotoAlbum = alb; salvar(); desenharAbas();
-      // quem pôs pelo álbum continua na aba Fotos
+      // quem pôs pelo álbum continua na aba Mídia
       selecionarAba('fotos', false);
       setTimeout(() => { const b = $('album-' + alb); if (b) b.focus(); }, 120);
     }
@@ -578,7 +626,7 @@ function desenharResultado() {
   if (P.narracao) partes.push('com narração');
   if (fx) partes.push(fx === 1 ? '1 faixa de áudio' : fx + ' faixas de áudio');
   if (P.fundo) partes.push('com fundo trocado');
-  $('pr-resultado').textContent = P.clipes.length ? 'O vídeo agora: ' + partes.join(', ') + '.' : 'Ainda não há vídeo: ponha clipes na aba Cenas.';
+  $('pr-resultado').textContent = P.clipes.length ? 'O vídeo agora: ' + partes.join(', ') + '.' : 'Ainda não há vídeo: ponha clipes na Linha do tempo.';
 }
 
 // ---- mini tocador, embaixo, em todas as abas ----

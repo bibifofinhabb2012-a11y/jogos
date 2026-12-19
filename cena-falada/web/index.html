@@ -21,27 +21,101 @@
 
 <!-- ============ INÍCIO ============ -->
 <section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
-  <header class="marca"><h1 id="t-inicio" tabindex="-1">Linear Video</h1><p class="lema">Gravar, editar e mandar vídeos</p></header>
-  <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
-  <button class="grande" id="b-fotos-novo">Tirar fotos</button>
-  <button class="grande" id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
-  <button class="grande" id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
-  <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
-  <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
-  <button id="b-importar-novo">Editar um vídeo da galeria</button>
-  <button id="b-live-abrir">Fazer uma live</button>
-  <button id="b-webcam-novo">Usar o celular como webcam do computador</button>
-  <button id="b-ia-novo">Criar um vídeo com IA</button>
+  <header class="marca"><h1 id="t-inicio" tabindex="-1">Linear Video</h1><p class="lema">Tudo vira um projeto, e o projeto vira um vídeo</p></header>
+  <button class="grande porta" id="b-porta-gravar">Gravar um vídeo<span class="porta-desc">A câmera e tudo para produzir. O vídeo entra num projeto.</span></button>
+  <button class="grande porta" id="b-live-abrir">Transmissão ao vivo<span class="porta-desc">Escolha onde transmitir e converse com quem assiste.</span></button>
+  <button class="grande porta" id="b-porta-projetos">Projetos<span class="porta-desc" id="porta-projetos-desc"></span></button>
   <button class="grande" id="b-atualizar" hidden>Atualizar</button>
-  <h2>Meus projetos</h2>
-  <div id="lista-projetos"></div>
-  <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Cada vídeo que você grava ou traz da galeria vira um projeto, que pode ter vários clipes.</p>
-  <button id="b-fotos-lista">Minhas fotos</button>
-  <h2>Mais</h2>
+  <h2>Ajustes</h2>
   <button id="b-config">Configurações e descrição por IA</button>
   <button id="b-ajuda">Como usar</button>
   <button id="b-ct-nativo">Cursor de áudio (protótipo, não é recurso final)</button>
 </section>
+
+<!-- ============ GRAVAR (porta 1) ============ -->
+<section id="tela-gravarmenu" class="tela" aria-labelledby="t-gravarmenu" hidden>
+  <h1 id="t-gravarmenu" tabindex="-1">Gravar</h1>
+  <p class="ajuda">Tudo o que a câmera faz. O que você gravar entra num projeto: o app pergunta qual, ou cria um novo.</p>
+  <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
+  <button id="b-fotos-novo">Tirar fotos</button>
+  <button id="b-webcam-novo">Usar o celular como webcam do computador</button>
+  <button id="b-voltar-gravarmenu" class="voltar-projeto">Voltar ao início</button>
+</section>
+
+<!-- ============ PROJETOS (porta 3) ============ -->
+<section id="tela-projetos" class="tela" aria-labelledby="t-projetos" hidden>
+  <h1 id="t-projetos" tabindex="-1">Projetos</h1>
+  <button class="grande" id="b-projeto-criar">Criar um projeto novo</button>
+  <h2>Meus projetos</h2>
+  <div id="lista-projetos"></div>
+  <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Crie um, ou comece por uma das opções abaixo: cada uma já cria o projeto para você.</p>
+  <h2>Começar um projeto já com</h2>
+  <button id="b-importar-novo">Editar um vídeo da galeria</button>
+  <button id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
+  <button id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
+  <button id="b-ia-novo">Criar um vídeo com IA</button>
+  <h2>Biblioteca</h2>
+  <button id="b-yt-abrir-hub">Buscar no YouTube (não oficial)</button>
+  <button id="b-fotos-lista">Minhas fotos</button>
+  <button id="b-voltar-projetos" class="voltar-projeto">Voltar ao início</button>
+</section>
+
+<!-- ============ BUSCA NO YOUTUBE, NÃO OFICIAL (4.0) ============ -->
+<section id="tela-youtube" class="tela" aria-labelledby="t-youtube" hidden>
+  <h1 id="t-youtube" tabindex="-1">Buscar no YouTube</h1>
+  <div id="yt-aviso" class="caixa aviso-risco" hidden tabindex="-1">
+    <h2 id="h-yt-aviso" tabindex="-1">Antes de usar: três riscos</h2>
+    <p>1. Isto é uma busca não oficial. O YouTube não permite baixar vídeos por fora do app dele. Não usa a sua conta, então ela não corre risco, mas o YouTube pode travar a busca por um tempo se pedir demais.</p>
+    <p>2. Música e vídeo dos outros têm dono. Num vídeo que você publica, isso pode dar reclamação de direitos: o som é cortado, o dinheiro vai para o dono ou vem um aviso, e três avisos podem derrubar um canal. Para uso só seu, sem publicar, o risco é bem menor.</p>
+    <p>3. O YouTube muda o site de tempos em tempos e a busca pode quebrar até sair uma versão nova do app.</p>
+    <p>Para publicar com segurança, prefira os sons e vídeos livres do Pixabay, do Pexels e do Jamendo.</p>
+    <button id="b-yt-entendi" class="grande">Entendi os riscos, quero buscar</button>
+  </div>
+  <div id="yt-busca">
+    <label for="yt-texto">O que buscar, ou cole o link de um vídeo</label>
+    <input type="text" id="yt-texto" autocomplete="off" enterkeyhint="search">
+    <label for="yt-filtro">Buscar</label>
+    <select id="yt-filtro"><option value="tudo">Tudo</option><option value="musicas">Músicas</option><option value="videos">Vídeos</option></select>
+    <button id="b-yt-buscar" class="grande">Buscar</button>
+    <button id="b-yt-colar">Colar um link</button>
+    <p id="yt-situacao" class="ajuda" tabindex="-1"></p>
+    <h2 id="h-yt-res" tabindex="-1" hidden>Resultados</h2>
+    <div id="yt-lista"></div>
+    <button id="b-yt-mais" hidden>Ver mais resultados</button>
+    <div id="yt-detalhe" class="trecho-caixa" hidden>
+      <h2 id="h-yt-det" tabindex="-1">Vídeo</h2>
+      <p id="yt-det-texto"></p>
+      <button id="b-yt-ouvir">Ouvir um pedaço, direto da internet</button>
+      <button id="b-yt-cursor">Marcar um pedaço no cursor, direto da internet</button>
+      <button id="b-yt-copiar">Copiar o link</button>
+      <h3 id="h-yt-baixar">Trazer para o aparelho</h3>
+      <button id="b-yt-baixar-audio" class="grande">Pôr o som no projeto</button>
+      <button id="b-yt-baixar-video">Pôr o vídeo no projeto</button>
+      <label for="yt-qualidade">Qualidade do vídeo</label>
+      <select id="yt-qualidade">
+        <option value="360">360p, arquivo pequeno</option>
+        <option value="480">480p</option>
+        <option value="720">720p, o padrão</option>
+        <option value="1080">1080p, arquivo grande</option>
+      </select>
+      <button id="b-yt-guardar-audio">Só guardar o som no aparelho</button>
+      <p id="yt-baixando" class="ajuda" tabindex="-1" hidden></p>
+      <button id="b-yt-cancelar" hidden>Cancelar o download</button>
+      <button id="b-yt-fechar-det">Fechar este vídeo</button>
+    </div>
+  </div>
+  <button id="b-yt-riscos">Ler os riscos de novo</button>
+  <button id="b-voltar-youtube" class="voltar-projeto">Voltar</button>
+</section>
+
+<!-- ============ EM QUAL PROJETO (4.0) ============ -->
+<dialog id="destino" aria-labelledby="ds-titulo">
+  <h2 id="ds-titulo" tabindex="-1">Em qual projeto entra?</h2>
+  <button id="ds-ultimo"></button>
+  <button id="ds-novo">Num projeto novo</button>
+  <label class="marcar"><input type="checkbox" id="ds-lembrar"> Lembrar a minha escolha</label>
+  <button id="ds-cancelar" type="button">Cancelar</button>
+</dialog>
 
 <!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->
 <dialog id="pergunta" aria-labelledby="pg-titulo">
@@ -289,36 +363,35 @@
   <h1 id="t-projeto" tabindex="-1">Projeto</h1>
   <p id="pr-resumo"></p>
   <div id="pr-abas" class="abas" role="tablist" aria-label="Partes do projeto">
-    <button role="tab" id="aba-cenas" aria-controls="painel-cenas" data-icone="🎬"></button>
-    <button role="tab" id="aba-fotos" aria-controls="painel-fotos" data-icone="🖼"></button>
-    <button role="tab" id="aba-musica" aria-controls="painel-musica" data-icone="🎵"></button>
-    <button role="tab" id="aba-voz" aria-controls="painel-voz" data-icone="🎙"></button>
-    <button role="tab" id="aba-faixa-0" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
-    <button role="tab" id="aba-faixa-1" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
-    <button role="tab" id="aba-faixa-2" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
-    <button role="tab" id="aba-faixa-3" aria-controls="painel-faixa" data-icone="🎚" hidden></button>
+    <button role="tab" id="aba-linha" aria-controls="painel-linha" data-icone="🎬"></button>
+    <button role="tab" id="aba-midia" aria-controls="painel-midia" data-icone="🖼"></button>
+    <button role="tab" id="aba-audio" aria-controls="painel-audio" data-icone="🎚"></button>
+    <button role="tab" id="aba-texto" aria-controls="painel-texto" data-icone="✨"></button>
+    <button role="tab" id="aba-criar" aria-controls="painel-criar" data-icone="🪄"></button>
     <button role="tab" id="aba-resultado" aria-controls="painel-resultado" data-icone="▶"></button>
   </div>
-  <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa de áudio</button>
 
-  <div id="painel-cenas" class="painel" role="tabpanel" aria-labelledby="aba-cenas" hidden>
-    <h2 id="h-cenas" tabindex="-1">Cenas, na ordem do vídeo</h2>
+  <div id="painel-linha" class="painel" role="tabpanel" aria-labelledby="aba-linha" hidden>
+    <h2 id="h-linha" tabindex="-1">Linha do tempo</h2>
     <p id="pr-montagem" class="caixa" hidden tabindex="-1"></p>
+    <button id="b-cursor-projeto" class="grande">Cursor do projeto, com som (tela nova): anda pelas cenas, divide e corta</button>
+    <h3>Cenas, na ordem do vídeo</h3>
     <div id="lista-clipes"></div>
-    <button id="b-pr-gravar">Gravar mais um clipe</button>
-    <button id="b-pr-importar">Trazer clipes da galeria</button>
-    <button id="b-pr-ia">Criar um clipe com IA</button>
-    <button id="b-pr-montagem">Montagem rápida com os clipes deste projeto</button>
-    <h3>Fundo atrás da pessoa</h3>
-    <p id="pr-fundo"></p>
-    <button id="b-fundo">Escolher um fundo</button>
-    <button id="b-desc-fundo" hidden>Descrever o fundo</button>
-    <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
+    <h3 id="h-marcadores" tabindex="-1">Marcadores</h3>
+    <p id="sem-marcadores" class="ajuda">Nenhum marcador. Ponha marcadores pelo cursor do projeto, para voltar rápido a um ponto.</p>
+    <div id="lista-marcadores"></div>
+    <button id="b-lista-falada">Ler a linha do tempo inteira: cenas, música e faixas</button>
+    <p id="pr-lista-falada" class="caixa" hidden tabindex="-1"></p>
   </div>
 
-  <div id="painel-fotos" class="painel" role="tabpanel" aria-labelledby="aba-fotos" hidden>
-    <h2 id="h-fotos" tabindex="-1">Fotos do projeto</h2>
-    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na aba Cenas.</p>
+  <div id="painel-midia" class="painel" role="tabpanel" aria-labelledby="aba-midia" hidden>
+    <h2 id="h-midia" tabindex="-1">Mídia do projeto</h2>
+    <h3>Vídeos</h3>
+    <button id="b-pr-gravar">Gravar mais um clipe</button>
+    <button id="b-pr-importar">Trazer clipes da galeria</button>
+    <button id="b-yt-abrir">Buscar no YouTube (não oficial)</button>
+    <h3 id="h-fotos" tabindex="-1">Fotos</h3>
+    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na Linha do tempo.</p>
     <p id="pr-fotos-resumo"></p>
     <div id="lista-fotos-projeto"></div>
     <button id="b-pr-album" class="grande">Trazer fotos da galeria para o álbum</button>
@@ -327,8 +400,12 @@
     <button id="b-pr-album-todas" hidden>Pôr no vídeo todas as fotos do álbum que estão fora</button>
   </div>
 
-  <div id="painel-musica" class="painel" role="tabpanel" aria-labelledby="aba-musica" hidden>
-    <h2 id="h-musica" tabindex="-1">Música de fundo</h2>
+  <div id="painel-audio" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
+    <h2 id="h-audio" tabindex="-1">Áudio</h2>
+    <h3>Faixas, com os trechos de cada uma</h3>
+    <div id="lista-faixas"></div>
+    <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa de áudio</button>
+    <h3 id="h-musica" tabindex="-1">Música de fundo</h3>
     <p id="pr-musica"></p>
     <button id="b-musica" class="grande">Escolher a música</button>
     <button id="b-ouvir-musica" hidden>Ouvir a música</button>
@@ -336,30 +413,71 @@
     <label for="pr-vol-musica">Volume da música</label>
     <select id="pr-vol-musica"></select>
     <button id="b-tirar-musica" class="vermelho" hidden>Tirar a música</button>
+    <div id="sec-narracao" hidden>
+      <h3 id="h-voz" tabindex="-1">Narração dos slides</h3>
+      <p id="pr-narracao"></p>
+      <button id="b-pr-narracao">Trocar ou cortar a narração</button>
+      <label for="pr-vol-narracao">Volume da narração</label>
+      <select id="pr-vol-narracao"></select>
+      <button id="b-tirar-narracao" class="vermelho" hidden>Tirar a narração</button>
+    </div>
+    <h3>Ferramentas de áudio</h3>
+    <p class="ajuda">Tratam um áudio ou o som de um vídeo e guardam o resultado na pasta Música. Depois ele pode entrar numa faixa.</p>
+    <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
+    <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
   </div>
 
-  <div id="painel-voz" class="painel" role="tabpanel" aria-labelledby="aba-voz" hidden>
-    <h2 id="h-voz" tabindex="-1">Narração: a sua voz por cima</h2>
-    <p id="pr-narracao"></p>
-    <button id="b-pr-narracao" class="grande">Gravar a narração</button>
+  <div id="painel-texto" class="painel" role="tabpanel" aria-labelledby="aba-texto" hidden>
+    <h2 id="h-texto" tabindex="-1">Texto e efeitos</h2>
+    <p class="ajuda">Textos, filtros, zoom, velocidade e transições são de cada cena. Abra uma cena para mexer nelas.</p>
+    <button id="b-ir-cenas">Escolher uma cena na Linha do tempo</button>
+    <h3>Fundo atrás da pessoa</h3>
+    <p id="pr-fundo"></p>
+    <button id="b-fundo">Escolher um fundo</button>
+    <button id="b-desc-fundo" hidden>Descrever o fundo</button>
+    <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
+  </div>
+
+  <div id="painel-criar" class="painel" role="tabpanel" aria-labelledby="aba-criar" hidden>
+    <h2 id="h-criar" tabindex="-1">Criar com ajuda</h2>
+    <p class="ajuda">Atalhos que montam ou criam cenas para este projeto.</p>
+    <button id="b-pr-montagem" class="grande">Montagem rápida com os clipes deste projeto</button>
+    <button id="b-pr-ia">Criar um clipe com IA</button>
     <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
-    <label for="pr-vol-narracao">Volume da narração</label>
-    <select id="pr-vol-narracao"></select>
-    <button id="b-tirar-narracao" class="vermelho" hidden>Tirar a narração</button>
   </div>
 
-  <div id="painel-faixa" class="painel" role="tabpanel" aria-labelledby="aba-faixa-0" hidden>
+  <div id="painel-faixa" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
+    <button id="b-fx-voltar" class="voltar-projeto" data-icone="←">Voltar ao Áudio</button>
     <h2 id="h-faixa" tabindex="-1">Faixa</h2>
     <p id="fx-resumo"></p>
-    <button id="b-fx-escolher" class="grande">Escolher o áudio</button>
-    <button id="b-fx-ouvir">Ouvir a faixa</button>
-    <button id="b-fx-entra">Em que momento do vídeo a faixa entra</button>
-    <button id="b-fx-ini">Onde o áudio começa</button>
-    <button id="b-fx-fim">Onde o áudio termina</button>
+    <h3>Trechos, na ordem do vídeo</h3>
+    <p id="fx-sem-trechos" class="ajuda">Nenhum trecho ainda. Cada trecho é um pedaço de um áudio do projeto, posto num momento do vídeo. O mesmo áudio pode entrar em vários trechos.</p>
+    <div id="fx-trechos"></div>
+    <div id="fx-trecho" class="trecho-caixa" hidden>
+      <h3 id="h-trecho" tabindex="-1">Trecho</h3>
+      <p id="tr-resumo"></p>
+      <button id="b-tr-ouvir">Ouvir o trecho</button>
+      <button id="b-tr-cursor">Ajustar o trecho com o cursor, com som (tela nova)</button>
+      <button id="b-tr-entra">Momento em que entra no vídeo</button>
+      <button id="b-tr-ini">Onde o trecho começa no áudio</button>
+      <button id="b-tr-fim">Onde o trecho termina no áudio</button>
+      <label for="tr-repetir">Quando o trecho acaba</label>
+      <select id="tr-repetir"><option value="nao">Para, não repete</option><option value="sim">Repete até o próximo trecho ou o fim do vídeo</option></select>
+      <button id="b-tr-copiar">Copiar este trecho, para colar em outro lugar</button>
+      <button id="b-tr-tirar" class="vermelho">Tirar este trecho</button>
+      <button id="b-tr-fechar">Fechar o trecho</button>
+    </div>
+    <h3>Pôr áudio nesta faixa</h3>
+    <button id="b-fx-colar" class="grande" hidden>Colar o trecho copiado</button>
+    <button id="b-fx-escolher" class="grande">Trazer um áudio do celular</button>
+    <button id="b-fx-gravar-voz">Gravar a sua voz aqui</button>
+    <h3>Áudios do projeto</h3>
+    <p class="ajuda">Cada áudio é carregado uma vez só. Abra no cursor para marcar um trecho e copiar, quantas vezes quiser.</p>
+    <p id="fx-sem-fontes" class="ajuda">O projeto ainda não tem áudios.</p>
+    <div id="fx-fontes"></div>
+    <h3>Ajustes da faixa</h3>
     <label for="fx-volume">Volume da faixa</label>
     <select id="fx-volume"></select>
-    <label for="fx-repetir">Quando o áudio acaba</label>
-    <select id="fx-repetir"><option value="nao">Para, não repete</option><option value="sim">Repete até o fim do vídeo</option></select>
     <label for="fx-abaixar">Música de fundo enquanto a faixa toca</label>
     <select id="fx-abaixar"><option value="nao">Continua no mesmo volume</option><option value="sim">Abaixa</option></select>
     <label for="fx-nome">Nome da faixa</label>
@@ -384,6 +502,7 @@
     <div class="linha">
       <button id="b-mini-tocar">Tocar o projeto</button>
       <button id="b-mini-parar" hidden>Parar</button>
+      <button id="b-mini-cursor" aria-label="Cursor do projeto">Cursor</button>
       <button id="b-desfazer">Desfazer</button>
     </div>
   </div>
@@ -946,6 +1065,12 @@
     <option value="720">Média, 720p: arquivo menor, bom para WhatsApp</option>
   </select>
   <p class="ajuda">Se um clipe não tiver o mesmo formato, ele aparece inteiro com faixas pretas nas sobras.</p>
+  <div id="ex-direitos" class="caixa aviso-risco" hidden tabindex="-1">
+    <h2 id="h-ex-direitos" tabindex="-1">Material do YouTube neste vídeo</h2>
+    <p id="ex-direitos-texto"></p>
+    <p class="ajuda">Se for só para você ou para amigos, o risco é pequeno. Se for publicar, o dono pode reclamar os direitos: cortar o som, ficar com o dinheiro ou mandar aviso. Os créditos ajudam a ser honesto, mas não dão permissão.</p>
+    <button id="b-ex-creditos">Copiar os créditos para a descrição</button>
+  </div>
   <button class="grande" id="b-comecar-export">Começar a exportar</button>
   <button id="b-cancelar-export" class="vermelho" hidden>Cancelar a exportação</button>
   <p id="ex-progresso" class="caixa" hidden></p>
@@ -1046,6 +1171,13 @@
   <p id="cf-desempenho" class="caixa" hidden tabindex="-1"></p>
   <h2>Atualizações</h2>
   <p id="at-estado" class="ajuda" aria-live="polite"></p>
+  <label for="cf-destino">Ao gravar ou trazer um vídeo</label>
+  <select id="cf-destino">
+    <option value="perguntar">Perguntar em qual projeto entra</option>
+    <option value="ultimo">Entrar sempre no último projeto aberto</option>
+    <option value="novo">Criar sempre um projeto novo</option>
+  </select>
+  <label class="marcar"><input type="checkbox" id="cf-yt-wifi"> Baixar do YouTube só no Wi-Fi</label>
   <label for="cf-atualizar">Versões novas</label>
   <select id="cf-atualizar">
     <option value="sozinho">Atualizar sozinho: baixa no Wi-Fi e instala quando o app está parado no início</option>
@@ -1134,6 +1266,8 @@
 <script src="js/slides.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/abas.js"></script>
+<script src="js/cursor-projeto.js"></script>
+<script src="js/youtube.js"></script>
 <script src="js/comeco.js"></script>
 </body>
 </html>

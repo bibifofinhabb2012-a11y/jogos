@@ -117,10 +117,11 @@ button.nova-faixa { min-height: 44px; text-align: center; border: 2px dashed var
 .painel > h2 { border-top: none; margin-top: 12px; }
 .painel h3 { font-size: 1rem; margin: 18px 0 6px; color: var(--suave); }
 /* uma cor por parte do projeto, só na borda: nada depende dela */
-#painel-cenas { border-left: 6px solid #5aa9ff; }
-#painel-fotos { border-left: 6px solid #4cd39b; }
-#painel-musica { border-left: 6px solid #c48bff; }
-#painel-voz { border-left: 6px solid #ff9f5a; }
+#painel-linha { border-left: 6px solid #5aa9ff; }
+#painel-midia { border-left: 6px solid #4cd39b; }
+#painel-audio { border-left: 6px solid #c48bff; }
+#painel-texto { border-left: 6px solid #ff9f5a; }
+#painel-criar { border-left: 6px solid #ff6fae; }
 #painel-faixa { border-left: 6px solid #ff6fa8; }
 #painel-resultado { border-left: 6px solid var(--destaque); }
 :root[data-tema="contraste"] .painel { border-left-color: var(--borda) !important; }
@@ -138,3 +139,21 @@ button.foto-tirar { min-height: 44px; font-size: 0.92rem; margin-top: -2px; marg
 button.voltar-projeto { margin-top: 12px; }
 .barra-projeto.tocando #b-mini-tocar { border-color: var(--destaque); }
 body.economia .barra-projeto { box-shadow: none; }
+
+/* 4.0: as 3 portas do início, cada uma com uma frase curta embaixo (a frase fica no mesmo botão, então o leitor fala tudo junto) */
+button.porta { text-align: left; min-height: 96px; margin: 10px 0; }
+button.porta .porta-desc { display: block; margin-top: 4px; font-size: 0.95rem; font-weight: 400; color: var(--suave); }
+/* 4.0: trechos de uma faixa e áudios do projeto */
+button.trecho-item { text-align: left; border-left: 5px solid var(--borda); }
+button.trecho-item.aberto { border-left-color: var(--destaque); }
+.trecho-caixa { background: var(--campo); margin: 8px 0 16px; padding: 12px; border-radius: 14px; border: 1px solid var(--destaque); }
+button.fonte-item { text-align: left; }
+button.fonte-inteiro { margin-left: 18px; width: calc(100% - 18px); }
+/* 4.0: marcadores do projeto */
+button.marcador-item { text-align: left; }
+button.marcador-tirar { margin-left: 18px; width: calc(100% - 18px); }
+/* 4.0: busca no YouTube */
+.aviso-risco { white-space: normal; border-color: var(--destaque); }
+button.yt-item { text-align: left; }
+button.yt-item.aberto { border-left: 5px solid var(--destaque); }
+.aviso-risco h2, .trecho-caixa h2 { border-top: none; margin-top: 4px; }

@@ -1,8 +1,9 @@
 'use strict';
 // ---------- projeto ----------
 function abrirProjeto(p, foco) {
-  if (P !== p) abaAtual = abasGuardadas[p.id] || 'cenas';
-  P = p; desenharProjeto(); mostrar('projeto', foco);
+  if (P !== p) abaAtual = abasGuardadas[p.id] || 'linha';
+  P = p; if (CFG.ultimoProjeto !== p.id) { CFG.ultimoProjeto = p.id; salvar(); }
+  desenharProjeto(); mostrar('projeto', foco);
 }
 function descricaoCurta(c) {
   if (!c.desc) return '';
@@ -19,7 +20,7 @@ function desenharProjeto() {
     const textos = c.textos.length ? ', ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '';
     const vol = c.volume !== 100 ? ', som em ' + c.volume + ' por cento' : '';
     const ef = resumoEfeitos(c);
-    b.textContent = 'Clipe ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'ia' ? ', criado por IA' : c.origem === 'foto' || (c.origem === 'montagem' && c.imagem) ? ', foto' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
+    b.textContent = 'Cena ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'youtube' ? ', do YouTube' : c.origem === 'ia' ? ', criado por IA' : c.origem === 'foto' || (c.origem === 'montagem' && c.imagem) ? ', foto' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
     l.appendChild(b);
   });
@@ -33,7 +34,6 @@ function desenharProjeto() {
   $('pr-vol-musica').value = String(P.musica ? P.musica.volume : 30);
   $('pr-vol-musica').disabled = !P.musica;
   $('pr-narracao').textContent = textoNarracao(P);
-  $('b-pr-narracao').textContent = P.narracao ? 'Trocar ou cortar a narração' : 'Gravar a narração, ou usar um áudio';
   $('b-tirar-narracao').hidden = !P.narracao;
   $('b-pr-slides').hidden = !P.slides;
   $('pr-vol-narracao').value = String(P.narracao ? P.narracao.volume || 100 : 100);
@@ -54,3 +54,29 @@ function opcoesVolume(sel, max) {
 }
 opcoesVolume($('pr-vol-musica'), 100);
 opcoesVolume($('cl-volume'), 200);
+
+// ---------- 4.0: em qual projeto entra o que for gravado ou trazido ----------
+/** Devolve o projeto (ou null para criar um novo na hora) ou undefined se a pessoa cancelar. */
+function escolherDestino() {
+  const ult = projetos.find(x => x.id === CFG.ultimoProjeto) || null;
+  const modo = CFG.destino || 'perguntar';
+  if (modo === 'novo' || (modo === 'ultimo' && !ult)) return Promise.resolve(null);
+  if (modo === 'ultimo') return Promise.resolve(ult);
+  if (!projetos.length) return Promise.resolve(null);
+  return new Promise(ok => {
+    const d = $('destino');
+    $('ds-ultimo').hidden = !ult;
+    if (ult) $('ds-ultimo').textContent = 'No projeto ' + ult.nome + ', que você abriu por último';
+    $('ds-lembrar').checked = false;
+    const fim = (v, escolha) => {
+      if (escolha && $('ds-lembrar').checked) { CFG.destino = escolha; salvar(); anunciar('Escolha guardada. Dá para mudar em Configurações.'); }
+      d.onclose = null; if (d.open) d.close(); ok(v);
+    };
+    $('ds-ultimo').onclick = () => fim(ult, 'ultimo');
+    $('ds-novo').onclick = () => fim(null, 'novo');
+    $('ds-cancelar').onclick = () => fim(undefined);
+    d.onclose = () => fim(undefined);
+    d.showModal();
+    setTimeout(() => $('ds-titulo').focus(), 60);
+  });
+}

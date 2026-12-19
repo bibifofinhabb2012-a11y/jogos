@@ -53,7 +53,9 @@ public class TelaCursorNativo extends ComponentActivity {
 
     /** A página (MainActivity) manda as ações do clipe pra cá e recebe de volta o clipe como ficou. */
     static TelaCursorNativo atual;
-    private boolean modoClipe = false, esperando = false;
+    private boolean modoClipe = false, modoFonte = false, esperando = false;
+    /** Modo fonte (4.0): um áudio inteiro do projeto, para marcar e copiar trechos. */
+    private String fonteNome = "", trechoNome = "";
     private String clipeUri = "";
     private long clipeIni, clipeFim, marcaA = -1, marcaB = -1;
     private float clipeVolume = 1f, clipeVel = 1f;
@@ -79,6 +81,9 @@ public class TelaCursorNativo extends ComponentActivity {
         super.onCreate(estado);
         atual = this;
         String clipeJson = getIntent().getStringExtra("clipe");
+        String fonteJson = getIntent().getStringExtra("fonte");
+        modoFonte = clipeJson == null && fonteJson != null;
+        if (modoFonte) clipeJson = fonteJson;
         modoClipe = clipeJson != null;
 
         int pad = dp(16);
@@ -87,13 +92,17 @@ public class TelaCursorNativo extends ComponentActivity {
         raiz.setPadding(pad, pad, pad, pad);
 
         TextView titulo = new TextView(this);
-        titulo.setText(modoClipe ? "Cursor do clipe" : "Cursor nativo (protótipo)");
+        titulo.setText(modoFonte ? "Cursor do áudio" : modoClipe ? "Cursor do clipe" : "Cursor nativo (protótipo)");
         titulo.setTextSize(22);
         if (Build.VERSION.SDK_INT >= 28) titulo.setAccessibilityHeading(true);
         raiz.addView(titulo, linha());
 
         TextView ajuda = new TextView(this);
-        ajuda.setText(modoClipe ? "Cursor de precisão do clipe, só com som. Os botões Voltar e Avançar andam um passo "
+        ajuda.setText(modoFonte ? "Cursor do áudio inteiro, só com som. Ande com Voltar e Avançar, marque o começo e o fim do "
+                + "trecho e ouça. Depois use Copiar o trecho e cole numa faixa do projeto, quantas vezes quiser: o áudio não é "
+                + "carregado de novo. Aberto por um trecho, as marcas mudam o próprio trecho na hora. As ações ficam no botão "
+                + "Ações no cursor, no toque longo na barra e no menu de ações do TalkBack."
+                : modoClipe ? "Cursor de precisão do clipe, só com som. Os botões Voltar e Avançar andam um passo "
                 + "exato e, com o clipe parado, tocam um pedacinho de onde o cursor parou. Para cortar, dividir, marcar "
                 + "um trecho ou desfazer no ponto do cursor, use o botão Ações no cursor, o toque longo na barra, ou o "
                 + "menu de ações do TalkBack em cima dela. O projeto é atualizado na hora, e esta tela fica aberta."
@@ -253,6 +262,8 @@ public class TelaCursorNativo extends ComponentActivity {
         clipeVel = (float) o.optDouble("vel", 1);
         clipeNum = o.optInt("clipe", 1);
         clipeTotal = o.optInt("total", 1);
+        fonteNome = o.optString("nome", "");
+        trechoNome = o.optString("trecho", "");
         marcaA = o.optLong("marcaA", -1);
         marcaB = o.optLong("marcaB", -1);
         duracaoMs = Math.max(1, fim - ini);
@@ -273,7 +284,8 @@ public class TelaCursorNativo extends ComponentActivity {
     }
 
     private String resumoClipe() {
-        String s = "Clipe " + clipeNum + " de " + clipeTotal + ", " + falarTempo(duracaoMs) + ".";
+        String s = modoFonte ? (fonteNome.isEmpty() ? "Áudio" : fonteNome) + ", " + falarTempo(duracaoMs) + "." + (trechoNome.isEmpty() ? "" : " Ajustando o " + trechoNome + ".")
+                : "Clipe " + clipeNum + " de " + clipeTotal + ", " + falarTempo(duracaoMs) + ".";
         if (marcaA >= 0) s += " Começo do trecho em " + falarTempo(marcaA) + ".";
         if (marcaB >= 0) s += " Fim do trecho em " + falarTempo(marcaB) + ".";
         return s;
@@ -305,7 +317,7 @@ public class TelaCursorNativo extends ComponentActivity {
         tocando = false;
         atualizarRotulos();
         h.postDelayed(respostaDemorou, 6000);
-        m.js("window.cursorAcao && window.cursorAcao(" + org.json.JSONObject.quote(acao) + "," + barra.getProgress() + ")");
+        m.js((modoFonte ? "window.cursorFonteAcao && window.cursorFonteAcao(" : "window.cursorAcao && window.cursorAcao(") + org.json.JSONObject.quote(acao) + "," + barra.getProgress() + ")");
     }
 
     private void ouvirDaqui() {
@@ -462,7 +474,21 @@ public class TelaCursorNativo extends ComponentActivity {
     // ---------- ações no ponto do cursor ----------
 
     /** Lista {rótulo, Runnable}: alimenta o menu de ações do TalkBack e o diálogo do toque longo. */
+    /** Lista fixa, como a do clipe. */
+    private java.util.List<Object[]> acoesFonte() {
+        java.util.List<Object[]> as = new java.util.ArrayList<>();
+        as.add(new Object[]{"Ouvir daqui", (Runnable) this::ouvirDaqui});
+        as.add(new Object[]{"Marcar o começo do trecho aqui", (Runnable) () -> enviar("marcarA")});
+        as.add(new Object[]{"Marcar o fim do trecho aqui", (Runnable) () -> enviar("marcarB")});
+        as.add(new Object[]{"Ouvir o trecho marcado", (Runnable) this::ouvirTrecho});
+        as.add(new Object[]{"Copiar o trecho marcado, para colar numa faixa", (Runnable) () -> enviar("copiar")});
+        as.add(new Object[]{"Desfazer a última ação", (Runnable) () -> enviar("desfazer")});
+        as.add(new Object[]{"Fechar o cursor e voltar ao projeto", (Runnable) this::finish});
+        return as;
+    }
+
     private java.util.List<Object[]> acoes() {
+        if (modoFonte) return acoesFonte();
         if (modoClipe) return acoesClipe();
         java.util.List<Object[]> as = new java.util.ArrayList<>();
         as.add(new Object[]{"Ouvir daqui", (Runnable) this::ouvirDaqui});
@@ -568,6 +594,6 @@ public class TelaCursorNativo extends ComponentActivity {
         h.removeCallbacksAndMessages(null);
         if (atual == this) atual = null;
         // A página volta pro botão que abriu o cursor, com o clipe como ficou.
-        if (modoClipe) { MainActivity m = MainActivity.atual; if (m != null) m.js("window.cursorFechou && window.cursorFechou()"); }
+        if (modoClipe) { MainActivity m = MainActivity.atual; if (m != null) m.js(modoFonte ? "window.cursorFonteFechou && window.cursorFonteFechou()" : "window.cursorFechou && window.cursorFechou()"); }
     }
 }

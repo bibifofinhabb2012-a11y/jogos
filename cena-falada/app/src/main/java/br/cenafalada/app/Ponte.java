@@ -349,6 +349,28 @@ public class Ponte {
     /** Abre o cursor de precisão no clipe aberto (json: uri, ini, fim, volume, vel, clipe, total, marcaA, marcaB, pos). */
     @JavascriptInterface public void abrirCursorClipe(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorNativo.class).putExtra("clipe", json)); }
 
+    /** 4.0: cursor num áudio inteiro do projeto (json: uri, ini 0, fim = duração, nome, trecho, marcaA, marcaB, pos). Ações: window.cursorFonteAcao. */
+    @JavascriptInterface public void abrirCursorFonte(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorNativo.class).putExtra("fonte", json)); }
+
+    /** 4.0: busca não oficial no YouTube. filtro: tudo, musicas, videos. Resposta: window.youtubeResultados(id, json, erro). */
+    @JavascriptInterface public void youtubeBuscar(String id, String texto, String filtro) { BuscaYoutube.buscar(tela, id, texto, filtro); }
+    /** Mais resultados da última busca, pela mesma resposta. */
+    @JavascriptInterface public void youtubeMais(String id) { BuscaYoutube.mais(tela, id); }
+    /** Título, canal, duração e endereços de áudio e vídeo. Resposta: window.youtubeDetalhes(id, json, erro). */
+    @JavascriptInterface public void youtubeDetalhes(String id, String url) { BuscaYoutube.detalhes(tela, id, url); }
+    /** Fase 3: baixa para o aparelho. tipo "audio" ou "video"; altura máxima (720); soWifi recusa nos dados móveis.
+     *  Andamento: window.youtubeBaixando(id, pct, texto). Fim: window.youtubeBaixou(id, json, erro) — erro "cancelado" se cancelou. */
+    @JavascriptInterface public void youtubeBaixar(String id, String url, String tipo, int altura, boolean soWifi) { BaixarYoutube.baixar(tela, id, url, tipo, altura, soWifi); }
+    @JavascriptInterface public void youtubeCancelar(String id) { BaixarYoutube.cancelar(id); }
+
+    /** 4.0: cursor do projeto inteiro (json: nome, pos, cenas [id, uri, nome, ini, fim, vel, volume, foto, temAudio], marcadores [nome, pos]). */
+    @JavascriptInterface public void abrirCursorProjeto(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorProjeto.class).putExtra("projeto", json)); }
+
+    /** A página aplicou a ação do cursor do projeto: linha do tempo como ficou (ou {fechar:true}) e o que ela falaria. */
+    @JavascriptInterface public void cursorProjetoAtualizar(String json, String fala) {
+        tela.runOnUiThread(() -> { TelaCursorProjeto t = TelaCursorProjeto.atual; if (t != null) t.receber(json, fala); });
+    }
+
     /** A página aplicou a ação do cursor: devolve o clipe como ficou (json, ou "{fechar:true}") e o que ela falaria. */
     @JavascriptInterface public void cursorAtualizar(String json, String fala) {
         tela.runOnUiThread(() -> { TelaCursorNativo t = TelaCursorNativo.atual; if (t != null) t.receber(json, fala); });
@@ -453,6 +475,14 @@ public class Ponte {
 
     /** O próximo botão apertado é avisado em window.botaoAprendido(codigo, nome). */
     @JavascriptInterface public void aprenderBotao(boolean sim) { tela.aprenderBotao(sim); }
+
+    /** Põe um texto na área de transferência (o link do vídeo, por exemplo). */
+    @JavascriptInterface public void copiar(String texto) {
+        tela.runOnUiThread(() -> {
+            ClipboardManager cm = (ClipboardManager) tela.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Linear Video", texto == null ? "" : texto));
+        });
+    }
 
     @JavascriptInterface
     public String colar() {

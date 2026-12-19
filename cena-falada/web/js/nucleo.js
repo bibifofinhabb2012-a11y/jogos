@@ -61,6 +61,8 @@ function perguntar(titulo, valor, tipo) {
   });
 }
 function mostrar(nome, foco) {
+  // 4.0: o início tem só 3 portas; quem pede 'inicio' com o foco num botão de outra tela (Gravar, Projetos) vai para a tela dele
+  if (nome === 'inicio' && foco && $(foco)) { const t = $(foco).closest('.tela'); if (t && t.id !== 'tela-inicio') nome = t.id.slice(5); }
   for (const t of document.querySelectorAll('.tela')) t.hidden = t.id !== 'tela-' + nome;
   telaAtual = nome;
   atualizarControle();
@@ -148,4 +150,5 @@ function desenharInicio() {
     l.appendChild(b);
   }
   $('sem-projetos').hidden = projetos.length > 0;
+  $('porta-projetos-desc').textContent = projetos.length ? 'Você tem ' + (projetos.length === 1 ? '1 projeto' : projetos.length + ' projetos') + '. Abra um ou crie outro.' : 'Crie o primeiro projeto. Aqui ficam todos os seus vídeos em edição.';
 }

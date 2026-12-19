@@ -1,7 +1,7 @@
 'use strict';
 // ---------- botões ----------
-$('b-gravar-novo').onclick = () => abrirGravacao(null);
-$('b-importar-novo').onclick = () => { destinoArquivos = null; if (A) A.escolherVideos(); };
+$('b-gravar-novo').onclick = async () => { const p = await escolherDestino(); if (p !== undefined) abrirGravacao(p); };
+$('b-importar-novo').onclick = async () => { const p = await escolherDestino(); if (p === undefined) return; destinoArquivos = p; if (A) A.escolherVideos(); };
 $('b-config').onclick = () => { desenharConfig(); mostrar('config'); };
 $('b-live-abrir').onclick = abrirLive;
 $('b-live').onclick = () => { if (liveNoAr || liveComecando) encerrarLive(); else entrarAoVivo(); };
@@ -131,10 +131,21 @@ $('b-apagar-projeto').onclick = () => {
   const n = P.nome;
   projetos = projetos.filter(p => p !== P); P = null; salvar();
   $('b-apagar-projeto').textContent = 'Apagar o projeto';
-  desenharInicio(); mostrar('inicio'); anunciar('Projeto ' + n + ' apagado.');
+  desenharInicio(); mostrar('projetos'); anunciar('Projeto ' + n + ' apagado.');
 };
 function pararMusica() { if (ouvindoMusica && A) { A.fecharTocador(); ouvindoMusica = false; $('b-ouvir-musica').textContent = 'Ouvir a música'; } }
-$('b-voltar-projeto').onclick = () => { pararMusica(); desenharInicio(); mostrar('inicio'); };
+$('b-voltar-projeto').onclick = () => { pararMusica(); desenharInicio(); mostrar('projetos', 'b-projeto-criar'); };
+$('b-porta-gravar').onclick = () => mostrar('gravarmenu');
+$('b-voltar-gravarmenu').onclick = () => mostrar('inicio', 'b-porta-gravar');
+$('b-porta-projetos').onclick = () => { desenharInicio(); mostrar('projetos'); };
+$('b-voltar-projetos').onclick = () => mostrar('inicio', 'b-porta-projetos');
+$('b-projeto-criar').onclick = async () => {
+  const n = await perguntar('Nome do projeto', '');
+  if (n === null) return;
+  const p = novoProjeto(n.trim() || undefined);
+  abrirProjeto(p);
+  anunciar('Projeto ' + p.nome + ' criado. Ele está vazio: grave, traga clipes ou use a montagem.');
+};
 
 $('b-tocar').onclick = () => {
   if (!A) return;
@@ -179,3 +190,6 @@ $('b-marca-a').onclick = () => marcarA();
 $('b-marca-b').onclick = () => marcarB();
 $('b-ouvir-trecho').onclick = () => { if (A && marcaA !== null && marcaB !== null) A.trecho(Math.min(marcaA, marcaB), Math.max(marcaA, marcaB)); };
 $('b-tirar-trecho').onclick = tirarTrecho;
+
+$('cf-yt-wifi').onchange = () => { CFG.ytSoWifi = $('cf-yt-wifi').checked; salvar(); anunciar($('cf-yt-wifi').checked ? 'Só no Wi-Fi.' : 'Baixa também nos dados móveis.'); };
+$('cf-destino').onchange = () => { CFG.destino = $('cf-destino').value; salvar(); anunciar('Guardado.'); };

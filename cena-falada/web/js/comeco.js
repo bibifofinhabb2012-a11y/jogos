@@ -16,7 +16,7 @@ if (A) {
   let nova = null, baixada = false, baixandoAt = false, falarResultado = false, tentouInstalar = false, esperaInstalar = 0;
   const nomeVersao = () => (A && A.versao ? A.versao() : '');
   const mb = j => j && j.tamanho ? ' (' + Math.round(j.tamanho / 1e6) + ' megabytes)' : '';
-  const ocupado = () => telaAtual !== 'inicio' || gravando || liveNoAr || liveComecando || wcConectada || exportandoAgora || (document.querySelector('dialog[open]') !== null);
+  const ocupado = () => !['inicio', 'gravarmenu', 'projetos'].includes(telaAtual) || gravando || liveNoAr || liveComecando || wcConectada || exportandoAgora || (document.querySelector('dialog[open]') !== null);
 
   function desenhar() {
     $('cf-atualizar').value = CFG.atualizar;

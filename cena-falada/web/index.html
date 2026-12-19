@@ -55,8 +55,44 @@
   <button id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
   <button id="b-ia-novo">Criar um vídeo com IA</button>
   <h2>Biblioteca</h2>
+  <button id="b-yt-abrir-hub">Buscar no YouTube (não oficial)</button>
   <button id="b-fotos-lista">Minhas fotos</button>
   <button id="b-voltar-projetos" class="voltar-projeto">Voltar ao início</button>
+</section>
+
+<!-- ============ BUSCA NO YOUTUBE, NÃO OFICIAL (4.0) ============ -->
+<section id="tela-youtube" class="tela" aria-labelledby="t-youtube" hidden>
+  <h1 id="t-youtube" tabindex="-1">Buscar no YouTube</h1>
+  <div id="yt-aviso" class="caixa aviso-risco" hidden tabindex="-1">
+    <h2 id="h-yt-aviso" tabindex="-1">Antes de usar: três riscos</h2>
+    <p>1. Isto é uma busca não oficial. O YouTube não permite baixar vídeos por fora do app dele. Não usa a sua conta, então ela não corre risco, mas o YouTube pode travar a busca por um tempo se pedir demais.</p>
+    <p>2. Música e vídeo dos outros têm dono. Num vídeo que você publica, isso pode dar reclamação de direitos: o som é cortado, o dinheiro vai para o dono ou vem um aviso, e três avisos podem derrubar um canal. Para uso só seu, sem publicar, o risco é bem menor.</p>
+    <p>3. O YouTube muda o site de tempos em tempos e a busca pode quebrar até sair uma versão nova do app.</p>
+    <p>Para publicar com segurança, prefira os sons e vídeos livres do Pixabay, do Pexels e do Jamendo.</p>
+    <button id="b-yt-entendi" class="grande">Entendi os riscos, quero buscar</button>
+  </div>
+  <div id="yt-busca">
+    <label for="yt-texto">O que buscar, ou cole o link de um vídeo</label>
+    <input type="text" id="yt-texto" autocomplete="off" enterkeyhint="search">
+    <label for="yt-filtro">Buscar</label>
+    <select id="yt-filtro"><option value="tudo">Tudo</option><option value="musicas">Músicas</option><option value="videos">Vídeos</option></select>
+    <button id="b-yt-buscar" class="grande">Buscar</button>
+    <button id="b-yt-colar">Colar um link</button>
+    <p id="yt-situacao" class="ajuda" tabindex="-1"></p>
+    <h2 id="h-yt-res" tabindex="-1" hidden>Resultados</h2>
+    <div id="yt-lista"></div>
+    <button id="b-yt-mais" hidden>Ver mais resultados</button>
+    <div id="yt-detalhe" class="trecho-caixa" hidden>
+      <h2 id="h-yt-det" tabindex="-1">Vídeo</h2>
+      <p id="yt-det-texto"></p>
+      <button id="b-yt-ouvir">Ouvir um pedaço, direto da internet</button>
+      <button id="b-yt-copiar">Copiar o link</button>
+      <p id="yt-baixar-aviso" class="ajuda">Baixar para o projeto vem na próxima parte desta busca. Por enquanto dá para ouvir e copiar o link.</p>
+      <button id="b-yt-fechar-det">Fechar este vídeo</button>
+    </div>
+  </div>
+  <button id="b-yt-riscos">Ler os riscos de novo</button>
+  <button id="b-voltar-youtube" class="voltar-projeto">Voltar</button>
 </section>
 
 <!-- ============ EM QUAL PROJETO (4.0) ============ -->
@@ -340,6 +376,7 @@
     <h3>Vídeos</h3>
     <button id="b-pr-gravar">Gravar mais um clipe</button>
     <button id="b-pr-importar">Trazer clipes da galeria</button>
+    <button id="b-yt-abrir">Buscar no YouTube (não oficial)</button>
     <h3 id="h-fotos" tabindex="-1">Fotos</h3>
     <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na Linha do tempo.</p>
     <p id="pr-fotos-resumo"></p>
@@ -1210,6 +1247,7 @@
 <script src="js/extras.js"></script>
 <script src="js/abas.js"></script>
 <script src="js/cursor-projeto.js"></script>
+<script src="js/youtube.js"></script>
 <script src="js/comeco.js"></script>
 </body>
 </html>

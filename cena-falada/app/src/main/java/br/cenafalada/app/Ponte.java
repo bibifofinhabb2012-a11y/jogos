@@ -472,6 +472,14 @@ public class Ponte {
     /** O próximo botão apertado é avisado em window.botaoAprendido(codigo, nome). */
     @JavascriptInterface public void aprenderBotao(boolean sim) { tela.aprenderBotao(sim); }
 
+    /** Põe um texto na área de transferência (o link do vídeo, por exemplo). */
+    @JavascriptInterface public void copiar(String texto) {
+        tela.runOnUiThread(() -> {
+            ClipboardManager cm = (ClipboardManager) tela.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Linear Video", texto == null ? "" : texto));
+        });
+    }
+
     @JavascriptInterface
     public String colar() {
         FutureTask<String> ler = new FutureTask<>(() -> {

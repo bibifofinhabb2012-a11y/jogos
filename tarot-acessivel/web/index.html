@@ -1050,6 +1050,7 @@
     <li><button data-ir="aj-ia">IA para ler as cartas (Gemini)</button></li>
     <li><button data-ir="aj-pagamentos">Pagamentos</button></li>
     <li><button data-ir="aj-copia">Cópia de segurança</button></li>
+    <li><button data-ir="aj-diario">Diário: bloqueio e cópia</button></li>
     <li><button data-ir="aj-sistema">Bateria e atualização</button></li>
   </ul>
   <button class="voltar">Voltar</button>
@@ -1280,6 +1281,34 @@
   <button id="cs-mandar">Mandar cópia de segurança (Google Drive, WhatsApp, e-mail)</button>
   <button id="cs-restaurar">Restaurar uma cópia de segurança</button>
   <label class="marca"><input type="checkbox" id="cs-lembrar"> Lembrar de fazer a cópia (ao abrir o app, no máximo uma vez por mês)</label>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-diario" hidden>
+  <h2 tabindex="-1" id="aj-diario-titulo">Diário: bloqueio e cópia</h2>
+  <p class="ajuda explica">O diário são as tiragens guardadas, os consulentes e as consultas do perfil que está aberto.</p>
+  <div id="dbl-bloco">
+    <h3>Bloqueio do diário</h3>
+    <p class="ajuda explica">O bloqueio impede de abrir as telas do diário e de mandar cópias dele. Sortear cartas e usar os oráculos continuam livres. O texto não é cifrado no aparelho: o bloqueio é de acesso dentro do app.</p>
+    <p id="dbl-estado" class="ajuda" aria-live="polite"></p>
+    <button id="dbl-ligar">Ligar o bloqueio com senha</button>
+    <button id="dbl-trocar" hidden>Mudar a senha</button>
+    <button id="dbl-desligar" hidden>Desligar o bloqueio</button>
+    <label class="marca" id="dbl-digital-caixa" hidden><input type="checkbox" id="dbl-digital"> Abrir com digital, rosto ou PIN do aparelho (a senha continua como reserva)</label>
+    <label class="marca" id="dbl-manter-caixa" hidden><input type="checkbox" id="dbl-manter"> Modo atendimento: manter aberto até fechar o app</label>
+    <button id="dbl-apagar" class="perigo" hidden>Esqueci a senha: apagar o diário e tirar o bloqueio</button>
+  </div>
+  <p id="dbl-indisponivel" class="ajuda" hidden>O bloqueio funciona só no app do celular.</p>
+  <div id="dcp-bloco">
+    <h3>Cópia só do diário</h3>
+    <p class="ajuda explica">Um arquivo pequeno só com as tiragens, os consulentes e as consultas, sem baralhos nem fotos. Ao importar, você escolhe entre juntar (nunca apaga nem repete) e substituir.</p>
+    <p id="dcp-estado" class="ajuda" aria-live="polite"></p>
+    <button id="dcp-guardar">Guardar a cópia do diário na pasta Download</button>
+    <button id="dcp-mandar">Mandar a cópia do diário</button>
+    <button id="dcp-importar">Importar uma cópia do diário</button>
+    <button id="dcp-desfazer" hidden>Desfazer a última substituição</button>
+  </div>
+  <p id="dcp-indisponivel" class="ajuda" hidden>A cópia só do diário funciona só no app do celular.</p>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1783,6 +1812,8 @@
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>
 <script src="mesa-ajustes.js"></script>
+<script src="diario-juntar.js"></script>
+<script src="diario-bloqueio.js"></script>
 <script src="pc.js"></script>
 </body>
 </html>

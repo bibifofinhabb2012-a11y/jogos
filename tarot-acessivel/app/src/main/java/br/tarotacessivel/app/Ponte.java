@@ -95,6 +95,17 @@ class Ponte {
     @JavascriptInterface public void copiaFazer(String ajustes, String modo) { tela.copia.fazer(ajustes, modo); }
     @JavascriptInterface public void copiaEscolher() { tela.escolherCopia(); }
     @JavascriptInterface public String copiaAjustes() { return tela.copia.ajustes(); }
+
+    // diário: bloqueio (Cofre) e cópia só do diário (Copia)
+    @JavascriptInterface public String cofreEstado(String perfil) { return tela.cofre.estado(perfil); }
+    @JavascriptInterface public boolean cofreDefinir(String perfil, String senha, String modo) { return tela.cofre.definir(perfil, senha, modo); }
+    @JavascriptInterface public boolean cofreModo(String perfil, String modo) { return tela.cofre.mudarModo(perfil, modo); }
+    @JavascriptInterface public String cofreVerificar(String perfil, String senha) { return tela.cofre.verificar(perfil, senha); }
+    @JavascriptInterface public void cofreLimpar(String perfil) { tela.cofre.limpar(perfil); }
+    @JavascriptInterface public void autenticar() { tela.cofre.autenticar(); }
+    @JavascriptInterface public void diarioFazer(String json, String modo) { tela.copia.diarioFazer(json, modo); }
+    @JavascriptInterface public void diarioEscolher() { tela.escolherDiario(); }
+    @JavascriptInterface public String diarioConteudo() { return tela.copia.diarioConteudo(); }
     /** Mercado Pago (cobrança automática): resposta em window.mpResposta(pedido, status, texto). */
     @JavascriptInterface public void mercadoPago(String pedido, String metodo, String caminho, String corpo, String token) { MercadoPago.pedir(tela, pedido, metodo, caminho, corpo, token); }
     /** Abre um endereço https no navegador (link de pagamento, painel do Mercado Pago). */

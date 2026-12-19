@@ -71,7 +71,7 @@ Ordem sugerida: bloqueio (9a), diário de consultas (9b), backup e importação 
 
 #### Diário de consultas, detalhado (planejado em 16/12/2026, nada feito)
 **O que já existe:** cada tiragem guardada fica em `tarot.historico` (`guardar`/`guardado`, por perfil: chave `tarot.historico@id`), com `data`, `tiragem`, `cartas`, `cliente`, `link` e `notas`. A anotação é editada na mesa (`web/anotacoes.js`, salva em 800 ms ou ao sair). A tela `historico` é só uma lista de botões, sem busca. Já há lembrete de cópia a cada 30 dias, cópia de perfil (`copiaFazer`, `exportarPerfil`) e `Apagar todas`.
-**9a. Bloqueio (primeiro, porque o diário guarda coisas íntimas):**
+**9a. Bloqueio (FEITO no código em 19/12/2026, versão 1.50 preparada; falta aparelho e TalkBack. Escolhas: senha de 4 a 8 dígitos e digital/rosto/PIN opcional, modo atendimento, telas protegidas = Tiragens guardadas, Consulentes, consulente e arquivo):** (texto original abaixo)
 - Opções nos Ajustes: sem bloqueio (padrão), senha numérica de 4 a 8 dígitos, ou digital/rosto do aparelho com a senha como reserva.
 - Protege só o diário (lista, mesa em modo leitura, anotações, cópia de perfil). Não trava o sorteio nem os outros oráculos. Por perfil.
 - Senha: guardada só como hash com sal (PBKDF2 no Java, `Cofre.java` novo), nunca em texto. Digital: `BiometricPrompt` com `DEVICE_CREDENTIAL` como alternativa, chamado por uma função nova da ponte, `autenticar()`, com resposta por retorno em JS (`window.autenticou(ok, motivo)`).
@@ -88,7 +88,7 @@ Ordem sugerida: bloqueio (9a), diário de consultas (9b), backup e importação 
 - Padrões repetidos: carta, runa ou hexagrama que mais voltou nos últimos 30, 90 dias ou no ano, falado em frase curta. Sem interpretar, só contar.
 - Acompanhamento: ao abrir o app, fala quantos retornos estão vencidos (sem notificação do sistema nesta etapa).
 - Exportar uma consulta em texto, imagem ou áudio reaproveita `mandarTexto`, `mandarImagem` e a fala.
-**9c. Backup e importação:**
+**9c. Backup e importação (FEITO no código em 19/12/2026 como Cópia só do diário, 1.50 preparada; ficou de fora: materiais e ajustes no arquivo, cifrar com a senha):**
 - Um arquivo `.json` com versão, data, perfil, consultas, materiais e ajustes, pelo `exportarPerfil`/`importarPerfil` que já existem; botão novo `Cópia só do diário`.
 - Importar: mostra quantas consultas entram, quantas já existem (mesmo `id`) e pergunta `Juntar` ou `Substituir`. Juntar nunca apaga; ao repetir, não duplica.
 - Antes de substituir, o app guarda uma cópia automática do estado atual e avisa onde está.

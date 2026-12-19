@@ -171,6 +171,83 @@ class Copia {
         Baralhos.apagarTudo(velha);
     }
 
+    // ---------- Cópia só do diário (versão 1.50, fase 9c): um .json pequeno, sem fotos nem baralhos ----------
+
+    private File arquivoDiario() {
+        File d = new File(tela.getCacheDir(), "copia");
+        if (!d.exists()) d.mkdirs();
+        return new File(d, "diario.json");
+    }
+
+    /** Resposta: window.diarioCopiaFeita(ok, mensagem). O json vem pronto da página. */
+    void diarioFazer(String json, String modo) {
+        Baralhos.fila.execute(() -> {
+            try {
+                JSONObject conf = new JSONObject(json); // confere
+                if (!"anima-diario".equals(conf.optString("formato"))) throw new Exception("o arquivo não tem a marca do diário");
+                String data = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                String arq = "Diário do Ânima " + data + ".json";
+                File pastaSaida = new File(tela.getCacheDir(), "compartilhar");
+                if (!pastaSaida.exists()) pastaSaida.mkdirs();
+                File[] velhas = pastaSaida.listFiles();
+                if (velhas != null) for (File f : velhas) if (f.getName().startsWith("Diário do Ânima")) f.delete();
+                File saida = new File(pastaSaida, arq);
+                try (OutputStream o = new FileOutputStream(saida)) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
+                String kb = String.format(Locale.US, "%.0f", Math.max(1, saida.length() / 1024.0));
+                if ("guardar".equals(modo)) {
+                    tela.baralhos.guardarEmDownload(saida, arq, "application/json");
+                    tela.js("window.diarioCopiaFeita && window.diarioCopiaFeita(true," + JSONObject.quote("Guardei " + arq + " na pasta Download, " + kb + " quilobytes.") + ")");
+                } else {
+                    Uri u = FileProvider.getUriForFile(tela, MainActivity.AUTORIDADE, saida);
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, u)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    i.setClipData(android.content.ClipData.newRawUri(arq, u));
+                    tela.runOnUiThread(() -> {
+                        try { tela.startActivity(Intent.createChooser(i, "Mandar a cópia do diário")); } catch (Exception e) { /* nada */ }
+                    });
+                    tela.js("window.diarioCopiaFeita && window.diarioCopiaFeita(true," + JSONObject.quote("Cópia do diário pronta, " + kb + " quilobytes. Escolha para onde mandar.") + ")");
+                }
+            } catch (Exception e) {
+                tela.js("window.diarioCopiaFeita && window.diarioCopiaFeita(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
+    /** Lê o .json escolhido (até 30 MB) para a cache; a página busca o texto em diarioConteudo(). Resposta: window.diarioEscolhido(ok, erro). */
+    void diarioLer(Uri u) {
+        Baralhos.fila.execute(() -> {
+            try {
+                File f = arquivoDiario();
+                long total = 0;
+                byte[] buf = new byte[1 << 16];
+                try (InputStream in = tela.getContentResolver().openInputStream(u); OutputStream out = new FileOutputStream(f)) {
+                    if (in == null) throw new Exception("o Android não abriu o arquivo");
+                    int k;
+                    while ((k = in.read(buf)) > 0) {
+                        total += k;
+                        if (total > 30L * 1024 * 1024) throw new Exception("o arquivo é grande demais para ser um diário");
+                        out.write(buf, 0, k);
+                    }
+                }
+                tela.js("window.diarioEscolhido && window.diarioEscolhido(true,'')");
+            } catch (Exception e) {
+                arquivoDiario().delete();
+                tela.js("window.diarioEscolhido && window.diarioEscolhido(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+            }
+        });
+    }
+
+    /** O texto do diário escolhido; depois de lido, o arquivo some. */
+    String diarioConteudo() {
+        File f = arquivoDiario();
+        try {
+            if (!f.exists()) return "";
+            String s = Baralhos.ler(f);
+            f.delete();
+            return s;
+        } catch (Exception e) { return ""; }
+    }
+
     /** O localStorage da cópia, para a página gravar; depois de lido, o arquivo some. */
     String ajustes() {
         File f = arquivoAjustes();

@@ -41,7 +41,7 @@ import java.util.List;
  * As fotos dos baralhos feitos no app ficam em files/baralhos/ e são servidas em https://tarot.local/meus/.
  */
 public class MainActivity extends ComponentActivity {
-    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, ESCOLHER_ARTE = 4, ESCOLHER_SOM = 5, RESTAURAR = 6, ABRIR_PDF = 7, PEDIDO_CAMERA = 20, PEDIDO_OUTRA = 21;
+    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, ESCOLHER_ARTE = 4, ESCOLHER_SOM = 5, RESTAURAR = 6, ABRIR_PDF = 7, ABRIR_DIARIO = 8, PEDIDO_CAMERA = 20, PEDIDO_OUTRA = 21;
     static final String AUTORIDADE = "br.tarotacessivel.app.arquivos";
 
     WebView web;
@@ -54,6 +54,7 @@ public class MainActivity extends ComponentActivity {
     Perfis perfis;
     Atualizar atualizar;
     Copia copia;
+    Cofre cofre;
     Remoto remoto;
     /** Chamada de som ou vídeo com o consulente em andamento: a página não pausa com o app escondido. */
     volatile boolean emChamada = false;
@@ -84,6 +85,7 @@ public class MainActivity extends ComponentActivity {
         sozinha = new Sozinha(this);
         atualizar = new Atualizar(this);
         copia = new Copia(this);
+        cofre = new Cofre(this);
         remoto = new Remoto(this);
 
         web = new WebView(this);
@@ -390,6 +392,16 @@ public class MainActivity extends ComponentActivity {
         });
     }
 
+    /** Escolher o .json da cópia do diário para importar. Resposta: window.diarioEscolhido(ok, erro). */
+    void escolherDiario() {
+        runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream"});
+            try { startActivityForResult(i, ABRIR_DIARIO); }
+            catch (Exception e) { js("window.diarioEscolhido && window.diarioEscolhido(false,\"Não achei onde escolher o arquivo.\")"); }
+        });
+    }
+
     /** Baralho em PDF: escolher o arquivo; o PdfBaralho lê e acha as cartas. */
     final PdfBaralho pdfBaralho = new PdfBaralho(this);
     void escolherPdf() {
@@ -437,6 +449,9 @@ public class MainActivity extends ComponentActivity {
         } else if (pedido == RESTAURAR) {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) copia.restaurar(dados.getData());
             else js("window.copiaRestaurada && window.copiaRestaurada(false,'cancelado')");
+        } else if (pedido == ABRIR_DIARIO) {
+            if (resultado == RESULT_OK && dados != null && dados.getData() != null) copia.diarioLer(dados.getData());
+            else js("window.diarioEscolhido && window.diarioEscolhido(false,'cancelado')");
         } else if (pedido == ABRIR_PDF) {
             if (resultado == RESULT_OK && dados != null && dados.getData() != null) pdfBaralho.chegou(dados.getData());
             else js("window.pdfBaralhoLido && window.pdfBaralhoLido('','cancelado')");

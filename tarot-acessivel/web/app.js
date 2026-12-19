@@ -182,6 +182,7 @@ let dialogoAberto = null;
 let telaAtual = 'inicio';
 const pilha = [];
 function ir(nome, semPilha) {
+  if (window.diarioGate && window.diarioGate(nome, semPilha)) return; // diário bloqueado: pede a senha antes (diario-bloqueio.js)
   if (dialogoAberto) dialogoAberto.close();
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
   if (telaAtual === 'iching' && nome !== 'iching') pararSensor();

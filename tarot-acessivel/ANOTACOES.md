@@ -23,6 +23,7 @@ O que mudou em cada versão está em `tarot-acessivel/HISTORICO.md` (fora deste 
 - Baralhos embutidos em `EMBUTIDOS` (dados.js): id, pasta das imagens, proporção. Nomes mudados em `localStorage['tarot.nomesEmbutidos']` ({baralho: {carta: nome}}); a 1.0 usava `tarot.nomesRWS`, lido na primeira vez.
 - Imagens do Wikimedia: fluxo `commons-imagens.yml` (o Commons dá 429 nesta máquina). `.github/commons/buscar.py` lista e baixa miniaturas de tudo que achar com o termo (`BUSCA`) na branch `imagens-candidatas`; `baixar.py` baixa em 900 px os baralhos escolhidos. Lá ficou também um Lenormand alemão (Ensslin & Laiblin, Reutlingen, btv1b105433047), sem texto, bonito, mas com cartas fora do padrão (gato, aperto de mãos; sem cruz nem coração).
 - Java (`app/src/main/java/br/tarotacessivel/app/`):
+  - `Cofre` (1.50): bloqueio do diário (hash PBKDF2 por perfil, contagem de erros, `BiometricPrompt`). `Copia.diarioFazer`/`diarioLer`/`diarioConteudo`: cópia só do diário em `.json`. Página: `web/diario-bloqueio.js` e `web/diario-juntar.js`.
   - `MainActivity`: WebView, serve `/meus/ID/CARTA.jpg` de `files/baralhos/`, câmera (`ACTION_IMAGE_CAPTURE` com FileProvider; o app não pede a permissão CAMERA de propósito, porque declarar a permissão obriga a pedir para usar a câmera de outro app), galeria (várias fotos), abrir .zip, recebe .zip por compartilhar/abrir com.
   - `Sacudir`: acelerômetro linear (ou o comum menos a gravidade). Acima do limiar (sensibilidade 1/2/3 = 7/4,5/2,6 m/s²), no máximo a cada 140 ms, chama `window.sacudida(forca)`.
   - `Fotos`: abre com giro do EXIF, guarda `CARTA-orig.jpg` (até 1600 px) e `CARTA.jpg` (até 1100 px). `ajustar` refaz a partir da original: giro, corte em % ou `auto` (cor do fundo = mediana das bordas; carta = maior faixa de linhas/colunas com mais de 35% de pixels diferentes). Fotos da galeria entram na ordem natural do nome do arquivo.
@@ -43,6 +44,7 @@ O que mudou em cada versão está em `tarot-acessivel/HISTORICO.md` (fora deste 
 
 - Página: `python3 -m http.server` em `web/` e Playwright; sem `window.Android` a página usa uma ponte de mentira (baralhos no localStorage, `window.__teste` guarda as imagens mandadas).
 - Servidor da mesa: em `mesa/`, copie `../web/sinos.js` para `sinos.txt` e `../web/sons/*.mp3` para `sons/` (o fluxo faz isso; estão no .gitignore), `npm install` e `npx wrangler dev --port 8787`. Na página do app, `window.__servidorMesa = 'http://127.0.0.1:8787'` antes de carregar troca o endereço.
+- Diário (1.50): `node tarot-acessivel/ferramentas/testar_diario.js` (junção em Node e a tela no Chromium).
 - Java: o Maven Central devolveu 429 nesta máquina; dá para checar com `javac` contra `android.jar` e um FileProvider de mentira. O APK sai no Actions.
 
 ## Publicar
@@ -52,6 +54,7 @@ O que mudou em cada versão está em `tarot-acessivel/HISTORICO.md` (fora deste 
 
 ## Não testado em aparelho
 
+- Bloqueio do diário e cópia só do diário (1.50, preparada): `Cofre.java` (hash e contagem de erros), `BiometricPrompt`, voltar do segundo plano depois de 2 minutos, gravar o `.json` em Download, mandar e escolher arquivo. Detalhe em `HISTORICO.md`, versão 1.50.
 - Sensibilidade do balanço, das batidinhas nas costas e do virar (limiares chutados), câmera de vários fabricantes, corte automático em fotos reais, tamanho do base64 passando pela ponte em tiragens grandes (Mesa Real deu ~3,5 MB).
 
 ## Pedidos que não dá para atender

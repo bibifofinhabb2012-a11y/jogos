@@ -203,11 +203,13 @@ class Baralhos {
         });
     }
 
-    void guardarEmDownload(File zip, String nome) throws Exception {
+    void guardarEmDownload(File zip, String nome) throws Exception { guardarEmDownload(zip, nome, "application/zip"); }
+
+    void guardarEmDownload(File zip, String nome, String mime) throws Exception {
         if (Build.VERSION.SDK_INT >= 29) {
             ContentValues v = new ContentValues();
             v.put(MediaStore.Downloads.DISPLAY_NAME, nome);
-            v.put(MediaStore.Downloads.MIME_TYPE, "application/zip");
+            v.put(MediaStore.Downloads.MIME_TYPE, mime);
             v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
             Uri u = tela.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
             if (u == null) throw new Exception("o Android não criou o arquivo");

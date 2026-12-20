@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fecha uma tarefa de um app: atualiza o INDICE.md, comita com [skip ci] e envia para a branch de trabalho.
+# Fecha uma tarefa de um app: enxuga o CONTEXTO.md (o excedente vai para HISTORICO.md), comita com [skip ci] e envia para a branch de trabalho.
 # Uso: fecha.sh <app> "mensagem curta" [--sem-contexto]
 # Recusa: branch main (isso é compilar, só com ordem direta) e mudança de código sem CONTEXTO.md (a menos que --sem-contexto).
 # Variável opcional FECHA_EXTRA: linhas finais da mensagem (ex.: Co-Authored-By).
@@ -8,7 +8,7 @@ app="${1%/}"; msg="$2"; flag="$3"
 [ -d "$app" ] && [ -n "$msg" ] || { echo "uso: fecha.sh <app> \"mensagem\" [--sem-contexto]" >&2; exit 1; }
 ramo=$(git branch --show-current)
 case "$ramo" in main|master|"") echo "fecha: recusado, branch '$ramo' (compilar só com ordem direta)." >&2; exit 1 ;; esac
-bash _padroes/ferramentas/indice.sh "$app" >/dev/null 2>&1
+bash _padroes/ferramentas/enxugar-contexto.sh "$app"
 git add -- "$app"
 if git diff --cached --quiet; then echo "fecha: nada para comitar em $app."; exit 0; fi
 if [ "$flag" != "--sem-contexto" ] && [ -f "$app/CONTEXTO.md" ] \

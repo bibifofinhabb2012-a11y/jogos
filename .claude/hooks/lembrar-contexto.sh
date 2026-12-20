@@ -13,6 +13,10 @@ for pasta in $(printf '%s\n' "$mudados" | grep '/' | cut -d/ -f1 | sort -u); do
   [ -f "$pasta/CONTEXTO.md" ] || continue
   codigo=$(printf '%s\n' "$mudados" | grep "^$pasta/" | grep -v -E '\.md$|/diagnosticos/|RELATORIO_A11Y' | head -1)
   [ -z "$codigo" ] && continue
+  # mudança pequena (menos de 15 linhas e sem arquivo novo) não precisa de CONTEXTO.md
+  linhas=$( { git diff --numstat HEAD -- "$pasta" 2>/dev/null; git rev-parse -q --verify '@{u}' >/dev/null 2>&1 && git diff --numstat '@{u}' HEAD -- "$pasta" 2>/dev/null; } | awk '{s+=$1+$2} END{print s+0}')
+  novos=$(git status --porcelain -- "$pasta" 2>/dev/null | grep -c '^??')
+  [ "$linhas" -lt 15 ] && [ "$novos" -eq 0 ] && continue
   printf '%s\n' "$mudados" | grep -qx "$pasta/CONTEXTO.md" || faltam="$faltam $pasta"
 done
 [ -z "$faltam" ] && exit 0

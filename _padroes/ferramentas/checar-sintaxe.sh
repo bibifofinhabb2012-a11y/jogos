@@ -20,8 +20,8 @@ case "$arq" in
       printf '%s' "$saida" | grep -q 'error:' && erro="$saida"
     fi ;;
   */CONTEXTO.md)
-    n=$(wc -l < "$arq")
-    [ "$n" -gt 35 ] && erro="CONTEXTO.md com $n linhas (limite 35): mova o que for antigo para ANOTACOES.md ou HISTORICO.md e deixe só o Estado Atual e o Próximo Passo." ;;
+    n=$(awk '/^## Estado Atual/{d=1;next} /^## /{d=0} d{t+=length($0)} END{print t+0}' "$arq")
+    [ "$n" -gt 5000 ] && erro="Estado Atual do CONTEXTO.md com $n caracteres (limite 5000). Rode: bash _padroes/ferramentas/enxugar-contexto.sh $(dirname "$arq")  (move o excedente para HISTORICO.md, sem perder nada)." ;;
 esac
 [ -z "$erro" ] && exit 0
 { echo "Erro de sintaxe/limite em $arq:"; printf '%s\n' "$erro" | head -6; } >&2

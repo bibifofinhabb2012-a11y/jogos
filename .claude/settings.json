@@ -30,7 +30,9 @@
       "Bash(git rm:*)",
       "Bash(git clean -n:*)",
       "Bash(npm install:*)",
-      "Bash(npm ci:*)"
+      "Bash(npm ci:*)",
+      "Bash(bash _padroes/ferramentas/diag-extrair.sh *)",
+      "Bash(bash _padroes/ferramentas/resumo-sessao.sh)"
     ]
   },
   "hooks": {

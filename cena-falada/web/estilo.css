@@ -102,7 +102,7 @@ main { padding-bottom: 96px; }
 body.economia button, body.economia #pl-quadro, body.economia #pl-rosto { transition: none; }
 
 /* ---------- abas do projeto (3.6) ---------- */
-.abas { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.abas { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 8px; margin: 10px 0 4px; }
 .abas [role=tab] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; margin: 0; padding: 8px 6px;
   text-align: center; border: 2px solid var(--borda); border-radius: 16px; }
 .abas [role=tab][hidden] { display: none; }
@@ -135,7 +135,7 @@ button.foto-tirar { min-height: 44px; font-size: 0.92rem; margin-top: -2px; marg
 #mini-barra { flex: 1; height: 6px; border-radius: 3px; background: var(--borda); overflow: hidden; }
 #mini-feito { display: block; height: 100%; width: 0; background: var(--destaque); transition: width 0.4s linear; }
 .barra-projeto .linha { display: flex; gap: 8px; }
-.barra-projeto .linha button { flex: 1; min-height: 52px; margin: 6px 0 2px; text-align: center; }
+.barra-projeto .linha button { flex: 1 1 0; min-width: 0; min-height: 52px; margin: 6px 0 2px; padding: 6px 1px; font-size: 0.8rem; text-align: center; }
 button.voltar-projeto { margin-top: 12px; }
 .barra-projeto.tocando #b-mini-tocar { border-color: var(--destaque); }
 body.economia .barra-projeto { box-shadow: none; }
@@ -164,3 +164,8 @@ button.yt-item.aberto { border-left: 5px solid var(--destaque); }
 .item-projeto .proj-acoes { flex: 0 0 auto; width: auto; min-width: 64px; text-align: center; }
 dialog#acoes-projeto { width: min(92vw, 34rem); border: 2px solid var(--borda); border-radius: 12px; padding: 1rem; background: var(--fundo); color: var(--texto); }
 dialog#acoes-projeto::backdrop { background: rgba(0, 0, 0, 0.7); }
+
+/* 4.3: aviso quando o projeto não toca */
+.erro-tocar { border-color: #d9534f; margin-top: 12px; }
+.erro-tocar p { margin: 0 0 6px; }
+.erro-tocar button { min-height: 48px; }

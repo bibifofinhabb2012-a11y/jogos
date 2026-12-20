@@ -506,6 +506,12 @@ public class Ponte {
     /** O próximo botão apertado é avisado em window.botaoAprendido(codigo, nome). */
     @JavascriptInterface public void aprenderBotao(boolean sim) { tela.aprenderBotao(sim); }
 
+    /** Aparelho, memória e decodificadores, para o relatório de diagnóstico (4.3). */
+    @JavascriptInterface public String relatorioAparelho() { try { return Diagnostico.aparelho(tela); } catch (Throwable e) { return "Aparelho: não consegui ler (" + e.getClass().getSimpleName() + ")\n"; } }
+
+    /** Uma linha sobre um arquivo do projeto: abre ou não, tamanho, duração, formato. */
+    @JavascriptInterface public String sondarArquivo(String uri) { return Diagnostico.arquivo(tela, uri); }
+
     /** Põe um texto na área de transferência (o link do vídeo, por exemplo). */
     @JavascriptInterface public void copiar(String texto) {
         tela.runOnUiThread(() -> {

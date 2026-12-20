@@ -27,7 +27,7 @@ rodar('Guia de criação', async t => {
   t.conferir('janela diz o estado', await ev(() => /3 cenas.*sem áudio nenhum.*sem texto/.test($('ap-titulo').textContent)), await ev(() => $('ap-titulo').textContent));
   t.conferir('sugere música, texto, ouvir e exportar', /Pôr uma música/.test(r[0]) && r.some(x => /texto/.test(x)) && r.some(x => /Ouvir/.test(x)) && /Exportar/.test(r[r.length - 1]), r);
   await pg.locator('#ap-lista button', { hasText: 'Pôr uma música' }).click(); await pg.waitForTimeout(300);
-  t.conferir('o passo leva ao botão certo', await foco() === 'b-musica', await foco());
+  t.conferir('o passo leva ao botão certo', await foco() === 'b-aud-adicionar', await foco());
 
   // Exportar na barra
   await pg.locator('#b-pr-exportar').click();
@@ -49,7 +49,7 @@ rodar('Guia de criação', async t => {
   const antes = await ev(() => projetos.length);
   await pg.locator('#b-projeto-criar').click(); await pg.waitForTimeout(300);
   t.conferir('criou sem janela de nome', await ev(() => projetos.length) === antes + 1 && !(await ev(() => $('pergunta').open)));
-  t.conferir('abre na aba Mídia no primeiro botão', await ev(() => abaAtual) === 'midia' && await foco() === 'b-pr-importar', [await ev(() => abaAtual), await foco()]);
+  t.conferir('abre na aba Vídeo no primeiro botão', await ev(() => abaAtual) === 'video' && await foco() === 'b-pr-importar', [await ev(() => abaAtual), await foco()]);
   t.conferir('nome automático', await ev(() => /^Vídeo de \d+\/\d+ às \d+h\d\d$/.test(P.nome)), await ev(() => P.nome));
 
   // Fazer um vídeo
@@ -67,12 +67,12 @@ rodar('Guia de criação', async t => {
   await ev(() => { $('status').textContent = ''; selecionarAba('linha', false); selecionarAba('audio', false); });
   await pg.waitForTimeout(1500);
   t.conferir('dica não repete', !/Áudio: até seis/.test(await ev(() => $('status').textContent)));
-  await ev(() => { CFG.dicas = 'nao'; CFG.dicasVistas = {}; $('status').textContent = ''; selecionarAba('midia', false); });
+  await ev(() => { CFG.dicas = 'nao'; CFG.dicasVistas = {}; $('status').textContent = ''; selecionarAba('video', false); });
   await pg.waitForTimeout(1500);
-  t.conferir('dicas desligadas', !/Mídia: traga/.test(await ev(() => $('status').textContent)));
+  t.conferir('dicas desligadas', !/Vídeo: grave/.test(await ev(() => $('status').textContent)));
 
   // Ouvir só as emendas, todas em fila
-  await ev(() => { abrirProjeto(projetos.find(p => p.id === 'a')); selecionarAba('linha', false); });
+  await ev(() => { abrirProjeto(projetos.find(p => p.id === 'a')); selecionarAba('video', false); });
   await pg.locator('#b-emendas').click(); await pg.waitForTimeout(200);
   const m = await ev(() => ({ n: __tocou.clipes.length, ini2: __tocou.clipes[1].ini, fim2: __tocou.clipes[1].fim, ini1: __tocou.clipes[0].ini, fim1: __tocou.clipes[0].fim, rot: $('b-emendas').textContent, tocando: projetoTocandoAgora }));
   t.conferir('2 emendas viram 4 pedaços de 2 s', m.n === 4 && m.ini1 === 2000 && m.fim1 === 4000 && m.ini2 === 0 && m.fim2 === 2000 && m.tocando && /Parar/.test(m.rot), m);

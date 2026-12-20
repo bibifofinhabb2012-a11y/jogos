@@ -374,74 +374,76 @@
   <p id="pr-resumo"></p>
   <div id="pr-abas" class="abas" role="tablist" aria-label="Partes do projeto">
     <button role="tab" id="aba-linha" aria-controls="painel-linha" data-icone="🎬"></button>
-    <button role="tab" id="aba-midia" aria-controls="painel-midia" data-icone="🖼"></button>
     <button role="tab" id="aba-audio" aria-controls="painel-audio" data-icone="🎚"></button>
-    <button role="tab" id="aba-texto" aria-controls="painel-texto" data-icone="✨"></button>
-    <button role="tab" id="aba-criar" aria-controls="painel-criar" data-icone="🪄"></button>
-    <button role="tab" id="aba-resultado" aria-controls="painel-resultado" data-icone="▶"></button>
+    <button role="tab" id="aba-fotos" aria-controls="painel-fotos" data-icone="🖼"></button>
+    <button role="tab" id="aba-video" aria-controls="painel-video" data-icone="🎞"></button>
   </div>
 
   <div id="painel-linha" class="painel" role="tabpanel" aria-labelledby="aba-linha" hidden>
     <h2 id="h-linha" tabindex="-1">Linha do tempo</h2>
+    <p id="pr-resultado"></p>
     <p id="pr-montagem" class="caixa" hidden tabindex="-1"></p>
-    <button id="b-cursor-projeto" class="grande">Cursor do projeto, com som (tela nova): anda pelas cenas, divide e corta</button>
+    <button id="b-cursor-projeto" class="grande">Cursor do projeto, com som</button>
     <h3>Cenas, na ordem do vídeo</h3>
     <div id="lista-clipes"></div>
     <h3 id="h-marcadores" tabindex="-1">Marcadores</h3>
     <p id="sem-marcadores" class="ajuda">Nenhum marcador. Ponha marcadores pelo cursor do projeto, para voltar rápido a um ponto.</p>
     <div id="lista-marcadores"></div>
-    <button id="b-lista-falada">Ler a linha do tempo inteira: cenas e faixas</button>
-    <button id="b-emendas">Ouvir só as emendas, uma depois da outra</button>
+    <button id="b-lista-falada">Ler a linha do tempo inteira</button>
     <p id="pr-lista-falada" class="caixa" hidden tabindex="-1"></p>
-  </div>
-
-  <div id="painel-midia" class="painel" role="tabpanel" aria-labelledby="aba-midia" hidden>
-    <h2 id="h-midia" tabindex="-1">Mídia do projeto</h2>
-    <h3>Vídeos</h3>
-    <button id="b-pr-gravar">Gravar mais uma cena</button>
-    <button id="b-pr-importar">Trazer cenas da galeria</button>
-    <button id="b-yt-abrir">Buscar no YouTube (não oficial)</button>
-    <h3 id="h-fotos" tabindex="-1">Fotos</h3>
-    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na Linha do tempo.</p>
-    <p id="pr-fotos-resumo"></p>
-    <div id="lista-fotos-projeto"></div>
-    <button id="b-pr-album" class="grande">Trazer fotos da galeria para o álbum</button>
-    <button id="b-pr-foto">Pôr uma foto do app (Minhas fotos) no vídeo</button>
-    <button id="b-pr-foto-galeria">Pôr uma foto da galeria direto no vídeo</button>
-    <button id="b-pr-album-todas" hidden>Pôr no vídeo todas as fotos do álbum que estão fora</button>
   </div>
 
   <div id="painel-audio" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
     <h2 id="h-audio" tabindex="-1">Áudio</h2>
-    <h3>Faixas, com os trechos de cada uma</h3>
-    <p class="ajuda">Todo som do projeto fica numa faixa: música, voz, efeitos. Abra a faixa para ouvir, cortar, mudar o volume ou dar um nome.</p>
+    <p class="ajuda">Todo som do projeto fica numa faixa, até seis: música, voz, efeitos. Toque numa faixa para editar.</p>
     <div id="lista-faixas"></div>
-    <button id="b-musica" class="grande">Pôr uma música (vira uma faixa nova, repetindo até o fim)</button>
-    <button id="b-audio-gravar-voz">Gravar a sua voz (vira uma faixa nova)</button>
-    <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa vazia</button>
-    <h3>Ferramentas de áudio</h3>
-    <p class="ajuda">Tratam um áudio ou o som de um vídeo e guardam o resultado na pasta Música. Depois ele pode entrar numa faixa.</p>
-    <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
-    <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
+    <button id="b-aud-adicionar" class="grande">Adicionar áudio</button>
+    <button id="b-aud-ferramentas">Ferramentas de áudio</button>
+    <div id="origem-audio" hidden>
+      <button id="b-musica">Pôr uma música (vira uma faixa nova, repetindo até o fim)</button>
+      <button id="b-audio-gravar-voz">Gravar a sua voz (vira uma faixa nova)</button>
+      <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa vazia</button>
+      <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
+      <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
+    </div>
   </div>
 
-  <div id="painel-texto" class="painel" role="tabpanel" aria-labelledby="aba-texto" hidden>
-    <h2 id="h-texto" tabindex="-1">Texto e efeitos</h2>
-    <p class="ajuda">Textos, filtros, zoom, velocidade e transições são de cada cena. Abra uma cena para mexer nelas.</p>
-    <button id="b-ir-cenas">Escolher uma cena na Linha do tempo</button>
+  <div id="painel-fotos" class="painel" role="tabpanel" aria-labelledby="aba-fotos" hidden>
+    <h2 id="h-fotos" tabindex="-1">Fotos</h2>
+    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na Linha do tempo. Cada foto tem o botão Ações.</p>
+    <p id="pr-fotos-resumo"></p>
+    <div id="lista-fotos-projeto"></div>
+    <button id="b-fo-adicionar" class="grande">Adicionar fotos</button>
+    <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
+    <div id="origem-fotos" hidden>
+      <button id="b-pr-album">Trazer fotos da galeria para o álbum</button>
+      <button id="b-pr-foto">Pôr uma foto do app (Minhas fotos) no vídeo</button>
+      <button id="b-pr-foto-galeria">Pôr uma foto da galeria direto no vídeo</button>
+      <button id="b-pr-album-todas" hidden>Pôr no vídeo todas as fotos do álbum que estão fora</button>
+    </div>
+  </div>
+
+  <div id="painel-video" class="painel" role="tabpanel" aria-labelledby="aba-video" hidden>
+    <h2 id="h-video" tabindex="-1">Vídeo</h2>
+    <p id="pr-video-resumo"></p>
+    <h3>Trazer cenas</h3>
+    <button id="b-pr-gravar">Gravar mais uma cena</button>
+    <button id="b-pr-importar">Trazer cenas da galeria</button>
+    <button id="b-yt-abrir">Buscar no YouTube (não oficial)</button>
+    <h3>Mexer nas cenas</h3>
+    <p class="ajuda">Textos, filtros, zoom, velocidade e transições são de cada cena.</p>
+    <button id="b-ir-cenas">Escolher uma cena para editar</button>
+    <button id="b-emendas">Ouvir só as emendas, uma depois da outra</button>
+    <button id="b-vd-criar">Criar com ajuda: montagem rápida e IA</button>
     <h3>Fundo atrás da pessoa</h3>
     <p id="pr-fundo"></p>
     <button id="b-fundo">Escolher um fundo</button>
     <button id="b-desc-fundo" hidden>Descrever o fundo</button>
     <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
-  </div>
-
-  <div id="painel-criar" class="painel" role="tabpanel" aria-labelledby="aba-criar" hidden>
-    <h2 id="h-criar" tabindex="-1">Criar com ajuda</h2>
-    <p class="ajuda">Atalhos que montam ou criam cenas para este projeto.</p>
-    <button id="b-pr-montagem" class="grande">Montagem rápida com as cenas deste projeto</button>
-    <button id="b-pr-ia">Criar uma cena com IA</button>
-    <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
+    <div id="origem-video" hidden>
+      <button id="b-pr-montagem">Montagem rápida com as cenas deste projeto</button>
+      <button id="b-pr-ia">Criar uma cena com IA</button>
+    </div>
   </div>
 
   <div id="painel-faixa" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
@@ -488,28 +490,31 @@
     </div>
   </div>
 
-  <div id="painel-resultado" class="painel" role="tabpanel" aria-labelledby="aba-resultado" hidden>
-    <h2 id="h-resultado" tabindex="-1">Resultado</h2>
-    <p id="pr-resultado"></p>
-    <button id="b-ver-projeto" class="grande">Tocar o projeto inteiro, com música, fundo e efeitos</button>
-    <p id="pr-ver-aviso" class="ajuda" hidden></p>
-    <button class="grande" id="b-exportar">Exportar o vídeo</button>
-    <h3>Projeto</h3>
+  <div id="origem-projeto" hidden>
+    <button id="b-ver-projeto">Tocar o projeto inteiro, com música, fundo e efeitos</button>
+    <button id="b-exportar">Exportar o vídeo</button>
     <button id="b-renomear">Renomear o projeto</button>
-    <button id="b-apagar-projeto" class="vermelho">Apagar o projeto</button>
+    <button id="b-apagar-projeto">Apagar o projeto</button>
   </div>
   <button id="b-voltar-projeto" class="voltar-projeto">Voltar aos projetos</button>
 
+  <p id="pr-relatorio" class="caixa" hidden tabindex="-1"></p>
+  <div id="pr-erro-tocar" class="caixa erro-tocar" hidden>
+    <p id="pr-ver-aviso" tabindex="-1"></p>
+    <button id="b-erro-de-novo">Tentar de novo</button>
+    <button id="b-erro-copiar">Copiar os detalhes</button>
+    <button id="b-erro-fechar">Fechar o aviso</button>
+  </div>
   <div id="pr-barra" class="barra-projeto">
     <div class="mini" aria-hidden="true"><span id="mini-pos">0:00</span><span id="mini-barra"><span id="mini-feito"></span></span><span id="mini-total">0:00</span></div>
     <div class="linha">
-      <button id="b-mini-tocar">Tocar o projeto</button>
+      <button id="b-mini-tocar">Tocar</button>
       <button id="b-mini-parar" hidden>Parar</button>
-      <button id="b-mini-cursor" aria-label="Cursor do projeto">Cursor</button>
+      <button id="b-mini-cursor" aria-label="Cursor do projeto" hidden>Cursor</button>
       <button id="b-desfazer">Desfazer</button>
       <button id="b-pr-faltando">O que falta?</button>
-      <button id="b-pr-exportar">Exportar</button>
-      <button id="b-pr-acoes">Ações do projeto</button>
+      <button id="b-pr-exportar" aria-label="Exportar o vídeo">Exportar</button>
+      <button id="b-pr-acoes" aria-label="Ações do projeto">Ações</button>
     </div>
   </div>
 </section>
@@ -1175,6 +1180,10 @@
   <button id="b-teste-pesado">Criar o projeto de teste pesado</button>
   <button id="b-ver-desempenho">Ver os tempos das últimas exportações</button>
   <p id="cf-desempenho" class="caixa" hidden tabindex="-1"></p>
+  <h2>Diagnóstico</h2>
+  <p class="ajuda">Gera um relatório com a versão, o aparelho, os decodificadores de vídeo, os arquivos do projeto aberto e os erros recentes, e já copia para você colar na conversa. Para testar também se o projeto toca, abra o projeto e use Ações, Diagnóstico.</p>
+  <button id="b-relatorio">Gerar o relatório e copiar</button>
+  <p id="cf-relatorio" class="caixa" hidden tabindex="-1"></p>
   <h2>Atualizações</h2>
   <p id="at-estado" class="ajuda" aria-live="polite"></p>
   <label for="cf-dicas">Dica falada na primeira vez que você entra em cada aba do projeto</label>
@@ -1278,6 +1287,7 @@
 <script src="js/slides.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/abas.js"></script>
+<script src="js/adicionar.js"></script>
 <script src="js/cursor-projeto.js"></script>
 <script src="js/youtube.js"></script>
 <script src="js/guia.js"></script>

@@ -105,7 +105,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'web', 'index.html');
   await ev(() => { P.faixas.pop(); selecionarAba('audio', false); $('b-audio-gravar-voz').onclick(); $('b-voltar-slides').onclick(); });
   await pg.waitForTimeout(150);
   r = await ev(() => ({ tela: telaAtual, n: P.faixas.length, foco: document.activeElement.id }));
-  conf('voltar sem voz', r.tela === 'projeto' && r.n === 5 && r.foco === 'b-audio-gravar-voz', r);
+  conf('voltar sem voz', r.tela === 'projeto' && r.n === 5 && r.foco === 'b-aud-adicionar', r);
   await ev(() => { selecionarAba('faixa-4', false); $('b-fx-gravar-voz').onclick(); S.narracao = { uri: 'eu2.m4a', nome: 'Eu', duracao: 3000, ini: 0, fim: 3000, volume: 100 }; $('b-sl-montar').onclick(); });
   await pg.waitForTimeout(150);
   r = await ev(() => ({ n: P.faixas.length, tr: P.faixas[4].trechos.length }));

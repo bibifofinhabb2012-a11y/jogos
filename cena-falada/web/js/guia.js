@@ -1,12 +1,12 @@
 // 4.2: guia para quem cria um projeto só com o TalkBack: projeto novo sem pergunta, "O que falta?", Exportar na barra,
 // "Continuar de onde parei", "Fazer um vídeo" e dicas faladas na primeira vez em cada aba. Usa só dados do projeto.
 
-/** Projeto novo com nome automático (a pergunta do nome virou a ação Renomear) que abre na aba Mídia, no primeiro botão. */
+/** Projeto novo com nome automático (a pergunta do nome virou a ação Renomear) que abre na aba Vídeo, no primeiro botão. */
 function criarProjetoRapido() {
   const p = novoProjeto();
-  abasGuardadas[p.id] = 'midia';
+  abasGuardadas[p.id] = 'video';
   abrirProjeto(p, 'b-pr-importar');
-  anunciar('Projeto ' + p.nome + ' criado, vazio. Você está na aba Mídia: traga fotos e vídeos, grave, ou use Fazer um vídeo. Para trocar o nome, use Ações do projeto, na barra de baixo.');
+  anunciar('Projeto ' + p.nome + ' criado, vazio. Você está na aba Vídeo: grave ou traga vídeos da galeria. As fotos ficam na aba Fotos. Para trocar o nome, use Ações do projeto, na barra de baixo.');
   return p;
 }
 
@@ -124,11 +124,9 @@ function focoParaContinuar(p) {
 // ---------- Dicas na primeira vez em cada aba ----------
 const DICAS = {
   linha: 'Linha do tempo: aqui estão as cenas, na ordem do vídeo. Cada cena tem o botão Ações ao lado, para mover, duplicar ou apagar. Há também o cursor do projeto, para andar pelo vídeo ouvindo.',
-  midia: 'Mídia: traga fotos e vídeos, grave mais uma cena ou busque no YouTube.',
-  audio: 'Áudio: até seis faixas. Cada faixa guarda trechos de áudio postos em momentos do vídeo. Música e voz são faixas como as outras.',
-  texto: 'Texto e efeitos: escolha uma cena para pôr texto, ou troque o fundo.',
-  criar: 'Criar com ajuda: montagem rápida, IA e slides com a sua voz.',
-  resultado: 'Resultado: ouça o projeto inteiro e exporte o vídeo. O botão Exportar também está na barra de baixo.'
+  audio: 'Áudio: até seis faixas. Cada faixa é um botão: toque nela para editar. O botão Adicionar áudio põe música, voz ou uma faixa vazia.',
+  fotos: 'Fotos: o álbum do projeto. O botão Adicionar fotos traz da galeria. Cada foto tem o botão Ações.',
+  video: 'Vídeo: grave, traga da galeria ou busque no YouTube. Aqui também ficam a montagem rápida, a IA e o fundo.'
 };
 {
   const original = selecionarAba;

@@ -5,7 +5,7 @@
 const MAX_FAIXAS = 6;
 let abaAtual = 'linha';
 // 4.0: seis abas; nomes da 3.6 viram os novos
-const ALIAS_ABA = { cenas: 'linha', fotos: 'midia', musica: 'audio', voz: 'audio' };
+const ALIAS_ABA = { cenas: 'linha', midia: 'fotos', musica: 'audio', voz: 'audio', texto: 'video', criar: 'video', resultado: 'linha' };   // 4.3: quatro abas
 let abasGuardadas = {};
 try { abasGuardadas = JSON.parse(localStorage.getItem('cena.abas') || '{}'); } catch (e) { abasGuardadas = {}; }
 
@@ -217,14 +217,13 @@ function desenharAbas() {
   const fotosNoVideo = P.clipes.filter(ehFotoClipe).length, album = fotosDoAlbum(P).length;
   rotuloAba($('aba-linha'), 'Linha do tempo', P.clipes.length ? (P.clipes.length === 1 ? '1 cena' : P.clipes.length + ' cenas') : 'vazia');
   const nFotos = fotosNoVideo === 1 ? '1 foto' : fotosNoVideo + ' fotos';
-  rotuloAba($('aba-midia'), 'Mídia', fotosNoVideo || album ? nFotos + ' no vídeo' + (album ? ', ' + album + ' no álbum' : '') : 'vídeos e fotos',
-    fotosNoVideo || album ? nFotos + (album ? ' · ' + album + ' álbum' : '') : 'vídeos e fotos');
+  rotuloAba($('aba-fotos'), 'Fotos', fotosNoVideo || album ? nFotos + ' no vídeo' + (album ? ', ' + album + ' no álbum' : '') : 'nenhuma',
+    fotosNoVideo || album ? nFotos + (album ? ' · ' + album + ' álbum' : '') : 'nenhuma');
+  const nVid = P.clipes.length - fotosNoVideo;
+  rotuloAba($('aba-video'), 'Vídeo', nVid ? (nVid === 1 ? '1 cena de vídeo' : nVid + ' cenas de vídeo') : 'nenhuma cena de vídeo', nVid ? nVid + (nVid === 1 ? ' cena' : ' cenas') : 'vazio');
   const fx = faixasDe(P), trs = fx.reduce((n, f) => n + f.trechos.length, 0);
   const partes = [fx.length ? (fx.length === 1 ? '1 faixa' : fx.length + ' faixas') : 'sem faixas'];
   rotuloAba($('aba-audio'), 'Áudio', partes.join(', ') + (trs ? ', ' + (trs === 1 ? '1 trecho' : trs + ' trechos') : ''), partes.join(' · '));
-  rotuloAba($('aba-texto'), 'Texto e efeitos', P.fundo ? 'com fundo trocado' : 'textos e fundo', 'textos e fundo');
-  rotuloAba($('aba-criar'), 'Criar com ajuda', 'montagem e IA', 'montagem, IA');
-  rotuloAba($('aba-resultado'), 'Resultado', P.clipes.length ? falarTempo(duracaoProjeto(P)) : 'sem vídeo');
   $('b-nova-faixa').hidden = fx.length >= MAX_FAIXAS;
   $('b-nova-faixa').textContent = 'Adicionar uma faixa vazia (' + fx.length + ' de ' + MAX_FAIXAS + ')';
   $('b-musica').hidden = $('b-audio-gravar-voz').hidden = fx.length >= MAX_FAIXAS;
@@ -291,8 +290,9 @@ function selecionarAba(nome, focar) {
   for (const p of document.querySelectorAll('#tela-projeto .painel')) p.hidden = p.id !== painel;
   if (k >= 0) desenharFaixa();
   if (nome === 'audio') desenharListaFaixas();
-  if (nome === 'midia') desenharFotosProjeto();
-  if (nome === 'resultado') desenharResultado();
+  if (nome === 'fotos') desenharFotosProjeto();
+  if (nome === 'linha') desenharResultado();
+  if (nome === 'video') $('pr-video-resumo').textContent = resumoVideo(P);
   document.body.dataset.aba = k >= 0 ? 'faixa' : nome;
   if (focar) {
     const h = k >= 0 ? $('h-faixa') : $('h-' + nome);
@@ -670,7 +670,7 @@ function desenharFotosProjeto() {
     b.className = 'foto-item no-video'; b.id = 'foto-video-' + c.id;
     b.textContent = 'No vídeo, cena ' + (i + 1) + ': ' + (c.nome || 'foto') + ', ' + falarTempo(duracaoFinal(c)) + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
-    l.appendChild(b);
+    l.appendChild(itemComAcoes(b, 'a foto da cena ' + (i + 1), () => acoesDaFoto(c.id, b.id)));
   }
   for (const f of album) {
     const dentro = P.clipes.findIndex(c => c.fotoAlbum === f.id);
@@ -679,14 +679,9 @@ function desenharFotosProjeto() {
     b.id = 'album-' + f.id;
     if (dentro >= 0) { b.textContent = 'Álbum: ' + f.nome + ', no vídeo, cena ' + (dentro + 1) + '. Toque para abrir a cena.'; b.onclick = () => abrirClipe(dentro); }
     else { b.textContent = 'Álbum: ' + f.nome + ', fora do vídeo. Toque para pôr no fim do vídeo.'; b.onclick = () => fotoDoAlbumNoVideo(f); }
-    l.appendChild(b);
-    if (dentro < 0) {
-      const t = document.createElement('button');
-      t.className = 'foto-tirar'; t.id = 'album-tirar-' + f.id;
-      t.textContent = 'Tirar ' + f.nome + ' do álbum';
-      t.onclick = () => { lembrar(); P.album = P.album.filter(x => x !== f); salvar(); desenharAbas(); desenharFotosProjeto(); anunciar(f.nome + ' saiu do álbum. O arquivo continua na galeria.'); setTimeout(() => $('h-fotos').focus(), 60); };
-      l.appendChild(t);
-    }
+    // 4.3: tirar do álbum e as ações da cena ficam em "Ações", em vez de um botão a mais por foto
+    const cenaId = dentro >= 0 ? P.clipes[dentro].id : null;
+    l.appendChild(itemComAcoes(b, 'a foto ' + f.nome, () => cenaId ? acoesDaFoto(cenaId, b.id) : acoesDaFotoDoAlbum(f)));
   }
   $('b-pr-album-todas').hidden = fora.length < 2;
   $('b-pr-album-todas').textContent = 'Pôr no vídeo as ' + fora.length + ' fotos do álbum que estão fora';
@@ -709,7 +704,7 @@ let fotoAlbumPendente = null;
     antes(id, json, erro);
     if (alb && P && P.clipes.length > qtd) {
       P.clipes[P.clipes.length - 1].fotoAlbum = alb; salvar(); desenharAbas();
-      // quem pôs pelo álbum continua na aba Mídia
+      // quem pôs pelo álbum continua na aba Fotos
       selecionarAba('fotos', false);
       setTimeout(() => { const b = $('album-' + alb); if (b) b.focus(); }, 120);
     }
@@ -757,7 +752,7 @@ function desenharResultado() {
 let projetoPausado = false, posProjeto = 0;
 function atualizarMini() {
   const total = P ? duracaoProjeto(P) : 0;
-  $('b-mini-tocar').textContent = !projetoTocandoAgora ? 'Tocar o projeto' : projetoPausado ? 'Continuar' : 'Pausar';
+  $('b-mini-tocar').textContent = !projetoTocandoAgora ? 'Tocar' : projetoPausado ? 'Continuar' : 'Pausar';
   $('b-mini-parar').hidden = !projetoTocandoAgora;
   $('b-mini-tocar').disabled = $('b-mini-cursor').disabled = !P || !P.clipes.length;
   $('mini-pos').textContent = relogio(projetoTocandoAgora ? posProjeto : 0);

@@ -78,6 +78,7 @@ function perguntar(titulo, valor, tipo) {
   });
 }
 function mostrar(nome, foco) {
+  if (foco && typeof FOCO_ESCONDIDO !== 'undefined' && FOCO_ESCONDIDO[foco]) foco = FOCO_ESCONDIDO[foco];   // 4.3: botão escondido atrás de "Adicionar"
   // 4.0: o início tem só 3 portas; quem pede 'inicio' com o foco num botão de outra tela (Gravar, Projetos) vai para a tela dele
   if (nome === 'inicio' && foco && $(foco)) { const t = $(foco).closest('.tela'); if (t && t.id !== 'tela-inicio') nome = t.id.slice(5); }
   // sem projeto aberto, a tela do projeto não tem o que mostrar: vai para a lista de projetos (4.1)

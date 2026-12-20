@@ -155,7 +155,7 @@ final class Tocador {
                         if (estado == Player.STATE_ENDED) tela.js("window.projetoAcabou && window.projetoAcabou()");
                     }
                     @Override public void onPlayerError(PlaybackException e) {
-                        tela.js("window.projetoErro && window.projetoErro(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                        tela.js("window.projetoErro && window.projetoErro(" + JSONObject.quote(Diagnostico.erro(e)) + ")");
                         h.post(Tocador.this::pararProjeto);
                     }
                 });
@@ -167,7 +167,7 @@ final class Tocador {
                 h.postDelayed(relogioProjeto, 500);
             } catch (Throwable e) {
                 pararProjeto();
-                tela.js("window.projetoErro && window.projetoErro(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                tela.js("window.projetoErro && window.projetoErro(" + JSONObject.quote(Diagnostico.erro(e)) + ")");
             }
         });
     }

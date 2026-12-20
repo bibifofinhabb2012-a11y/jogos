@@ -132,9 +132,14 @@ function tirarFaixa(k, dentro) {
 
 // ---------- o projeto, da barra de baixo ----------
 $('b-pr-acoes').onclick = () => janelaAcoes('Ações do projeto ' + P.nome, [
+  ['Tocar o projeto inteiro, com música, fundo e efeitos', () => { if (projetoTocandoAgora) anunciar('Já está tocando.'); else $('b-mini-tocar').click(); }],
+  ['Exportar o vídeo', () => $('b-pr-exportar').click()],
+  ['Abrir o cursor do projeto, com som', () => $('b-cursor-projeto').click()],
+  ['Ler a linha do tempo inteira', () => { selecionarAba('linha', false); setTimeout(() => $('b-lista-falada').click(), 100); }],
   ['Renomear o projeto', () => renomearProjeto(P)],
   ['Duplicar o projeto', () => duplicarProjeto(P)],
   ['Desfazer a última mudança', () => { if (desfazer()) desenharProjeto(); }],
+  ['Diagnóstico: testar se o projeto toca e copiar o relatório', () => gerarRelatorio(P, true)],
   ['Apagar o projeto (dá para desfazer por 45 segundos na lista)', () => { const p = P; P = null; desenharInicio(); mostrar('projetos'); apagarProjeto(p); }, true]
 ], () => focarId('b-pr-acoes'));
 

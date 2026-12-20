@@ -34,7 +34,7 @@ final class Comentarios {
         parar();
         ligado = true;
         if (canalTwitch != null && !canalTwitch.trim().isEmpty()) {
-            String canal = canalTwitch.trim().toLowerCase().replaceAll("^.*twitch\\.tv/", "").replaceAll("[^a-z0-9_]", "");
+            String canal = canalTwitch.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^.*twitch\\.tv/", "").replaceAll("[^a-z0-9_]", "");
             tTwitch = new Thread(() -> twitch(canal), "chat-twitch");
             tTwitch.start();
         }

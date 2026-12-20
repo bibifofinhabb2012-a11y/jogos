@@ -201,7 +201,7 @@ final class Audio {
                                 extrator = null;
                                 saida.delete();
                                 String m = String.valueOf(e.getMessage());
-                                responder(id, null, m.toLowerCase().contains("audio") || m.toLowerCase().contains("track") ? "esse vídeo parece não ter som (" + m + ")" : m);
+                                responder(id, null, m.toLowerCase(java.util.Locale.ROOT).contains("audio") || m.toLowerCase(java.util.Locale.ROOT).contains("track") ? "esse vídeo parece não ter som (" + m + ")" : m);
                             }
                         })
                         .build();

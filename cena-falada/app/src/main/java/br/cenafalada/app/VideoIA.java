@@ -228,10 +228,10 @@ final class VideoIA {
         if (r.cod < 400) return;
         String m = Descritor.mensagem(r.corpo);
         if (r.cod == 400 && r.corpo.contains("API_KEY_INVALID")) throw new Exception("A chave do Gemini não é válida.");
-        if (r.cod == 429 || (r.cod == 403 && m.toLowerCase().contains("billing")))
+        if (r.cod == 429 || (r.cod == 403 && m.toLowerCase(java.util.Locale.ROOT).contains("billing")))
             throw new Exception("O Google recusou: criar vídeo não entra no plano grátis do Gemini. Precisa ativar o faturamento na conta do Google AI Studio. " + m);
         if (r.cod == 404) throw new Exception("O modelo de vídeo " + modelo + " não foi encontrado. O Google pode ter trocado o nome.");
-        if (r.cod == 400 && m.toLowerCase().contains("safety")) throw new Exception("O filtro de conteúdo do Google bloqueou o pedido. Descreva de outro jeito. " + m);
+        if (r.cod == 400 && m.toLowerCase(java.util.Locale.ROOT).contains("safety")) throw new Exception("O filtro de conteúdo do Google bloqueou o pedido. Descreva de outro jeito. " + m);
         throw new Exception("O Google respondeu com erro " + r.cod + ": " + m);
     }
 

@@ -154,7 +154,7 @@ final class BaixarYoutube {
     }
     private static boolean ehAvc(JSONObject v) { return v.optString("codec").startsWith("avc"); }
     private static boolean ehMp4(JSONObject o) {
-        String s = (o.optString("mime") + " " + o.optString("ext") + " " + o.optString("formato")).toLowerCase();
+        String s = (o.optString("mime") + " " + o.optString("ext") + " " + o.optString("formato")).toLowerCase(java.util.Locale.ROOT);
         return s.contains("mp4") || s.contains("m4a");
     }
 

@@ -21,5 +21,9 @@ git commit -q -m "$app: $msg [skip ci]" ${FECHA_EXTRA:+-m "$FECHA_EXTRA"} || { e
 for espera in 0 2 4 8 16; do
   sleep "$espera"
   if git push -q -u origin "$ramo" 2>/tmp/fecha-push.txt; then echo "fecha: $app comitado e enviado para $ramo."; exit 0; fi
+  # rejeitado porque o remoto tem commits novos (ex.: APK do fluxo): junta sem reescrever histórico e tenta de novo
+  if grep -q -E 'fetch first|non-fast-forward' /tmp/fecha-push.txt; then
+    git fetch -q origin "$ramo" && git merge -q --no-edit FETCH_HEAD || { echo "fecha: conflito ao juntar com o remoto; resolva à mão." >&2; exit 1; }
+  fi
 done
 echo "fecha: commit feito, mas o envio falhou: $(tail -1 /tmp/fecha-push.txt)" >&2; exit 1

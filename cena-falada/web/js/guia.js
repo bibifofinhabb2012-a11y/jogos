@@ -55,7 +55,7 @@ function atualizarPortaContinuar() {
   if (p) b.innerHTML = '';
   if (p) { b.textContent = 'Continuar: ' + p.nome; const d = document.createElement('span'); d.className = 'porta-desc'; d.textContent = (p.clipes.length === 1 ? '1 cena' : p.clipes.length + ' cenas') + ', ' + falarTempo(duracaoProjeto(p)) + '. Abre na aba onde você parou.'; b.appendChild(d); }
 }
-$('b-porta-continuar').onclick = () => { const p = projetoParaContinuar(); if (p) abrirProjeto(p); };
+$('b-porta-continuar').onclick = () => { const p = projetoParaContinuar(); if (p) abrirProjeto(p, focoParaContinuar(p)); };
 
 // ---------- Fazer um vídeo ----------
 $('b-porta-fazer').onclick = () => janelaAcoes('O que você tem?', [
@@ -64,6 +64,58 @@ $('b-porta-fazer').onclick = () => janelaAcoes('O que você tem?', [
   ['Só uma ideia: criar com IA', () => $('b-ia-novo').click()],
   ['Ver o projeto de exemplo, para entender como é um vídeo pronto', () => { const p = projetos.find(ehExemplo); if (p) abrirProjeto(p); else { const q = restaurarExemplo(false); if (q) abrirProjeto(q); } }]
 ], () => $('b-porta-fazer').focus());
+
+// ---------- Ouvir só as emendas, todas em fila ----------
+// Para cada par de cenas: os últimos 2 s de uma e os primeiros 2 s da outra, com a transição de verdade, sem música e sem
+// textos; as emendas vêm uma depois da outra (4 s cada) e a página fala "Emenda 2 de 5, entre a cena 2 e a 3".
+let emendasFila = null;   // { total, falada }
+function ouvirTodasEmendas() {
+  if (!A || !A.tocarProjeto || !P) { anunciar('Ouvir as emendas só funciona no app instalado.'); return; }
+  if (projetoTocandoAgora) { pararProjetoInteiro('Parado.'); return; }
+  const n = P.clipes.length - 1;
+  if (n < 1) { anunciar('É preciso ter pelo menos duas cenas para ter uma emenda.'); return; }
+  const J = 2000, clipes = [];
+  for (let i = 0; i < n; i++) {
+    const a = P.clipes[i], b = P.clipes[i + 1];
+    clipes.push(Object.assign({}, a, { ini: Math.max(a.ini, a.fim - Math.round(J * vel(a))), textos: [], transicao: i === 0 ? null : { tipo: 'nenhuma', dur: 0 }, efeitos: Object.assign({}, a.efeitos || {}, { entrada: 0, saida: 0, pulsoLigado: false }) }));
+    clipes.push(Object.assign({}, b, { fim: Math.min(b.fim, b.ini + Math.round(J * vel(b))), textos: [], efeitos: Object.assign({}, b.efeitos || {}, { entrada: 0, saida: 0, pulsoLigado: false }) }));
+  }
+  pararMusica(); pararFaixa();
+  projetoTocandoAgora = true; emendaTocando = 'todas'; emendasFila = { total: n, falada: 0 };
+  $('b-emendas').textContent = 'Parar as emendas';
+  atualizarPalco();
+  A.tocarProjeto(JSON.stringify({ formato: P.formato || 'original', altura: 720, clipes: clipesParaMontar({ clipes, musica: null }), musica: null, narracao: null, fundo: P.fundo || null }));
+  anunciar('Tocando as ' + n + ' emendas, uma depois da outra. Cada uma dura uns 4 segundos. Toque de novo para parar.');
+}
+$('b-emendas').onclick = ouvirTodasEmendas;
+{
+  const posAntes = window.projetoPosicao, fimAntes = window.projetoAcabou, paraAntes = pararProjetoInteiro;
+  window.projetoPosicao = ms => {
+    posAntes(ms);
+    if (!emendasFila) return;
+    const k = Math.min(emendasFila.total, Math.floor(ms / 4000) + 1);
+    if (k > emendasFila.falada) { emendasFila.falada = k; anunciar('Emenda ' + k + ' de ' + emendasFila.total + ', entre a cena ' + k + ' e a ' + (k + 1) + '.'); }
+  };
+  pararProjetoInteiro = function (frase) {
+    if (emendasFila) { emendasFila = null; $('b-emendas').textContent = 'Ouvir só as emendas, uma depois da outra'; }
+    return paraAntes(frase);
+  };
+  window.projetoAcabou = () => pararProjetoInteiro(emendaTocando ? 'Fim das emendas.' : 'Fim do projeto.');
+}
+
+// ---------- Continuar no último item mexido ----------
+{
+  const abrirAntes = abrirClipe;
+  abrirClipe = function (i, foco) {
+    const r = abrirAntes(i, foco);
+    if (P && P.clipes[i]) { CFG.ultimoItem = { p: P.id, foco: 'clipe-' + P.clipes[i].id }; salvar(); }
+    return r;
+  };
+}
+function focoParaContinuar(p) {
+  const u = CFG.ultimoItem;
+  return u && u.p === p.id && p.clipes.some(c => 'clipe-' + c.id === u.foco) ? u.foco : undefined;
+}
 
 // ---------- Dicas na primeira vez em cada aba ----------
 const DICAS = {

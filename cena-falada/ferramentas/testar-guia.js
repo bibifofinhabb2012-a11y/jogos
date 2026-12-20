@@ -5,9 +5,9 @@ const { rodar } = require('./ajuda-teste.js');
 const cena = (id, extra) => Object.assign({ id, uri: 'u' + id, origem: 'gravado', ini: 0, fim: 4000, fonteDur: 4000, textos: [], volume: 100 }, extra || {});
 rodar('Guia de criação', async t => {
   const pg = await t.abrir([
-    { id: 'a', nome: 'Meu projeto', clipes: [cena('c1'), cena('c2')], musica: null },
+    { id: 'a', nome: 'Meu projeto', clipes: [cena('c1'), cena('c2'), cena('c3')], musica: null },
     { id: 'v', nome: 'Vazio', clipes: [], musica: null }
-  ], () => ({}));
+  ], () => ({ tocarProjeto: j => { window.__tocou = JSON.parse(j); }, pararProjeto: () => { window.__parou = true; } }));
   const ev = f => pg.evaluate(f);
   const foco = () => ev(() => document.activeElement.id);
   const fala = async () => { await pg.waitForTimeout(150); return ev(() => $('status').textContent); };
@@ -24,7 +24,7 @@ rodar('Guia de criação', async t => {
   // O que falta? com projeto sem música e sem texto
   await pg.locator('#b-pr-faltando').click();
   let r = await rotulos();
-  t.conferir('janela diz o estado', await ev(() => /2 cenas.*sem áudio nenhum.*sem texto/.test($('ap-titulo').textContent)), await ev(() => $('ap-titulo').textContent));
+  t.conferir('janela diz o estado', await ev(() => /3 cenas.*sem áudio nenhum.*sem texto/.test($('ap-titulo').textContent)), await ev(() => $('ap-titulo').textContent));
   t.conferir('sugere música, texto, ouvir e exportar', /Pôr uma música/.test(r[0]) && r.some(x => /texto/.test(x)) && r.some(x => /Ouvir/.test(x)) && /Exportar/.test(r[r.length - 1]), r);
   await pg.locator('#ap-lista button', { hasText: 'Pôr uma música' }).click(); await pg.waitForTimeout(300);
   t.conferir('o passo leva ao botão certo', await foco() === 'b-musica', await foco());
@@ -70,4 +70,20 @@ rodar('Guia de criação', async t => {
   await ev(() => { CFG.dicas = 'nao'; CFG.dicasVistas = {}; $('status').textContent = ''; selecionarAba('midia', false); });
   await pg.waitForTimeout(1500);
   t.conferir('dicas desligadas', !/Mídia: traga/.test(await ev(() => $('status').textContent)));
+
+  // Ouvir só as emendas, todas em fila
+  await ev(() => { abrirProjeto(projetos.find(p => p.id === 'a')); selecionarAba('linha', false); });
+  await pg.locator('#b-emendas').click(); await pg.waitForTimeout(200);
+  const m = await ev(() => ({ n: __tocou.clipes.length, ini2: __tocou.clipes[1].ini, fim2: __tocou.clipes[1].fim, ini1: __tocou.clipes[0].ini, fim1: __tocou.clipes[0].fim, rot: $('b-emendas').textContent, tocando: projetoTocandoAgora }));
+  t.conferir('2 emendas viram 4 pedaços de 2 s', m.n === 4 && m.ini1 === 2000 && m.fim1 === 4000 && m.ini2 === 0 && m.fim2 === 2000 && m.tocando && /Parar/.test(m.rot), m);
+  await ev(() => window.projetoPosicao(500)); await pg.waitForTimeout(150);
+  t.conferir('fala a emenda 1', /Emenda 1 de 2, entre a cena 1 e a 2/.test(await ev(() => $('status').textContent)), await ev(() => $('status').textContent));
+  await ev(() => window.projetoPosicao(4500)); await pg.waitForTimeout(150);
+  t.conferir('fala a emenda 2', /Emenda 2 de 2, entre a cena 2 e a 3/.test(await ev(() => $('status').textContent)), await ev(() => $('status').textContent));
+  await pg.locator('#b-emendas').click(); await pg.waitForTimeout(200);
+  t.conferir('parar volta o rótulo', await ev(() => !projetoTocandoAgora && /Ouvir só as emendas/.test($('b-emendas').textContent) && __parou === true));
+  // Continuar no último item
+  await ev(() => { abrirClipe(1); mostrar('inicio'); CFG.ultimoProjeto = 'a'; desenharInicio(); });
+  await pg.locator('#b-porta-continuar').click(); await pg.waitForTimeout(300);
+  t.conferir('Continuar volta ao último item mexido', await foco() === 'clipe-c2', await foco());
 });

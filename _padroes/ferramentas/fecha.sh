@@ -11,6 +11,7 @@ case "$ramo" in main|master|"") echo "fecha: recusado, branch '$ramo' (compilar 
 bash _padroes/ferramentas/enxugar-contexto.sh "$app"
 git add -- "$app"
 if git diff --cached --quiet; then echo "fecha: nada para comitar em $app."; exit 0; fi
+bash _padroes/ferramentas/barrar-segredos.sh --staged || { git reset -q -- "$app"; echo "fecha: recusado, tire o segredo do commit." >&2; exit 1; }
 if [ "$flag" != "--sem-contexto" ] && [ -f "$app/CONTEXTO.md" ] \
    && git diff --cached --name-only | grep -v -E '\.md$|/diagnosticos/' | grep -q . \
    && ! git diff --cached --name-only | grep -qx "$app/CONTEXTO.md"; then
@@ -18,12 +19,13 @@ if [ "$flag" != "--sem-contexto" ] && [ -f "$app/CONTEXTO.md" ] \
   echo "fecha: recusado. Atualize 'Estado Atual / Próximo Passo' em $app/CONTEXTO.md, ou use --sem-contexto." >&2; exit 1
 fi
 git commit -q -m "$app: $msg [skip ci]" ${FECHA_EXTRA:+-m "$FECHA_EXTRA"} || { echo "fecha: o commit falhou." >&2; exit 1; }
+push_log=$(mktemp); trap 'rm -f "$push_log"' EXIT
 for espera in 0 2 4 8 16; do
   sleep "$espera"
-  if git push -q -u origin "$ramo" 2>/tmp/fecha-push.txt; then echo "fecha: $app comitado e enviado para $ramo."; exit 0; fi
+  if git push -q -u origin "$ramo" 2>"$push_log"; then echo "fecha: $app comitado e enviado para $ramo."; exit 0; fi
   # rejeitado porque o remoto tem commits novos (ex.: APK do fluxo): junta sem reescrever histórico e tenta de novo
-  if grep -q -E 'fetch first|non-fast-forward' /tmp/fecha-push.txt; then
+  if grep -q -E 'fetch first|non-fast-forward' "$push_log"; then
     git fetch -q origin "$ramo" && git merge -q --no-edit FETCH_HEAD || { echo "fecha: conflito ao juntar com o remoto; resolva à mão." >&2; exit 1; }
   fi
 done
-echo "fecha: commit feito, mas o envio falhou: $(tail -1 /tmp/fecha-push.txt)" >&2; exit 1
+echo "fecha: commit feito, mas o envio falhou: $(tail -1 "$push_log")" >&2; exit 1

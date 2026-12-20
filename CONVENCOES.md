@@ -53,4 +53,4 @@ O padrão nasceu no Lançador 2.8 (`Visual.aplicarBarras`). Vale para qualquer t
 
 ## 7. Operações raras
 
-Vivem em skills, carregadas só quando a tarefa pede: `nova-versao` (lançar versão), `freesound` (sons novos) e `copia-elliphas` (cópia no `elliphas/apps`), em `.claude/skills/`.
+Vivem em skills, carregadas só quando a tarefa pede: `nova-versao` (lançar versão), `novo-app` (app novo), `freesound` (sons novos), `imagens-livres` (imagens do Commons), `caderno` (ideias) e `copia-elliphas` (cópia no `elliphas/apps`), em `.claude/skills/`.

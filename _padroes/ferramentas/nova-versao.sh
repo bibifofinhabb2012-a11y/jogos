@@ -17,4 +17,7 @@ else echo "aviso: $app não tem novidades.txt"; fi
 git diff --quiet -- "$app/CONTEXTO.md" && echo "FALTA: atualizar o Estado Atual em $app/CONTEXTO.md."
 [ -f "downloads/$app.json" ] && echo "ok: downloads/$app.json existe (o fluxo reescreve)." || echo "aviso: não há downloads/$app.json (app sem auto-update?)."
 [ "$app" = "atendente" ] && echo "atendente: são dois fluxos (atendente-programa.yml e atendente-apk.yml)."
+ult=$(git log -1 --format=%H -- "downloads/$app.json" 2>/dev/null)
+rascunho=$(git log ${ult:+$ult..HEAD} --format='%s' -- "$app" 2>/dev/null | grep -v -E '^(Merge|.*enxuga o CONTEXTO)' | sed -E 's/ ?\[skip ci\]//; s/^[^:]{1,40}: //' | awk '!v[$0]++' | head -12)
+[ -n "$rascunho" ] && { echo "Rascunho das novidades (commits do app desde a última versão publicada; ajuste antes de usar):"; printf '%s\n' "$rascunho" | sed 's/^/- /'; }
 echo "Próximo: testar o que der, depois commit sem [skip ci] e push na main (só com ordem direta)."

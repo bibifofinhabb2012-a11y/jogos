@@ -1,0 +1,13 @@
+Status dos apps em 2026-12-20
+agata-pc: sem projeto Android. CONTEXTO.md com 2402 bytes.
+atendente: versão 1.3 (código 4), publicada, igual. Último build: success em 2026-12-16. CONTEXTO.md com 4629 bytes. Falta teste em aparelho.
+atendimento-mago-celular: sem projeto Android. CONTEXTO.md com 1579 bytes.
+brinca: versão 0.5 (código 6), publicada, igual. Último build: success em 2026-12-18. CONTEXTO.md com 2361 bytes. Falta teste em aparelho.
+cena-falada: versão 4.1 (código 28), publicada, igual. Último build: success em 2026-12-20. CONTEXTO.md com 4559 bytes. Falta teste em aparelho.
+diagnostico-pc: sem projeto Android. CONTEXTO.md com 3020 bytes. Falta teste em aparelho.
+dobi: versão 0.5 (código 5), publicada, igual. Último build: success em 2026-12-12. CONTEXTO.md com 2399 bytes. Falta teste em aparelho.
+estudio-subliminal: versão 1.2.1 (código 4), sem json publicado. Último build: success em 2026-12-11. CONTEXTO.md com 1969 bytes.
+figurinhas: versão 0.1 (código 1), publicada, igual. Último build: success em 2026-12-10. CONTEXTO.md com 901 bytes.
+lancador: versão 2.38 (código 51), publicada, igual. Último build: success em 2026-12-17. CONTEXTO.md com 5081 bytes. Falta teste em aparelho.
+orfeu: versão 0.7 (código 7), publicada, igual. Último build: success em 2026-12-11. CONTEXTO.md com 893 bytes.
+tarot-acessivel: versão 1.50 (código 51), publicada, igual. Último build: success em 2026-12-19. CONTEXTO.md com 4920 bytes.

@@ -15,18 +15,19 @@ if [ -n "$fora" ]; then echo "compila-doc: recusado, estes arquivos não são do
 conflito=$(comm -12 <(printf '%s\n' "$mudou" | cut -f2 | sort) <(git diff --name-only HEAD...origin/main | sort))
 [ -n "$conflito" ] && { echo "compila-doc: a main também mudou estes arquivos, resolva à mão:" >&2; printf '%s\n' "$conflito" >&2; exit 1; }
 tmp=$(mktemp -d) && git worktree add -q --detach "$tmp" origin/main || exit 1
-trap 'git worktree remove --force "$tmp" 2>/dev/null' EXIT
+trap 'git worktree remove --force "$tmp" 2>/dev/null; rm -f "$push_log"' EXIT
 while IFS=$'\t' read -r st arq; do
   if [ "$st" = "D" ]; then git -C "$tmp" rm -q --ignore-unmatch -- "$arq"; else mkdir -p "$tmp/$(dirname "$arq")"; git show "HEAD:$arq" > "$tmp/$arq"; git -C "$tmp" add -- "$arq"; fi
 done <<< "$mudou"
 n=$(printf '%s\n' "$mudou" | wc -l)
 git -C "$tmp" commit -q -m "Documentação: $n arquivos da branch de trabalho [skip ci]" ${FECHA_EXTRA:+-m "$FECHA_EXTRA"} || { echo "compila-doc: o commit falhou." >&2; exit 1; }
+push_log=$(mktemp)
 for espera in 0 2 4 8; do
   sleep "$espera"
-  if git -C "$tmp" push -q origin HEAD:main 2>/tmp/compila-doc-push.txt; then ok=1; break; fi
+  if git -C "$tmp" push -q origin HEAD:main 2>"$push_log"; then ok=1; break; fi
   git -C "$tmp" fetch -q origin main && git -C "$tmp" rebase -q origin/main 2>/dev/null || { echo "compila-doc: conflito ao atualizar sobre a main." >&2; exit 1; }
 done
-[ -n "$ok" ] || { echo "compila-doc: o envio falhou: $(tail -1 /tmp/compila-doc-push.txt)" >&2; exit 1; }
+[ -n "$ok" ] || { echo "compila-doc: o envio falhou: $(tail -1 "$push_log")" >&2; exit 1; }
 git fetch -q origin main
 git merge -q --no-edit -X theirs origin/main -m "Alinha com a main [skip ci]" 2>/dev/null || { git merge --abort 2>/dev/null; echo "compila-doc: main atualizada, mas o alinhamento da branch precisa de mão." >&2; exit 1; }
 git push -q origin "$ramo" 2>/dev/null

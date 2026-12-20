@@ -13,11 +13,11 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
   - `detalhado`: passo a passo e porquê. | `resumo`: 1-2 frases, só o resultado.
   - `só planejar`: propõe plano sem alterar arquivos até "pode fazer".
   - `revisão`: lista bugs e falhas de TalkBack sem editar (skill `revisor`).
-  - `diag <app>` (ou `diagnóstico <app> [versão]`): gera a página de diagnóstico com botões que alternam, para ela preencher e mandar o relatório. Skill `diag`. Se já existir `<app>/diagnosticos/<versão>.md`, mostra esse.
+  - `diag <app>` (ou `diagnóstico <app> [versão]`): página de diagnóstico para preencher e mandar o relatório. Skill `diag`.
   - `teste`: além da checagem de sintaxe automática, roda os testes do app após cada mudança e resume em 1 linha.
   - `áudio`: frases curtas para TalkBack, sem tabelas, listas longas ou símbolos.
   - `fecha <app>`: atualiza o `CONTEXTO.md` (Estado Atual / Próximo Passo), depois roda `bash _padroes/ferramentas/fecha.sh <app> "mensagem"` (enxuga o `CONTEXTO.md`, commit `[skip ci]`, push na branch de trabalho). Recusa a `main`.
-  - `zoeira [leve|pesado|sem freio] [app|tudo]`: roast em português com gíria e palavrão. Skill `zoeira`. Autorizado: pode zoar minha prática de oraculista e bruxaria, e o Ânima; religião de outras pessoas nunca.
+  - `zoeira [leve|pesado|sem freio] [app|tudo]`: roast com gíria e palavrão. Skill `zoeira`. Autorizado zoar minha prática de oraculista e bruxaria e o Ânima; religião de outras pessoas nunca.
 
 ## Jeito de trabalhar (regra)
 - **Automação primeiro.** Entregar pronto, num comando ou clique só, que pode ser repetido sem estragar nada. Nada de passos manuais encadeados.
@@ -52,9 +52,9 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - Nada de senhas, chaves ou keystores no repositório. Agrupe leituras e edições numa única etapa.
 
 ## Automações fixas
-- No GitHub, sem ordem e sem compilar: `teste-acessibilidade`, `teste-acessibilidade-apps`, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`. Na sessão (hooks): situação, índices, checagem de sintaxe, testes ao fim do turno (Ânima, Linear Video, Orfeu, Figurinhas, Lançador, Dobi, Atendente; Meu Bebê fica de fora) e lembrete do `CONTEXTO.md`.
-- Scripts em `_padroes/ferramentas/`: `fecha.sh`, `compila-doc.sh`, `compila-app.sh`, `nova-versao.sh`, `diag-gravar.sh`, `medir-sessao.sh`, `indice.sh`, `enxugar-contexto.sh`, `diag-extrair.sh`, `captura.js`. Detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
+- Rodam sozinhas, sem ordem e sem compilar: fluxos do GitHub (testes de acessibilidade, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`) e hooks da sessão (situação, índices, sintaxe, testes ao fim do turno, lembrete do `CONTEXTO.md`). Meu Bebê fica fora dos testes.
+- Scripts em `_padroes/ferramentas/`: `fecha`, `compila-doc`, `compila-app`, `nova-versao`, `diag-gravar`, `diag-extrair`, `indice`, `enxugar-contexto`, `medir-sessao`, `captura.js`. Uso e detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `brinca/` (+18).
-- **Outros:** `meu-bebe/` (`web/meu-bebe.html`), `simulador-de-vida/` (C++ Windows), `estudio-subliminal/`, `voz-inteira/`, `atendimento-mago-celular/`, `diagnostico-pc/` (PowerShell Windows, NVDA; `diagnostico-pc.ps1` + zip com instalador), `agata-pc/` (assistente de voz com IA local para Windows, NVDA; Python, Ollama, Whisper, Piper, Kokoro, Phonon; `instalar.ps1` + `agata.py`).
+- **Outros:** `meu-bebe/` (`web/meu-bebe.html`), `simulador-de-vida/` (C++ Windows), `estudio-subliminal/`, `voz-inteira/`, `atendimento-mago-celular/`, `diagnostico-pc/` (PowerShell, NVDA; `diagnostico-pc.ps1` + zip com instalador), `agata-pc/` (assistente de voz com IA local, Windows/NVDA; Python; `instalar.ps1` + `agata.py`).

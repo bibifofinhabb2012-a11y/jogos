@@ -68,11 +68,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/teste-acessibilidade.sh",
-            "timeout": 120
-          },
-          {
-            "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/testar-apps.sh",
             "timeout": 150
           },

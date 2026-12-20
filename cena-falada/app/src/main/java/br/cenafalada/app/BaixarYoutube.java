@@ -60,12 +60,17 @@ final class BaixarYoutube {
                 String titulo = d.optString("titulo", "YouTube");
                 String base = limpar(titulo);
                 JSONObject audio = melhorAudio(d.optJSONArray("audios"));
-                Uri u; String nome;
+                Uri u; String nome; String aviso = "";
                 if ("audio".equals(tipo)) {
                     if (audio == null) throw new Exception("Esse vídeo não tem som em m4a para baixar.");
                     File a = new File(tmp, "a.m4a");
                     baixarArquivo(tela, id, audio.getString("url"), a, 0, 100, "Baixando o som");
                     nome = base + ".m4a";
+                    // 4.1: o m4a do YouTube vem em DASH (fragmentado, sem duração no cabeçalho). Refaz como MP4 comum.
+                    andamento(tela, id, 99, "Arrumando o arquivo de som…");
+                    File arrumado = new File(tmp, "r.m4a");
+                    try { refazerM4a(a, arrumado); a = arrumado; }
+                    catch (Throwable e) { aviso = "Não consegui arrumar o formato do som (" + e.getMessage() + "); guardei como veio."; }
                     andamento(tela, id, 100, "Guardando na pasta Música…");
                     u = guardar(tela, a, nome, false);
                 } else {
@@ -86,6 +91,8 @@ final class BaixarYoutube {
                     u = guardar(tela, saida, nome, true);
                 }
                 JSONObject info = Midia.info(tela, u);
+                if (!aviso.isEmpty()) info.put("aviso", aviso);
+                if (info.optLong("duracao") <= 0 && "audio".equals(tipo)) info.put("aviso", (aviso.isEmpty() ? "" : aviso + " ") + "O Android não achou a duração do arquivo.");
                 info.put("uri", u.toString()).put("nome", nome)
                         .put("origem", new JSONObject().put("site", "YouTube").put("url", d.optString("url", url))
                                 .put("titulo", titulo).put("canal", d.optString("canal")).put("quando", System.currentTimeMillis()));
@@ -249,6 +256,37 @@ final class BaixarYoutube {
         } finally {
             if (mux != null) try { mux.release(); } catch (Exception e) { /* já fechou */ }
             ev.release(); ea.release();
+        }
+    }
+
+    /** Copia a trilha de som para um MP4 comum (com duração e busca), sem recodificar. Falha com motivo se não houver som. */
+    static void refazerM4a(File entrada, File saida) throws Exception {
+        MediaExtractor ex = new MediaExtractor();
+        MediaMuxer mux = null;
+        try {
+            ex.setDataSource(entrada.getAbsolutePath());
+            int ta = faixa(ex, "audio/");
+            if (ta < 0) throw new Exception("o arquivo veio sem áudio");
+            ex.selectTrack(ta);
+            mux = new MediaMuxer(saida.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            int ma = mux.addTrack(ex.getTrackFormat(ta));
+            mux.start();
+            ByteBuffer buf = ByteBuffer.allocate(1024 * 1024);
+            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+            int n = 0;
+            while (true) {
+                int tam = ex.readSampleData(buf, 0);
+                if (tam < 0) break;
+                info.set(0, tam, ex.getSampleTime(), MediaCodec.BUFFER_FLAG_KEY_FRAME);
+                mux.writeSampleData(ma, buf, info);
+                n++;
+                ex.advance();
+            }
+            if (n == 0) throw new Exception("nenhuma amostra de som");
+            mux.stop();
+        } finally {
+            if (mux != null) try { mux.release(); } catch (Exception e) { /* já fechou */ }
+            ex.release();
         }
     }
 

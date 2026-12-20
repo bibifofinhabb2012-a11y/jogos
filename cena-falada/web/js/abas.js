@@ -241,7 +241,7 @@ function desenharFaixa() {
   caixa.hidden = !t;
   if (t) {
     const v = vaos.find(x => x.t === t), fo = fonteDe(P, t.fonte);
-    $('h-trecho').textContent = 'Trecho ' + (v.i + 1) + (fo ? ': ' + fo.nome : '');
+    $('h-trecho').textContent = 'Trecho ' + (v.i + 1) + (fo ? ': ' + fo.nome : '') + (v.ocupa <= 20 ? ', não toca' : '');
     $('tr-resumo').textContent = textoTrecho(v);
     $('b-tr-ouvir').textContent = ouvindoTrecho ? 'Parar de ouvir' : 'Ouvir o trecho';
     $('b-tr-entra').textContent = 'Momento em que entra no vídeo: ' + (t.entra ? falarTempo(t.entra) : 'no começo');
@@ -275,8 +275,9 @@ function desenharFaixa() {
 }
 function mudouFaixa(frase, foco) {
   salvar(); desenharAbas(); desenharFaixa();
-  if (frase) anunciar(frase);
   if (foco) setTimeout(() => { const e = $(foco); if (e) e.focus(); }, 60);
+  // 4.1: a fala vem depois do foco, senão o leitor corta o aviso quando o foco muda
+  if (frase) setTimeout(() => anunciar(frase), foco ? 500 : 0);
 }
 function abrirTrecho(id) {
   pararFaixa();

@@ -286,7 +286,15 @@ window.youtubeBaixou = (id, json, erro) => {
       const fo = fontePorArquivo(p, { uri: a.uri, nome: a.nome, duracao: a.duracao });
       fo.origem = origem;
       // fica copiado inteiro: é só abrir uma faixa e Colar, ou abrir no cursor para pegar um pedaço
-      const ped = b.pedaco;
+      let ped = b.pedaco;
+      if (!(fo.duracao > 0)) {
+        // sem duração o trecho não toca nem encaixa: não deixa copiado e diz o motivo (B3)
+        salvar();
+        f = 'O som foi baixado, mas o arquivo veio sem duração, e por isso não dá para usar como trecho. ' + (a.aviso || 'Tente baixar de novo; se repetir, me mande este aviso.');
+        txt.textContent = f; anunciar(f);
+        return;
+      }
+      if (ped) { ped = { a: Math.max(0, Math.min(ped.a, fo.duracao)), b: Math.min(ped.b, fo.duracao) }; if (ped.b - ped.a <= 50) ped = null; }
       trechoCopiado = { uri: fo.uri, nome: fo.nome, duracao: fo.duracao || 0, ini: ped ? ped.a : 0, fim: ped ? ped.b : fo.duracao || 0 };
       f = ped ? 'Pronto. O som está nos áudios do projeto ' + p.nome + ' e o pedaço que você marcou, de ' + falarTempo(ped.a) + ' a ' + falarTempo(ped.b) + ', já está copiado. Abra uma faixa e toque em Colar.'
         : 'Pronto. O som de ' + falarTempo(a.duracao || 0) + ' está nos áudios do projeto ' + p.nome + ' e já copiado. Abra uma faixa e toque em Colar.';

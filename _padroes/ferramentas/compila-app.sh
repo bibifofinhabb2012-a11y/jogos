@@ -33,6 +33,7 @@ while IFS=$'\t' read -r st arq; do
   if [ "$st" = "D" ]; then git -C "$tmp" rm -q --ignore-unmatch -- "$arq"; else mkdir -p "$tmp/$(dirname "$arq")"; git show "HEAD:$arq" > "$tmp/$arq"; git -C "$tmp" add -- "$arq"; fi
 done <<< "$mudou"
 git -C "$tmp" commit -q -m "$app $nome${resumo:+: $resumo}" ${FECHA_EXTRA:+-m "$FECHA_EXTRA"} || { echo "compila-app: o commit falhou." >&2; exit 1; }
+bash _padroes/ferramentas/barrar-segredos.sh -C "$tmp" origin/main HEAD || { echo "compila-app: recusado, segredo no que ia para a main (nada foi enviado)." >&2; exit 1; }
 for espera in 0 2 4 8; do
   sleep "$espera"
   if git -C "$tmp" push -q origin HEAD:main 2>"$tmp.push"; then ok=1; break; fi

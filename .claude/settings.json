@@ -83,6 +83,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/barrar-leitura-grande.sh",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

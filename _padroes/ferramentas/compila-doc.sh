@@ -21,6 +21,7 @@ while IFS=$'\t' read -r st arq; do
 done <<< "$mudou"
 n=$(printf '%s\n' "$mudou" | wc -l)
 git -C "$tmp" commit -q -m "Documentação: $n arquivos da branch de trabalho [skip ci]" ${FECHA_EXTRA:+-m "$FECHA_EXTRA"} || { echo "compila-doc: o commit falhou." >&2; exit 1; }
+bash _padroes/ferramentas/barrar-segredos.sh -C "$tmp" origin/main HEAD || { echo "compila-doc: recusado, segredo no que ia para a main (nada foi enviado)." >&2; exit 1; }
 push_log=$(mktemp)
 for espera in 0 2 4 8; do
   sleep "$espera"

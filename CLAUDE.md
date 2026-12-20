@@ -15,6 +15,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
   - `revisão`: lista bugs e falhas de TalkBack sem editar (skill `revisor`).
   - `diag <app>` (ou `diagnóstico <app> [versão]`): página de diagnóstico para preencher e mandar o relatório. Skill `diag`.
   - `teste`: além da checagem de sintaxe automática, roda os testes do app após cada mudança e resume em 1 linha.
+  - `bug <app> <texto>`: registra o bug no `BUGS.md` do app (`bash _padroes/ferramentas/bug.sh <app> "texto"`), com versão e data.
   - `áudio`: frases curtas para TalkBack, sem tabelas, listas longas ou símbolos.
   - `fecha <app>`: atualiza o `CONTEXTO.md` (Estado Atual / Próximo Passo), depois roda `bash _padroes/ferramentas/fecha.sh <app> "mensagem"` (enxuga o `CONTEXTO.md`, commit `[skip ci]`, push na branch de trabalho). Recusa a `main`.
   - `zoeira [leve|pesado|sem freio] [app|tudo]`: roast com gíria e palavrão. Skill `zoeira`. Autorizado zoar minha prática de oraculista e bruxaria e o Ânima; religião de outras pessoas nunca.
@@ -41,7 +42,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **`CADERNO.md`:** não leia nem edite sem ordem. `"Anote ..."` e `"Mostre as ideias"`: skill `caderno`.
 
 ## Ajudantes (sem aviso de troca de modelo)
-- Nunca peço nem aviso troca de modelo; escolho o ajudante e sigo. Lista completa: `_padroes/modelos.md` (leia só ao escolher). Opus (`ajudante-pesado`) para código difícil; Sonnet (`revisor`) para revisão; Haiku (`buscador`) para pesquisa na internet; `consultor` (Opus, só leitura) para segunda opinião. Delegar só se passar de 3 arquivos ou for busca longa; edição curta faço direto. Só digo o que o ajudante fez se ele falhou ou deixou algo sem testar.
+- Nunca peço nem aviso troca de modelo; escolho o ajudante e sigo. Lista completa: `_padroes/modelos.md` (leia só ao escolher). Opus (`ajudante-pesado`) para código difícil; Sonnet (`revisor`) para revisão; Haiku (`buscador`) para pesquisa na internet; `consultor` (Opus, só leitura) para segunda opinião. Delegar só se passar de 3 arquivos ou for busca longa; edição curta faço direto. Só digo o que o ajudante fez se ele falhou ou deixou algo sem testar. **Pesquisa na web:** antes do `buscador`, `bash _padroes/ferramentas/pesquisa.sh buscar <termo>`; se achar nota recente, use; depois de uma pesquisa reutilizável, `pesquisa.sh anotar`.
 
 ## Git, builds e entrega
 - **Nunca compile nem faça push/merge na `main` sem ordem direta.** (Push na `main`, na pasta do app ou em `atendente/bot/**` dispara build).
@@ -53,7 +54,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 
 ## Automações fixas
 - Rodam sozinhas, sem ordem e sem compilar: fluxos do GitHub (testes de acessibilidade, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`) e hooks da sessão (situação, índices, sintaxe, testes ao fim do turno, lembrete do `CONTEXTO.md`). Meu Bebê fica fora dos testes.
-- Scripts em `_padroes/ferramentas/`: `fecha`, `compila-doc`, `compila-app`, `testar-app`, `status-apps`, `build-status`, `nova-versao`, `diag-gravar`, `diag-extrair`, `indice`, `enxugar-contexto`, `medir-sessao`, `captura.js`. Uso e detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
+- Scripts em `_padroes/ferramentas/`: `fecha`, `compila-doc`, `compila-app`, `testar-app`, `status-apps`, `build-status`, `nova-versao`, `bug`, `pesquisa`, `lint-talkback`, `barrar-segredos`, `diag-gravar`, `diag-extrair`, `indice`, `enxugar-contexto`, `medir-sessao`, `captura.js`. Uso e detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `brinca/` (+18).

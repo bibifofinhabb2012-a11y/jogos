@@ -11,6 +11,7 @@ case "$ramo" in main|master|"") echo "fecha: recusado, branch '$ramo' (compilar 
 bash _padroes/ferramentas/enxugar-contexto.sh "$app"
 git add -- "$app"
 if git diff --cached --quiet; then echo "fecha: nada para comitar em $app."; exit 0; fi
+bash _padroes/ferramentas/barrar-segredos.sh --staged || { git reset -q -- "$app"; echo "fecha: recusado, tire o segredo do commit." >&2; exit 1; }
 if [ "$flag" != "--sem-contexto" ] && [ -f "$app/CONTEXTO.md" ] \
    && git diff --cached --name-only | grep -v -E '\.md$|/diagnosticos/' | grep -q . \
    && ! git diff --cached --name-only | grep -qx "$app/CONTEXTO.md"; then

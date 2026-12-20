@@ -12,6 +12,7 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 ## Hooks da sessão (`.claude/settings.json`)
 - Ao abrir: `session-start.sh` prepara o Android SDK (só na nuvem) e `_padroes/ferramentas/resumo-sessao.sh` diz branch, último commit e o que está solto, e refaz os `INDICE.md` em segundo plano.
 - Depois de cada Edit/Write: `_padroes/ferramentas/checar-sintaxe.sh` confere `.js`, `.py`, `.json`, `.sh` e `.java` (só a sintaxe, sem classpath) e o tamanho do Estado Atual do `CONTEXTO.md` (limite 5000 caracteres). Calado se estiver certo; com erro devolve poucas linhas para consertar na hora.
+- Antes de ler: `barrar-leitura-grande.sh` recusa `Read` de arquivo de texto com 30 KB ou mais sem `offset` ou `limit` (e explica como repetir, com `allow_large`).
 - Ao fim do turno: `testar-apps.sh` testa só o que mudou desde a última checagem: Ânima (teste próprio com cenários), Linear Video, Orfeu e Figurinhas (auditoria de acessibilidade, `rodar.js`), Lançador, Dobi e Atendente (compila o Java com o `android.jar` e só acusa erro novo, ignorando `R` e Shizuku, que já falhavam) e o bot do Atendente e do Dobi (`npm test`). Meu Bebê, Estúdio Subliminal e Voz Inteira ficam de fora de propósito. Também `lembrar-contexto.sh` (só cobra o `CONTEXTO.md` quando a mudança de código tem 15 linhas ou mais, ou arquivo novo, e só olha o que ainda não foi enviado) e `atualizar-indice.sh` (índice dos apps que mudaram).
 
 ## Scripts prontos (`_padroes/ferramentas/`)
@@ -22,6 +23,10 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 - `testar-app.sh <app>`: roda os testes do app sem condição (compilação do Java só com erro novo, auditoria de acessibilidade, `npm test` do bot). Dependência que falta na máquina é pulada, não vira falha.
 - `status-apps.sh [--salvar arquivo]`: uma frase por app (versão no código x publicada, último build, tamanho do `CONTEXTO.md`, falta de teste). Marca "FALTA COMPILAR" quando o código está à frente do publicado.
 - `build-status.sh <app>`: terminou, falhou ou ainda roda, em todos os fluxos do app; se falhou, traz o motivo escrito pelo `motivo-da-falha`.
+- `barrar-segredos.sh`: recusa keystore, `.env`, chave privada e texto que parece token (GitHub, Google, Groq, xAI, Anthropic, Telegram...). O `fecha.sh`, o `compila-doc.sh` e o `compila-app.sh` rodam isso antes de enviar; só mostra o arquivo e o começo mascarado.
+- `pesquisa.sh buscar|anotar`: memória das pesquisas na web em `_padroes/pesquisas.md`. Nota de versão com mais de 60 dias aparece como VELHA e deve ser refeita.
+- `bug.sh <app> "texto"`: registra bug solto no `BUGS.md` do app (versão e data); se já existe, avisa; se estava corrigido, marca "Voltou em".
+- `lint-talkback.sh <app>`: triagem estática de TalkBack em app Java/XML (ImageButton sem descrição, View ou TextView clicável sem papel, descrição vazia). É heurística e só vê o que o app cria direto com `new`; apps que montam botões por funções auxiliares passam batido.
 - `compila-doc.sh`: "compila doc". Envia só documentação (`.md`, `.claude/`, `_padroes/`, `diagnosticos/`) da branch de trabalho para a `main` com `[skip ci]`, num checkout à parte (não mexe na sua pasta). Recusa se houver qualquer outro arquivo ou se a `main` mudou os mesmos arquivos, nunca toca em `downloads/`, e alinha a branch com a `main` no fim.
 - `nova-versao.sh <app> [versionName]`: sobe versão, lista o que falta e imprime um rascunho das novidades (commits do app desde a última versão publicada). Não comita, não compila.
 - `indice.sh <app>`: gera `<app>/INDICE.md` (arquivos, linhas e assinaturas) para busca com Grep. Fica no `.gitignore`: é refeito ao abrir a sessão e ao fim de cada turno.

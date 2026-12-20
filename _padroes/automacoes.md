@@ -9,6 +9,19 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 - `motivo-da-falha.yml`: quando qualquer outro fluxo falha, escreve a etapa que quebrou e o motivo, sem abrir o log (resumo, artefato `motivo-da-falha` e comentário no commit). Fluxo novo: acrescentar o nome dele na lista `workflows:` do arquivo. Script: `.github/scripts/motivo-da-falha.sh`.
 - `copia-atrasada.yml`: só no `elliphas/apps`, todo dia. Falha se houver commit do original esperando há mais de 36 horas.
 
+## Hooks da sessão (`.claude/settings.json`)
+- Ao abrir: `session-start.sh` prepara o Android SDK (só na nuvem) e `_padroes/ferramentas/resumo-sessao.sh` diz branch, último commit e o que está solto, e refaz os `INDICE.md` em segundo plano.
+- Depois de cada Edit/Write: `_padroes/ferramentas/checar-sintaxe.sh` confere `.js`, `.py`, `.json`, `.sh` e `.java` (só a sintaxe, sem classpath) e o tamanho do Estado Atual do `CONTEXTO.md` (limite 5000 caracteres). Calado se estiver certo; com erro devolve poucas linhas para consertar na hora.
+- Ao fim do turno: `teste-acessibilidade.sh` (Ânima), `lembrar-contexto.sh` (só cobra o `CONTEXTO.md` quando a mudança de código tem 15 linhas ou mais, ou arquivo novo, e só olha o que ainda não foi enviado) e `atualizar-indice.sh` (índice dos apps que mudaram).
+
+## Scripts prontos (`_padroes/ferramentas/`)
+- `fecha.sh <app> "mensagem" [--sem-contexto]`: enxuga o `CONTEXTO.md` (o excedente do Estado Atual vai para o `HISTORICO.md`), comita com `[skip ci]` e envia para a branch de trabalho. Recusa a `main` e recusa mudança de código sem `CONTEXTO.md`.
+- `nova-versao.sh <app> [versionName]`: sobe versão e lista o que falta. Não comita, não compila.
+- `indice.sh <app>`: gera `<app>/INDICE.md` (arquivos, linhas e assinaturas) para busca com Grep. Fica no `.gitignore`: é refeito ao abrir a sessão e ao fim de cada turno.
+- `enxugar-contexto.sh <app> [limite]`: move as linhas mais antigas do Estado Atual para o `HISTORICO.md` até caber em 3500 caracteres. Nada se perde; rodar de novo não faz nada.
+- `captura.js <página> <saida.jpg> [largura] [altura] [--tudo]`: captura de tela em JPEG leve com Playwright.
+- `diag-extrair.sh <app>`: junta o que a skill `diag` precisa.
+
 ## Como mudar ou desligar
 - Mudar o que um fluxo confere: editar o arquivo dele ou o script em `.github/scripts/`. Tudo é texto; rode o script à mão num repositório de teste antes.
 - Desligar um fluxo: Actions, escolher o fluxo, menu dos três pontos, "Disable workflow". Nada é apagado.

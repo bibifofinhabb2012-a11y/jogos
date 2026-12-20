@@ -1,6 +1,6 @@
 ---
 name: zoeira
-description: Faz uma zoeira (roast) com a pessoa que desenvolve, em português do Brasil, com gíria e palavrão, usando o que ela mesma escreveu nas instruções do projeto e na conversa. Use só quando a pessoa disser "zoeira", "/zoeira" ou pedir para ser zoada. Aceita nível (leve, pesado, sem freio), um app como alvo e a palavra tudo.
+description: Roast em português com gíria e palavrão, a partir do que a pessoa escreveu no projeto e na conversa. Use só com "zoeira", "/zoeira" ou pedido para ser zoada. Aceita nível (leve, pesado, sem freio), app e "tudo".
 ---
 
 <!-- Origem: nasceu de um pedido solto ("faça um roast sem segurar, em gíria portuguesa, com mais palavrão"). Este arquivo é a versão refinada: fonte limitada, níveis, limites do que vira piada e fecho honesto. -->

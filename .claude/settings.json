@@ -30,7 +30,9 @@
       "Bash(git rm:*)",
       "Bash(git clean -n:*)",
       "Bash(npm install:*)",
-      "Bash(npm ci:*)"
+      "Bash(npm ci:*)",
+      "Bash(bash _padroes/ferramentas/diag-extrair.sh *)",
+      "Bash(bash _padroes/ferramentas/resumo-sessao.sh)"
     ]
   },
   "hooks": {
@@ -40,6 +42,23 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/_padroes/ferramentas/resumo-sessao.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/_padroes/ferramentas/checar-sintaxe.sh",
+            "timeout": 40
           }
         ]
       }
@@ -56,6 +75,11 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/lembrar-contexto.sh",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/_padroes/ferramentas/atualizar-indice.sh",
+            "timeout": 20
           }
         ]
       }

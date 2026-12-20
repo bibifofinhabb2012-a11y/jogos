@@ -17,4 +17,7 @@ Formato: descrição, versão em que apareceu, corrigida em, voltou em. Só entr
 
 ## Abertos
 
+- **4.0, áudio do YouTube não toca e o pedaço marcado não encaixa.** Relato do Poco. Causa não confirmada; hipótese principal: m4a DASH gravado sem refazer o container (`BaixarYoutube.java`). Ver `ANOTACOES.md`, "Linear 4.1", bugs B1 a B4.
+- **4.0, interface cheia demais e música separada das faixas.** Decisão de projeto, plano em "Linear 4.1".
+
 - Nenhum com problema confirmado. Pendentes de teste (diagnóstico 3.4, itens 11 a 18): redução de ruído, tirar silêncios, normalizar, volume acima de 100, fades, áudio longo, outros formatos de entrada.

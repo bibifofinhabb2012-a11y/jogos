@@ -52,7 +52,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - Nada de senhas, chaves ou keystores no repositório. Agrupe leituras e edições numa única etapa.
 
 ## Automações fixas
-- No GitHub, sem ordem e sem compilar: `teste-acessibilidade`, `teste-acessibilidade-apps`, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`. Na sessão (hooks): situação, índices, checagem de sintaxe, teste do Ânima e lembrete do `CONTEXTO.md`.
+- No GitHub, sem ordem e sem compilar: `teste-acessibilidade`, `teste-acessibilidade-apps`, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`. Na sessão (hooks): situação, índices, checagem de sintaxe, testes ao fim do turno (Ânima, Linear Video, Orfeu, Figurinhas, Lançador, Dobi, Atendente; Meu Bebê fica de fora) e lembrete do `CONTEXTO.md`.
 - Scripts em `_padroes/ferramentas/`: `fecha.sh`, `compila-doc.sh`, `nova-versao.sh`, `indice.sh`, `enxugar-contexto.sh`, `diag-extrair.sh`, `captura.js`. Detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas

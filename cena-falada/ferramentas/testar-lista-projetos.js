@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lista de projetos com ações (4.1, passo 0): janela, duplicar, apagar, desfazer, apagar de vez, renomear, cancelar e foco.
-// node cena-falada/ferramentas/testar-lista-projetos.js   (leva uns 12 s: espera os 10 s do desfazer uma vez)
+// node cena-falada/ferramentas/testar-lista-projetos.js   (leva uns 12 s: espera o desfazer encurtado uma vez)
 'use strict';
 const { rodar } = require('./ajuda-teste.js');
 const cena = (id, uri) => ({ id, uri, origem: 'gravado', ini: 0, fim: 1000, fonteDur: 1000, textos: [], volume: 100 });
@@ -21,7 +21,7 @@ rodar('Lista de projetos', async t => {
   await pg.locator('#proj-a').dispatchEvent('contextmenu');
   t.conferir('toque longo abre a janela', await ev(() => $('acoes-projeto').open));
   const rotulos = await pg.locator('#ap-lista button').allTextContents();
-  t.conferir('ordem fixa das ações', rotulos.join('|') === 'Abrir o projeto|Renomear|Duplicar|Apagar (dá para desfazer por 10 segundos)', rotulos);
+  t.conferir('ordem fixa das ações', rotulos.join('|') === 'Abrir o projeto|Renomear|Duplicar|Apagar (dá para desfazer por 45 segundos)', rotulos);
   await acao('Duplicar');
   t.conferir('duplicou logo abaixo', await nomes() === 'Um,Um (cópia),Dois,Três', await nomes());
   const idCopia = await ev(() => projetos[1].id);
@@ -39,14 +39,15 @@ rodar('Lista de projetos', async t => {
   t.conferir('foco no restaurado', await foco() === 'proj-b', await foco());
   t.conferir('Desfazer some', !(await pg.locator('#b-restaurar-projeto').isVisible()));
 
+  await ev(() => { ESPERA_RESTAURAR = 3000; });   // encurta a espera só aqui
   // apagar de vez: o segundo apagar fecha o primeiro; gravação usada por outro projeto fica
   await pg.locator('#proj-acoes-b').click(); await acao('Apagar');
   await pg.locator('#proj-acoes-a').click(); await acao('Apagar');
   t.conferir('Dois apagado de vez ao apagar outro', JSON.stringify(await ev(() => __apagadas)) === '["u2"]', await ev(() => __apagadas));
   await pg.locator('#proj-acoes-' + idCopia).click(); await acao('Apagar');
   t.conferir('u1 fica: a cópia ainda usava', JSON.stringify(await ev(() => __apagadas)) === '["u2"]', await ev(() => __apagadas));
-  await pg.waitForTimeout(10400);
-  t.conferir('depois de 10 s a cópia sai e leva u1', JSON.stringify(await ev(() => __apagadas)) === '["u2","u1"]', await ev(() => __apagadas));
+  await pg.waitForTimeout(3400);
+  t.conferir('depois da espera a cópia sai e leva u1', JSON.stringify(await ev(() => __apagadas)) === '["u2","u1"]', await ev(() => __apagadas));
   t.conferir('Desfazer escondido', !(await pg.locator('#b-restaurar-projeto').isVisible()));
   t.conferir('sobrou o Três', await nomes() === 'Três', await nomes());
 

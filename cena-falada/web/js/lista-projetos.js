@@ -1,9 +1,9 @@
 // Lista de projetos com ações (4.1, protótipo): abrir, renomear, duplicar, apagar com desfazer.
 // Três caminhos para as mesmas ações, sempre na mesma ordem: botão "Ações" no item, toque longo (ou tecla de menu) no
 // projeto, e o próprio item abre o projeto. Na página (WebView) não existe o menu de ações do TalkBack; o toque duplo
-// segurado chega como toque longo, que abre esta janela. Apagar não pede confirmação: some da lista e dá 10 segundos
+// segurado chega como toque longo, que abre esta janela. Apagar não pede confirmação: some da lista e dá 45 segundos
 // para restaurar (as gravações só são apagadas depois).
-const ESPERA_RESTAURAR = 10000;
+let ESPERA_RESTAURAR = 45000;   // "let" só para o teste encurtar
 let lixeira = null;   // { p, pos, timer }
 
 function resumoProjeto(p) {
@@ -32,7 +32,7 @@ function abrirAcoesProjeto(p) {
     ['Abrir o projeto', () => abrirProjeto(p)],
     ['Renomear', () => renomearProjeto(p)],
     ['Duplicar', () => duplicarProjeto(p)],
-    ['Apagar (dá para desfazer por 10 segundos)', () => apagarProjeto(p), true]
+    ['Apagar (dá para desfazer por 45 segundos)', () => apagarProjeto(p), true]
   ].concat(p.exemplo ? [['Restaurar o exemplo: volta ao original, perde o que você mudou', () => restaurarExemplo(true)]] : []), () => focarProjeto(p));
 }
 async function renomearProjeto(p) {
@@ -42,7 +42,7 @@ async function renomearProjeto(p) {
   if (novo === p.nome) { focarProjeto(p); anunciar('O nome continua o mesmo.'); return; }
   p.nome = novo; salvar();
   if (telaAtual === 'projeto') { desenharProjeto(); focarId('b-pr-acoes'); } else { desenharInicio(); focarProjeto(p); }
-  anunciar('Nome trocado para ' + novo + '.');
+  anunciarDepois('Nome trocado para ' + novo + '.', 500);
 }
 function duplicarProjeto(p) {
   const c = JSON.parse(JSON.stringify(p));
@@ -52,7 +52,7 @@ function duplicarProjeto(p) {
   projetos.splice(projetos.indexOf(p) + 1, 0, c);
   salvar(); desenharInicio();
   if (telaAtual === 'projeto') focarId('b-pr-acoes'); else focarProjeto(c);
-  anunciar('Projeto duplicado. A cópia se chama ' + c.nome + ' e está logo abaixo do original.');
+  anunciarDepois('Projeto duplicado. A cópia se chama ' + c.nome + ' e está logo abaixo do original.', 500);
 }
 /** As gravações do projeto só saem do aparelho se nenhum outro projeto usa o mesmo arquivo. */
 function apagarGravacoesDe(p) {
@@ -80,7 +80,7 @@ function apagarProjeto(p) {
   desenharInicio();
   const vizinho = projetos[pos] || projetos[pos - 1] || null;
   focarProjeto(vizinho);
-  anunciar('Projeto ' + p.nome + ' apagado. Você tem 10 segundos para desfazer: o botão fica logo acima da lista.');
+  anunciarDepois('Projeto ' + p.nome + ' apagado. Você tem 45 segundos para desfazer: o botão Desfazer apagar fica no começo da lista.', 500);
 }
 $('b-restaurar-projeto').onclick = () => {
   if (!lixeira) return;

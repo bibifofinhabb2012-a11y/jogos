@@ -124,7 +124,7 @@ function tirarTrecho() {
   if (b - a < 100) { anunciar('O trecho marcado é curto demais.'); return; }
   lembrar();
   const tirado = b - a;
-  if (a < 100 && d - b < 100) { anunciar('O trecho é a cena inteira. Use Apagar esta cena.'); historico[P.id].pop(); return; }
+  if (a < 100 && d - b < 100) { anunciar('O trecho é a cena inteira. Use Apagar esta cena.'); descartarUltimoLembrete(); return; }
   if (a < 100) { c.ini += b; moverTextos(c, b, duracaoClipe(c)); }
   else if (d - b < 100) { c.fim = c.ini + a; moverTextos(c, 0, a); }
   else {

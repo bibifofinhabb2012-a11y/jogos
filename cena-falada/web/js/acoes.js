@@ -15,7 +15,7 @@ function janelaAcoes(titulo, acoes, aoFechar) {
   const volta = fechar(() => { if (aoFechar) aoFechar(); });
   $('ap-cancelar').onclick = volta;
   d.onclose = volta;
-  d.showModal();
+  if (!d.open) d.showModal();
   setTimeout(() => $('ap-titulo').focus(), 60);
 }
 /** Põe o botão do item ao lado de um botão "Ações" e liga o toque longo. quem: "a cena 3". lista: () => abre a janela. */
@@ -51,7 +51,7 @@ function moverCena(id, d) {
   lembrar('mover a cena ' + (i + 1));
   [P.clipes[i], P.clipes[j]] = [P.clipes[j], P.clipes[i]];
   salvar(); desenharProjeto(); focarId('clipe-' + id);
-  anunciar('Cena movida: agora é a cena ' + (j + 1) + ' de ' + P.clipes.length + '.');
+  anunciarDepois('Cena movida: agora é a cena ' + (j + 1) + ' de ' + P.clipes.length + '.', 500);
 }
 function duplicarCena(id) {
   const i = P.clipes.findIndex(c => c.id === id); if (i < 0) return;
@@ -60,7 +60,7 @@ function duplicarCena(id) {
   for (const t of c.textos || []) if (t.id) t.id = novoId();
   P.clipes.splice(i + 1, 0, c);
   salvar(); desenharProjeto(); focarId('clipe-' + c.id);
-  anunciar('Cena duplicada. A cópia é a cena ' + (i + 2) + '.');
+  anunciarDepois('Cena duplicada. A cópia é a cena ' + (i + 2) + '.', 500);
 }
 function apagarCena(id) {
   const i = P.clipes.findIndex(c => c.id === id); if (i < 0) return;
@@ -68,7 +68,7 @@ function apagarCena(id) {
   P.clipes.splice(i, 1); salvar(); desenharProjeto();
   const viz = P.clipes[i] || P.clipes[i - 1];
   if (viz) focarId('clipe-' + viz.id); else focarId('t-projeto');
-  anunciar('Cena ' + (i + 1) + ' apagada. Para trazer de volta, use Desfazer, na barra de baixo.');
+  anunciarDepois('Cena ' + (i + 1) + ' apagada. Para trazer de volta, use Desfazer, na barra de baixo.', 500);
 }
 
 // ---------- trechos de uma faixa ----------
@@ -85,7 +85,7 @@ function acoesDoTrecho(f, id) {
     [t.repetir ? 'Parar de repetir' : 'Repetir até o próximo trecho ou o fim do vídeo', () => {
       lembrar('repetir do trecho'); t.repetir = !t.repetir; mudouFaixa(t.repetir ? 'O trecho repete.' : 'O trecho não repete.', 'trecho-' + id);
     }],
-    ['Tirar o trecho (o áudio continua no projeto)', () => tirarTrecho(f, t), true]
+    ['Tirar o trecho (o áudio continua no projeto)', () => tirarTrechoDaFaixa(f, t), true]
   ], volta);
 }
 function moverTrecho(f, t, d) {
@@ -95,7 +95,7 @@ function moverTrecho(f, t, d) {
   t.entra = Math.round(novo);
   mudouFaixa('O trecho entra aos ' + falarTempo(t.entra) + '.', 'trecho-' + t.id);
 }
-function tirarTrecho(f, t) {
+function tirarTrechoDaFaixa(f, t) {
   const i = f.trechos.indexOf(t);
   pararFaixa(); lembrar('tirar o trecho');
   f.trechos = f.trechos.filter(x => x !== t); if (trechoAberto === t.id) trechoAberto = null;
@@ -125,7 +125,7 @@ function tirarFaixa(k, dentro) {
   if (dentro) selecionarAba('audio', false);
   desenharListaFaixas();
   focarId(P.faixas.length ? 'b-faixa-' + Math.min(k, P.faixas.length - 1) : 't-projeto', 120);
-  anunciar('Faixa ' + (k + 1) + ' tirada.' + (P.faixas.length > k ? ' As de depois subiram um número.' : '') + ' Para trazer de volta, use Desfazer.');
+  anunciarDepois('Faixa ' + (k + 1) + ' tirada.' + (P.faixas.length > k ? ' As de depois subiram um número.' : '') + ' Para trazer de volta, use Desfazer.', 500);
 }
 
 // ---------- o projeto, da barra de baixo ----------
@@ -133,7 +133,7 @@ $('b-pr-acoes').onclick = () => janelaAcoes('Ações do projeto ' + P.nome, [
   ['Renomear o projeto', () => renomearProjeto(P)],
   ['Duplicar o projeto', () => duplicarProjeto(P)],
   ['Desfazer a última mudança', () => { if (desfazer()) desenharProjeto(); }],
-  ['Apagar o projeto (dá para desfazer por 10 segundos na lista)', () => { const p = P; P = null; desenharInicio(); mostrar('projetos'); apagarProjeto(p); }, true]
+  ['Apagar o projeto (dá para desfazer por 45 segundos na lista)', () => { const p = P; P = null; desenharInicio(); mostrar('projetos'); apagarProjeto(p); }, true]
 ], () => focarId('b-pr-acoes'));
 
 // ---------- ferramentas escondíveis ----------

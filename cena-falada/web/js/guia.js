@@ -17,6 +17,8 @@ const fotosDe = p => p.clipes.filter(c => c.imagem).length;
 function oQueFalta(p) {
   const n = p.clipes.length, dur = duracaoProjeto(p), fx = faixasDe(p), trs = fx.reduce((s, f) => s + f.trechos.length, 0);
   const passos = [], ir = (foco) => () => abrirProjeto(p, foco);
+  const irFaixas = ir(fx.length >= (typeof MAX_FAIXAS === 'number' ? MAX_FAIXAS : 6) ? 'b-faixa-0' : 'b-musica');
+  let faltaAlgo = false;
   const aviso = [];
   for (const f of fx) for (const v of vaosFaixa(f, dur)) if (v.ocupa <= 20 && dur > 0) aviso.push('o trecho ' + (v.i + 1) + ' da ' + nomeFaixa(f, fx.indexOf(f)) + ' não toca');
   let fala;
@@ -27,12 +29,12 @@ function oQueFalta(p) {
     passos.push(['Montagem rápida: fotos e vídeos no ritmo da música', ir('b-pr-montagem')]);
   } else {
     fala = (n === 1 ? '1 cena' : n + ' cenas') + ', ' + falarTempo(dur) + ', ' + (trs ? (fx.length === 1 ? '1 faixa de áudio' : fx.length + ' faixas de áudio') : 'sem áudio nenhum') + (temTexto(p) ? '' : ', sem texto na tela') + '.';
-    if (!trs) passos.push(['Pôr uma música (vira uma faixa)', ir('b-musica')]);
-    if (!temTexto(p)) passos.push(['Pôr um texto numa cena', ir('b-ir-cenas')]);
-    if (n === 1) passos.push(['Trazer mais cenas', ir('b-pr-importar')]);
-    if (aviso.length) { fala += ' Atenção: ' + aviso.join('; ') + '.'; passos.push(['Ver as faixas', ir('b-musica')]); }
+    if (!trs) { faltaAlgo = true; passos.push(['Pôr uma música (vira uma faixa)', irFaixas]); }
+    if (!temTexto(p)) { faltaAlgo = true; passos.push(['Pôr um texto numa cena', ir('b-ir-cenas')]); }
+    if (n === 1) { faltaAlgo = true; passos.push(['Trazer mais cenas', ir('b-pr-importar')]); }
+    if (aviso.length) { fala += ' Atenção: ' + aviso.join('; ') + '.'; faltaAlgo = true; passos.push(['Ver as faixas', irFaixas]); }
     passos.push(['Ouvir o projeto inteiro', () => { abrirProjeto(p, 'b-mini-tocar'); setTimeout(() => $('b-mini-tocar').click(), 200); }]);
-    if (!passos.some(x => /Pôr/.test(x[0]))) fala += ' Está completo. O próximo passo é ouvir e exportar.';
+    if (!faltaAlgo) fala += ' Está completo. O próximo passo é ouvir e exportar.';
   }
   passos.push(['Exportar o vídeo', () => abrirExportarDoProjeto(p)]);
   return { fala, passos };
@@ -80,8 +82,10 @@ function ouvirTodasEmendas() {
     clipes.push(Object.assign({}, a, { ini: Math.max(a.ini, a.fim - Math.round(J * vel(a))), textos: [], transicao: i === 0 ? null : { tipo: 'nenhuma', dur: 0 }, efeitos: Object.assign({}, a.efeitos || {}, { entrada: 0, saida: 0, pulsoLigado: false }) }));
     clipes.push(Object.assign({}, b, { fim: Math.min(b.fim, b.ini + Math.round(J * vel(b))), textos: [], efeitos: Object.assign({}, b.efeitos || {}, { entrada: 0, saida: 0, pulsoLigado: false }) }));
   }
+  let acum = 0; const limites = [];
+  for (let i = 0; i < clipes.length; i += 2) { acum += duracaoFinal(clipes[i]) + duracaoFinal(clipes[i + 1]); limites.push(acum); }
   pararMusica(); pararFaixa();
-  projetoTocandoAgora = true; emendaTocando = 'todas'; emendasFila = { total: n, falada: 0 };
+  projetoTocandoAgora = true; emendaTocando = 'todas'; emendasFila = { total: n, falada: 0, limites };
   $('b-emendas').textContent = 'Parar as emendas';
   atualizarPalco();
   A.tocarProjeto(JSON.stringify({ formato: P.formato || 'original', altura: 720, clipes: clipesParaMontar({ clipes, musica: null }), musica: null, narracao: null, fundo: P.fundo || null }));
@@ -93,14 +97,14 @@ $('b-emendas').onclick = ouvirTodasEmendas;
   window.projetoPosicao = ms => {
     posAntes(ms);
     if (!emendasFila) return;
-    const k = Math.min(emendasFila.total, Math.floor(ms / 4000) + 1);
+    let k = emendasFila.limites.findIndex(l => ms < l) + 1; if (k <= 0) k = emendasFila.total;
     if (k > emendasFila.falada) { emendasFila.falada = k; anunciar('Emenda ' + k + ' de ' + emendasFila.total + ', entre a cena ' + k + ' e a ' + (k + 1) + '.'); }
   };
   pararProjetoInteiro = function (frase) {
     if (emendasFila) { emendasFila = null; $('b-emendas').textContent = 'Ouvir só as emendas, uma depois da outra'; }
     return paraAntes(frase);
   };
-  window.projetoAcabou = () => pararProjetoInteiro(emendaTocando ? 'Fim das emendas.' : 'Fim do projeto.');
+  window.projetoAcabou = () => pararProjetoInteiro(emendaTocando === 'todas' ? 'Fim das emendas.' : emendaTocando ? 'Fim da emenda.' : 'Fim do projeto.');
 }
 
 // ---------- Continuar no último item mexido ----------
@@ -134,8 +138,12 @@ const DICAS = {
     if (CFG.dicas === 'nao' || !DICAS[aba]) return;
     CFG.dicasVistas = CFG.dicasVistas || {};
     if (CFG.dicasVistas[aba] || !telaVisivelProjeto()) return;
-    CFG.dicasVistas[aba] = true; salvar();
-    anunciarDepois(DICAS[aba] + ' Dá para desligar as dicas em Configurações.', 1200);
+    const antes = numAnuncio;
+    setTimeout(() => {   // só conta como vista se a fala saiu de verdade
+      if (numAnuncio !== antes || CFG.dicasVistas[aba] || !telaVisivelProjeto()) return;
+      CFG.dicasVistas[aba] = true; salvar();
+      anunciar(DICAS[aba] + ' Dá para desligar as dicas em Configurações.');
+    }, 1200);
   };
 }
 function telaVisivelProjeto() { return !$('tela-projeto').hidden; }

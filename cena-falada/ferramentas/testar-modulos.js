@@ -149,6 +149,20 @@ rodar('Módulos', async t => {
   });
   for (const [k, v] of Object.entries(dup)) t.conferir('duplicar: ' + k, v === true, v);
 
+  // ---- consertos da revisão (4.2e) ----
+  const rev = await ev(() => {
+    const r = {}; abrirProjeto(projetos.find(x => x.id === 'rico'));
+    r.tempoRuim = lerTempo('1:75') === null && lerTempo('1:30') === 90000;
+    r.nomesDistintos = typeof tirarTrecho === 'function' && tirarTrecho !== tirarTrechoDaFaixa;
+    const n0 = (historico[P.id] || []).length;
+    lembrar('teste'); descartarUltimoLembrete();
+    r.descarta = (historico[P.id] || []).length === n0 && (rotulosHistorico[P.id] || []).length === n0;
+    janelaAcoes('t', [['a', () => {}]]); janelaAcoes('t', [['b', () => {}]]);   // duas vezes: sem erro
+    r.voltaFecha = $('acoes-projeto').open && window.voltarAndroid() === true && !$('acoes-projeto').open;
+    return r;
+  });
+  for (const [k, v] of Object.entries(rev)) t.conferir('revisão: ' + k, v === true, v);
+
   // ---- apagar + desfazer ----
   const des = await ev(() => {
     const p = projetos.find(x => x.id === 'rico'); abrirProjeto(p);
@@ -156,7 +170,7 @@ rodar('Módulos', async t => {
     r.nada = desfazer() === false;
     apagarCena('c2'); r.apagou = P.clipes.length === 3 && !P.clipes.some(c => c.id === 'c2');
     desfazer(); r.cenaVolta = JSON.stringify(P) === inicial && P === p;
-    tirarTrecho(P.faixas[0], P.faixas[0].trechos[1]); r.tirou = P.faixas[0].trechos.length === 2;
+    tirarTrechoDaFaixa(P.faixas[0], P.faixas[0].trechos[1]); r.tirou = P.faixas[0].trechos.length === 2;
     desfazer(); r.trechoVolta = JSON.stringify(P) === inicial;
     tirarFaixa(1, false); r.tirouFaixa = P.faixas.length === 2;
     desfazer(); r.faixaVolta = JSON.stringify(P) === inicial;

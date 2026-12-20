@@ -60,6 +60,7 @@ function lerTempo(r) {
   if (r === null || r === undefined) return null;
   const x = /^\s*(?:(\d+)\s*[: ]\s*)?(\d+(?:[.,]\d+)?)\s*$/.exec(r);
   if (!x) return null;
+  if (x[1] !== undefined && parseFloat(x[2].replace(',', '.')) >= 60) return null;
   return Math.round(((+x[1] || 0) * 60 + parseFloat(x[2].replace(',', '.'))) * 1000);
 }
 /** Pergunta com campo de texto; devolve o texto, ou null se cancelar. */
@@ -130,11 +131,14 @@ function normalizarProjeto(p) {
 }
 if (!Array.isArray(projetos)) projetos = [];
 projetos = projetos.filter(p => p && typeof p === 'object').map(normalizarProjeto);
+let ultimoErroSalvar = 0;
 function salvar() {
   try {
     localStorage.setItem('cena.config', JSON.stringify(CFG));
     localStorage.setItem('cena.projetos', JSON.stringify(projetos));
-  } catch (e) { anunciar('Não consegui guardar: a memória do app está cheia.'); }
+  } catch (e) {   // fala no máximo a cada 30 s, para não cobrir tudo o resto
+    if (Date.now() - ultimoErroSalvar > 30000) { ultimoErroSalvar = Date.now(); anunciar('Não consegui guardar: a memória do app está cheia. O que você fizer agora pode se perder ao fechar.'); }
+  }
 }
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -148,6 +152,10 @@ function lembrar(frase) {
   if (h.length > 40) { h.shift(); r.shift(); }
 }
 const rotulosHistorico = {};
+function descartarUltimoLembrete() {
+  if (!P) return;
+  (historico[P.id] || []).pop(); (rotulosHistorico[P.id] || []).pop();
+}
 function desfazer() {
   const h = P && historico[P.id];
   if (!h || !h.length) { anunciar('Nada para desfazer.'); return false; }

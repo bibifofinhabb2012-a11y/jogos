@@ -567,7 +567,7 @@ function copiarTrecho(fo, ini, fim) {
   trechoCopiado = { uri: fo.uri, nome: fo.nome, duracao: fo.duracao || 0, ini: Math.round(ini), fim: Math.round(fim) };
   anunciar('Trecho copiado: ' + fo.nome + ', ' + falarTempo(fim - ini) + '. Cole em qualquer faixa com Colar o trecho copiado.');
 }
-$('b-tr-tirar').onclick = () => { const { f, t } = trechoAbertoAgora(); if (t) tirarTrecho(f, t); };
+$('b-tr-tirar').onclick = () => { const { f, t } = trechoAbertoAgora(); if (t) tirarTrechoDaFaixa(f, t); };
 $('b-tr-fechar').onclick = () => { const id = trechoAberto; pararFaixa(); trechoAberto = null; desenharFaixa(); setTimeout(() => { const b = $('trecho-' + id); (b || $('h-faixa')).focus(); }, 60); };
 $('fx-volume').onchange = () => {
   const f = faixaAberta(); if (!f) return;

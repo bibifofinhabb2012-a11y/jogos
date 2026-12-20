@@ -139,6 +139,8 @@ $('b-voltar-exportar').onclick = () => {
 // voltar do Android
 window.voltarAndroid = () => {
   if ($('pergunta').open) { $('pg-cancelar').click(); return true; }
+  if ($('acoes-projeto').open) { $('ap-cancelar').click(); return true; }
+  if ($('destino').open) { $('ds-cancelar').click(); return true; }
   const mapa = { ajustes: 'b-voltar-ajustes', bipes: 'b-voltar-bipes', live: 'b-voltar-live', fundo: 'b-voltar-fundo', gravar: 'b-voltar-gravar', projeto: 'b-voltar-projeto', gravarmenu: 'b-voltar-gravarmenu', youtube: 'b-voltar-youtube', projetos: 'b-voltar-projetos', clipe: 'b-voltar-clipe', texto: 'b-voltar-texto', exportar: 'b-voltar-exportar', config: 'b-voltar-config', ajuda: 'b-voltar-ajuda', ia: 'b-voltar-ia', fotos: 'b-voltar-fotos', foto: 'b-voltar-foto', montagem: 'b-voltar-montagem', slides: 'b-voltar-slides', som: 'b-voltar-som', audio: 'b-voltar-audio' };
   // 4.1: com uma faixa aberta, o Voltar leva de volta ao Áudio e não para fora do projeto
   if (telaAtual === 'projeto' && typeof idxFaixa === 'function' && idxFaixa(abaAtual) >= 0 && $('b-fx-voltar')) { $('b-fx-voltar').click(); return true; }

@@ -48,12 +48,20 @@ public class Ponte {
             File pasta = new File(tela.getFilesDir(), "exemplo");
             if (!pasta.exists() && !pasta.mkdirs()) return "";
             File f = new File(pasta, nome);
-            if (refazer || !f.exists() || f.length() == 0) {
-                try (java.io.InputStream in = tela.getAssets().open("exemplo/" + nome); java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+            long esperado = -1;
+            try (android.content.res.AssetFileDescriptor fd = tela.getAssets().openFd("exemplo/" + nome)) { esperado = fd.getLength(); } catch (Exception semTamanho) { /* asset comprimido: sem tamanho */ }
+            boolean bom = f.exists() && f.length() > 0 && (esperado < 0 || f.length() == esperado);
+            if (refazer || !bom) {
+                // grava num arquivo temporário e só troca no fim: cópia que cai no meio não vira "boa"
+                File tmp = new File(pasta, nome + ".tmp");
+                try (java.io.InputStream in = tela.getAssets().open("exemplo/" + nome); java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
                     byte[] buf = new byte[1 << 16];
                     int n;
                     while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.getFD().sync();
                 }
+                if (esperado >= 0 && tmp.length() != esperado) { tmp.delete(); return ""; }
+                if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) { tmp.delete(); return ""; } }
             }
             return f.getAbsolutePath();
         } catch (Exception e) { return ""; }

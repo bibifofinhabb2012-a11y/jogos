@@ -56,6 +56,7 @@ function garantirExemplo() {
 function restaurarExemplo(foco) {
   const p = montarExemplo(true);
   if (!p) { anunciar('Não consegui copiar os arquivos do exemplo.'); return null; }
+  if (typeof lixeira !== 'undefined' && lixeira && lixeira.p.exemplo) fecharLixeira();   // o apagado não volta depois
   const antigo = projetos.findIndex(ehExemplo);
   if (antigo >= 0) projetos.splice(antigo, 1);
   projetos.push(p); CFG.exemploOculto = false; CFG.exemploVersao = EXEMPLO_VERSAO; salvar(); ordenarExemplo();

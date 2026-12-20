@@ -50,7 +50,7 @@ $('b-pr-faltando').onclick = () => {
 $('b-pr-exportar').onclick = () => abrirExportarDoProjeto(P);
 
 // ---------- Continuar de onde parei ----------
-function projetoParaContinuar() { return projetos.find(x => x.id === CFG.ultimoProjeto && !x.exemplo) || null; }
+function projetoParaContinuar() { return projetos.find(x => x.id === CFG.ultimoProjeto) || null; }
 function atualizarPortaContinuar() {
   const b = $('b-porta-continuar'), p = projetoParaContinuar();
   b.hidden = !p;

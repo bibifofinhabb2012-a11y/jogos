@@ -49,7 +49,9 @@ function moverCena(id, d) {
   const i = P.clipes.findIndex(c => c.id === id), j = i + d;
   if (j < 0 || j >= P.clipes.length) { anunciar(d < 0 ? 'Já é a primeira cena.' : 'Já é a última cena.'); focarId('clipe-' + id); return; }
   lembrar('mover a cena ' + (i + 1));
+  const ti = P.clipes[i].transicao, tj = P.clipes[j].transicao;   // a transição fica na posição, não anda com a cena
   [P.clipes[i], P.clipes[j]] = [P.clipes[j], P.clipes[i]];
+  P.clipes[i].transicao = ti; P.clipes[j].transicao = tj;
   salvar(); desenharProjeto(); focarId('clipe-' + id);
   anunciarDepois('Cena movida: agora é a cena ' + (j + 1) + ' de ' + P.clipes.length + '.', 500);
 }

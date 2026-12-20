@@ -43,8 +43,8 @@ function desenharClipe() {
   const r = resumoEfeitos(c);
   $('cl-efeitos').textContent = r ? 'Neste clipe: ' + r + '.' : 'Sem efeitos.';
   $('b-ouvir-trecho').hidden = $('b-tirar-trecho').hidden = !(marcaA !== null && marcaB !== null);
-  $('b-mover-antes').disabled = iClipe === 0;
-  $('b-mover-depois').disabled = iClipe === P.clipes.length - 1;
+  // 4.1: nada de disabled (o TalkBack perde o foco); no limite, a fala diz que já chegou
+  $('b-mover-antes').disabled = $('b-mover-depois').disabled = false;
   const l = $('lista-textos'); l.textContent = '';
   c.textos.sort((a, b) => a.ini - b.ini).forEach((t, k) => {
     const b = document.createElement('button');

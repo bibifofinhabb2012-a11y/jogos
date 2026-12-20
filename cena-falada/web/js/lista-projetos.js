@@ -28,32 +28,20 @@ function focarProjeto(p, ev) {
 }
 /** Janela de ações; a ordem é fixa: Abrir, Renomear, Duplicar, Apagar. */
 function abrirAcoesProjeto(p) {
-  const d = $('acoes-projeto'), l = $('ap-lista');
-  $('ap-titulo').textContent = 'Ações de ' + resumoProjeto(p);
-  l.textContent = '';
-  const fechar = fn => () => { d.onclose = null; if (d.open) d.close(); fn(); };
-  const acoes = [
+  janelaAcoes('Ações de ' + resumoProjeto(p), [
     ['Abrir o projeto', () => abrirProjeto(p)],
     ['Renomear', () => renomearProjeto(p)],
     ['Duplicar', () => duplicarProjeto(p)],
-    ['Apagar (dá para desfazer por 10 segundos)', () => apagarProjeto(p)]
-  ];
-  for (const [t, fn] of acoes) {
-    const b = document.createElement('button'); b.textContent = t; if (t.startsWith('Apagar')) b.classList.add('vermelho');
-    b.onclick = fechar(fn); l.appendChild(b);
-  }
-  const volta = () => { d.onclose = null; if (d.open) d.close(); focarProjeto(p); };
-  $('ap-cancelar').onclick = volta;
-  d.onclose = volta;
-  d.showModal();
-  setTimeout(() => $('ap-titulo').focus(), 60);
+    ['Apagar (dá para desfazer por 10 segundos)', () => apagarProjeto(p), true]
+  ], () => focarProjeto(p));
 }
 async function renomearProjeto(p) {
   const n = await perguntar('Novo nome do projeto', p.nome);
   if (n === null || !n.trim()) { focarProjeto(p); return; }
   const novo = n.trim().slice(0, 80);
   if (novo === p.nome) { focarProjeto(p); anunciar('O nome continua o mesmo.'); return; }
-  p.nome = novo; salvar(); desenharInicio(); focarProjeto(p);
+  p.nome = novo; salvar();
+  if (telaAtual === 'projeto') { desenharProjeto(); focarId('b-pr-acoes'); } else { desenharInicio(); focarProjeto(p); }
   anunciar('Nome trocado para ' + novo + '.');
 }
 function duplicarProjeto(p) {
@@ -62,7 +50,8 @@ function duplicarProjeto(p) {
   c.nome = (p.nome + ' (cópia)').slice(0, 80);
   for (const x of c.clipes || []) x.id = novoId();
   projetos.splice(projetos.indexOf(p) + 1, 0, c);
-  salvar(); desenharInicio(); focarProjeto(c);
+  salvar(); desenharInicio();
+  if (telaAtual === 'projeto') focarId('b-pr-acoes'); else focarProjeto(c);
   anunciar('Projeto duplicado. A cópia se chama ' + c.nome + ' e está logo abaixo do original.');
 }
 /** As gravações do projeto só saem do aparelho se nenhum outro projeto usa o mesmo arquivo. */

@@ -105,20 +105,22 @@ const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(
 let P = null;        // projeto aberto
 let iClipe = -1;     // clipe aberto
 const historico = {}; // desfazer, por projeto
-function lembrar() {
+function lembrar(frase) {
   if (!P) return;
-  const h = historico[P.id] = historico[P.id] || [];
-  h.push(JSON.stringify(P));
-  if (h.length > 40) h.shift();
+  const h = historico[P.id] = historico[P.id] || [], r = rotulosHistorico[P.id] = rotulosHistorico[P.id] || [];
+  h.push(JSON.stringify(P)); r.push(frase || '');
+  if (h.length > 40) { h.shift(); r.shift(); }
 }
+const rotulosHistorico = {};
 function desfazer() {
   const h = P && historico[P.id];
   if (!h || !h.length) { anunciar('Nada para desfazer.'); return false; }
   const antigo = JSON.parse(h.pop());
+  const rot = (rotulosHistorico[P.id] || []).pop();
   Object.keys(P).forEach(k => delete P[k]);
   Object.assign(P, antigo);
   salvar();
-  anunciar('Desfeito.');
+  anunciar(rot ? 'Desfeito: ' + rot + '.' : 'Desfeito.');
   return true;
 }
 

@@ -236,7 +236,7 @@ function desenharListaFaixas() {
     // diz o que tem dentro (o áudio do primeiro trecho), sem virar o nome da faixa
     b.textContent = nomeFaixa(f, k) + ': ' + (n ? (n === 1 ? '1 trecho' : n + ' trechos') + (fo ? ', ' + fo.nome : '') : 'vazia') + papelFaixa(P, f) + '. Toque para abrir.';
     b.onclick = () => selecionarAba('faixa-' + k, true);
-    l.appendChild(b);
+    l.appendChild(itemComAcoes(b, 'a faixa ' + (k + 1), () => acoesDaFaixa(f.id)));
   });
 }
 /** A linha do tempo inteira em texto, para ouvir de uma vez. */
@@ -338,7 +338,7 @@ function desenharFaixa() {
     b.id = 'trecho-' + v.t.id; b.className = 'trecho-item' + (v.t.id === trechoAberto ? ' aberto' : '');
     b.textContent = textoTrecho(v) + (v.t.id === trechoAberto ? ' Aberto, os controles estão logo abaixo.' : '');
     b.onclick = () => abrirTrecho(v.t.id);
-    l.appendChild(b);
+    l.appendChild(itemComAcoes(b, 'o trecho ' + (v.i + 1), () => acoesDoTrecho(f, v.t.id)));
   }
   $('fx-sem-trechos').hidden = vaos.length > 0;
   // controles do trecho aberto

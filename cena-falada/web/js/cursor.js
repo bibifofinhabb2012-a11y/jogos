@@ -94,8 +94,8 @@ $('b-apagar-texto').onclick = () => {
 $('b-voltar-texto').onclick = () => mostrar('clipe', 'b-novo-texto');
 function trocarDeLugar(d) {
   const j = iClipe + d;
-  if (j < 0 || j >= P.clipes.length) return;
-  lembrar();
+  if (j < 0 || j >= P.clipes.length) { anunciar(d < 0 ? 'Já é a primeira cena.' : 'Já é a última cena.'); return; }
+  lembrar('mover a cena ' + (iClipe + 1));
   [P.clipes[iClipe], P.clipes[j]] = [P.clipes[j], P.clipes[iClipe]];
   iClipe = j; salvar(); desenharClipe();
   anunciar('Agora é o clipe ' + (iClipe + 1) + ' de ' + P.clipes.length + '.');

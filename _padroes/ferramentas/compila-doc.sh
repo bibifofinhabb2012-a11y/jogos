@@ -23,8 +23,9 @@ conflito=$(comm -12 <(printf '%s\n' "$mudou" | cut -f2 | sort) <(git diff --name
 [ -n "$conflito" ] && { echo "compila-doc: a main também mudou estes arquivos, resolva à mão:" >&2; printf '%s\n' "$conflito" >&2; exit 1; }
 tmp=$(mktemp -d) && git worktree add -q --detach "$tmp" origin/main || exit 1
 trap 'git worktree remove --force "$tmp" 2>/dev/null; rm -f "$push_log"' EXIT
+topo=$(git rev-parse HEAD)  # checkout a partir do commit preserva o modo (executável) dos arquivos
 while IFS=$'\t' read -r st arq; do
-  if [ "$st" = "D" ]; then git -C "$tmp" rm -q --ignore-unmatch -- "$arq"; else mkdir -p "$tmp/$(dirname "$arq")"; git show "HEAD:$arq" > "$tmp/$arq"; git -C "$tmp" add -- "$arq"; fi
+  if [ "$st" = "D" ]; then git -C "$tmp" rm -q --ignore-unmatch -- "$arq"; else git -C "$tmp" checkout "$topo" -- "$arq"; fi
 done <<< "$mudou"
 n=$(printf '%s\n' "$mudou" | wc -l)
 git -C "$tmp" commit -q -m "Documentação: $n arquivos da branch de trabalho [skip ci]" ${FECHA_EXTRA:+-m "$FECHA_EXTRA"} || { echo "compila-doc: o commit falhou." >&2; exit 1; }

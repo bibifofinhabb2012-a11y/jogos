@@ -258,7 +258,7 @@ async function comecoMt() {
   if (v === 'zero') m.ini = 0;
   else if (v === 'animado') { if (!m.batidas) { anunciar('Ainda ouvindo a música; o trecho animado aparece quando terminar.'); return; } m.ini = m.animado || 0; }
   else {
-    const r = await perguntar('Em que segundo a música começa? Escreva minutos e segundos, como 1:05, ou só os segundos, como 40.', m.ini ? String(Math.round(m.ini / 1000)) : '', 'decimal');
+    const r = await perguntar('Em que segundo a música começa? Escreva minutos e segundos, como 1:05, ou só os segundos, como 40.', m.ini ? String(Math.round(m.ini / 1000)) : '', 'text');
     $('mt-comeco').focus();
     const ms = lerTempo(r);
     if (ms === null) { anunciar('Não entendi o tempo.'); return; }
@@ -268,12 +268,6 @@ async function comecoMt() {
   if (m.batidas && m.ini > 0) { const b = m.batidas.find(x => x >= m.ini - 150); if (b !== undefined) m.ini = b; }
   pararOuvirMt(); desenharMontagem();
   anunciar('A música começa em ' + falarTempo(m.ini) + '.');
-}
-function lerTempo(r) {
-  if (r === null || r === undefined) return null;
-  const x = /^\s*(?:(\d+)\s*[:.,h ]\s*)?(\d+(?:[.,]\d+)?)\s*$/.exec(r);
-  if (!x) return null;
-  return Math.round(((+x[1] || 0) * 60 + parseFloat(x[2].replace(',', '.'))) * 1000);
 }
 function pararOuvirMt() { if (mtOuvindo && A) { A.fecharTocador(); } mtOuvindo = false; $('b-mt-ouvir').textContent = 'Ouvir a música de onde ela vai começar'; }
 

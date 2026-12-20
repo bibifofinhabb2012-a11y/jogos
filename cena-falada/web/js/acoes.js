@@ -109,15 +109,22 @@ function acoesDaFaixa(id) {
   janelaAcoes('Ações da ' + nomeFaixa(f, k), [
     ['Abrir a faixa', () => selecionarAba('faixa-' + k, true)],
     ['Dar um nome à faixa', () => renomearFaixa(k, 'b-faixa-' + k)],
-    ['Tirar a faixa (os áudios continuam no projeto)', () => {
-      pararFaixa(); lembrar('tirar a faixa ' + (k + 1));
-      P.faixas.splice(k, 1);
-      if (f.origemLegado === 'narracao' && P.slides) P.slides.narracao = null;
-      salvar(); desenharAbas(); desenharListaFaixas();
-      focarId(P.faixas.length ? 'b-faixa-' + Math.min(k, P.faixas.length - 1) : 't-projeto');
-      anunciar('Faixa ' + (k + 1) + ' tirada. Para trazer de volta, use Desfazer.');
-    }, true]
+    ['Tirar a faixa (os áudios continuam no projeto)', () => tirarFaixa(k, false), true]
   ], volta);
+}
+
+/** Tira a faixa k (desfazível). dentro: estava aberta (volta ao Áudio) ou foi pela lista. */
+function tirarFaixa(k, dentro) {
+  const f = faixasDe(P)[k]; if (!f) return;
+  pararFaixa(); lembrar('tirar a faixa ' + (k + 1));
+  P.faixas.splice(k, 1);
+  // a narração dos slides tirada não volta quando os slides forem montados de novo
+  if (f.origemLegado === 'narracao' && P.slides) P.slides.narracao = null;
+  salvar(); abaAtual = 'audio'; desenharAbas();
+  if (dentro) selecionarAba('audio', false);
+  desenharListaFaixas();
+  focarId(P.faixas.length ? 'b-faixa-' + Math.min(k, P.faixas.length - 1) : 't-projeto', 120);
+  anunciar('Faixa ' + (k + 1) + ' tirada.' + (P.faixas.length > k ? ' As de depois subiram um número.' : '') + ' Para trazer de volta, use Desfazer.');
 }
 
 // ---------- o projeto, da barra de baixo ----------
@@ -127,3 +134,12 @@ $('b-pr-acoes').onclick = () => janelaAcoes('Ações do projeto ' + P.nome, [
   ['Desfazer a última mudança', () => { if (desfazer()) desenharProjeto(); }],
   ['Apagar o projeto (dá para desfazer por 10 segundos na lista)', () => { const p = P; P = null; desenharInicio(); mostrar('projetos'); apagarProjeto(p); }, true]
 ], () => focarId('b-pr-acoes'));
+
+// ---------- ferramentas escondíveis ----------
+// O botão ".alternar" abre e fecha o grupo dele. Quem usa TalkBack nem precisa abrir: as mesmas ações saem em "Ações".
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('button.alternar'); if (!b) return;
+  const g = $(b.dataset.alvo), abrir = g.hidden;
+  g.hidden = !abrir; b.setAttribute('aria-expanded', String(abrir));
+  anunciar(abrir ? 'Ferramentas abertas.' : 'Ferramentas fechadas.');
+});

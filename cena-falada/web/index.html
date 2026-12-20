@@ -458,8 +458,11 @@
       <button id="b-tr-fim">Onde o trecho termina no áudio</button>
       <label for="tr-repetir">Quando o trecho acaba</label>
       <select id="tr-repetir"><option value="nao">Para, não repete</option><option value="sim">Repete até o próximo trecho ou o fim do vídeo</option></select>
-      <button id="b-tr-copiar">Copiar este trecho, para colar em outro lugar</button>
-      <button id="b-tr-tirar" class="vermelho">Tirar este trecho</button>
+      <button class="alternar" data-alvo="ft-trecho" aria-expanded="false">Mais ferramentas do trecho: copiar e tirar</button>
+      <div id="ft-trecho" hidden>
+        <button id="b-tr-copiar">Copiar este trecho, para colar em outro lugar</button>
+        <button id="b-tr-tirar" class="vermelho">Tirar este trecho</button>
+      </div>
       <button id="b-tr-fechar">Fechar o trecho</button>
     </div>
     <h3>Pôr áudio nesta faixa</h3>
@@ -475,8 +478,11 @@
     <select id="fx-volume"></select>
     <label for="fx-abaixar">A faixa de fundo (a música) enquanto esta toca</label>
     <select id="fx-abaixar"><option value="nao">Continua no mesmo volume</option><option value="sim">Abaixa</option></select>
-    <button id="b-fx-renomear">Dar um nome à faixa</button>
-    <button id="b-fx-tirar" class="vermelho">Tirar esta faixa</button>
+    <button class="alternar" data-alvo="ft-faixa" aria-expanded="false">Mais ferramentas da faixa: nome e tirar</button>
+    <div id="ft-faixa" hidden>
+      <button id="b-fx-renomear">Dar um nome à faixa</button>
+      <button id="b-fx-tirar" class="vermelho">Tirar esta faixa</button>
+    </div>
   </div>
 
   <div id="painel-resultado" class="painel" role="tabpanel" aria-labelledby="aba-resultado" hidden>

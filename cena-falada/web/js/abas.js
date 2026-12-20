@@ -506,13 +506,10 @@ $('b-tr-ouvir').onclick = () => {
 }
 /** Pergunta um tempo em segundos (aceita "1:30", "90" ou "12,5"). */
 async function perguntarTempo(titulo, atualMs, maxMs) {
-  const v = await perguntar(titulo + ' Em segundos, ou minutos e segundos como 1:30.', String(Math.round(atualMs / 100) / 10).replace('.', ','), 'decimal');
+  const v = await perguntar(titulo + ' Em segundos, ou minutos e segundos como 1:30.', String(Math.round(atualMs / 100) / 10).replace('.', ','), 'text');
   if (v === null || !v.trim()) return null;
-  let ms;
-  const m = /^\s*(\d+)\s*:\s*(\d+(?:[.,]\d+)?)\s*$/.exec(v);
-  if (m) ms = (+m[1] * 60 + parseFloat(m[2].replace(',', '.'))) * 1000;
-  else ms = parseFloat(v.replace(',', '.')) * 1000;
-  if (!isFinite(ms) || ms < 0) { anunciar('Não entendi o tempo.'); return null; }
+  const ms = lerTempo(v);
+  if (ms === null) { anunciar('Não entendi o tempo.'); return null; }
   return Math.round(Math.min(ms, maxMs));
 }
 $('b-tr-entra').onclick = async () => {
@@ -559,15 +556,7 @@ function copiarTrecho(fo, ini, fim) {
   trechoCopiado = { uri: fo.uri, nome: fo.nome, duracao: fo.duracao || 0, ini: Math.round(ini), fim: Math.round(fim) };
   anunciar('Trecho copiado: ' + fo.nome + ', ' + falarTempo(fim - ini) + '. Cole em qualquer faixa com Colar o trecho copiado.');
 }
-let confirmaTirarTrecho = 0;
-$('b-tr-tirar').onclick = () => {
-  const { f, t } = trechoAbertoAgora(); if (!t) return;
-  if (Date.now() - confirmaTirarTrecho > 6000) { confirmaTirarTrecho = Date.now(); $('b-tr-tirar').textContent = 'Confirmar: tirar este trecho'; anunciar('Toque de novo para confirmar. O áudio continua no projeto.'); return; }
-  confirmaTirarTrecho = 0; $('b-tr-tirar').textContent = 'Tirar este trecho';
-  pararFaixa(); lembrar();
-  f.trechos = f.trechos.filter(x => x !== t); trechoAberto = null;
-  mudouFaixa('Trecho tirado. Dá para desfazer.', 'h-faixa');
-};
+$('b-tr-tirar').onclick = () => { const { f, t } = trechoAbertoAgora(); if (t) tirarTrecho(f, t); };
 $('b-tr-fechar').onclick = () => { const id = trechoAberto; pararFaixa(); trechoAberto = null; desenharFaixa(); setTimeout(() => { const b = $('trecho-' + id); (b || $('h-faixa')).focus(); }, 60); };
 $('fx-volume').onchange = () => {
   const f = faixaAberta(); if (!f) return;
@@ -588,21 +577,7 @@ async function renomearFaixa(k, foco) {
   mudouFaixa(nome ? 'A faixa ' + (k + 1) + ' agora se chama ' + nome + '.' : 'A faixa ' + (k + 1) + ' ficou sem nome.', foco);
 }
 $('b-fx-renomear').onclick = () => renomearFaixa(idxFaixa(abaAtual), 'b-fx-renomear');
-let confirmaTirarFaixa = 0;
-$('b-fx-tirar').onclick = () => {
-  const k = idxFaixa(abaAtual), f = faixaAberta(); if (!f) return;
-  if (Date.now() - confirmaTirarFaixa > 6000) { confirmaTirarFaixa = Date.now(); $('b-fx-tirar').textContent = 'Confirmar: tirar a faixa ' + (k + 1); anunciar('Toque de novo para confirmar. Os áudios continuam no projeto.'); return; }
-  confirmaTirarFaixa = 0; $('b-fx-tirar').textContent = 'Tirar esta faixa';
-  pararFaixa(); lembrar();
-  P.faixas.splice(k, 1);
-  // a narração dos slides tirada não volta quando os slides forem montados de novo
-  if (f.origemLegado === 'narracao' && P.slides) P.slides.narracao = null;
-  salvar();
-  abaAtual = 'audio';
-  desenharAbas();
-  selecionarAba(abaAtual, true);
-  anunciar('Faixa ' + (k + 1) + ' tirada.' + (P.faixas.length > k ? ' As de depois subiram um número.' : ''));
-};
+$('b-fx-tirar').onclick = () => { const k = idxFaixa(abaAtual); if (k >= 0) tirarFaixa(k, true); };
 
 // ---- cursor num áudio inteiro (modo fonte da tela nativa, 4.0) ----
 // Aberto por um trecho: marcar começo e fim muda o próprio trecho. Aberto pela lista de áudios: as marcas ficam só

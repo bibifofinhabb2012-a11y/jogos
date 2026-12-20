@@ -153,7 +153,7 @@ $('b-sl-mandar-audio').onclick = () => { if (A && S.narracao && S.narracao.galer
 async function slCortar(qual) {
   const n = S.narracao; if (!n) return;
   const atual = qual === 'ini' ? (n.ini || 0) : Math.max(0, (n.duracao || 0) - (n.fim || n.duracao || 0));
-  const v = await perguntar(qual === 'ini' ? 'Quantos segundos tirar do começo' : 'Quantos segundos tirar do fim', String(atual / 1000).replace('.', ','), 'decimal');
+  const v = await perguntar(qual === 'ini' ? 'Quantos segundos tirar do começo' : 'Quantos segundos tirar do fim', String(atual / 1000).replace('.', ','), 'text');
   if (v === null) return;
   const ms = Math.round(parseFloat(String(v).replace(',', '.')) * 1000);
   if (!(ms >= 0) || ms >= (n.duracao || 0) - 500) { anunciar('Número fora do tamanho da narração.'); return; }
@@ -296,7 +296,7 @@ $('b-sl-antes').onclick = () => slMudarInicio(S.fotos[slSel].inicio - 500);
 $('b-sl-depois').onclick = () => slMudarInicio(S.fotos[slSel].inicio + 500);
 $('b-sl-momento').onclick = async () => {
   const f = S.fotos[slSel];
-  const v = await perguntar('Em que segundo da narração a foto ' + (slSel + 1) + ' entra (por exemplo 12,5)', String(Math.round(f.inicio / 100) / 10).replace('.', ','), 'decimal');
+  const v = await perguntar('Em que segundo da narração a foto ' + (slSel + 1) + ' entra (por exemplo 12,5)', String(Math.round(f.inicio / 100) / 10).replace('.', ','), 'text');
   if (v === null) return;
   const s = parseFloat(String(v).replace(',', '.'));
   if (!(s >= 0)) { anunciar('Não entendi o número.'); return; }

@@ -102,13 +102,11 @@ function trocarDeLugar(d) {
 }
 $('b-mover-antes').onclick = () => trocarDeLugar(-1);
 $('b-mover-depois').onclick = () => trocarDeLugar(1);
-let confirmaClipe = 0;
+// 4.1: sem "toque de novo": apagar vale na hora e o Desfazer traz de volta (e diz o quê)
 $('b-apagar-clipe').onclick = () => {
-  if (Date.now() - confirmaClipe > 6000) { confirmaClipe = Date.now(); $('b-apagar-clipe').textContent = 'Confirmar: apagar este clipe'; anunciar('Toque de novo para confirmar. Dá para desfazer depois.'); return; }
-  confirmaClipe = 0; $('b-apagar-clipe').textContent = 'Apagar este clipe';
-  lembrar(); P.clipes.splice(iClipe, 1); salvar();
+  const id = C().id;
   if (A) A.fecharTocador();
-  abrirProjeto(P); anunciar('Clipe apagado.');
+  abrirProjeto(P); apagarCena(id);
 };
 $('b-desfazer-clipe').onclick = () => {
   const id = C().id;

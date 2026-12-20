@@ -46,6 +46,16 @@ function atualizarControle() {
   const quer = (((cam() === 'gravar' && modoCamera !== 'webcam') || cam() === 'live') && CFG.controle === 'sim') || (telaAtual === 'slides' && typeof slMarcando !== 'undefined' && slMarcando);
   A.capturarControle(quer ? TECLAS_CONTROLE.concat(CFG.teclasAprendidas || []).join(',') : '');
 }
+/**
+ * Lê um tempo escrito: "1:30" ou "1 30" são minutos e segundos; "45", "12,5" e "12.5" são só segundos (a vírgula e o
+ * ponto nunca separam minutos). Devolve milissegundos, ou null se não entender. Uma regra só para o app inteiro (4.1).
+ */
+function lerTempo(r) {
+  if (r === null || r === undefined) return null;
+  const x = /^\s*(?:(\d+)\s*[: ]\s*)?(\d+(?:[.,]\d+)?)\s*$/.exec(r);
+  if (!x) return null;
+  return Math.round(((+x[1] || 0) * 60 + parseFloat(x[2].replace(',', '.'))) * 1000);
+}
 /** Pergunta com campo de texto; devolve o texto, ou null se cancelar. */
 function perguntar(titulo, valor, tipo) {
   return new Promise(ok => {

@@ -110,17 +110,7 @@ $('b-renomear').onclick = async () => {
   if (n === null || !n.trim()) return;
   lembrar(); P.nome = n.trim().slice(0, 80); salvar(); desenharProjeto(); anunciar('Nome trocado.');
 };
-let confirmaApagar = 0;
-$('b-apagar-projeto').onclick = () => {
-  if (Date.now() - confirmaApagar > 6000) { confirmaApagar = Date.now(); $('b-apagar-projeto').textContent = 'Confirmar: apagar o projeto ' + P.nome; anunciar('Toque de novo para confirmar. As gravações deste projeto também serão apagadas; os vídeos da galeria não.'); return; }
-  confirmaApagar = 0;
-  for (const c of P.clipes) if (c.origem === 'gravado' && A && !projetos.some(p => p !== P && p.clipes.some(x => x.uri === c.uri))) A.apagarGravacao(c.uri);
-  const n = P.nome;
-  projetos = projetos.filter(p => p !== P); P = null; salvar();
-  $('b-apagar-projeto').textContent = 'Apagar o projeto';
-  desenharInicio(); mostrar('projetos'); anunciar('Projeto ' + n + ' apagado.');
-};
-// 4.1: a música virou faixa e se ouve pelo trecho (pararFaixa); fica o nome para quem ainda chama
+$('b-apagar-projeto').onclick = () => { const p = P; P = null; desenharInicio(); mostrar('projetos'); apagarProjeto(p); };
 function pararMusica() { /* nada a parar */ }
 $('b-voltar-projeto').onclick = () => { const id = P && P.id; pararMusica(); desenharInicio(); mostrar('projetos', id && $('proj-' + id) ? 'proj-' + id : 'b-projeto-criar'); };
 $('b-porta-gravar').onclick = () => mostrar('gravarmenu');
@@ -149,12 +139,11 @@ $('b-v1').onclick = () => andar(-1000);
 $('b-a1').onclick = () => andar(1000);
 $('b-onde').onclick = () => anunciar(falarTempo(pos()) + ' de ' + falarTempo(duracaoClipe(C())) + '.' + (marcaA !== null ? ' Trecho marcado desde ' + falarTempo(marcaA) + (marcaB !== null ? ' até ' + falarTempo(marcaB) : '') + '.' : ''));
 $('b-ir').onclick = async () => {
-  const r = await perguntar('Ir para qual tempo? Escreva minutos e segundos, como 1:30, ou só os segundos, como 45.', '', 'decimal');
+  const r = await perguntar('Ir para qual tempo? Escreva minutos e segundos, como 1:30, ou só os segundos, como 45.', '', 'text');
   $('b-ir').focus();
   if (r === null) return;
-  const m = /^\s*(?:(\d+)\s*[:.,h ]\s*)?(\d+(?:[.,]\d+)?)\s*$/.exec(r);
-  if (!m) { anunciar('Não entendi o tempo.'); return; }
-  const ms = ((+m[1] || 0) * 60 + parseFloat(m[2].replace(',', '.'))) * 1000;
+  const ms = lerTempo(r);
+  if (ms === null) { anunciar('Não entendi o tempo.'); return; }
   const alvo = Math.min(ms, duracaoClipe(C()));
   if (A) A.irPara(alvo);
   anunciar(falarTempo(alvo) + '.');

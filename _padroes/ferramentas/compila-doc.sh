@@ -1,6 +1,7 @@
 #!/bin/bash
 # "Compila doc": envia SÓ documentação e ferramentas da branch de trabalho para a main, com [skip ci] (não dispara build).
 # Recusa se a branch tiver algo que não seja documentação (lista o que é). Nunca toca em downloads/.
+# Opção --sem-fluxos: manda a documentação e deixa de fora os arquivos de .github/workflows/ (avisa quais).
 # Depois alinha a branch de trabalho com a main. Uso: compila-doc.sh   (variável opcional FECHA_EXTRA: linhas finais do commit)
 cd "$(dirname "$0")/../.." || exit 1
 ramo=$(git branch --show-current)
@@ -9,6 +10,12 @@ git diff --quiet || { echo "compila-doc: há mudança sem commit; rode fecha.sh 
 git fetch -q origin main || { echo "compila-doc: não consegui buscar a main." >&2; exit 1; }
 mudou=$(git diff --name-status --no-renames origin/main...HEAD | grep -v -E $'\tdownloads/')
 [ -z "$mudou" ] && { echo "compila-doc: nada de documentação para enviar."; exit 0; }
+if [ "$1" = "--sem-fluxos" ]; then
+  fluxos=$(printf '%s\n' "$mudou" | cut -f2 | grep '^\.github/workflows/')
+  mudou=$(printf '%s\n' "$mudou" | grep -v -E $'\t\.github/workflows/')
+  [ -n "$fluxos" ] && { echo "compila-doc: deixei de fora (não são documentação, só com ordem direta):"; printf '%s\n' "$fluxos"; }
+  [ -z "$mudou" ] && { echo "compila-doc: nada de documentação para enviar."; exit 0; }
+fi
 doc='^(.*\.md|\.gitignore|\.claude/.*|_padroes/.*|.*/diagnosticos/.*)$'
 fora=$(printf '%s\n' "$mudou" | cut -f2 | grep -v -E "$doc")
 if [ -n "$fora" ]; then echo "compila-doc: recusado, estes arquivos não são documentação (isso é compilar, só com ordem direta):" >&2; printf '%s\n' "$fora" | head -15 >&2; exit 1; fi

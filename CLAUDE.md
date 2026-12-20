@@ -37,8 +37,8 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **Busca antes de leitura:** `<app>/INDICE.md` (feito sozinho ao abrir a sessão e ao fim de cada turno; não vai para o git) lista arquivos, linhas e assinaturas: use Grep nele para achar arquivo e linha; senão, Grep por termo. Leia só os trechos necessários, nunca arquivo inteiro à toa.
 - **Em paralelo e curto:** leituras independentes na mesma chamada, saída longa cortada com `head`, e não reler arquivo depois de editar (o hook de sintaxe já avisa se quebrou).
 - **Padrões:** leia `_padroes/acessibilidade.md` (foco/TalkBack/WebView) só em tarefas de UI/TalkBack e `_padroes/integracao.md` (Lançador ↔ Atendente) só em integrações. Reutilize, não reinvente.
-- **`CONVENCOES.md`:** só ao criar app novo, portar recursos ou operações raras (§7). **Skills** `nova-versao`, `diag`, `freesound`, `copia-elliphas`: só quando a tarefa pedir.
-- **`CADERNO.md`:** não leia nem edite sem ordem. `"Anote ..."` = adicione com data e app e pare. `"Mostre as ideias"` = liste por app.
+- **`CONVENCOES.md`:** só ao criar app novo, portar recursos ou operações raras (§7). **Skills** `nova-versao`, `novo-app`, `diag`, `freesound`, `imagens-livres`, `copia-elliphas`: só quando a tarefa pedir.
+- **`CADERNO.md`:** não leia nem edite sem ordem. `"Anote ..."` e `"Mostre as ideias"`: skill `caderno`.
 
 ## Ajudantes (sem aviso de troca de modelo)
 - Nunca peço nem aviso troca de modelo; escolho o ajudante e sigo. Lista completa: `_padroes/modelos.md` (leia só ao escolher). Opus (`ajudante-pesado`) para código difícil; Sonnet (`revisor`) para revisão; Haiku (`ajudante-simples`) para texto e busca; `consultor` (Opus, só leitura) para segunda opinião. Delegar só se passar de 3 arquivos ou for busca longa; edição curta faço direto. Só digo o que o ajudante fez se ele falhou ou deixou algo sem testar.

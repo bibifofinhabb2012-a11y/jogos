@@ -26,7 +26,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **Rápido e curto.** Perguntar só o que bloqueia. Escolher o caminho convencional e dizer qual foi. Medir o que for lento e mostrar o número. Em tarefa de rotina, resposta final de até 3 linhas, sem repetir o diff.
 - **Erro explica a si mesmo.** Todo relatório traz o motivo da falha, sem precisar abrir log.
 - **Visual:** quem desenvolve não vê, então só quando a tarefa mexer na aparência confira por captura de tela (uma por tela, escala 1) e mande a imagem. Toda escolha visual tem ajuste, e enfeite fica escondido do leitor de tela.
-- **Dizer o que não foi testado, uma vez.** Uma linha no fim da entrega ("Não testado: ..."), só quando houver algo, nunca de novo na mesma conversa. O que quebrar volta no relatório.
+- **Dizer o que não foi testado, uma vez.** Uma linha no fim da entrega ("Não testado: ..."), só o que for novo: se o "Estado Atual" do `CONTEXTO.md` já registra, não repito. Nunca de novo na mesma conversa. O que quebrar volta no relatório.
 - **Sem aviso à toa.** Não avisar do que a regra já resolve ("não compilei", "usei `[skip ci]`", "não troquei de modelo"), não repetir aviso já dado, não pedir confirmação do que o repo já autoriza (commit e push na branch de trabalho: faça direto). Só interromper para o que bloqueia de verdade ou muda o resultado.
 - **Sem `cd`.** Use caminhos a partir da raiz (`bash _padroes/...`, `lancador/app/...`); `cd` em comando composto gera pedido de permissão.
 - **Capturas leves:** `node _padroes/ferramentas/captura.js <página.html> <saida.jpg> [largura] [altura] [--tudo]` (JPEG, escala 1). Não escreva script de Playwright só para tirar foto.
@@ -46,14 +46,14 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 ## Git, builds e entrega
 - **Nunca compile nem faça push/merge na `main` sem ordem direta.** (Push na `main`, na pasta do app ou em `atendente/bot/**` dispara build).
 - Sem ordem de compilação, só na branch de trabalho, com `[skip ci]` (o `fecha.sh` já faz).
-- `"Compila doc"` / `"compile a documentação"` = enviar só documentação para a `main` com `[skip ci]` no último commit.
+- `"Compila doc"` / `"compile a documentação"` = rodar `bash _padroes/ferramentas/compila-doc.sh`: envia só documentação para a `main` com `[skip ci]`, recusa se houver código e não toca em `downloads/`.
 - Ao concluir tarefa num app, atualize `Estado Atual / Próximo Passo` no `CONTEXTO.md` dele.
 - **APK inédito:** informe `https://github.com/bibifofinhabb2012-a11y/jogos/raw/main/downloads/<app>.apk` (apps têm auto-update).
 - Nada de senhas, chaves ou keystores no repositório. Agrupe leituras e edições numa única etapa.
 
 ## Automações fixas
 - No GitHub, sem ordem e sem compilar: `teste-acessibilidade`, `teste-acessibilidade-apps`, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`. Na sessão (hooks): situação, índices, checagem de sintaxe, teste do Ânima e lembrete do `CONTEXTO.md`.
-- Scripts em `_padroes/ferramentas/`: `fecha.sh`, `nova-versao.sh`, `indice.sh`, `enxugar-contexto.sh`, `diag-extrair.sh`, `captura.js`. Detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
+- Scripts em `_padroes/ferramentas/`: `fecha.sh`, `compila-doc.sh`, `nova-versao.sh`, `indice.sh`, `enxugar-contexto.sh`, `diag-extrair.sh`, `captura.js`. Detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `brinca/` (+18).

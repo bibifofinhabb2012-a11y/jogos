@@ -16,9 +16,10 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 
 ## Scripts prontos (`_padroes/ferramentas/`)
 - `fecha.sh <app> "mensagem" [--sem-contexto]`: enxuga o `CONTEXTO.md` (o excedente do Estado Atual vai para o `HISTORICO.md`), comita com `[skip ci]` e envia para a branch de trabalho. Recusa a `main` e recusa mudança de código sem `CONTEXTO.md`.
-- `nova-versao.sh <app> [versionName]`: sobe versão e lista o que falta. Não comita, não compila.
+- `compila-doc.sh`: "compila doc". Envia só documentação (`.md`, `.claude/`, `_padroes/`, `diagnosticos/`) da branch de trabalho para a `main` com `[skip ci]`, num checkout à parte (não mexe na sua pasta). Recusa se houver qualquer outro arquivo ou se a `main` mudou os mesmos arquivos, nunca toca em `downloads/`, e alinha a branch com a `main` no fim.
+- `nova-versao.sh <app> [versionName]`: sobe versão, lista o que falta e imprime um rascunho das novidades (commits do app desde a última versão publicada). Não comita, não compila.
 - `indice.sh <app>`: gera `<app>/INDICE.md` (arquivos, linhas e assinaturas) para busca com Grep. Fica no `.gitignore`: é refeito ao abrir a sessão e ao fim de cada turno.
-- `enxugar-contexto.sh <app> [limite]`: move as linhas mais antigas do Estado Atual para o `HISTORICO.md` até caber em 3500 caracteres. Nada se perde; rodar de novo não faz nada.
+- `enxugar-contexto.sh <app> [limite]`: move as linhas mais antigas do Estado Atual para o `HISTORICO.md` até caber em 3500 caracteres, e do Próximo Passo os "Testar a X.Y" / "Compilar a X.Y" de versão menor que a atual. Nada se perde; rodar de novo não faz nada.
 - `captura.js <página> <saida.jpg> [largura] [altura] [--tudo]`: captura de tela em JPEG leve com Playwright.
 - `diag-extrair.sh <app>`: junta o que a skill `diag` precisa.
 

@@ -157,3 +157,10 @@ button.marcador-tirar { margin-left: 18px; width: calc(100% - 18px); }
 button.yt-item { text-align: left; }
 button.yt-item.aberto { border-left: 5px solid var(--destaque); }
 .aviso-risco h2, .trecho-caixa h2 { border-top: none; margin-top: 4px; }
+
+/* lista de projetos com ações (4.1) */
+.item-projeto { display: flex; gap: 8px; align-items: stretch; }
+.item-projeto .proj-abrir { flex: 1 1 auto; }
+.item-projeto .proj-acoes { flex: 0 0 auto; width: auto; min-width: 64px; text-align: center; }
+dialog#acoes-projeto { width: min(92vw, 34rem); border: 2px solid var(--borda); border-radius: 12px; padding: 1rem; background: var(--fundo); color: var(--texto); }
+dialog#acoes-projeto::backdrop { background: rgba(0, 0, 0, 0.7); }

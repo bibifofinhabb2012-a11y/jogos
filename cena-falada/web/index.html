@@ -47,6 +47,7 @@
   <h1 id="t-projetos" tabindex="-1">Projetos</h1>
   <button class="grande" id="b-projeto-criar">Criar um projeto novo</button>
   <h2>Meus projetos</h2>
+  <button id="b-restaurar-projeto" class="vermelho" hidden></button>
   <div id="lista-projetos"></div>
   <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Crie um, ou comece por uma das opções abaixo: cada uma já cria o projeto para você.</p>
   <h2>Começar um projeto já com</h2>
@@ -115,6 +116,13 @@
   <button id="ds-novo">Num projeto novo</button>
   <label class="marcar"><input type="checkbox" id="ds-lembrar"> Lembrar a minha escolha</label>
   <button id="ds-cancelar" type="button">Cancelar</button>
+</dialog>
+
+<!-- ============ AÇÕES DO PROJETO (lista de projetos, 4.1) ============ -->
+<dialog id="acoes-projeto" aria-labelledby="ap-titulo">
+  <h2 id="ap-titulo" tabindex="-1"></h2>
+  <div id="ap-lista"></div>
+  <button id="ap-cancelar" type="button">Cancelar</button>
 </dialog>
 
 <!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->
@@ -1259,6 +1267,7 @@
 <script src="js/gravar.js"></script>
 <script src="js/exportar.js"></script>
 <script src="js/botoes.js"></script>
+<script src="js/lista-projetos.js"></script>
 <script src="js/cursor.js"></script>
 <script src="js/fotos.js"></script>
 <script src="js/montagem.js"></script>

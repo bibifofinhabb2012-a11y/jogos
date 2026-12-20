@@ -143,12 +143,7 @@ function clipeDe(info, origem) {
 // ---------- início ----------
 function desenharInicio() {
   const l = $('lista-projetos'); l.textContent = '';
-  for (const p of projetos) {
-    const b = document.createElement('button');
-    b.textContent = p.nome + ': ' + (p.clipes.length === 1 ? '1 clipe' : p.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(p)) + '.';
-    b.onclick = () => abrirProjeto(p);
-    l.appendChild(b);
-  }
+  for (const p of projetos) l.appendChild(itemProjeto(p));
   $('sem-projetos').hidden = projetos.length > 0;
   $('porta-projetos-desc').textContent = projetos.length ? 'Você tem ' + (projetos.length === 1 ? '1 projeto' : projetos.length + ' projetos') + '. Abra um ou crie outro.' : 'Crie o primeiro projeto. Aqui ficam todos os seus vídeos em edição.';
 }

@@ -134,7 +134,7 @@ $('b-apagar-projeto').onclick = () => {
   desenharInicio(); mostrar('projetos'); anunciar('Projeto ' + n + ' apagado.');
 };
 function pararMusica() { if (ouvindoMusica && A) { A.fecharTocador(); ouvindoMusica = false; $('b-ouvir-musica').textContent = 'Ouvir a música'; } }
-$('b-voltar-projeto').onclick = () => { pararMusica(); desenharInicio(); mostrar('projetos', 'b-projeto-criar'); };
+$('b-voltar-projeto').onclick = () => { const id = P && P.id; pararMusica(); desenharInicio(); mostrar('projetos', id && $('proj-' + id) ? 'proj-' + id : 'b-projeto-criar'); };
 $('b-porta-gravar').onclick = () => mostrar('gravarmenu');
 $('b-voltar-gravarmenu').onclick = () => mostrar('inicio', 'b-porta-gravar');
 $('b-porta-projetos').onclick = () => { desenharInicio(); mostrar('projetos'); };

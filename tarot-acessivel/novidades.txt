@@ -1,0 +1,1 @@
+Cada carta dos seus baralhos ganhou um campo de descrição, separado do nome. A descrição é lida junto da carta na tiragem (dá para desligar em Ajustes) e vai junto quando você manda o baralho em zip. O nome e a descrição agora também são guardados quando você sai da tela da carta, mesmo sem tocar em outro lugar antes. Novo e não testado no aparelho.

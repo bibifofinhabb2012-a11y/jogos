@@ -5,6 +5,14 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.51': [
+    ['Descrição da carta (novo)', [
+      ['Em Baralhos, abra um baralho seu e uma carta: depois de "Nome da carta" tem o campo "Descrição da carta (opcional)", com a dica de que é lida na tiragem. O campo de várias linhas é lido e editado sem travar? Nos baralhos que vêm no app o campo não aparece.', 'testado no Chromium; TalkBack não'],
+      ['Escreva uma descrição e mude de carta, ou saia pelo Voltar, sem tocar em mais nada: ao voltar, o texto está lá. O mesmo vale para o nome da carta.', 'testado no Chromium; gesto de voltar do Android não'],
+      ['Tire essa carta numa tiragem: o app fala o nome da carta e depois a descrição. Em Ajustes, desligar "Ler a descrição da carta" tira a descrição da fala e da lista.', 'testado no Chromium; fala no TalkBack não'],
+      ['Mandar o baralho em zip e importar de novo: a descrição volta junto de cada carta.', 'não testado (a exportação é nativa)']
+    ]]
+  ],
   '1.50': [
     ['Bloqueio do diário (novo)', [
       ['Em Ajustes, Diário: bloqueio e cópia, Ligar o bloqueio com senha avisa que não há recuperação, pede a senha de 4 a 8 números duas vezes e liga. O campo é de senha: o TalkBack não lê os dígitos.', 'testado no Chromium com ponte de mentira; Cofre.java e TalkBack não testados'],

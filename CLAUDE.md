@@ -41,7 +41,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **`CADERNO.md`:** não leia nem edite sem ordem. `"Anote ..."` e `"Mostre as ideias"`: skill `caderno`.
 
 ## Ajudantes (sem aviso de troca de modelo)
-- Nunca peço nem aviso troca de modelo; escolho o ajudante e sigo. Lista completa: `_padroes/modelos.md` (leia só ao escolher). Opus (`ajudante-pesado`) para código difícil; Sonnet (`revisor`) para revisão; Haiku (`ajudante-simples`) para texto e busca; `consultor` (Opus, só leitura) para segunda opinião. Delegar só se passar de 3 arquivos ou for busca longa; edição curta faço direto. Só digo o que o ajudante fez se ele falhou ou deixou algo sem testar.
+- Nunca peço nem aviso troca de modelo; escolho o ajudante e sigo. Lista completa: `_padroes/modelos.md` (leia só ao escolher). Opus (`ajudante-pesado`) para código difícil; Sonnet (`revisor`) para revisão; Haiku (`buscador`) para pesquisa na internet; `consultor` (Opus, só leitura) para segunda opinião. Delegar só se passar de 3 arquivos ou for busca longa; edição curta faço direto. Só digo o que o ajudante fez se ele falhou ou deixou algo sem testar.
 
 ## Git, builds e entrega
 - **Nunca compile nem faça push/merge na `main` sem ordem direta.** (Push na `main`, na pasta do app ou em `atendente/bot/**` dispara build).

@@ -840,6 +840,11 @@
   <h2 tabindex="-1" id="ct-titulo">Carta</h2>
   <label for="ct-nome">Nome da carta</label>
   <input type="text" id="ct-nome" autocomplete="off">
+  <div id="ct-descricao-bloco">
+    <label for="ct-descricao">Descrição da carta (opcional)</label>
+    <textarea id="ct-descricao" rows="4" autocomplete="off"></textarea>
+    <p class="ajuda">Fica separada do nome. Ela é lida junto da carta na tiragem; dá para desligar isso em Ajustes.</p>
+  </div>
   <p id="ct-estado"></p>
   <img class="foto-carta" id="ct-foto" hidden alt="">
   <div id="ct-fotos">
@@ -1148,6 +1153,7 @@
   <label for="cf-volume-cartas">Volume dos sons das cartas</label>
   <input type="range" id="cf-volume-cartas" min="5" max="100" step="5">
   <label class="marca"><input type="checkbox" id="cf-vibrar"> Vibrar ao embaralhar, cortar e tirar</label>
+  <label class="marca"><input type="checkbox" id="cf-descricao"> Ler a descrição da carta (dos baralhos feitos por você) quando ela sai na tiragem</label>
   <label for="cf-vibracao">Força da vibração</label>
   <input type="range" id="cf-vibracao" min="5" max="100" step="5">
   <h3>Mesa e chamada</h3>

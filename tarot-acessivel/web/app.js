@@ -80,7 +80,7 @@ const guardar = (chave, v) => localStorage.setItem(chaveReal(chave), JSON.string
 
 const CFG = Object.assign({
   fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', marcaDagua: 'discreta', tamanho: '320',
-  sensib: '2', som: true, somCartas: 'gravado', volumeCartas: 100, vibrar: true, vibracao: 70,
+  sensib: '2', descricaoCartas: true, som: true, somCartas: 'gravado', volumeCartas: 100, vibrar: true, vibracao: 70,
   gestoEmbaralhar: 'lado', gestoCortar: 'batidas2', gestoTirar: 'virar', legenda: true, invertidas: false, estiloRunas: 'curto',
   semTexto: { lenormand: true }, chave: '', modelo: 'gemini-4-hydrogen',
   baralho: 'rws', tiragem: 'livre', livreQtd: 6, livrePorLinha: 6,
@@ -182,6 +182,7 @@ let dialogoAberto = null;
 let telaAtual = 'inicio';
 const pilha = [];
 function ir(nome, semPilha) {
+  if (telaAtual === 'carta') salvarCamposCarta(); // nome e descrição digitados e ainda não guardados
   if (window.diarioGate && window.diarioGate(nome, semPilha)) return; // diário bloqueado: pede a senha antes (diario-bloqueio.js)
   if (dialogoAberto) dialogoAberto.close();
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
@@ -260,7 +261,7 @@ const temFoto = (b, c) => b.embutido || !!(b.fotos && b.fotos[c.id]);
 
 function salvarBaralho(b) {
   if (b.embutido) return true;
-  const dados = { nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, ajuste: c.ajuste, ajusteTirada: c.ajusteTirada, edicao: c.edicao, tamanhoFoto: c.tamanhoFoto })) };
+  const dados = { nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao || undefined, ajuste: c.ajuste, ajusteTirada: c.ajusteTirada, edicao: c.edicao, tamanhoFoto: c.tamanhoFoto })) };
   const ok = A.salvarBaralho(b.id, JSON.stringify(dados));
   if (!ok) falar('Não consegui guardar o baralho.', true);
   return ok;
@@ -983,6 +984,12 @@ function prefixoPosicao(l, i) {
   if (p.segundo) return papelClar(l, p) + ' ' + n + ', ' + baralhoDaPosClar(l, i);
   return (p.extra ? 'Extra, posição ' : 'Posição ') + n;
 }
+/** A descrição que a pessoa escreveu para a carta (só baralhos próprios), se a leitura dela estiver ligada. */
+function descricaoDaCarta(l, c) {
+  if (!c || CFG.descricaoCartas === false) return '';
+  const b = acharBaralho(c.b || l.baralhoId), k = b && acharCarta(b, c.id);
+  return k && k.descricao ? k.descricao.replace(/[.\s]+$/, '') : '';
+}
 function textoPosicao(l, i) {
   const p = l.tiragem.pos[i];
   const papel = p && p.segundo ? '' : papelDaPosicao(l, i);
@@ -990,6 +997,8 @@ function textoPosicao(l, i) {
   if (p && p.sobre != null) t += ' (deitada, cruzando a ' + (p.sobre + 1) + ')';
   const c = l.cartas[i], sig = c ? significadoDaCarta(c.b || l.baralhoId, c.id, !!c.inv, CFG.estiloRunas) : '';
   if (sig) t += '. ' + sig;
+  const desc = descricaoDaCarta(l, c);
+  if (desc) t += '. ' + desc;
   return t;
 }
 
@@ -2421,12 +2430,16 @@ function voltarACamera() {
 $('so-de-novo').onclick = () => { falar('Pode ajeitar a carta.'); voltarACamera(); };
 
 // ---------------------------------------------------------------- Uma carta do baralho
+let ctEditando = null; // a carta que está nos campos da tela Carta (muda antes de o campo perder o foco)
 PREPARAR.carta = () => {
   const b = acharBaralho(baralhoAberto);
   if (!b || !b.cartas[cartaAberta]) { voltar(); return; }
   const c = b.cartas[cartaAberta];
   $('ct-titulo').textContent = (emSequencia ? 'Foto da carta ' : 'Carta ') + (cartaAberta + 1) + ' de ' + b.cartas.length + ': ' + c.nome;
   $('ct-nome').value = c.nome;
+  $('ct-descricao').value = c.descricao || '';
+  $('ct-descricao-bloco').hidden = !!b.embutido;
+  ctEditando = { b: b.id, c: c.id };
   const tem = temFoto(b, c);
   const semFotoRestantes = b.cartas.filter((x) => !temFoto(b, x)).length;
   $('ct-estado').textContent = b.embutido ? '' : (tem ? 'Tem foto.' : 'Ainda sem foto.') + (semFotoRestantes ? ' Faltam fotos em ' + semFotoRestantes + (semFotoRestantes === 1 ? ' carta.' : ' cartas.') : ' Todas as cartas têm foto.');
@@ -2455,15 +2468,32 @@ PREPARAR.carta = () => {
 function cartaAtual() { const b = acharBaralho(baralhoAberto); return b && b.cartas[cartaAberta]; }
 function irParaCarta(i) { cartaAberta = i; ir('carta', true); }
 
-$('ct-nome').onchange = () => {
-  const b = acharBaralho(baralhoAberto), c = cartaAtual();
+/** Guarda o nome e a descrição que estão nos campos. Devolve true se algo mudou. Também roda ao sair da tela. */
+function salvarCamposCarta() {
+  if (!ctEditando) return false;
+  const b = acharBaralho(ctEditando.b), c = b && acharCarta(b, ctEditando.c);
+  if (!c) return false;
+  let mudou = false;
   const nome = $('ct-nome').value.trim();
-  if (!nome) { $('ct-nome').value = c.nome; return; }
-  c.nome = nome;
-  if (b.embutido) { (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[c.id] = nome; guardar('tarot.nomesEmbutidos', nomesEmbutidos); } else salvarBaralho(b);
+  if (nome && nome !== c.nome) {
+    c.nome = nome; mudou = true;
+    if (b.embutido) { (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[c.id] = nome; guardar('tarot.nomesEmbutidos', nomesEmbutidos); }
+  }
+  if (!b.embutido) {
+    const desc = $('ct-descricao').value.trim();
+    if (desc !== (c.descricao || '')) { if (desc) c.descricao = desc; else delete c.descricao; mudou = true; }
+  }
+  if (mudou && !b.embutido) salvarBaralho(b);
+  return mudou;
+}
+$('ct-nome').onchange = () => {
+  const c = cartaAtual(), b = acharBaralho(baralhoAberto);
+  if (!$('ct-nome').value.trim()) { $('ct-nome').value = c.nome; return; }
+  salvarCamposCarta();
   $('ct-titulo').textContent = 'Carta ' + (cartaAberta + 1) + ' de ' + b.cartas.length + ': ' + c.nome;
   falar('Nome guardado.');
 };
+$('ct-descricao').onchange = () => { if (salvarCamposCarta()) falar($('ct-descricao').value.trim() ? 'Descrição guardada.' : 'Descrição apagada.'); };
 $('ct-tirar').onclick = () => { falar('Abrindo a câmera.'); A.fotografar(baralhoAberto, cartaAtual().id); };
 $('ct-galeria').onclick = () => { falar('Escolha uma foto.'); A.escolherFotos(baralhoAberto, JSON.stringify([cartaAtual().id])); };
 window.fotoPronta = (baralhoId, cartaId, infoJson, erro) => {
@@ -2608,7 +2638,7 @@ $('ct-apagar').onclick = async () => {
 // ---------------------------------------------------------------- Ajustes
 const CAMPOS_CFG = { 'cf-marca': 'marcaDagua', 'cf-chave': 'chave', 'cf-modelo': 'modelo', 'cf-fundo': 'fundo', 'cf-tamanho': 'tamanho', 'cf-assinatura': 'assinatura' };
 CAMPOS_CFG['cf-som-cartas'] = 'somCartas';
-const MARCAS_CFG = { 'cf-nomes': 'nomes', 'cf-numeros': 'numeros', 'cf-titulo': 'titulo', 'cf-data': 'data', 'cf-som': 'som', 'cf-vibrar': 'vibrar' };
+const MARCAS_CFG = { 'cf-nomes': 'nomes', 'cf-numeros': 'numeros', 'cf-titulo': 'titulo', 'cf-data': 'data', 'cf-som': 'som', 'cf-vibrar': 'vibrar', 'cf-descricao': 'descricaoCartas' };
 PREPARAR.ajustes = () => {
   Object.entries(CAMPOS_CFG).forEach(([id, k]) => { $(id).value = CFG[k]; });
   Object.entries(MARCAS_CFG).forEach(([id, k]) => { $(id).checked = !!CFG[k]; });

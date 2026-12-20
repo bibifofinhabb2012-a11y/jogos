@@ -213,7 +213,7 @@ function cortarPelaLinha(qual) {
   else { c.fim = novoFim; moverTextos(c, 0, novoFim - c.ini); }
   c.desc = '';
   salvar(); recarregarTocador(0); desenharClipe();
-  anunciar('Clipe de ' + falarTempo(c.ini) + ' a ' + falarTempo(c.fim) + ' da gravação: ' + falarTempo(duracaoClipe(c)) + '.');
+  anunciar('Cena de ' + falarTempo(c.ini) + ' a ' + falarTempo(c.fim) + ' da gravação: ' + falarTempo(duracaoClipe(c)) + '.');
 }
 $('cl-ini').onchange = () => cortarPelaLinha('ini');
 $('cl-fim').onchange = () => cortarPelaLinha('fim');
@@ -221,7 +221,7 @@ $('cl-ini').oninput = () => { $('cl-ini-texto').textContent = relogio(+$('cl-ini
 $('cl-fim').oninput = () => { $('cl-fim-texto').textContent = relogio(+$('cl-fim').value); };
 
 // ---- o projeto inteiro na tela (e no som) ----
-const TEXTO_EMENDA = { ant: 'Ouvir a emenda com o clipe anterior', prox: 'Ouvir a emenda com o próximo clipe' };
+const TEXTO_EMENDA = { ant: 'Ouvir a emenda com a cena anterior', prox: 'Ouvir a emenda com a próxima cena' };
 function pararProjetoInteiro(frase) {
   if (!projetoTocandoAgora) return;
   projetoTocandoAgora = false;
@@ -233,7 +233,7 @@ function pararProjetoInteiro(frase) {
   if (frase) anunciar(frase);
 }
 $('b-ver-projeto').onclick = () => {
-  if (!A || !A.tocarProjeto || !P || !P.clipes.length) { anunciar('O projeto ainda não tem clipes.'); return; }
+  if (!A || !A.tocarProjeto || !P || !P.clipes.length) { anunciar('O projeto ainda não tem cenas.'); return; }
   if (projetoTocandoAgora) { pararProjetoInteiro('Parado.'); return; }
   pararMusica(); pararFaixa();
   projetoTocandoAgora = true; projetoPausado = false; posProjeto = 0; atualizarMini();
@@ -255,7 +255,7 @@ function ouvirEmenda(i, qual) {
   if (!A || !A.tocarProjeto || !P) { anunciar('Ouvir a emenda só funciona no app instalado.'); return; }
   if (projetoTocandoAgora) { const era = emendaTocando; pararProjetoInteiro('Parado.'); if (era) return; }
   const a = P.clipes[i], b = P.clipes[i + 1];
-  if (!a || !b) { anunciar('Não há clipe do outro lado.'); return; }
+  if (!a || !b) { anunciar('Não há cena do outro lado.'); return; }
   const J = 2000;
   const ca = Object.assign({}, a, { ini: Math.max(a.ini, a.fim - Math.round(J * vel(a))), textos: [], transicao: null, efeitos: Object.assign({}, a.efeitos || {}, { entrada: 0, pulsoLigado: false }) });
   const cb = Object.assign({}, b, { fim: Math.min(b.fim, b.ini + Math.round(J * vel(b))), textos: [], efeitos: Object.assign({}, b.efeitos || {}, { saida: 0, pulsoLigado: false }) });
@@ -265,7 +265,7 @@ function ouvirEmenda(i, qual) {
   atualizarPalco();
   A.tocarProjeto(JSON.stringify({ formato: P.formato || 'original', altura: 720, clipes: clipesParaMontar({ clipes: [ca, cb], musica: null }), musica: null, narracao: null, fundo: P.fundo || null }));
   const tr = b.transicao && b.transicao.tipo !== 'nenhuma' ? ' com transição ' + NOMES_TRANSICAO[b.transicao.tipo] : ', corte seco';
-  anunciar('Tocando a emenda entre o clipe ' + (i + 1) + ' e o ' + (i + 2) + tr + ': ' + falarTempo(duracaoFinal(ca) + duracaoFinal(cb)) + '.');
+  anunciar('Tocando a emenda entre a cena ' + (i + 1) + ' e a ' + (i + 2) + tr + ': ' + falarTempo(duracaoFinal(ca) + duracaoFinal(cb)) + '.');
 }
 $('b-emenda-ant').onclick = () => ouvirEmenda(iClipe - 1, 'ant');
 $('b-emenda-prox').onclick = () => ouvirEmenda(iClipe, 'prox');
@@ -303,7 +303,7 @@ $('cf-imagem').onchange = () => {
   CFG.imagem = $('cf-imagem').value; salvar(); imagemRecusada = false;
   if (A && A.imagemCamera) A.imagemCamera(CFG.imagem === 'sim');
   aplicarAparencia();
-  anunciar(CFG.imagem === 'sim' ? 'Imagem ligada: aparece na câmera, nos clipes e na live.' : 'Imagem desligada.');
+  anunciar(CFG.imagem === 'sim' ? 'Imagem ligada: aparece na câmera, nas cenas e na live.' : 'Imagem desligada.');
 };
 $('cf-economia').onchange = () => { CFG.economia = $('cf-economia').checked; salvar(); aplicarAparencia(); anunciar(CFG.economia ? 'Economia ligada: tela a 60 quadros por segundo.' : 'Economia desligada: a tela usa o máximo do celular.'); };
 $('cf-tema').onchange = () => { CFG.tema = $('cf-tema').value; salvar(); aplicarAparencia(); anunciar('Cores trocadas.'); };

@@ -125,7 +125,7 @@ function musicaNaFaixaNova(a) {
   salvar(); desenharAbas();
   if (telaAtual === 'projeto') { selecionarAba('faixa-' + k, false); setTimeout(() => $('h-faixa').focus(), 60); }
   const fo = fonteDe(P, f.trechos[0].fonte);
-  setTimeout(() => anunciar('Faixa ' + (k + 1) + ' criada com ' + fo.nome + ', ' + falarTempo(fo.duracao || 0) + ', repetindo até o fim do vídeo, volume 30 por cento.' +
+  anunciarDepois(('Faixa ' + (k + 1) + ' criada com ' + fo.nome + ', ' + falarTempo(fo.duracao || 0) + ', repetindo até o fim do vídeo, volume 30 por cento.' +
     (fundo ? ' Ela toca como fundo: abaixa nas falas e some no fim.' : '')), 500);
   // as batidas servem para o zoom no ritmo e os textos que pulsam
   if (fundo && A && A.batidas) { const id = 'pb' + Date.now(); esperandoBatidas[id] = { para: 'projeto', projeto: P.id, uri: a.uri }; A.batidas(id, a.uri); }
@@ -137,10 +137,12 @@ const lenTrecho = t => Math.max(0, (t.fim || 0) - (t.ini || 0));
  */
 function vaosFaixa(f, total) {
   const ts = f.trechos.slice().sort((x, y) => (x.entra || 0) - (y.entra || 0));
+  // trecho vazio (20 ms ou menos) não toca, então não corta o anterior (4.1)
+  const toca = t => lenTrecho(t) > 20;
   return ts.map((t, i) => {
-    const prox = i + 1 < ts.length ? ts[i + 1].entra || 0 : Infinity;
+    const seg = ts.slice(i + 1).find(toca), prox = seg ? seg.entra || 0 : Infinity;
     const limite = Math.min(prox, total), livre = Math.max(0, limite - (t.entra || 0));
-    const ocupa = t.repetir ? livre : Math.min(lenTrecho(t), livre);
+    const ocupa = !toca(t) ? 0 : t.repetir ? livre : Math.min(lenTrecho(t), livre);
     const corte = !t.repetir && lenTrecho(t) > livre + 50 ? (prox < total ? 'proximo' : 'fim') : '';
     return { t, i, ocupa, corte, ateProximo: prox < total };
   });
@@ -392,7 +394,7 @@ function mudouFaixa(frase, foco) {
   salvar(); desenharAbas(); desenharFaixa();
   if (foco) setTimeout(() => { const e = $(foco); if (e) e.focus(); }, 60);
   // 4.1: a fala vem depois do foco, senão o leitor corta o aviso quando o foco muda
-  if (frase) setTimeout(() => anunciar(frase), foco ? 500 : 0);
+  if (frase) { if (foco) anunciarDepois(frase, 500); else anunciar(frase); }
 }
 function abrirTrecho(id) {
   pararFaixa();
@@ -666,7 +668,7 @@ function desenharFotosProjeto() {
   for (const [c, i] of noVideo) {
     const b = document.createElement('button');
     b.className = 'foto-item no-video'; b.id = 'foto-video-' + c.id;
-    b.textContent = 'No vídeo, clipe ' + (i + 1) + ': ' + (c.nome || 'foto') + ', ' + falarTempo(duracaoFinal(c)) + '.' + descricaoCurta(c);
+    b.textContent = 'No vídeo, cena ' + (i + 1) + ': ' + (c.nome || 'foto') + ', ' + falarTempo(duracaoFinal(c)) + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
     l.appendChild(b);
   }
@@ -675,7 +677,7 @@ function desenharFotosProjeto() {
     const b = document.createElement('button');
     b.className = 'foto-item';
     b.id = 'album-' + f.id;
-    if (dentro >= 0) { b.textContent = 'Álbum: ' + f.nome + ', no vídeo, clipe ' + (dentro + 1) + '. Toque para abrir o clipe.'; b.onclick = () => abrirClipe(dentro); }
+    if (dentro >= 0) { b.textContent = 'Álbum: ' + f.nome + ', no vídeo, cena ' + (dentro + 1) + '. Toque para abrir a cena.'; b.onclick = () => abrirClipe(dentro); }
     else { b.textContent = 'Álbum: ' + f.nome + ', fora do vídeo. Toque para pôr no fim do vídeo.'; b.onclick = () => fotoDoAlbumNoVideo(f); }
     l.appendChild(b);
     if (dentro < 0) {
@@ -745,10 +747,10 @@ function fotosParaAlbum(lista) {
 function desenharResultado() {
   if (!P) return;
   const fx = faixasDe(P).filter(f => f.trechos.length).length;
-  const partes = [(P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P))];
+  const partes = [(P.clipes.length === 1 ? '1 cena' : P.clipes.length + ' cenas') + ', ' + falarTempo(duracaoProjeto(P))];
   partes.push(fx ? (fx === 1 ? '1 faixa de áudio' : fx + ' faixas de áudio') : 'sem áudio além do som das cenas');
   if (P.fundo) partes.push('com fundo trocado');
-  $('pr-resultado').textContent = P.clipes.length ? 'O vídeo agora: ' + partes.join(', ') + '.' : 'Ainda não há vídeo: ponha clipes na Linha do tempo.';
+  $('pr-resultado').textContent = P.clipes.length ? 'O vídeo agora: ' + partes.join(', ') + '.' : 'Ainda não há vídeo: ponha cenas na Linha do tempo.';
 }
 
 // ---- mini tocador, embaixo, em todas as abas ----
@@ -776,7 +778,7 @@ window.projetoPosicao = ms => { posProjeto = ms; if (telaAtual === 'projeto') at
 // ---- teste de desempenho (Configurações) ----
 $('b-teste-pesado').onclick = () => {
   const base = P || projetos[0];
-  if (!base || !base.clipes.length) { anunciar('Abra antes um projeto com clipes.'); return; }
+  if (!base || !base.clipes.length) { anunciar('Abra antes um projeto com cenas.'); return; }
   const copia = JSON.parse(JSON.stringify(base));
   copia.id = novoId(); copia.nome = 'Teste pesado de ' + base.nome; copia.criado = Date.now();
   const orig = base.clipes;
@@ -793,12 +795,12 @@ $('b-teste-pesado').onclick = () => {
   }
   projetos.unshift(copia); salvar();
   abrirProjeto(copia);
-  anunciar('Projeto de teste criado: 30 clipes, ' + falarTempo(duracaoProjeto(copia)) + (copia.faixas.length ? ', ' + copia.faixas.length + ' faixas com a música' : ', sem faixas, porque o projeto original não tem música') + '. Exporte e veja o tempo em Configurações.');
+  anunciar('Projeto de teste criado: 30 cenas, ' + falarTempo(duracaoProjeto(copia)) + (copia.faixas.length ? ', ' + copia.faixas.length + ' faixas com a música' : ', sem faixas, porque o projeto original não tem música') + '. Exporte e veja o tempo em Configurações.');
 };
 function textoDesempenho() {
   const l = CFG.desempenho || [];
   if (!l.length) return 'Nenhuma exportação medida ainda.';
-  return l.slice().reverse().map((d, i) => (i === 0 ? 'Última: ' : '') + falarTempo(d.videoMs || 0) + ' de vídeo em ' + falarTempo(d.gastoMs) + ', ' + d.cenas + ' clipes, ' + (d.fotos || 0) + ' fotos, ' + d.faixas + ' faixas, ' + d.altura + 'p, ' +
+  return l.slice().reverse().map((d, i) => (i === 0 ? 'Última: ' : '') + falarTempo(d.videoMs || 0) + ' de vídeo em ' + falarTempo(d.gastoMs) + ', ' + d.cenas + ' cenas, ' + (d.fotos || 0) + ' fotos, ' + d.faixas + ' faixas, ' + d.altura + 'p, ' +
     (d.videoMs ? 'velocidade ' + String(Math.round(d.videoMs / d.gastoMs * 10) / 10).replace('.', ',') + ' vezes o tempo real' : '') + '.').join('\n');
 }
 $('b-ver-desempenho').onclick = () => {

@@ -70,7 +70,7 @@ final class BaixarYoutube {
                     andamento(tela, id, 99, "Arrumando o arquivo de som…");
                     File arrumado = new File(tmp, "r.m4a");
                     try { refazerM4a(a, arrumado); a = arrumado; }
-                    catch (Throwable e) { aviso = "Não consegui arrumar o formato do som (" + e.getMessage() + "); guardei como veio."; }
+                    catch (Throwable e) { aviso = "Não consegui arrumar o formato do som (" + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()) + "); guardei como veio."; }
                     andamento(tela, id, 100, "Guardando na pasta Música…");
                     u = guardar(tela, a, nome, false);
                 } else {
@@ -263,6 +263,7 @@ final class BaixarYoutube {
     static void refazerM4a(File entrada, File saida) throws Exception {
         MediaExtractor ex = new MediaExtractor();
         MediaMuxer mux = null;
+        boolean comecou = false, terminou = false;
         try {
             ex.setDataSource(entrada.getAbsolutePath());
             int ta = faixa(ex, "audio/");
@@ -270,23 +271,38 @@ final class BaixarYoutube {
             ex.selectTrack(ta);
             mux = new MediaMuxer(saida.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             int ma = mux.addTrack(ex.getTrackFormat(ta));
-            mux.start();
+            mux.start(); comecou = true;
+            // uma amostra de som (AAC/Opus) tem poucos KB; 1 MB sobra. Amostra maior faz readSampleData falhar e vira aviso.
             ByteBuffer buf = ByteBuffer.allocate(1024 * 1024);
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             int n = 0;
+            long desloca = Long.MIN_VALUE, ultimo = -1;
             while (true) {
                 int tam = ex.readSampleData(buf, 0);
                 if (tam < 0) break;
-                info.set(0, tam, ex.getSampleTime(), MediaCodec.BUFFER_FLAG_KEY_FRAME);
-                mux.writeSampleData(ma, buf, info);
-                n++;
+                long t = ex.getSampleTime();
+                if (t < 0 && desloca == Long.MIN_VALUE) desloca = -t;      // DASH às vezes começa antes do zero (atraso do codificador)
+                if (desloca == Long.MIN_VALUE) desloca = 0;
+                t += desloca;
+                if (t < 0 || t < ultimo) t = Math.max(0, ultimo);          // o MP4 não aceita tempo voltando
+                ultimo = t;
+                if (tam > 0) {
+                    info.set(0, tam, t, MediaCodec.BUFFER_FLAG_KEY_FRAME);
+                    mux.writeSampleData(ma, buf, info);
+                    n++;
+                }
                 ex.advance();
             }
             if (n == 0) throw new Exception("nenhuma amostra de som");
-            mux.stop();
+            mux.stop(); terminou = true;
         } finally {
-            if (mux != null) try { mux.release(); } catch (Exception e) { /* já fechou */ }
-            ex.release();
+            if (mux != null) {
+                // release() de um muxer começado e não parado tenta parar de novo e pode falhar antes de soltar o nativo
+                if (comecou && !terminou) try { mux.stop(); } catch (Exception e) { /* sem amostras: o stop recusa */ }
+                try { mux.release(); } catch (Exception e) { /* já fechou */ }
+            }
+            try { ex.release(); } catch (Exception e) { /* já solto */ }
+            if (!terminou && saida.exists() && !saida.delete()) saida.deleteOnExit();   // nunca guardar um m4a pela metade
         }
     }
 

@@ -77,7 +77,7 @@ final class Passagem extends BitmapOverlay {
                 if (b == null) b = Midia.quadro(r, Math.max(a.optLong("ini"), fim - 500), lado);
             } finally { try { r.release(); } catch (Exception e) { /* nada */ } }
         }
-        if (b == null) throw new Exception("sem imagem do clipe anterior");
+        if (b == null) throw new Exception("sem imagem da cena anterior");
         JSONObject ef = a.optJSONObject("efeitos");
         if (ef == null) ef = new JSONObject();
         b = Foto.cor(b, ef);

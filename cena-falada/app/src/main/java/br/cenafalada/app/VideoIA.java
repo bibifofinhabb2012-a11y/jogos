@@ -62,7 +62,7 @@ final class VideoIA {
                 } else entrada = p.getString("pedido");
                 JSONObject corpo = new JSONObject().put("model", modelo).put("input", entrada).put("response_format", formato)
                         .put("store", true).put("background", true);
-                progresso(tela, id, "Pedido enviado ao Google. Um clipe costuma levar de um a alguns minutos.");
+                progresso(tela, id, "Pedido enviado ao Google. Uma cena costuma levar de um a alguns minutos.");
 
                 Resposta r = enviar("POST", API, corpo.toString(), 60000);
                 if (r.cod == 400 && !r.corpo.contains("API_KEY_INVALID")) {
@@ -106,7 +106,7 @@ final class VideoIA {
             } catch (java.net.UnknownHostException e) {
                 fim(tela, id, "Sem internet.");
             } catch (java.net.SocketTimeoutException e) {
-                fim(tela, id, "A conexão com o Google caiu por tempo. Tente de novo; se repetir, peça um clipe mais curto ou em 360p.");
+                fim(tela, id, "A conexão com o Google caiu por tempo. Tente de novo; se repetir, peça uma cena mais curta ou em 360p.");
             } catch (Exception e) {
                 fim(tela, id, String.valueOf(e.getMessage()));
             } finally {
@@ -136,7 +136,7 @@ final class VideoIA {
                 r.setDataSource(tela, Midia.uri(c.getString("uri")));
                 b = r.getFrameAtTime(Math.max(0, c.optLong("ms") - 80) * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
             } finally { try { r.release(); } catch (Exception e) { /* nada */ } }
-            if (b == null) throw new Exception("Não consegui tirar a imagem do fim do clipe.");
+            if (b == null) throw new Exception("Não consegui tirar a imagem do fim da cena.");
         } else if ("foto".equals(tipo)) {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inJustDecodeBounds = true;

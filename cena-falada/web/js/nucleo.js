@@ -9,8 +9,12 @@ let ultimoAnuncio = 0;
 let capturaFala = null;
 // Sem role="status": com ele o TalkBack dizia a palavra "status" depois de cada aviso (2.8, como no Ânima 1.12).
 // O texto some depois de lido, para não ser achado ao passar o dedo; quem enxerga vê o aviso numa faixa embaixo.
-let relogioAnuncio = 0, relogioAviso = 0;
+let relogioAnuncio = 0, relogioAviso = 0, numAnuncio = 0;
+/** Fala depois de `ms` (depois do foco mudar), mas só se nada mais foi falado nesse meio tempo: assim um aviso
+ *  atrasado não passa por cima do Desfazer tocado logo depois (4.1). */
+function anunciarDepois(t, ms) { const n = numAnuncio; setTimeout(() => { if (numAnuncio === n) anunciar(t); }, ms); }
 function anunciar(t) {
+  numAnuncio++;
   if (capturaFala && t) capturaFala.push(String(t));
   const s = $('status');
   // muda o texto mesmo se for igual, para o leitor de tela falar de novo
@@ -28,7 +32,8 @@ function anunciar(t) {
 }
 function falarTempo(ms) {
   // arredonda para o décimo antes de separar minutos: 59,96 s é "1 minuto", nunca "0 minutos e 60 segundos" (4.1)
-  const d = Math.round(Math.max(0, +ms || 0) / 100), s = d / 10;
+  // Infinity, NaN, negativo e texto que não é número viram 0 (nunca "Infinity minutos")
+  const n = Number(ms), d = Math.round((Number.isFinite(n) && n > 0 ? n : 0) / 100), s = d / 10;
   const fmt = x => x.toString().replace('.', ',');
   if (d < 600) return fmt(s) + (d === 10 ? ' segundo' : ' segundos');
   const m = Math.floor(d / 600), r = (d - m * 600) / 10;

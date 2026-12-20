@@ -62,7 +62,7 @@ public class TelaCursorNativo extends ComponentActivity {
     private int clipeNum, clipeTotal;
     private final Runnable respostaDemorou = () -> {
         esperando = false;
-        dizer("O projeto não respondeu. Feche o cursor e abra de novo pelo clipe.", "O projeto não respondeu.");
+        dizer("O projeto não respondeu. Feche o cursor e abra de novo pela cena.", "O projeto não respondeu.");
     };
     private final Runnable pararPreview = () -> { if (!tocando && tocador != null) tocador.pause(); };
 
@@ -92,7 +92,7 @@ public class TelaCursorNativo extends ComponentActivity {
         raiz.setPadding(pad, pad, pad, pad);
 
         TextView titulo = new TextView(this);
-        titulo.setText(modoFonte ? "Cursor do áudio" : modoClipe ? "Cursor do clipe" : "Cursor nativo (protótipo)");
+        titulo.setText(modoFonte ? "Cursor do áudio" : modoClipe ? "Cursor da cena" : "Cursor nativo (protótipo)");
         titulo.setTextSize(22);
         if (Build.VERSION.SDK_INT >= 28) titulo.setAccessibilityHeading(true);
         raiz.addView(titulo, linha());
@@ -102,8 +102,8 @@ public class TelaCursorNativo extends ComponentActivity {
                 + "trecho e ouça. Depois use Copiar o trecho e cole numa faixa do projeto, quantas vezes quiser: o áudio não é "
                 + "carregado de novo. Aberto por um trecho, as marcas mudam o próprio trecho na hora. As ações ficam no botão "
                 + "Ações no cursor, no toque longo na barra e no menu de ações do TalkBack."
-                : modoClipe ? "Cursor de precisão do clipe, só com som. Os botões Voltar e Avançar andam um passo "
-                + "exato e, com o clipe parado, tocam um pedacinho de onde o cursor parou. Para cortar, dividir, marcar "
+                : modoClipe ? "Cursor de precisão da cena, só com som. Os botões Voltar e Avançar andam um passo "
+                + "exato e, com a cena parada, tocam um pedacinho de onde o cursor parou. Para cortar, dividir, marcar "
                 + "um trecho ou desfazer no ponto do cursor, use o botão Ações no cursor, o toque longo na barra, ou o "
                 + "menu de ações do TalkBack em cima dela. O projeto é atualizado na hora, e esta tela fica aberta."
                 : "Escolha um áudio. Os botões Voltar e Avançar ficam logo abaixo de Tocar e são o caminho "
@@ -249,7 +249,7 @@ public class TelaCursorNativo extends ComponentActivity {
 
     private void abrirClipe(String json) {
         try { aplicarEstado(new org.json.JSONObject(json), -1); }
-        catch (Exception e) { dizer("Não consegui abrir o clipe: " + e.getMessage(), "Não consegui abrir o clipe: " + e.getMessage()); }
+        catch (Exception e) { dizer("Não consegui abrir a cena: " + e.getMessage(), "Não consegui abrir a cena: " + e.getMessage()); }
     }
 
     /** Põe na tela o clipe que a página mandou. posNova negativo: usa o "pos" que veio no json. */
@@ -285,7 +285,7 @@ public class TelaCursorNativo extends ComponentActivity {
 
     private String resumoClipe() {
         String s = modoFonte ? (fonteNome.isEmpty() ? "Áudio" : fonteNome) + ", " + falarTempo(duracaoMs) + "." + (trechoNome.isEmpty() ? "" : " Ajustando o " + trechoNome + ".")
-                : "Clipe " + clipeNum + " de " + clipeTotal + ", " + falarTempo(duracaoMs) + ".";
+                : "Cena " + clipeNum + " de " + clipeTotal + ", " + falarTempo(duracaoMs) + ".";
         if (marcaA >= 0) s += " Começo do trecho em " + falarTempo(marcaA) + ".";
         if (marcaB >= 0) s += " Fim do trecho em " + falarTempo(marcaB) + ".";
         return s;
@@ -302,14 +302,14 @@ public class TelaCursorNativo extends ComponentActivity {
                 if (o.optBoolean("fechar")) { dizer(falado, falado); h.postDelayed(this::finish, 1800); return; }
                 aplicarEstado(o, o.optLong("pos", 0));
             }
-        } catch (Exception e) { falado = "Não consegui atualizar o clipe: " + e.getMessage() + ". " + falado; }
+        } catch (Exception e) { falado = "Não consegui atualizar a cena: " + e.getMessage() + ". " + falado; }
         dizer(falado, falado + " " + resumoClipe());
     }
 
     /** Manda a ação pra página, com o ponto do cursor, e espera ela devolver o clipe. */
     private void enviar(String acao) {
         MainActivity m = MainActivity.atual;
-        if (m == null) { dizer("O app principal não está aberto. Feche esta tela e abra o cursor de novo pelo clipe.", "O app principal não está aberto."); return; }
+        if (m == null) { dizer("O app principal não está aberto. Feche esta tela e abra o cursor de novo pela cena.", "O app principal não está aberto."); return; }
         if (esperando) { dizer("Ainda aplicando a ação anterior.", "Ainda aplicando a ação anterior."); return; }
         esperando = true;
         h.removeCallbacks(pararPreview);
@@ -344,15 +344,15 @@ public class TelaCursorNativo extends ComponentActivity {
     private java.util.List<Object[]> acoesClipe() {
         java.util.List<Object[]> as = new java.util.ArrayList<>();
         as.add(new Object[]{"Ouvir daqui", (Runnable) this::ouvirDaqui});
-        as.add(new Object[]{"Começar o clipe aqui (tira o que vem antes)", (Runnable) () -> enviar("comecar")});
-        as.add(new Object[]{"Terminar o clipe aqui (tira o que vem depois)", (Runnable) () -> enviar("terminar")});
-        as.add(new Object[]{"Dividir em dois clipes aqui", (Runnable) () -> enviar("dividir")});
+        as.add(new Object[]{"Começar a cena aqui (tira o que vem antes)", (Runnable) () -> enviar("comecar")});
+        as.add(new Object[]{"Terminar a cena aqui (tira o que vem depois)", (Runnable) () -> enviar("terminar")});
+        as.add(new Object[]{"Dividir em duas cenas aqui", (Runnable) () -> enviar("dividir")});
         as.add(new Object[]{"Marcar o começo de um trecho para tirar", (Runnable) () -> enviar("marcarA")});
         as.add(new Object[]{"Marcar o fim do trecho", (Runnable) () -> enviar("marcarB")});
         as.add(new Object[]{"Ouvir o trecho marcado", (Runnable) this::ouvirTrecho});
         as.add(new Object[]{"Tirar o trecho marcado", (Runnable) () -> enviar("tirarTrecho")});
         as.add(new Object[]{"Desfazer a última ação", (Runnable) () -> enviar("desfazer")});
-        as.add(new Object[]{"Fechar o cursor e voltar ao clipe", (Runnable) this::finish});
+        as.add(new Object[]{"Fechar o cursor e voltar à cena", (Runnable) this::finish});
         return as;
     }
 

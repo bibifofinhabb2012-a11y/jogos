@@ -140,10 +140,10 @@ final class Descritor {
                     // até 24 quadros, no mínimo 1,5 s entre eles
                     int n = (int) Math.max(2, Math.min(24, dur / 1500));
                     List<Object> partes = new ArrayList<>();
-                    partes.add("Estes são " + n + " quadros de um clipe de vídeo de " + Analise.tempo(dur)
-                            + ", em ordem, cada um com o seu tempo. Faça uma linha do tempo do clipe: para cada trecho, o tempo de início "
+                    partes.add("Estes são " + n + " quadros de uma cena de vídeo de " + Analise.tempo(dur)
+                            + ", em ordem, cada um com o seu tempo. Faça uma linha do tempo da cena: para cada trecho, o tempo de início "
                             + "(minutos:segundos) e o que acontece. Junte quadros parecidos num trecho só. Aponte trechos ruins que valeria cortar "
-                            + "(tela preta, câmera no chão, tremido, desfocado, ninguém na imagem quando devia ter). No fim, uma frase com o resumo do clipe.");
+                            + "(tela preta, câmera no chão, tremido, desfocado, ninguém na imagem quando devia ter). No fim, uma frase com o resumo da cena.");
                     for (int i = 0; i < n; i++) {
                         long t = ini + dur * i / n + (i == 0 ? 100 : 0);
                         Bitmap b = Midia.quadro(r, t, 512);
@@ -181,9 +181,9 @@ final class Descritor {
                 sb.append(Analise.tempo(t - ini)).append(": ").append(f.frase()).append('\n');
                 chaveAnterior = ch;
             }
-            if (i % 5 == 4) progresso(tela, id, "Olhando o clipe: " + (i + 1) + " de " + n + " imagens.");
+            if (i % 5 == 4) progresso(tela, id, "Olhando a cena: " + (i + 1) + " de " + n + " imagens.");
         }
-        if (sb.length() == 0) return "Não consegui tirar imagens deste clipe.";
+        if (sb.length() == 0) return "Não consegui tirar imagens desta cena.";
         return sb.toString().trim();
     }
 

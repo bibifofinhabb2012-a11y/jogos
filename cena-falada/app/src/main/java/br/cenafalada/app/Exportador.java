@@ -90,7 +90,7 @@ final class Exportador {
     /** O projeto inteiro como a Media3 entende. maxLado > 0 diminui o tamanho (prévia na tela, mais leve). */
     static Composition montar(android.content.Context tela, JSONObject p, int maxLado) throws Exception {
         JSONArray clipes = p.getJSONArray("clipes");
-        if (clipes.length() == 0) throw new Exception("O projeto não tem clipes.");
+        if (clipes.length() == 0) throw new Exception("O projeto não tem cenas.");
         int[] tam = tamanho(p, clipes.getJSONObject(0));
         if (maxLado > 0 && Math.max(tam[0], tam[1]) > maxLado) {
             float f = (float) maxLado / Math.max(tam[0], tam[1]);
@@ -101,7 +101,7 @@ final class Exportador {
         JSONObject fundo = p.optJSONObject("fundo");
         String tipoFundo = fundo == null ? "nenhum" : fundo.optString("tipo", "nenhum");
         Bitmap fonteFundo = imagemDoFundo(tela, fundo);
-        boolean fundoVideo = "video".equals(tipoFundo);
+        boolean fundoVideo = "video".equals(tipoFundo) && fundo.optString("arquivo").length() > 0;
 
         List<EditedMediaItem> itens = new ArrayList<>();
         for (int i = 0; i < clipes.length(); i++) {
@@ -185,7 +185,8 @@ final class Exportador {
         // e a faixa nunca deixa o vídeo mais comprido.
         JSONArray fx = p.optJSONArray("faixas");
         if (fx != null) for (int k = 0; k < fx.length() && k < 6; k++) {
-            JSONObject f = fx.getJSONObject(k);
+            JSONObject f = fx.optJSONObject(k);
+            if (f == null) continue;                       // item estragado no projeto: pula, não derruba a exportação
             // 4.0: a faixa é uma lista de trechos (cada um aponta para um áudio do projeto e diz onde entra).
             // Vira uma sequência só: espera, trecho, espera, trecho... A página já mandou em ordem, sem sobrepor,
             // e com "ocupa" = quanto tempo do vídeo o trecho cobre (com repetir, as cópias enchem até o próximo).
@@ -195,10 +196,14 @@ final class Exportador {
                 EditedMediaItemSequence.Builder sb = new EditedMediaItemSequence.Builder();
                 long agora = 0; int nItens = 0; boolean primeiro = true;
                 for (int t = 0; t < trs.length() && nItens < 400; t++) {
-                    JSONObject tr = trs.getJSONObject(t);
+                    JSONObject tr = trs.optJSONObject(t);
+                    if (tr == null) continue;
                     String turi = tr.optString("uri");
                     long a = Math.max(0, tr.optLong("ini", 0)), b = tr.optLong("fim", 0);
                     long entra = Math.max(agora, tr.optLong("entra", 0)), ocupa = tr.optLong("ocupa", 0);
+                    // nunca passa do fim do vídeo, mesmo se a página mandar trechos sobrepostos (entra empurrado por "agora")
+                    long ateF = f.optLong("ate", 0);
+                    if (ateF > 0) ocupa = Math.min(ocupa, ateF - entra);
                     long len = b - a;
                     if (turi.isEmpty() || len <= 20 || ocupa <= 20) continue;
                     if (entra > agora) {

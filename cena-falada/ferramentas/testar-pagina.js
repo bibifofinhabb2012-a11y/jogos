@@ -5,6 +5,9 @@
 // muda de tela, de aba ou abre uma janela, confere que o foco ficou num elemento visível (nunca no corpo da página) e
 // recria a página para o próximo botão. Janelas de ações e perguntas também são varridas (cada botão delas uma vez).
 // Captura erro de página, console.error e promessa rejeitada. Saída: 0 se tudo passou, 1 se algo falhou (com o motivo).
+// Modos (argumento): telas (telas fora do projeto), abas (abas dos 4 projetos de exemplo), faixas (faixa e trechos),
+// tudo (padrão). Ex.: node cena-falada/ferramentas/testar-pagina.js telas. Os estados rodam em paralelo (TESTE_PARALELO,
+// padrão 4) e cada um que termina mostra o andamento. Cada modo leva menos de 100 s; tudo também, com 4 em paralelo.
 // TESTE_VERBOSO=1 mostra cada clique. TESTE_SO=<filtro> roda só os estados cujo nome contém o filtro.
 'use strict';
 const path = require('path');
@@ -16,6 +19,15 @@ const WEB = path.join(__dirname, '..', 'web', 'index.html');
 const URL = 'file://' + WEB;
 const VERBOSO = !!process.env.TESTE_VERBOSO;
 const SO = process.env.TESTE_SO || '';
+const MODO = process.argv[2] || 'tudo';
+const PARALELO = Math.max(1, +process.env.TESTE_PARALELO || 4);
+const MODOS = {
+  telas: n => !n.startsWith('projeto-'),
+  abas: n => n.startsWith('projeto-') && !/-faixa/.test(n),
+  faixas: n => /^projeto-.*-faixa/.test(n),
+  tudo: () => true
+};
+if (!MODOS[MODO]) { console.log('Modo desconhecido: ' + MODO + '. Use telas, abas, faixas ou tudo.'); process.exit(1); }
 
 // Estados de partida: nome e código que roda na página para chegar lá.
 const abrir = id => "abrirProjeto(projetos.find(p => p.id === '" + id + "'));";
@@ -165,8 +177,11 @@ async function fecharJanela(pg) {
   const janelasVistas = new Set();
   const normal = s => s.replace(/\d+/g, 'N').replace(/:.*$/, m => m.slice(0, 40));
 
-  for (const [nome, prep] of ESTADOS) {
-    if (SO && !nome.includes(SO)) continue;
+  const fila = ESTADOS.filter(([nome]) => MODOS[MODO](nome) && (!SO || nome.includes(SO)));
+  const total = fila.length;
+  let feitos = 0;
+  async function rodarEstado(nome, prep) {
+    const t1 = Date.now();
     const erros = [];
     const { ctx, pg } = await novaPagina(browser, erros);
     const preparar = async () => {
@@ -178,7 +193,7 @@ async function fecharJanela(pg) {
       return e;
     };
     const ePrep = await preparar();
-    if (ePrep) { falhas.push(nome + ': não abriu (' + ePrep + ')'); await ctx.close(); continue; }
+    if (ePrep) { falhas.push(nome + ': não abriu (' + ePrep + ')'); await ctx.close(); return; }
     const marcarErros = (onde) => { while (erros.length) falhas.push(nome + ', ' + onde + ': ' + erros.shift()); };
     marcarErros('ao abrir');
     const base = await pg.evaluate(situacao);
@@ -236,10 +251,16 @@ async function fecharJanela(pg) {
     await pg.waitForTimeout(100);
     marcarErros('no fim');
     await ctx.close();
+    feitos++;
+    console.log('[' + feitos + ' de ' + total + '] ' + nome + ': ' + controles.length + ' controles, ' + ((Date.now() - t1) / 1000).toFixed(1) + ' s.');
   }
+  // fila com PARALELO páginas ao mesmo tempo
+  let prox = 0;
+  const trabalhador = async () => { while (prox < fila.length) { const [nome, prep] = fila[prox++]; await rodarEstado(nome, prep); } };
+  await Promise.all(Array.from({ length: Math.min(PARALELO, fila.length) }, trabalhador));
   await browser.close();
   const unicas = [...new Set(falhas)];
-  console.log('Varredura da página: ' + estadosFeitos + ' estados, ' + cliques + ' cliques (' + janelasVarridas + ' dentro de janelas), ' + unicas.length + ' falhas, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s.');
+  console.log('Varredura da página (' + MODO + '): ' + estadosFeitos + ' estados, ' + cliques + ' cliques (' + janelasVarridas + ' dentro de janelas), ' + unicas.length + ' falhas, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s.');
   unicas.forEach(f => console.log('FALHA: ' + f));
   process.exit(unicas.length ? 1 : 0);
 })().catch(e => { console.log('O teste quebrou: ' + (e && e.stack || e)); process.exit(1); });

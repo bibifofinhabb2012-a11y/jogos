@@ -227,7 +227,7 @@ window.fotoClipe = (id, json, erro) => {
     imagem: true, movimento: 'aproximar', volume: 100, textos: [], origem: 'foto', quando: Date.now(), desc: pd.desc };
   p.clipes.push(c); salvar();
   abrirProjeto(p, 'clipe-' + c.id);
-  anunciar('Foto posta no fim do vídeo, como clipe ' + p.clipes.length + ': 3 segundos, aproximando devagar. Abra o clipe para mudar o tempo e o movimento, ou use Mover para antes.');
+  anunciar('Foto posta no fim do vídeo, como cena ' + p.clipes.length + ': 3 segundos, aproximando devagar. Abra a cena para mudar o tempo e o movimento, ou use Mover para antes.');
 };
 function previaFotoClipe() {
   const c = C();
@@ -257,7 +257,7 @@ const dolar = v => 'US$ ' + v.toFixed(2).replace('.', ',');
 function abrirIA(foco) {
   const sel = $('ia-comeco'); sel.textContent = '';
   const ops = [['nada', 'Só pelo texto']];
-  P.clipes.forEach((c, i) => ops.push(['clipe:' + i, 'Continuando a partir do fim do clipe ' + (i + 1) + (c.desc ? ': ' + c.desc.replace(/\s+/g, ' ').slice(0, 80) : '')]));
+  P.clipes.forEach((c, i) => ops.push(['clipe:' + i, 'Continuando a partir do fim da cena ' + (i + 1) + (c.desc ? ': ' + c.desc.replace(/\s+/g, ' ').slice(0, 80) : '')]));
   ops.push(['foto', 'A partir de uma foto da galeria']);
   opcoes(sel, ops);
   sel.value = CFG.iaComeco && ops.some(o => o[0] === CFG.iaComeco) ? CFG.iaComeco : 'nada';
@@ -268,10 +268,10 @@ function abrirIA(foco) {
 function desenharIA() {
   const q = $('ia-qualidade').value, d = +$('ia-duracao').value;
   const v = PRECO_IA[q] * d;
-  $('ia-preco').textContent = 'Custo aproximado: ' + dolar(v) + ' por clipe, cobrado pelo Google na sua conta.';
+  $('ia-preco').textContent = 'Custo aproximado: ' + dolar(v) + ' por cena, cobrado pelo Google na sua conta.';
   $('b-ia-foto').hidden = $('ia-comeco').value !== 'foto';
   $('b-ia-foto').textContent = iaFoto ? 'Trocar a foto (agora: ' + (iaFoto.nome || 'foto') + ')' : 'Escolher a foto';
-  if (!iaPedindo) $('b-ia-criar').textContent = 'Criar o clipe, cerca de ' + dolar(v);
+  if (!iaPedindo) $('b-ia-criar').textContent = 'Criar a cena, cerca de ' + dolar(v);
   $('b-ia-criar').hidden = !!iaPedindo; $('b-ia-cancelar').hidden = !iaPedindo;
 }
 for (const id of ['ia-formato', 'ia-duracao', 'ia-qualidade', 'ia-comeco']) $(id).onchange = () => {
@@ -312,16 +312,16 @@ window.videoIA = (id, json, erro) => {
   if (!pd || pd.id !== id) return;
   iaPedindo = null;
   if (telaAtual === 'ia') desenharIA();
-  if (erro) { situacaoIA('Não deu certo: ' + erro); if (telaAtual !== 'ia') anunciar('O clipe com IA não deu certo: ' + erro); return; }
+  if (erro) { situacaoIA('Não deu certo: ' + erro); if (telaAtual !== 'ia') anunciar('A cena com IA não deu certo: ' + erro); return; }
   const info = JSON.parse(json), p = projetos.find(x => x.id === pd.projeto);
-  if (!p) { anunciar('O clipe ficou pronto, mas o projeto foi apagado.'); return; }
+  if (!p) { anunciar('A cena ficou pronta, mas o projeto foi apagado.'); return; }
   if (P === p) lembrar();
   const c = clipeDe(info, 'ia');
   c.prompt = pd.pedido;
   p.clipes.splice(Math.min(pd.depoisDe + 1, p.clipes.length), 0, c);
   salvar();
   const n = p.clipes.indexOf(c) + 1;
-  const t = 'Clipe com IA pronto: virou o clipe ' + n + ' de ' + p.nome + ', com ' + falarTempo(duracaoClipe(c)) + '. Descrevendo o que apareceu…';
+  const t = 'Cena com IA pronta: virou a cena ' + n + ' de ' + p.nome + ', com ' + falarTempo(duracaoClipe(c)) + '. Descrevendo o que apareceu…';
   situacaoIA(t);
   if (P === p && telaAtual === 'projeto') desenharProjeto();
   // descreve sozinho: é o único jeito de saber se a IA fez o que foi pedido

@@ -194,7 +194,7 @@ final class Webcam {
         android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         h.post(() -> {
             try {
-                if (processando != null) throw new Exception("o celular já está processando outro clipe");
+                if (processando != null) throw new Exception("o celular já está processando outra cena");
                 JSONObject p = new JSONObject(json);
                 androidx.media3.transformer.Composition comp = Exportador.montar(tela, p, 0);
                 File saida = new File(pastaEstudio(), "pronto-" + id + ".mp4");

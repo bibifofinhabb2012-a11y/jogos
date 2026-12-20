@@ -200,7 +200,11 @@ public class TelaCursorProjeto extends ComponentActivity {
         rolagem.addView(raiz);
         setContentView(rolagem);
 
-        try { aplicar(new JSONObject(getIntent().getStringExtra("projeto")), -1); }
+        try {
+            String pj = getIntent().getStringExtra("projeto");
+            if (pj == null || pj.isEmpty()) throw new Exception("a página não mandou o projeto");
+            aplicar(new JSONObject(pj), -1);
+        }
         catch (Exception e) { dizer("Não consegui abrir o projeto: " + e.getMessage(), "Não consegui abrir o projeto: " + e.getMessage()); return; }
         dizer(nomeProjeto + ": " + cenas.size() + (cenas.size() == 1 ? " cena, " : " cenas, ") + falarTempo(total) + ". " + falarPos(barra.getProgress()),
                 cenas.size() + " cenas, " + falarTempo(total) + ".");

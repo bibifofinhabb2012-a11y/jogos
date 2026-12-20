@@ -7,7 +7,7 @@ const ESPERA_RESTAURAR = 10000;
 let lixeira = null;   // { p, pos, timer }
 
 function resumoProjeto(p) {
-  return p.nome + ': ' + (p.clipes.length === 1 ? '1 clipe' : p.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(p)) + '.';
+  return p.nome + ': ' + (p.clipes.length === 1 ? '1 cena' : p.clipes.length + ' cenas') + ', ' + falarTempo(duracaoProjeto(p)) + '.';
 }
 function itemProjeto(p) {
   const d = document.createElement('div'); d.className = 'item-projeto';

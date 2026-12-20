@@ -143,12 +143,12 @@ window.gravacaoTerminou = json => {
   if (!p) { p = novoProjeto(); destinoGravacao = p; }
   P = p; lembrar();
   p.clipes.push(clipeDe(o, 'gravado')); salvar();
-  const t = (bloqueio ? 'A tela bloqueou, então a gravação parou e a câmera desligou. ' : '') + 'Guardado: clipe ' + p.clipes.length + ', de ' + falarTempo(o.duracao) + ', no projeto ' + p.nome + '.' + (o.erro ? ' Aviso da câmera: ' + o.erro : '') + ' Pode gravar outro, ou voltar para editar.';
+  const t = (bloqueio ? 'A tela bloqueou, então a gravação parou e a câmera desligou. ' : '') + 'Guardada: cena ' + p.clipes.length + ', de ' + falarTempo(o.duracao) + ', no projeto ' + p.nome + '.' + (o.erro ? ' Aviso da câmera: ' + o.erro : '') + ' Pode gravar outra, ou voltar para editar.';
   $('gr-situacao').textContent = t; anunciar(t);
 };
 function botaoPausar() {
   if (!gravando || !A) return;
-  if (!pausado) { A.pausarGravacao(); pausado = true; $('b-pausar').textContent = 'Continuar'; anunciar('Pausado. O que vier depois continua no mesmo clipe.'); }
+  if (!pausado) { A.pausarGravacao(); pausado = true; $('b-pausar').textContent = 'Continuar'; anunciar('Pausado. O que vier depois continua na mesma cena.'); }
   else { A.continuarGravacao(); pausado = false; $('b-pausar').textContent = 'Pausar'; anunciar('Gravando de novo.'); }
 }
 function sairDaGravacao() {
@@ -275,7 +275,7 @@ function textoFundo(f) {
 }
 function usarFundo(f) {
   lembrar(); P.fundo = f; salvar(); desenharProjeto();
-  const t = textoFundo(f) + ' Vale para todos os clipes; dá para desligar em cada clipe.';
+  const t = textoFundo(f) + ' Vale para todas as cenas; dá para desligar em cada cena.';
   $('fu-atual').textContent = textoFundo(f);
   situacaoFundo(t);
   if ((f.tipo === 'imagem' || f.tipo === 'video') && !f.desc && CFG.descricao === 'ia' && CFG.chave) setTimeout(() => { if (P && P.fundo === f) descreverFundo(); }, 1500);

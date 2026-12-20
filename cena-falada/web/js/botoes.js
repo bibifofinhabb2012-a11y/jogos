@@ -94,7 +94,7 @@ $('b-pr-importar').onclick = () => { destinoArquivos = P; if (A) A.escolherVideo
 $('b-exportar').onclick = () => { pararMusica(); abrirExportar(); };
 $('b-fundo').onclick = () => { pararMusica(); abrirFundo(); };
 $('b-desc-fundo').onclick = descreverFundo;
-$('b-tirar-fundo').onclick = () => { lembrar(); P.fundo = null; salvar(); desenharProjeto(); anunciar('Fundo tirado. Os clipes voltam ao fundo real.'); };
+$('b-tirar-fundo').onclick = () => { lembrar(); P.fundo = null; salvar(); desenharProjeto(); anunciar('Fundo tirado. As cenas voltam ao fundo real.'); };
 $('b-fu-desfocar').onclick = () => usarFundo({ tipo: 'desfocar' });
 $('b-fu-cor').onclick = () => { const s = $('fu-cor'); usarFundo({ tipo: 'cor', cor: s.value, nomeCor: s.options[s.selectedIndex].text.toLowerCase() }); };
 $('b-fu-galeria').onclick = () => { if (A) A.escolherFundo(); };
@@ -122,7 +122,7 @@ $('b-projeto-criar').onclick = async () => {
   if (n === null) return;
   const p = novoProjeto(n.trim() || undefined);
   abrirProjeto(p);
-  anunciar('Projeto ' + p.nome + ' criado. Ele está vazio: grave, traga clipes ou use a montagem.');
+  anunciar('Projeto ' + p.nome + ' criado. Ele está vazio: grave, traga cenas ou use a montagem.');
 };
 
 $('b-tocar').onclick = () => {
@@ -130,7 +130,7 @@ $('b-tocar').onclick = () => {
   if (A.tocando()) { A.pausar(); $('b-tocar').textContent = 'Tocar'; anunciar('Parado em ' + falarTempo(pos()) + '.'); }
   else { A.tocar(); $('b-tocar').textContent = 'Parar'; }
 };
-window.clipeAcabou = () => { $('b-tocar').textContent = 'Tocar'; if (telaAtual === 'clipe') anunciar('Fim do clipe.'); };
+window.clipeAcabou = () => { $('b-tocar').textContent = 'Tocar'; if (telaAtual === 'clipe') anunciar('Fim da cena.'); };
 window.trechoAcabou = () => { $('b-tocar').textContent = 'Tocar'; anunciar('Fim do trecho.'); };
 window.tocadorErro = m => anunciar('Não consegui tocar: ' + m);
 $('b-v5').onclick = () => andar(-5000);
@@ -148,7 +148,7 @@ $('b-ir').onclick = async () => {
   if (A) A.irPara(alvo);
   anunciar(falarTempo(alvo) + '.');
 };
-$('b-inicio-clipe').onclick = () => { if (A) A.irPara(0); anunciar('Começo do clipe.'); };
+$('b-inicio-clipe').onclick = () => { if (A) A.irPara(0); anunciar('Começo da cena.'); };
 $('b-desc-momento').onclick = () => descrever('momento');
 $('b-desc-clipe').onclick = () => descrever('clipe');
 // Sem argumento de propósito: o clique entregaria o evento no lugar da posição (o cursor nativo passa a posição dele).

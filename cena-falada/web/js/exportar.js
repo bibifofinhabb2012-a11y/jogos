@@ -82,7 +82,7 @@ function abrirExportar() {
   if (!P.clipes.length) return;
   $('ex-nome').value = P.nome;
   if (P.formato) $('ex-formato').value = P.formato;
-  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (n => n ? ', ' + (n === 1 ? '1 faixa de áudio' : n + ' faixas de áudio') : '')(faixasDe(P).filter(f => f.trechos.length).length) + '.';
+  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 cena' : P.clipes.length + ' cenas') + ', ' + falarTempo(duracaoProjeto(P)) + (n => n ? ', ' + (n === 1 ? '1 faixa de áudio' : n + ' faixas de áudio') : '')(faixasDe(P).filter(f => f.trechos.length).length) + '.';
   desenharDireitos();
   $('ex-progresso').hidden = true; $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = $('b-revisar-pronto').hidden = true; $('ex-revisao').hidden = true;
   $('b-comecar-export').hidden = false; $('b-cancelar-export').hidden = true;
@@ -153,7 +153,7 @@ function clipeNaHora(ms) {
 }
 function textoRevisao(r) {
   const L = [], db = x => 'menos ' + Math.abs(Math.round(x)) + ' decibéis';
-  const onde = (de, ate) => 'de ' + falarTempo(de) + ' a ' + falarTempo(ate) + (clipeNaHora(de + 1) ? ', no clipe ' + clipeNaHora(de + 1) : '');
+  const onde = (de, ate) => 'de ' + falarTempo(de) + ' a ' + falarTempo(ate) + (clipeNaHora(de + 1) ? ', na cena ' + clipeNaHora(de + 1) : '');
   if (r.semSom) L.push('O vídeo não tem trilha de som.');
   if (r.mudoTodo) L.push('O som está mudo do começo ao fim.');
   if (r.escuroTodo) L.push('A imagem está escura o tempo todo.');
@@ -166,7 +166,7 @@ function textoRevisao(r) {
   lista('preto', { um: 'Tela preta', varios: 'Tela preta em N trechos:' });
   lista('mudo', { um: 'Sem nenhum som', varios: 'Sem nenhum som em N trechos:' });
   lista('estourado', { um: 'Som estourado, cortado no máximo,', varios: 'Som estourado em N trechos:' });
-  if (!r.semSom && !r.mudoTodo && r.mediaDb < -30) L.push('O volume está baixo, média de ' + db(r.mediaDb) + '. Dá para subir o volume dos clipes ou da música.');
+  if (!r.semSom && !r.mudoTodo && r.mediaDb < -30) L.push('O volume está baixo, média de ' + db(r.mediaDb) + '. Dá para subir o volume das cenas ou da música.');
   if (!L.length) return 'Revisão: não achei tela preta, trechos mudos nem som estourado. Volume médio ' + db(r.mediaDb) + ', pico ' + db(r.picoDb) + '.';
   const tem = (r.achados || []).some(a => a.tipo === 'preto');
   return 'Revisão: ' + L.join(' ') + (tem ? ' Se a tela preta é de uma entrada ou saída que você pôs, está certo.' : '');

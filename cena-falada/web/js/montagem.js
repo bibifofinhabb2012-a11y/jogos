@@ -383,13 +383,13 @@ function construirMontagem(plano) {
     ocasiao: $('mt-ocasiao').value, titulo: $('mt-titulo').value, comeco: $('mt-comeco').value, volMusica: +$('mt-vol-musica').value, resumo, quando: Date.now() };
   salvar();
   abrirProjeto(p, 'pr-montagem');
-  anunciar('Pronto. ' + resumo + ' Use Tocar o projeto inteiro para ver e ouvir, ou abra cada clipe para mudar.');
+  anunciar('Pronto. ' + resumo + ' Use Tocar o projeto inteiro para ver e ouvir, ou abra cada cena para mudar.');
 }
 
 // ---- botões da montagem ----
 $('b-montagem-novo').onclick = () => abrirMontagem(null);
 $('b-pr-montagem').onclick = () => {
-  if (!P.clipes.length && !(P.montagem && P.montagem.itens)) { anunciar('O projeto ainda não tem clipes. Use a Montagem rápida do início para escolher fotos e vídeos.'); return; }
+  if (!P.clipes.length && !(P.montagem && P.montagem.itens)) { anunciar('O projeto ainda não tem cenas. Use a Montagem rápida do início para escolher fotos e vídeos.'); return; }
   abrirMontagem(P);
 };
 $('b-mt-escolher').onclick = () => { if (A) A.escolherMontagem(); };

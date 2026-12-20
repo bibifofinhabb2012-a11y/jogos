@@ -249,6 +249,12 @@ rodar('Módulos', async t => {
         for (const a of ['aria-label', 'title', 'placeholder', 'alt']) if (e.getAttribute(a) && /\bclipes?\b/i.test(e.getAttribute(a))) textos.push(id + ' [' + a + ']: ' + e.getAttribute(a).slice(0, 90));
       }
     }
+    // a página inteira, mesmo o que está escondido agora (outras telas, ajuda, opções de listas)
+    for (const e of document.body.querySelectorAll('*')) {
+      if (e.closest('script') || e.closest('style')) continue;
+      for (const n of e.childNodes) if (n.nodeType === 3 && /\bclipes?\b/i.test(n.textContent)) textos.push('página: ' + n.textContent.trim().slice(0, 90));
+      for (const a of ['aria-label', 'title', 'placeholder', 'alt']) if (e.getAttribute(a) && /\bclipes?\b/i.test(e.getAttribute(a))) textos.push('página [' + a + ']: ' + e.getAttribute(a).slice(0, 90));
+    }
     return [...new Set(textos)];
   });
   t.conferir('R9: nenhuma tela de edição fala "clipe"', r9.length === 0, r9.slice(0, 12));

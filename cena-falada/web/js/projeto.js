@@ -13,7 +13,7 @@ function descricaoCurta(c) {
 function desenharProjeto() {
   const voltaFoco = guardarFoco();
   $('t-projeto').textContent = P.nome;
-  $('pr-resumo').textContent = (P.clipes.length ? (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + ' no total.' : 'Ainda sem clipes. Grave ou traga da galeria.');
+  $('pr-resumo').textContent = (P.clipes.length ? (P.clipes.length === 1 ? '1 cena' : P.clipes.length + ' cenas') + ', ' + falarTempo(duracaoProjeto(P)) + ' no total.' : 'Ainda sem cenas. Grave ou traga da galeria.');
   const l = $('lista-clipes'); l.textContent = '';
   P.clipes.forEach((c, i) => {
     const b = document.createElement('button');
@@ -21,14 +21,14 @@ function desenharProjeto() {
     const textos = c.textos.length ? ', ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '';
     const vol = c.volume !== 100 ? ', som em ' + c.volume + ' por cento' : '';
     const ef = resumoEfeitos(c);
-    b.textContent = 'Cena ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'youtube' ? ', do YouTube' : c.origem === 'ia' ? ', criado por IA' : c.origem === 'foto' || (c.origem === 'montagem' && c.imagem) ? ', foto' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
+    b.textContent = 'Cena ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'youtube' ? ', do YouTube' : c.origem === 'ia' ? ', criada por IA' : c.origem === 'foto' || (c.origem === 'montagem' && c.imagem) ? ', foto' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
     l.appendChild(itemComAcoes(b, 'a cena ' + (i + 1), () => acoesDaCena(c.id)));
   });
   migrarProjetoFaixas(P);
   $('pr-montagem').hidden = !P.montagem;
   $('pr-montagem').textContent = P.montagem ? P.montagem.resumo : '';
-  $('b-pr-montagem').textContent = P.montagem ? 'Montar de novo: outro estilo, música, ordem ou frases' : 'Montagem rápida com os clipes deste projeto';
+  $('b-pr-montagem').textContent = P.montagem ? 'Montar de novo: outro estilo, música, ordem ou frases' : 'Montagem rápida com as cenas deste projeto';
   $('b-pr-slides').hidden = !P.slides;
   $('pr-fundo').textContent = textoFundo(P.fundo);
   $('b-fundo').textContent = P.fundo ? 'Trocar o fundo' : 'Escolher um fundo';

@@ -13,12 +13,12 @@ function estadoCursor(posNova) {
 $('b-cursor-clipe').onclick = () => {
   if (!A || !A.abrirCursorClipe) { anunciar('O cursor de precisão só existe no app instalado.'); return; }
   const c = C();
-  if (!c || c.imagem) { anunciar('O cursor de precisão é só para clipes de vídeo.'); return; }
+  if (!c || c.imagem) { anunciar('O cursor de precisão é só para cenas de vídeo.'); return; }
   A.abrirCursorClipe(JSON.stringify(estadoCursor(pos())));
 };
 window.cursorAcao = (acao, p) => {
   if (!A) return;
-  if (!P || iClipe < 0 || !C() || C().imagem) { A.cursorAtualizar('', 'O clipe não está aberto no app. Feche o cursor e abra de novo pelo clipe.'); return; }
+  if (!P || iClipe < 0 || !C() || C().imagem) { A.cursorAtualizar('', 'A cena não está aberta no app. Feche o cursor e abra de novo pela cena.'); return; }
   p = Math.round(+p || 0);
   const mudanca = () => JSON.stringify([C().ini, C().fim, P.clipes.length]);
   const antes = mudanca();
@@ -37,7 +37,7 @@ window.cursorAcao = (acao, p) => {
       const id = C().id;
       if (desfazer()) {
         const i = P.clipes.findIndex(c => c.id === id);
-        if (i < 0) { if (A) A.fecharTocador(); abrirProjeto(P); anunciar('Esse clipe deixou de existir. Voltando ao projeto.'); fechar = true; }
+        if (i < 0) { if (A) A.fecharTocador(); abrirProjeto(P); anunciar('Essa cena deixou de existir. Voltando ao projeto.'); fechar = true; }
         else { iClipe = i; recarregarTocador(0); desenharClipe(); }
       }
     } else anunciar('Ação desconhecida: ' + acao + '.');
@@ -48,7 +48,7 @@ window.cursorAcao = (acao, p) => {
 };
 window.cursorFechou = () => {
   if (telaAtual !== 'clipe' || !P || iClipe < 0 || !C()) return;
-  anunciar('De volta ao clipe ' + (iClipe + 1) + '.');
+  anunciar('De volta à cena ' + (iClipe + 1) + '.');
   setTimeout(() => { const b = $('b-cursor-clipe'); if (b && !b.hidden) b.focus(); }, 350);
 };
 $('cl-volume').onchange = () => {
@@ -62,14 +62,14 @@ $('cl-acessorio').onchange = () => { const v = $('cl-acessorio').value; mudarEfe
 $('cl-brilho').onchange = () => mudarEfeito('brilho', +$('cl-brilho').value, 'Brilho ' + $('cl-brilho').options[$('cl-brilho').selectedIndex].text.toLowerCase() + '.');
 $('cl-contraste').onchange = () => mudarEfeito('contraste', +$('cl-contraste').value, 'Contraste ' + $('cl-contraste').options[$('cl-contraste').selectedIndex].text.toLowerCase() + '.');
 $('cl-zoom').onchange = () => mudarEfeito('zoom', +$('cl-zoom').value, $('cl-zoom').options[$('cl-zoom').selectedIndex].text + '. Confira com "Descrever" no vídeo exportado se ninguém ficou cortado.');
-$('cl-velocidade').onchange = () => { const v = +$('cl-velocidade').value; mudarEfeito('velocidade', v, $('cl-velocidade').options[$('cl-velocidade').selectedIndex].text + '. O clipe fica com ' + falarTempo(duracaoClipe(C()) / v) + '.'); };
+$('cl-velocidade').onchange = () => { const v = +$('cl-velocidade').value; mudarEfeito('velocidade', v, $('cl-velocidade').options[$('cl-velocidade').selectedIndex].text + '. A cena fica com ' + falarTempo(duracaoClipe(C()) / v) + '.'); };
 $('cl-entrada').onchange = () => mudarEfeito('entrada', +$('cl-entrada').value, 'Entrada: ' + $('cl-entrada').options[$('cl-entrada').selectedIndex].text.toLowerCase() + '.');
 $('cl-saida').onchange = () => mudarEfeito('saida', +$('cl-saida').value, 'Saída: ' + $('cl-saida').options[$('cl-saida').selectedIndex].text.toLowerCase() + '.');
-$('cl-usa-fundo').onchange = () => { lembrar(); C().fundo = $('cl-usa-fundo').value === 'sim'; salvar(); desenharClipe(); anunciar(C().fundo ? 'Este clipe usa o fundo do projeto.' : 'Este clipe mantém o fundo real.'); };
+$('cl-usa-fundo').onchange = () => { lembrar(); C().fundo = $('cl-usa-fundo').value === 'sim'; salvar(); desenharClipe(); anunciar(C().fundo ? 'Esta cena usa o fundo do projeto.' : 'Esta cena mantém o fundo real.'); };
 $('cl-pulso').onchange = () => mudarEfeito('pulsoLigado', $('cl-pulso').value === 'sim', $('cl-pulso').value === 'sim' ? 'Zoom no ritmo ligado. Aparece no vídeo exportado e em Tocar o projeto inteiro.' : 'Zoom no ritmo desligado.');
 $('cl-abaixar').onchange = () => {
   lembrar(); C().abaixarMusica = $('cl-abaixar').value === 'sim'; salvar(); desenharClipe();
-  anunciar(C().abaixarMusica ? 'A música fica mais baixa durante este clipe.' : 'Música normal neste clipe.');
+  anunciar(C().abaixarMusica ? 'A música fica mais baixa durante esta cena.' : 'Música normal nesta cena.');
 };
 function mudarTransicao() {
   const c = C(), tipo = $('cl-transicao').value;
@@ -84,7 +84,7 @@ $('cl-trans-dur').onchange = mudarTransicao;
 $('b-tirar-efeitos').onclick = () => {
   lembrar(); const c = C(); c.efeitos = {}; delete c.transicao; salvar();
   if (A) A.velocidadeTocador(1);
-  desenharClipe(); anunciar('Efeitos tirados deste clipe.');
+  desenharClipe(); anunciar('Efeitos tirados desta cena.');
 };
 $('b-novo-texto').onclick = () => abrirTexto(-1);
 $('b-salvar-texto').onclick = guardarTexto;
@@ -98,7 +98,7 @@ function trocarDeLugar(d) {
   lembrar('mover a cena ' + (iClipe + 1));
   [P.clipes[iClipe], P.clipes[j]] = [P.clipes[j], P.clipes[iClipe]];
   iClipe = j; salvar(); desenharClipe();
-  anunciar('Agora é o clipe ' + (iClipe + 1) + ' de ' + P.clipes.length + '.');
+  anunciar('Agora é a cena ' + (iClipe + 1) + ' de ' + P.clipes.length + '.');
 }
 $('b-mover-antes').onclick = () => trocarDeLugar(-1);
 $('b-mover-depois').onclick = () => trocarDeLugar(1);

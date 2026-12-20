@@ -14,7 +14,7 @@ function abrirClipe(i, foco) {
 }
 function desenharClipe() {
   const c = C();
-  $('t-clipe').textContent = 'Clipe ' + (iClipe + 1) + ' de ' + P.clipes.length;
+  $('t-clipe').textContent = 'Cena ' + (iClipe + 1) + ' de ' + P.clipes.length;
   $('cl-resumo').textContent = falarTempo(duracaoClipe(c)) + (vel(c) !== 1 ? ' de gravação, ' + falarTempo(duracaoFinal(c)) + ' no vídeo pela velocidade' : '') + (c.fonteDur && duracaoClipe(c) < c.fonteDur - 200 ? ', cortado de uma gravação de ' + falarTempo(c.fonteDur) : '') + '.';
   $('cl-volume').value = String(c.volume);
   const ef = c.efeitos || {};
@@ -41,7 +41,7 @@ function desenharClipe() {
   $('cl-trans-dur').hidden = $('rot-trans-dur').hidden = iClipe === 0 || tr.tipo === 'nenhuma';
   $('cl-usa-fundo').hidden = $('rot-usa-fundo').hidden = !P.fundo;
   const r = resumoEfeitos(c);
-  $('cl-efeitos').textContent = r ? 'Neste clipe: ' + r + '.' : 'Sem efeitos.';
+  $('cl-efeitos').textContent = r ? 'Nesta cena: ' + r + '.' : 'Sem efeitos.';
   $('b-ouvir-trecho').hidden = $('b-tirar-trecho').hidden = !(marcaA !== null && marcaB !== null);
   // 4.1: nada de disabled (o TalkBack perde o foco); no limite, a fala diz que já chegou
   $('b-mover-antes').disabled = $('b-mover-depois').disabled = false;
@@ -81,21 +81,21 @@ function moverTextos(c, desloc, limite) {
 }
 function comecarAqui(p = pos()) {
   const c = C();
-  if (p < 100) { anunciar('Você está no começo do clipe. Avance até o ponto onde ele deve começar.'); return; }
+  if (p < 100) { anunciar('Você está no começo da cena. Avance até o ponto onde ela deve começar.'); return; }
   lembrar();
   c.ini += p; moverTextos(c, p, duracaoClipe(c));
   salvar(); recarregarTocador(0); desenharClipe();
-  anunciar('Cortado. Tirei ' + falarTempo(p) + ' do começo. O clipe agora tem ' + falarTempo(duracaoClipe(c)) + '.');
+  anunciar('Cortado. Tirei ' + falarTempo(p) + ' do começo. A cena agora tem ' + falarTempo(duracaoClipe(c)) + '.');
 }
 function terminarAqui(p = pos()) {
   const c = C();
-  if (duracaoClipe(c) - p < 100) { anunciar('Você está no fim do clipe. Volte até o ponto onde ele deve terminar.'); return; }
-  if (p < 100) { anunciar('Você está no começo: o clipe ficaria vazio. Para tirar o clipe todo, use Apagar este clipe.'); return; }
+  if (duracaoClipe(c) - p < 100) { anunciar('Você está no fim da cena. Volte até o ponto onde ela deve terminar.'); return; }
+  if (p < 100) { anunciar('Você está no começo: a cena ficaria vazia. Para tirar a cena toda, use Apagar esta cena.'); return; }
   lembrar();
   const tirado = duracaoClipe(c) - p;
   c.fim = c.ini + p; moverTextos(c, 0, p);
   salvar(); recarregarTocador(Math.max(0, p - 3000)); desenharClipe();
-  anunciar('Cortado. Tirei ' + falarTempo(tirado) + ' do fim. O clipe agora tem ' + falarTempo(duracaoClipe(c)) + '.');
+  anunciar('Cortado. Tirei ' + falarTempo(tirado) + ' do fim. A cena agora tem ' + falarTempo(duracaoClipe(c)) + '.');
 }
 function dividirEm(c, p) {
   const b = Object.assign({}, c, { id: novoId(), ini: c.ini + p, textos: c.textos.map(t => Object.assign({}, t)), desc: '' });
@@ -110,12 +110,12 @@ function dividirEm(c, p) {
 }
 function dividir(p = pos()) {
   const c = C();
-  if (p < 100 || duracaoClipe(c) - p < 100) { anunciar('Pare num ponto do meio do clipe para dividir.'); return; }
+  if (p < 100 || duracaoClipe(c) - p < 100) { anunciar('Pare num ponto do meio da cena para dividir.'); return; }
   lembrar();
   const b = dividirEm(c, p);
   P.clipes.splice(iClipe + 1, 0, b);
   salvar(); recarregarTocador(0); desenharClipe();
-  anunciar('Dividido. Este clipe ficou com ' + falarTempo(duracaoClipe(c)) + ', e o clipe ' + (iClipe + 2) + ' com ' + falarTempo(duracaoClipe(b)) + '.');
+  anunciar('Dividido. Esta cena ficou com ' + falarTempo(duracaoClipe(c)) + ', e a cena ' + (iClipe + 2) + ' com ' + falarTempo(duracaoClipe(b)) + '.');
 }
 function tirarTrecho() {
   if (marcaA === null || marcaB === null) return;
@@ -124,7 +124,7 @@ function tirarTrecho() {
   if (b - a < 100) { anunciar('O trecho marcado é curto demais.'); return; }
   lembrar();
   const tirado = b - a;
-  if (a < 100 && d - b < 100) { anunciar('O trecho é o clipe inteiro. Use Apagar este clipe.'); historico[P.id].pop(); return; }
+  if (a < 100 && d - b < 100) { anunciar('O trecho é a cena inteira. Use Apagar esta cena.'); historico[P.id].pop(); return; }
   if (a < 100) { c.ini += b; moverTextos(c, b, duracaoClipe(c)); }
   else if (d - b < 100) { c.fim = c.ini + a; moverTextos(c, 0, a); }
   else {
@@ -134,7 +134,7 @@ function tirarTrecho() {
   }
   marcaA = marcaB = null;
   salvar(); recarregarTocador(Math.max(0, Math.min(a, duracaoClipe(c)) - 3000)); desenharClipe();
-  anunciar('Tirei ' + falarTempo(tirado) + '.' + (P.clipes[iClipe + 1] && a >= 100 && d - b >= 100 ? ' O que vinha depois do trecho virou o clipe ' + (iClipe + 2) + ', logo em seguida.' : ''));
+  anunciar('Tirei ' + falarTempo(tirado) + '.' + (P.clipes[iClipe + 1] && a >= 100 && d - b >= 100 ? ' O que vinha depois do trecho virou a cena ' + (iClipe + 2) + ', logo em seguida.' : ''));
 }
 
 // ---------- descrever ----------
@@ -210,14 +210,14 @@ function abrirTexto(k) {
     $('tx-texto').value = ''; $('tx-dur').value = '3000'; $('tx-pos').value = 'base'; $('tx-tam').value = 'medio';
     const u = CFG.ultimoTexto || {};
     $('tx-animacao').value = u.animacao || 'nenhuma'; $('tx-estilo').value = u.estilo || 'caixa'; $('tx-cor').value = u.cor || 'branco'; $('tx-letra').value = u.letra || 'forte';
-    $('tx-quando').textContent = 'Começa em ' + falarTempo(textoEm) + ' do clipe.';
+    $('tx-quando').textContent = 'Começa em ' + falarTempo(textoEm) + ' da cena.';
   } else {
     const t = c.textos[k]; textoEm = t.ini;
     $('tx-texto').value = t.texto; $('tx-dur').value = String(t.dur); $('tx-pos').value = t.posicao; $('tx-tam').value = t.tamanho;
     $('tx-animacao').value = t.animacao || 'nenhuma'; $('tx-estilo').value = t.estilo || 'caixa'; $('tx-cor').value = t.cor || 'branco'; $('tx-letra').value = t.letra || 'forte';
     // durações que não estão na lista (as da montagem) entram como opção
     if ($('tx-dur').value !== String(t.dur)) { const o = document.createElement('option'); o.value = t.dur; o.textContent = falarTempo(t.dur); $('tx-dur').appendChild(o); $('tx-dur').value = String(t.dur); }
-    $('tx-quando').textContent = 'Começa em ' + falarTempo(t.ini) + ' do clipe.';
+    $('tx-quando').textContent = 'Começa em ' + falarTempo(t.ini) + ' da cena.';
   }
   $('b-apagar-texto').hidden = k < 0;
   if (A) A.pausar();

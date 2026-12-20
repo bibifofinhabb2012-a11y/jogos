@@ -117,13 +117,7 @@ $('b-porta-gravar').onclick = () => mostrar('gravarmenu');
 $('b-voltar-gravarmenu').onclick = () => mostrar('inicio', 'b-porta-gravar');
 $('b-porta-projetos').onclick = () => { desenharInicio(); mostrar('projetos'); };
 $('b-voltar-projetos').onclick = () => mostrar('inicio', 'b-porta-projetos');
-$('b-projeto-criar').onclick = async () => {
-  const n = await perguntar('Nome do projeto', '');
-  if (n === null) return;
-  const p = novoProjeto(n.trim() || undefined);
-  abrirProjeto(p);
-  anunciar('Projeto ' + p.nome + ' criado. Ele está vazio: grave, traga cenas ou use a montagem.');
-};
+$('b-projeto-criar').onclick = () => criarProjetoRapido();
 
 $('b-tocar').onclick = () => {
   if (!A) return;

@@ -22,6 +22,8 @@
 <!-- ============ INÍCIO ============ -->
 <section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
   <header class="marca"><h1 id="t-inicio" tabindex="-1">Linear Video</h1><p class="lema">Tudo vira um projeto, e o projeto vira um vídeo</p></header>
+  <button class="grande porta" id="b-porta-continuar" hidden></button>
+  <button class="grande porta" id="b-porta-fazer">Fazer um vídeo<span class="porta-desc">Escolha o que você tem e eu monto o vídeo com você, em poucos passos.</span></button>
   <button class="grande porta" id="b-porta-gravar">Gravar um vídeo<span class="porta-desc">A câmera e tudo para produzir. O vídeo entra num projeto.</span></button>
   <button class="grande porta" id="b-live-abrir">Transmissão ao vivo<span class="porta-desc">Escolha onde transmitir e converse com quem assiste.</span></button>
   <button class="grande porta" id="b-porta-projetos">Projetos<span class="porta-desc" id="porta-projetos-desc"></span></button>
@@ -504,6 +506,8 @@
       <button id="b-mini-parar" hidden>Parar</button>
       <button id="b-mini-cursor" aria-label="Cursor do projeto">Cursor</button>
       <button id="b-desfazer">Desfazer</button>
+      <button id="b-pr-faltando">O que falta?</button>
+      <button id="b-pr-exportar">Exportar</button>
       <button id="b-pr-acoes">Ações do projeto</button>
     </div>
   </div>
@@ -1172,6 +1176,8 @@
   <p id="cf-desempenho" class="caixa" hidden tabindex="-1"></p>
   <h2>Atualizações</h2>
   <p id="at-estado" class="ajuda" aria-live="polite"></p>
+  <label for="cf-dicas">Dica falada na primeira vez que você entra em cada aba do projeto</label>
+  <select id="cf-dicas"><option value="sim">Falar</option><option value="nao">Não falar</option></select>
   <button id="b-cf-exemplo">Trazer o projeto de exemplo de volta</button>
   <label for="cf-destino">Ao gravar ou trazer um vídeo</label>
   <select id="cf-destino">
@@ -1273,6 +1279,7 @@
 <script src="js/abas.js"></script>
 <script src="js/cursor-projeto.js"></script>
 <script src="js/youtube.js"></script>
+<script src="js/guia.js"></script>
 <script src="js/comeco.js"></script>
 </body>
 </html>

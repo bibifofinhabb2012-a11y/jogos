@@ -198,6 +198,7 @@ function desenharInicio() {
   const l = $('lista-projetos'); l.textContent = '';
   for (const p of projetos) l.appendChild(itemProjeto(p));
   $('sem-projetos').hidden = projetos.length > 0;
+  if (typeof atualizarPortaContinuar === 'function') atualizarPortaContinuar();
   $('porta-projetos-desc').textContent = projetos.length ? 'Você tem ' + (projetos.length === 1 ? '1 projeto' : projetos.length + ' projetos') + '. Abra um ou crie outro.' : 'Crie o primeiro projeto. Aqui ficam todos os seus vídeos em edição.';
   voltaFoco();
 }

@@ -3,6 +3,7 @@
 aplicarAparencia();
 garantirExemplo();
 desenharInicio();
+atualizarPortaContinuar();
 mostrar('inicio');
 if (A) {
   const r = A.videoRecebido();

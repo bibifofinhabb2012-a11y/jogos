@@ -216,6 +216,33 @@ Origem: teste da 4.0 no Poco. Relato: (1) busca no YouTube acha o vídeo, mas o 
 **Não será feito junto:** exportação do PC com faixas; créditos dentro do vídeo.
 **Pergunta aberta (decidida como padrão, trocável):** a música de fundo continua existindo como atalho "Pôr música" na barra, mas cria uma faixa comum.
 
+
+## Linear 4.2: criar um projeto com fluidez e o projeto de exemplo (plano de 20/12/2026, só planejado)
+
+Pedido: máxima usabilidade para quem cria um projeto só com TalkBack, e um projeto básico que já venha no app para quem não tem ideia por onde começar. Consultor e eu concordamos: primeiro um caminho curto "Fazer um vídeo" e o exemplo; só depois mexer nas 6 abas.
+
+**Fluxo ideal (5 toques):** (1) a primeira porta é "Fazer um vídeo" ou "Continuar: nome do último projeto"; (2) "O que você tem?": fotos e vídeos do celular, gravar agora, ou só uma ideia (IA); (3) o seletor do Android abre e você volta; (4) estilo da montagem com um padrão marcado e música sim ou não, tudo pulável; (5) o app fala o resumo ("40 segundos, 6 cenas, com música") com os botões Ouvir, Exportar e Ajustar no projeto. Exportar já roda a revisão e oferece compartilhar. Reaproveita a montagem rápida (`montagem.js`).
+
+**Onde hoje há passos demais:** Projetos, Criar projeto e janela que pede nome (`botoes.js`); o projeto abre vazio com 6 abas sem dizer o que fazer; a montagem fica em "Criar com ajuda"; exportar fica na última aba.
+
+**Ideias, da mais barata para a mais cara:**
+1. Nome automático (data e tipo); o nome vira a ação "Renomear". Quase zero.
+2. Projeto vazio abre na aba Mídia com o foco em trazer fotos e vídeos.
+3. "O que falta?" na barra de baixo de toda tela do projeto: fala o estado e oferece o próximo passo como botão, só com os dados do projeto.
+4. "Exportar" sempre na barra de baixo, com os ajustes da última exportação.
+5. "Continuar de onde parei": o início abre o último projeto, na mesma aba, com o foco no último item mexido.
+6. O assistente "Fazer um vídeo" (a montagem com 3 perguntas).
+7. Prévia por voz: a leitura da linha do tempo diz o que toca em cada momento; botão "Ouvir só as emendas".
+8. Nomes automáticos nas cenas pela descrição da foto (conferir antes se o app já descreve imagens).
+9. Dica curta e desligável na primeira entrada em cada aba.
+10. Voz como entrada só pelo ditado do teclado; sem comandos de voz próprios (brigam com o TalkBack).
+
+**Projeto de exemplo:** cerca de 30 s e 5 cenas. Duas fotos com texto desenhadas pelo próprio app (sem arquivo), um clipe de 5 s feito pela pessoa que desenvolve (720p, uns 400 KB), uma música CC0 de 20 s (skill `freesound`, uns 200 KB) e uma narração curta. Mostra uma transição, um texto, um marcador com nome, uma faixa com trecho repetido e os créditos. Menos de 1 MB no APK. Na primeira abertura os arquivos são copiados para a memória do app e o exemplo vira um projeto comum (não ler direto do APK: a exportação e o cursor nativo podem não abrir). Pode mexer à vontade; "Restaurar o exemplo" copia de novo. O nome começa com "Exemplo:", fica por último na lista e fala "Projeto de exemplo, mexa à vontade". Apaga com a ação de sempre e volta pelo ajuste "Mostrar o projeto de exemplo" em Configurações; uma marca com a versão do exemplo impede criar duas vezes. O exemplo nunca pode ser o "último projeto" que recebe gravações.
+
+**Riscos e testes no Poco:** arquivos do exemplo que tocam na prévia mas falham na exportação ou no cursor; `migrarProjetoFaixas` estragar o exemplo; duplicar o exemplo e apagar uma cópia levar arquivos da outra; foco perdido entre as perguntas do assistente. Medir um vídeo do zero: meta menos de 2 minutos e no máximo 8 toques; exportar o exemplo sem mexer; apagar, restaurar e duplicar; "O que falta?" em cada aba.
+
+**Ordem proposta:** 4.2a "O que falta?" + Exportar na barra + nome automático + abrir vazio na Mídia (só página, testável aqui); 4.2b "Fazer um vídeo" sobre a montagem; 4.2c projeto de exemplo (precisa dos arquivos); 4.2d "Continuar de onde parei". Decisão pendente: tela nativa só depois de testar o toque longo da lista de projetos.
+
 ## Ideias para depois
 
 - Cursor de mídia por gestos, "pegar como se pegasse na mão": deixar o jeito de tratar arquivos num projeto (fotos, vídeos, cortar, colar, mesclar) mais intuitivo, decidindo entre celular e PC pro fluxo de precisão.

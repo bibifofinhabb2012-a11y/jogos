@@ -24,6 +24,7 @@ function itemComAcoes(botao, quem, abrir) {
   botao.classList.add('proj-abrir');
   botao.oncontextmenu = ev => { ev.preventDefault(); abrir(); };
   const a = document.createElement('button'); a.className = 'proj-acoes';
+  if (botao.id) a.id = botao.id + '-acoes';   // id estável: a lista refeita devolve o foco a este botão (R4)
   a.textContent = 'Ações';
   a.setAttribute('aria-label', 'Ações d' + quem + ': ver o que dá para fazer');
   a.onclick = abrir;

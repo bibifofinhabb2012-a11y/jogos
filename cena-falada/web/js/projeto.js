@@ -11,6 +11,7 @@ function descricaoCurta(c) {
   return ' ' + (s.length > 140 ? s.slice(0, 140) + '…' : s);
 }
 function desenharProjeto() {
+  const voltaFoco = guardarFoco();
   $('t-projeto').textContent = P.nome;
   $('pr-resumo').textContent = (P.clipes.length ? (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + ' no total.' : 'Ainda sem clipes. Grave ou traga da galeria.');
   const l = $('lista-clipes'); l.textContent = '';
@@ -35,6 +36,7 @@ function desenharProjeto() {
   $('b-desc-fundo').hidden = !(P.fundo && (P.fundo.tipo === 'imagem' || P.fundo.tipo === 'video'));
   $('b-exportar').disabled = !P.clipes.length;
   desenharAbas(); atualizarMini();
+  voltaFoco();
 }
 function opcoesVolume(sel, max) {
   sel.textContent = '';

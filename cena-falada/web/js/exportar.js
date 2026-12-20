@@ -98,7 +98,10 @@ function comecarExport() {
   };
   exportandoAgora = true; exportado = null;
   inicioExport = { quando: Date.now(), cenas: P.clipes.length, faixas: pedido.faixas.length, altura: pedido.altura, fotos: P.clipes.filter(c => c.imagem).length };
+  // o botão tocado some: o foco vai para o Cancelar, que aparece no mesmo lugar (sem isso o TalkBack perde o foco)
+  const tinhaFoco = document.activeElement === $('b-comecar-export');
   $('b-comecar-export').hidden = true; $('b-cancelar-export').hidden = false;
+  if (tinhaFoco) $('b-cancelar-export').focus();
   $('ex-progresso').hidden = false; $('ex-progresso').textContent = 'Exportando…';
   anunciar('Exportando. Deixe o app aberto; eu aviso o andamento de 10 em 10 por cento.');
   A.exportar(JSON.stringify(pedido));
@@ -133,7 +136,9 @@ window.exportou = json => {
 window.exportErro = motivo => {
   exportandoAgora = false; ultimaDezena = -1; inicioExport = null;
   $('ex-progresso').textContent = motivo;
+  const tinhaFoco = document.activeElement === $('b-cancelar-export');
   $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false;
+  if (tinhaFoco) $('b-comecar-export').focus();
   anunciar(motivo);
 };
 

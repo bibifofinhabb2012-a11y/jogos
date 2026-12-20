@@ -27,11 +27,12 @@ function anunciar(t) {
   ultimoAnuncio = Date.now();
 }
 function falarTempo(ms) {
-  const s = Math.max(0, ms) / 1000;
-  const fmt = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
-  if (s < 59.95) return fmt(s) + (Math.round(s * 10) === 10 ? ' segundo' : ' segundos');
-  const m = Math.floor(s / 60), r = s - m * 60;
-  return m + (m === 1 ? ' minuto' : ' minutos') + (r >= 0.05 ? ' e ' + fmt(r) + ' segundos' : '');
+  // arredonda para o décimo antes de separar minutos: 59,96 s é "1 minuto", nunca "0 minutos e 60 segundos" (4.1)
+  const d = Math.round(Math.max(0, +ms || 0) / 100), s = d / 10;
+  const fmt = x => x.toString().replace('.', ',');
+  if (d < 600) return fmt(s) + (d === 10 ? ' segundo' : ' segundos');
+  const m = Math.floor(d / 600), r = (d - m * 600) / 10;
+  return m + (m === 1 ? ' minuto' : ' minutos') + (r > 0 ? ' e ' + fmt(r) + (r === 1 ? ' segundo' : ' segundos') : '');
 }
 function relogio(ms) { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 
@@ -73,6 +74,8 @@ function perguntar(titulo, valor, tipo) {
 function mostrar(nome, foco) {
   // 4.0: o início tem só 3 portas; quem pede 'inicio' com o foco num botão de outra tela (Gravar, Projetos) vai para a tela dele
   if (nome === 'inicio' && foco && $(foco)) { const t = $(foco).closest('.tela'); if (t && t.id !== 'tela-inicio') nome = t.id.slice(5); }
+  // sem projeto aberto, a tela do projeto não tem o que mostrar: vai para a lista de projetos (4.1)
+  if (nome === 'projeto' && !P) { nome = 'projetos'; foco = null; }
   for (const t of document.querySelectorAll('.tela')) t.hidden = t.id !== 'tela-' + nome;
   telaAtual = nome;
   atualizarControle();
@@ -104,6 +107,24 @@ CFG.camera = Object.assign({ ...CAMERA_PADRAO }, CFG.camera || {});
 // 1.5: vibração deu lugar aos bipes (celular no suporte)
 if (!CFG.migrouBipes) { if (CFG.guiaGravando === 'vibracao') CFG.guiaGravando = 'bipes'; if (CFG.liveGuia === 'vibracao') CFG.liveGuia = 'bipes'; CFG.migrouBipes = true; }
 try { projetos = JSON.parse(localStorage.getItem('cena.projetos') || '[]'); } catch (e) { projetos = []; }
+/**
+ * 4.1: projeto guardado com dados ruins (versão velha, memória cortada) não pode travar a tela inteira. Conserta o
+ * mínimo para abrir: lista de cenas, textos de cada cena, tempos e volume numéricos, nome e id. Dado bom fica igual.
+ */
+function normalizarProjeto(p) {
+  if (!p.id) p.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (typeof p.nome !== 'string' || !p.nome.trim()) p.nome = 'Projeto sem nome';
+  if (!Array.isArray(p.clipes)) p.clipes = [];
+  if (p.clipes.some(c => !c || typeof c !== 'object')) p.clipes = p.clipes.filter(c => c && typeof c === 'object');
+  for (const c of p.clipes) {
+    if (!Array.isArray(c.textos)) c.textos = [];
+    for (const k of ['ini', 'fim']) if (typeof c[k] !== 'number' || !isFinite(c[k])) c[k] = +c[k] || 0;
+    if (typeof c.volume !== 'number' || !isFinite(c.volume)) c.volume = 100;
+  }
+  return p;
+}
+if (!Array.isArray(projetos)) projetos = [];
+projetos = projetos.filter(p => p && typeof p === 'object').map(normalizarProjeto);
 function salvar() {
   try {
     localStorage.setItem('cena.config', JSON.stringify(CFG));
@@ -152,10 +173,26 @@ function clipeDe(info, origem) {
   };
 }
 
+/**
+ * Antes de refazer uma lista: guarda o elemento com foco. A função devolvida, chamada depois de refazer, põe o foco no
+ * elemento novo de mesmo id, só se o antigo saiu da página e o novo existe e aparece. Sem isso, um download ou uma foto
+ * que chega com a lista aberta joga o TalkBack para o começo da tela (R4, 4.1).
+ */
+function guardarFoco() {
+  const e = document.activeElement, id = e && e !== document.body ? e.id : '';
+  return () => {
+    if (!id || e.isConnected) return;
+    const n = document.getElementById(id);
+    if (n && n !== e && !n.closest('[hidden]') && !n.disabled) n.focus();
+  };
+}
+
 // ---------- início ----------
 function desenharInicio() {
+  const voltaFoco = guardarFoco();
   const l = $('lista-projetos'); l.textContent = '';
   for (const p of projetos) l.appendChild(itemProjeto(p));
   $('sem-projetos').hidden = projetos.length > 0;
   $('porta-projetos-desc').textContent = projetos.length ? 'Você tem ' + (projetos.length === 1 ? '1 projeto' : projetos.length + ' projetos') + '. Abra um ou crie outro.' : 'Crie o primeiro projeto. Aqui ficam todos os seus vídeos em edição.';
+  voltaFoco();
 }

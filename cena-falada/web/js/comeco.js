@@ -13,7 +13,7 @@ if (A) {
 (() => {
   const temAt = !!(A && A.atualizacaoVerificar);
   if (!CFG.atualizar) CFG.atualizar = 'sozinho';
-  let nova = null, baixada = false, baixandoAt = false, falarResultado = false, tentouInstalar = false, esperaInstalar = 0;
+  let procurandoAt = 0, nova = null, baixada = false, baixandoAt = false, falarResultado = false, tentouInstalar = false, esperaInstalar = 0;
   const nomeVersao = () => (A && A.versao ? A.versao() : '');
   const mb = j => j && j.tamanho ? ' (' + Math.round(j.tamanho / 1e6) + ' megabytes)' : '';
   const ocupado = () => !['inicio', 'gravarmenu', 'projetos'].includes(telaAtual) || gravando || liveNoAr || liveComecando || wcConectada || exportandoAgora || (document.querySelector('dialog[open]') !== null);
@@ -38,8 +38,11 @@ if (A) {
 
   function procurar(falando) {
     if (!temAt) return;
+    // 4.1: o botão não fica desabilitado enquanto procura (o TalkBack perdia o foco); um segundo toque só avisa
+    if (procurandoAt && Date.now() - procurandoAt < 30000) { if (falando) { falarResultado = true; anunciar('Ainda procurando a atualização.'); } return; }
     falarResultado = falando;
-    if (falando) { $('at-procurar').disabled = true; $('at-estado').textContent = 'Procurando…'; anunciar('Procurando atualização.'); }
+    procurandoAt = Date.now();
+    if (falando) { $('at-estado').textContent = 'Procurando…'; anunciar('Procurando atualização.'); }
     A.atualizacaoVerificar();
   }
   function baixar() { if (baixandoAt) return; baixandoAt = true; desenhar(); A.atualizacaoBaixar(); }
@@ -64,7 +67,7 @@ if (A) {
   }
 
   window.atualizacaoVerificada = (json, erro) => {
-    $('at-procurar').disabled = false;
+    procurandoAt = 0;
     const falando = falarResultado; falarResultado = false;
     if (!json) { if (falando) { $('at-estado').textContent = 'Não consegui procurar: ' + erro; anunciar('Não consegui procurar a atualização: ' + erro); } return; }
     let j = {}; try { j = JSON.parse(json); } catch (e) { j = {}; }

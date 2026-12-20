@@ -122,7 +122,7 @@ $('b-voltar-clipe').onclick = () => {
 };
 
 $('b-comecar-export').onclick = comecarExport;
-$('b-cancelar-export').onclick = () => { if (A) A.cancelarExportacao(); exportandoAgora = false; $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false; $('ex-progresso').textContent = 'Exportação cancelada.'; anunciar('Exportação cancelada.'); };
+$('b-cancelar-export').onclick = () => { if (A) A.cancelarExportacao(); exportandoAgora = false; $('b-cancelar-export').hidden = true; $('b-comecar-export').hidden = false; $('b-comecar-export').focus(); $('ex-progresso').textContent = 'Exportação cancelada.'; anunciar('Exportação cancelada.'); };
 $('b-compartilhar').onclick = () => { if (A && exportado) A.compartilhar(exportado.uri); };
 let ouvindoPronto = false;
 $('b-ouvir-pronto').onclick = () => {

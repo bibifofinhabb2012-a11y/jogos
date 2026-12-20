@@ -118,6 +118,7 @@ window.cursorProjetoFechou = pos => {
 // ---- marcadores na Linha do tempo ----
 function desenharMarcadores() {
   if (!P) return;
+  const voltaFoco = guardarFoco();
   const l = $('lista-marcadores'); l.textContent = '';
   const ms = marcadoresDe(P);
   $('sem-marcadores').hidden = ms.length > 0;
@@ -135,11 +136,12 @@ function desenharMarcadores() {
       setTimeout(() => $('marcador-' + m.id).focus(), 60);
     };
     const t = document.createElement('button');
-    t.className = 'marcador-tirar';
+    t.className = 'marcador-tirar'; t.id = 'marcador-tirar-' + m.id;
     t.textContent = 'Tirar ' + m.nome;
     t.onclick = () => { lembrar(); P.marcadores = ms.filter(x => x !== m); salvar(); desenharMarcadores(); anunciar(m.nome + ' tirado.'); setTimeout(() => $('h-marcadores').focus(), 60); };
     l.append(b, t);
   }
+  voltaFoco();
 }
 {
   // a lista de marcadores acompanha o desenho do projeto

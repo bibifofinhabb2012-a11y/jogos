@@ -22,7 +22,10 @@ function fontePorArquivo(p, a) {
 }
 /** Faixa da 3.6 (um áudio só: uri, ini, fim, entra, repetir) vira faixa com um trecho. */
 function migrarFaixa(p, f) {
-  if (Array.isArray(f.trechos)) return;
+  if (Array.isArray(f.trechos)) {
+    if (f.trechos.some(t => !t || typeof t !== 'object')) f.trechos = f.trechos.filter(t => t && typeof t === 'object');
+    return;
+  }
   f.trechos = [];
   if (f.uri) {
     const fo = fontePorArquivo(p, { uri: f.uri, nome: f.arquivo, duracao: f.duracao });
@@ -41,6 +44,8 @@ const CAMPOS_FUNDO = ['sumir', 'batidas', 'periodo', 'bpm', 'animado'];
 function migrarProjetoFaixas(p) {
   if (!p) return p;
   if (!Array.isArray(p.faixas)) p.faixas = [];
+  // faixa nula ou que não é objeto (dado ruim) sai; o resto fica igual
+  if (p.faixas.some(f => !f || typeof f !== 'object')) p.faixas = p.faixas.filter(f => f && typeof f === 'object');
   if ('musica' in p) { const m = p.musica; delete p.musica; if (m && m.uri) porLegado(p, 'musica', m); }
   if ('narracao' in p) { const n = p.narracao; delete p.narracao; if (n && n.uri) porLegado(p, 'narracao', n); }
   if (p.versaoFaixas !== 41) p.versaoFaixas = 41;
@@ -181,7 +186,7 @@ function papelFaixa(p, f) {
   if (f.origemLegado === 'musica' && f.trechos.length) {
     if (!legadoSimples(p, f)) return ', toca como faixa comum: com a faixa mexida, ela não abaixa sozinha nem some no fim';
     const m = musicaDe(p);
-    return ', toca como fundo: abaixa nas falas e some no fim' + (m && m.batidas ? '. ' + ritmoTexto(m) : '');
+    return ', toca como fundo: abaixa nas falas e some no fim' + (m && m.batidas ? '. ' + ritmoTexto(m).replace(/\.$/, '') : '');
   }
   return f.abaixar ? ', abaixa a faixa de fundo' : '';
 }
@@ -226,6 +231,7 @@ function desenharAbas() {
 }
 /** Aba Áudio: cada faixa é um botão que abre a faixa. */
 function desenharListaFaixas() {
+  const voltaFoco = guardarFoco();
   const l = $('lista-faixas'); l.textContent = '';
   const fx = faixasDe(P);
   if (!fx.length) { const p = document.createElement('p'); p.className = 'ajuda'; p.textContent = 'Nenhuma faixa ainda. Uma faixa guarda trechos de áudio postos em momentos do vídeo: voz, música, efeitos.'; l.appendChild(p); }
@@ -238,6 +244,7 @@ function desenharListaFaixas() {
     b.onclick = () => selecionarAba('faixa-' + k, true);
     l.appendChild(itemComAcoes(b, 'a faixa ' + (k + 1), () => acoesDaFaixa(f.id)));
   });
+  voltaFoco();
 }
 /** A linha do tempo inteira em texto, para ouvir de uma vez. */
 function textoLinhaDoTempo(p) {
@@ -327,6 +334,7 @@ function trechoDe(f, id) { return f && f.trechos.find(t => t.id === id) || null;
 function desenharFaixa() {
   const k = idxFaixa(abaAtual), f = faixaAberta();
   if (!f) return;
+  const voltaFoco = guardarFoco();
   if (!trechoDe(f, trechoAberto)) trechoAberto = null;
   $('h-faixa').textContent = 'Faixa ' + (k + 1) + (f.nome ? ': ' + f.nome : '');
   $('b-fx-renomear').textContent = f.nome ? 'Renomear a faixa (agora: ' + f.nome + ')' : 'Dar um nome à faixa';
@@ -369,7 +377,7 @@ function desenharFaixa() {
     b.textContent = 'Abrir no cursor para marcar e copiar: ' + fo.nome + ', ' + falarTempo(fo.duracao || 0) + (fo.origem ? ', do YouTube' : '') + ', ' + (usos ? (usos === 1 ? 'usado em 1 trecho' : 'usado em ' + usos + ' trechos') : 'ainda sem uso') + '.';
     b.onclick = () => abrirCursorFonte(fo.id, null);
     const inteiro = document.createElement('button');
-    inteiro.className = 'fonte-inteiro';
+    inteiro.className = 'fonte-inteiro'; inteiro.id = 'fonte-inteiro-' + fo.id;
     inteiro.textContent = 'Pôr ' + fo.nome + ' inteiro nesta faixa';
     inteiro.onclick = () => porTrecho(f, fo, 0, fo.duracao || 0, fimDaFaixa(f), 'fonte-' + fo.id);
     lf.append(b, inteiro);
@@ -378,6 +386,7 @@ function desenharFaixa() {
   $('fx-abaixar').value = f.abaixar ? 'sim' : 'nao';
   // a faixa de fundo não abaixa a si mesma
   $('fx-abaixar').hidden = document.querySelector('label[for=fx-abaixar]').hidden = f.origemLegado === 'musica';
+  voltaFoco();
 }
 function mudouFaixa(frase, foco) {
   salvar(); desenharAbas(); desenharFaixa();
@@ -645,6 +654,7 @@ window.cursorFonteFechou = () => {
 let albumEscolhendo = false;
 function desenharFotosProjeto() {
   if (!P) return;
+  const voltaFoco = guardarFoco();
   const l = $('lista-fotos-projeto'); l.textContent = '';
   const noVideo = [];
   // as que vieram do álbum aparecem só lá, uma vez
@@ -655,7 +665,7 @@ function desenharFotosProjeto() {
     (album.length ? '; ' + (album.length === 1 ? '1 no álbum' : album.length + ' no álbum') + (fora.length ? ', ' + fora.length + ' fora do vídeo' : ', todas no vídeo') : '') + '.';
   for (const [c, i] of noVideo) {
     const b = document.createElement('button');
-    b.className = 'foto-item no-video';
+    b.className = 'foto-item no-video'; b.id = 'foto-video-' + c.id;
     b.textContent = 'No vídeo, clipe ' + (i + 1) + ': ' + (c.nome || 'foto') + ', ' + falarTempo(duracaoFinal(c)) + '.' + descricaoCurta(c);
     b.onclick = () => abrirClipe(i);
     l.appendChild(b);
@@ -670,7 +680,7 @@ function desenharFotosProjeto() {
     l.appendChild(b);
     if (dentro < 0) {
       const t = document.createElement('button');
-      t.className = 'foto-tirar';
+      t.className = 'foto-tirar'; t.id = 'album-tirar-' + f.id;
       t.textContent = 'Tirar ' + f.nome + ' do álbum';
       t.onclick = () => { lembrar(); P.album = P.album.filter(x => x !== f); salvar(); desenharAbas(); desenharFotosProjeto(); anunciar(f.nome + ' saiu do álbum. O arquivo continua na galeria.'); setTimeout(() => $('h-fotos').focus(), 60); };
       l.appendChild(t);
@@ -678,6 +688,7 @@ function desenharFotosProjeto() {
   }
   $('b-pr-album-todas').hidden = fora.length < 2;
   $('b-pr-album-todas').textContent = 'Pôr no vídeo as ' + fora.length + ' fotos do álbum que estão fora';
+  voltaFoco();
 }
 let filaAlbum = [];
 function fotoDoAlbumNoVideo(f) {

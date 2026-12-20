@@ -16,15 +16,20 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 
 ## Scripts prontos (`_padroes/ferramentas/`)
 - `fecha.sh <app> "mensagem" [--sem-contexto]`: enxuga o `CONTEXTO.md` (o excedente do Estado Atual vai para o `HISTORICO.md`), comita com `[skip ci]` e envia para a branch de trabalho. Recusa a `main` e recusa mudança de código sem `CONTEXTO.md`.
-- `compila-app.sh <app> --ordem-direta`: COMPILA. Só com ordem direta. Confere que a versão subiu e que novidades e `CONTEXTO.md` mudaram, envia só a pasta do app para a `main` sem `[skip ci]` (o push dispara o fluxo de build), alinha a branch e imprime o link da execução (`gh api`).
+- `compila-app.sh <app> --ordem-direta`: COMPILA. Só com ordem direta. Confere que a versão subiu e que novidades e `CONTEXTO.md` mudaram, roda `testar-app.sh` (se o teste falhar, recusa e não envia nada), envia só a pasta do app para a `main` sem `[skip ci]` (o push dispara o fluxo de build), alinha a branch e imprime o link da execução (`gh api`).
 - `diag-gravar.sh <app> <versão> <arquivo>`: grava o relatório do diagnóstico, cria bugs novos no `BUGS.md` e marca "Voltou em" nos corrigidos que reapareceram. Imprime um resumo para o Estado Atual.
 - `medir-sessao.sh [n] [--salvar]`: estima onde os tokens vão nas últimas sessões (por ferramenta, imagens, permissões negadas). `--salvar` guarda em `_padroes/medidas/` para comparar antes e depois.
+- `testar-app.sh <app>`: roda os testes do app sem condição (compilação do Java só com erro novo, auditoria de acessibilidade, `npm test` do bot). Dependência que falta na máquina é pulada, não vira falha.
+- `status-apps.sh [--salvar arquivo]`: uma frase por app (versão no código x publicada, último build, tamanho do `CONTEXTO.md`, falta de teste). Marca "FALTA COMPILAR" quando o código está à frente do publicado.
+- `build-status.sh <app>`: terminou, falhou ou ainda roda, em todos os fluxos do app; se falhou, traz o motivo escrito pelo `motivo-da-falha`.
 - `compila-doc.sh`: "compila doc". Envia só documentação (`.md`, `.claude/`, `_padroes/`, `diagnosticos/`) da branch de trabalho para a `main` com `[skip ci]`, num checkout à parte (não mexe na sua pasta). Recusa se houver qualquer outro arquivo ou se a `main` mudou os mesmos arquivos, nunca toca em `downloads/`, e alinha a branch com a `main` no fim.
 - `nova-versao.sh <app> [versionName]`: sobe versão, lista o que falta e imprime um rascunho das novidades (commits do app desde a última versão publicada). Não comita, não compila.
 - `indice.sh <app>`: gera `<app>/INDICE.md` (arquivos, linhas e assinaturas) para busca com Grep. Fica no `.gitignore`: é refeito ao abrir a sessão e ao fim de cada turno.
 - `enxugar-contexto.sh <app> [limite]`: move as linhas mais antigas do Estado Atual para o `HISTORICO.md` até caber em 3500 caracteres, e do Próximo Passo os "Testar a X.Y" / "Compilar a X.Y" de versão menor que a atual. Nada se perde; rodar de novo não faz nada.
 - `captura.js <página> <saida.jpg> [largura] [altura] [--tudo]`: captura de tela em JPEG leve com Playwright.
 - `diag-extrair.sh <app>`: junta o que a skill `diag` precisa.
+
+- `status-semanal.yml`: toda segunda-feira (e à mão) roda `status-apps.sh`, grava no resumo da execução e na branch `relatorios` (`status-apps.txt`, sempre o mais recente). Não compila e não gasta IA.
 
 ## Como mudar ou desligar
 - Mudar o que um fluxo confere: editar o arquivo dele ou o script em `.github/scripts/`. Tudo é texto; rode o script à mão num repositório de teste antes.

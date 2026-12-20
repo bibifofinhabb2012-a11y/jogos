@@ -24,6 +24,8 @@ printf '%s\n' "$mudou" | cut -f2 | grep -qx "$app/CONTEXTO.md" || falta="$falta 
 [ -z "$falta" ] || { echo "compila-app: faltou mudar:$falta (escreva e rode fecha.sh)." >&2; exit 1; }
 conflito=$(comm -12 <(printf '%s\n' "$mudou" | cut -f2 | sort) <(git diff --name-only HEAD...origin/main -- "$app" | sort))
 [ -z "$conflito" ] || { echo "compila-app: a main também mudou estes arquivos, resolva à mão:" >&2; printf '%s\n' "$conflito" >&2; exit 1; }
+echo "compila-app: rodando os testes de $app antes de enviar..."
+testes=$(bash _padroes/ferramentas/testar-app.sh "$app" 2>&1) || { echo "compila-app: recusado, o teste falhou (nada foi enviado):" >&2; printf '%s\n' "$testes" | head -25 >&2; exit 1; }
 resumo=$(head -1 "$app/novidades.txt" 2>/dev/null | cut -c1-90)
 tmp=$(mktemp -d) && git worktree add -q --detach "$tmp" origin/main || exit 1
 trap 'git worktree remove --force "$tmp" 2>/dev/null' EXIT

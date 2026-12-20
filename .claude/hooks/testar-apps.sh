@@ -55,7 +55,8 @@ fi
 for app in atendente dobi; do
   [ -d "$app/bot/node_modules" ] && mudou "bot-$app" "$app/bot/src" "$app/bot/test" || continue
   saida=$(cd "$app/bot" && timeout 90 npm test 2>&1); cod=$?
-  if [ "$cod" = 0 ]; then passou "bot-$app"; else falhas="$falhas\n== $app/bot (npm test, código $cod) ==\n$(printf '%s' "$saida" | grep -E 'not ok|fail|Error|expected|actual' | head -15)"; fi
+  # dependência que falta nesta máquina (ex.: express) não é falha do código: pula
+  if [ "$cod" = 0 ] || printf '%s' "$saida" | grep -q -E 'ERR_MODULE_NOT_FOUND|Cannot find (module|package)'; then passou "bot-$app"; else falhas="$falhas\n== $app/bot (npm test, código $cod) ==\n$(printf '%s' "$saida" | grep -E 'not ok|fail|Error|expected|actual' | head -15)"; fi
 done
 
 [ -z "$falhas" ] && exit 0

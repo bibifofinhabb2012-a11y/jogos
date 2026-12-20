@@ -6,7 +6,9 @@ const FOCO_ESCONDIDO = { 'b-musica': 'b-aud-adicionar', 'b-audio-gravar-voz': 'b
   'b-pr-montagem': 'b-vd-criar', 'b-pr-ia': 'b-vd-criar', 'b-exportar': 'b-pr-exportar', 'b-ver-projeto': 'b-mini-tocar', 'b-renomear': 'b-pr-acoes', 'b-apagar-projeto': 'b-pr-acoes' };
 function abrirProjeto(p, foco) {
   if (P !== p) abaAtual = abasGuardadas[p.id] || 'linha';
-  P = p; if (CFG.ultimoProjeto !== p.id) { CFG.ultimoProjeto = p.id; salvar(); }
+  P = p;
+  if (foco && foco.indexOf('clipe-') === 0) { navCenas.atual(foco.slice(6)); navFotos.atual(foco.slice(6)); }   // 4.3: a lista mostra uma cena por vez
+  if (CFG.ultimoProjeto !== p.id) { CFG.ultimoProjeto = p.id; salvar(); }
   desenharProjeto(); mostrar('projeto', foco);
 }
 function descricaoCurta(c) {
@@ -18,17 +20,7 @@ function desenharProjeto() {
   const voltaFoco = guardarFoco();
   $('t-projeto').textContent = P.nome;
   $('pr-resumo').textContent = (P.clipes.length ? (P.clipes.length === 1 ? '1 cena' : P.clipes.length + ' cenas') + ', ' + falarTempo(duracaoProjeto(P)) + ' no total.' : 'Ainda sem cenas. Grave ou traga da galeria.');
-  const l = $('lista-clipes'); l.textContent = '';
-  P.clipes.forEach((c, i) => {
-    const b = document.createElement('button');
-    b.id = 'clipe-' + c.id;
-    const textos = c.textos.length ? ', ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '';
-    const vol = c.volume !== 100 ? ', som em ' + c.volume + ' por cento' : '';
-    const ef = resumoEfeitos(c);
-    b.textContent = 'Cena ' + (i + 1) + ': ' + falarTempo(duracaoFinal(c)) + (c.origem === 'galeria' ? ', da galeria' : c.origem === 'youtube' ? ', do YouTube' : c.origem === 'ia' ? ', criada por IA' : c.origem === 'foto' || (c.origem === 'montagem' && c.imagem) ? ', foto' : '') + textos + vol + (ef ? ', ' + ef : '') + '.' + descricaoCurta(c);
-    b.onclick = () => abrirClipe(i);
-    l.appendChild(itemComAcoes(b, 'a cena ' + (i + 1), () => acoesDaCena(c.id)));
-  });
+  navCenas.render();
   migrarProjetoFaixas(P);
   $('pr-montagem').hidden = !P.montagem;
   $('pr-montagem').textContent = P.montagem ? P.montagem.resumo : '';

@@ -213,7 +213,7 @@ public class TelaCursorProjeto extends ComponentActivity {
 
     // ---------- linha do tempo ----------
 
-    /** Põe na tela a linha do tempo que a página mandou. posNova negativo: usa "pos" do json. */
+    /** Coloca na tela a linha do tempo que a página mandou. posNova negativo: usa "pos" do json. */
     private void aplicar(JSONObject o, long posNova) throws Exception {
         nomeProjeto = o.optString("nome", "Projeto");
         JSONArray cs = o.getJSONArray("cenas");
@@ -419,7 +419,7 @@ public class TelaCursorProjeto extends ComponentActivity {
         Marca alvo = null;
         if (dir > 0) { for (Marca m : marcas) if (m.pos > p + 50) { alvo = m; break; } }
         else { for (int k = marcas.size() - 1; k >= 0; k--) if (marcas.get(k).pos < p - 50) { alvo = marcas.get(k); break; } }
-        if (alvo == null) { String t = marcas.isEmpty() ? "Nenhum marcador. Use Pôr um marcador aqui." : dir > 0 ? "Nenhum marcador depois daqui." : "Nenhum marcador antes daqui."; dizer(t, t); return; }
+        if (alvo == null) { String t = marcas.isEmpty() ? "Nenhum marcador. Use Colocar um marcador aqui." : dir > 0 ? "Nenhum marcador depois daqui." : "Nenhum marcador antes daqui."; dizer(t, t); return; }
         irParaSem(alvo.pos);
         barra.announceForAccessibility(alvo.nome + ". " + falarPos(alvo.pos));
     }
@@ -515,7 +515,7 @@ public class TelaCursorProjeto extends ComponentActivity {
         as.add(new Object[]{"Próximo quadro preto", (Runnable) () -> saltar(pretos, 1, "preto")});
         as.add(new Object[]{"Próximo marcador", (Runnable) () -> marcador(1)});
         as.add(new Object[]{"Marcador anterior", (Runnable) () -> marcador(-1)});
-        as.add(new Object[]{"Pôr um marcador aqui", (Runnable) () -> enviar("marcar")});
+        as.add(new Object[]{"Colocar um marcador aqui", (Runnable) () -> enviar("marcar")});
         as.add(new Object[]{"Tirar o marcador mais perto", (Runnable) () -> enviar("tirarMarcador")});
         as.add(new Object[]{"Dividir a cena aqui", (Runnable) () -> enviar("dividir")});
         as.add(new Object[]{"Começar a cena aqui (tira o que vem antes, só nesta cena)", (Runnable) () -> enviar("comecar")});

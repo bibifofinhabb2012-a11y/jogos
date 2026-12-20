@@ -15,14 +15,14 @@ function janelaOrigem(titulo, itens, foco, vazio) {
   janelaAcoes(titulo, acoes, () => focarId(foco));
 }
 $('b-aud-adicionar').onclick = () => janelaOrigem('Adicionar áudio', [
-  ['b-musica', 'Pôr uma música (vira uma faixa nova)'], ['b-audio-gravar-voz', 'Gravar a sua voz (vira uma faixa nova)'], ['b-nova-faixa']
-], 'b-aud-adicionar', 'As ' + MAX_FAIXAS + ' faixas já estão em uso. Tire uma faixa pelo botão Ações dela para pôr outra.');
+  ['b-musica', 'Colocar uma música (vira uma faixa nova)'], ['b-audio-gravar-voz', 'Gravar a sua voz (vira uma faixa nova)'], ['b-nova-faixa']
+], 'b-aud-adicionar', 'As ' + MAX_FAIXAS + ' faixas já estão em uso. Tire uma faixa pelo botão Ações dela para colocar outra.');
 $('b-aud-ferramentas').onclick = () => janelaOrigem('Ferramentas de áudio', [
   ['b-som-novo', 'Tirar o som de um vídeo (vira um áudio na pasta Música)'], ['b-audio-novo', 'Estúdio de áudio: cortar, limpar e normalizar um áudio']
 ], 'b-aud-ferramentas');
 $('b-fo-adicionar').onclick = () => janelaOrigem('Adicionar fotos', [
-  ['b-pr-album', 'Trazer fotos da galeria para o álbum'], ['b-pr-foto-galeria', 'Pôr uma foto da galeria direto no vídeo'],
-  ['b-pr-foto', 'Pôr uma foto do app (Minhas fotos) no vídeo'], ['b-pr-album-todas']
+  ['b-pr-album', 'Trazer fotos da galeria para o álbum'], ['b-pr-foto-galeria', 'Colocar uma foto da galeria direto no vídeo'],
+  ['b-pr-foto', 'Colocar uma foto do app (Minhas fotos) no vídeo'], ['b-pr-album-todas']
 ], 'b-fo-adicionar');
 $('b-vd-criar').onclick = () => janelaOrigem('Criar com ajuda', [
   ['b-pr-montagem'], ['b-pr-ia', 'Criar uma cena com IA']
@@ -37,23 +37,26 @@ function resumoVideo(p) {
 }
 
 // ---------- ações de cada foto ----------
-function acoesDaFoto(id, quem) {
+/** Devolve o foco ao botão da foto atual da lista, depois que a lista foi refeita. */
+const focarFotoAtual = () => setTimeout(() => { const id = navFotos.idAtual(); if (id) focarId(id, 0); }, 250);
+function acoesDaFoto(id, quem, itemId) {
   const i = P.clipes.findIndex(c => c.id === id); if (i < 0) return;
-  const n = P.clipes.length, volta = () => focarId(quem, 250);
+  const n = P.clipes.length;
   janelaAcoes('Ações da foto, cena ' + (i + 1) + ' de ' + n, [
     ['Abrir a cena para editar: texto, efeito, zoom e recorte', () => abrirClipe(i)],
-    ['Mover para antes' + (i === 0 ? ' (já é a primeira)' : ''), () => { moverCena(id, -1); focarId(quem, 250); }],
-    ['Mover para depois' + (i === n - 1 ? ' (já é a última)' : ''), () => { moverCena(id, 1); focarId(quem, 250); }],
-    ['Duplicar a foto, para pôr em outro momento', () => { duplicarCena(id); focarId(quem, 250); }],
+    ['Mover para antes' + (i === 0 ? ' (já é a primeira)' : ''), () => { moverCena(id, -1); focarFotoAtual(); }],
+    ['Mover para depois' + (i === n - 1 ? ' (já é a última)' : ''), () => { moverCena(id, 1); focarFotoAtual(); }],
+    ['Duplicar a foto, para colocar em outro momento', () => { duplicarCena(id); focarFotoAtual(); }],
+    ['Selecionar várias fotos', () => navFotos.selecionar(itemId || id)],
     ['Tirar do vídeo (o botão Desfazer traz de volta)', () => { apagarCena(id); focarId('h-fotos', 200); }, true]
-  ], volta);
+  ], focarFotoAtual);
 }
-function acoesDaFotoDoAlbum(f) {
-  const volta = () => focarId('album-' + f.id, 250);
+function acoesDaFotoDoAlbum(f, itemId) {
   janelaAcoes('Ações da foto ' + f.nome + ', fora do vídeo', [
-    ['Pôr no fim do vídeo', () => fotoDoAlbumNoVideo(f)],
+    ['Colocar no fim do vídeo', () => fotoDoAlbumNoVideo(f)],
+    ['Selecionar várias fotos', () => navFotos.selecionar(itemId || 'alb-' + f.id)],
     ['Tirar do álbum (o arquivo continua na galeria)', () => tirarDoAlbum(f), true]
-  ], volta);
+  ], focarFotoAtual);
 }
 function tirarDoAlbum(f) {
   lembrar(); P.album = P.album.filter(x => x !== f); salvar(); desenharAbas(); desenharFotosProjeto();

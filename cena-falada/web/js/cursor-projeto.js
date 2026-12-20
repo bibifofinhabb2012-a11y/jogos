@@ -86,7 +86,7 @@ window.cursorProjetoAcao = (acao, p) => {
         lembrar();
         const m = { id: novoId(), nome: 'Marcador ' + (ms.length + 1), pos: p };
         ms.push(m); ms.sort((a, b) => a.pos - b.pos); salvar();
-        anunciar(m.nome + ' posto aos ' + falarTempo(p) + ', na cena ' + n + '. Dá para dar um nome a ele na Linha do tempo.');
+        anunciar(m.nome + ' colocado aos ' + falarTempo(p) + ', na cena ' + n + '. Dá para dar um nome a ele na Linha do tempo.');
       }
     } else if (acao === 'tirarMarcador') {
       const ms = marcadoresDe(P);

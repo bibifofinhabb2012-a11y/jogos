@@ -55,7 +55,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Junta os clipes (cada um com seu corte, volume e textos), põe a música de fundo e grava um MP4
+ * Junta os clipes (cada um com seu corte, volume e textos), coloca a música de fundo e grava um MP4
  * (H.264 + AAC) na pasta Filmes/Linear Video. Progresso por window.exportando(pct),
  * fim por window.exportou(json) ou window.exportErro(motivo).
  */
@@ -449,7 +449,7 @@ final class Exportador {
                 tela.manterTela(false);
                 tela.js("window.exportou && window.exportou(" + JSONObject.quote(o.toString()) + ")");
             } catch (Exception e) {
-                erro("O vídeo ficou pronto, mas não consegui pôr na galeria: " + e.getMessage());
+                erro("O vídeo ficou pronto, mas não consegui colocar na galeria: " + e.getMessage());
             }
         }).start();
     }

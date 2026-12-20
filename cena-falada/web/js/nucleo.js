@@ -188,7 +188,7 @@ function clipeDe(info, origem) {
 }
 
 /**
- * Antes de refazer uma lista: guarda o elemento com foco. A função devolvida, chamada depois de refazer, põe o foco no
+ * Antes de refazer uma lista: guarda o elemento com foco. A função devolvida, chamada depois de refazer, coloca o foco no
  * elemento novo de mesmo id, só se o antigo saiu da página e o novo existe e aparece. Sem isso, um download ou uma foto
  * que chega com a lista aberta joga o TalkBack para o começo da tela (R4, 4.1).
  */

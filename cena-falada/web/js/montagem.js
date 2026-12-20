@@ -78,7 +78,7 @@ function desenharMontagem() {
   $('b-mt-musica').textContent = m ? 'Trocar a música' : 'Escolher a música';
   $('b-mt-ouvir').hidden = $('b-mt-sem-musica').hidden = !m;
   $('mt-comeco').disabled = $('mt-vol-musica').disabled = !m;
-  $('mt-ia-ajuda').textContent = CFG.chave ? 'A IA usa a sua chave do Gemini, no modelo de Configurações (o padrão é grátis). Ela vê as fotos e alguns quadros de cada vídeo.' : 'Para usar a IA, ponha a chave do Gemini em Configurações. Sem ela, a montagem segue a ordem da lista.';
+  $('mt-ia-ajuda').textContent = CFG.chave ? 'A IA usa a sua chave do Gemini, no modelo de Configurações (o padrão é grátis). Ela vê as fotos e alguns quadros de cada vídeo.' : 'Para usar a IA, coloque a chave do Gemini em Configurações. Sem ela, a montagem segue a ordem da lista.';
   $('mt-previsao').textContent = previsaoMt();
   $('b-mt-montar').disabled = !n || !!mtPlanejando;
 }
@@ -189,7 +189,7 @@ function fotoNaMontagem(f) {
   mtEsperando = 'fp' + (++mtPedido); A.prepararFotos(mtEsperando, JSON.stringify([e]));
   escolhendoPara = null;
   desenharMontagem(); mostrar('montagem', 'b-mt-fotos-app');
-  anunciar('Foto posta na lista, que agora tem ' + M.itens.length + '. Preparando…');
+  anunciar('Foto colocada na lista, que agora tem ' + M.itens.length + '. Preparando…');
 }
 function itensEscolhidosMt(lista) {
   const fotos = [];

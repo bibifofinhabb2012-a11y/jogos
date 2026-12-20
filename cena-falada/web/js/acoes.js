@@ -18,7 +18,7 @@ function janelaAcoes(titulo, acoes, aoFechar) {
   if (!d.open) d.showModal();
   setTimeout(() => $('ap-titulo').focus(), 60);
 }
-/** Põe o botão do item ao lado de um botão "Ações" e liga o toque longo. quem: "a cena 3". lista: () => abre a janela. */
+/** Coloca o botão do item ao lado de um botão "Ações" e liga o toque longo. quem: "a cena 3". lista: () => abre a janela. */
 function itemComAcoes(botao, quem, abrir) {
   const d = document.createElement('div'); d.className = 'item-projeto';
   botao.classList.add('proj-abrir');
@@ -42,6 +42,7 @@ function acoesDaCena(id) {
     ['Mover para antes' + (i === 0 ? ' (já é a primeira)' : ''), () => moverCena(id, -1)],
     ['Mover para depois' + (i === n - 1 ? ' (já é a última)' : ''), () => moverCena(id, 1)],
     ['Duplicar a cena', () => duplicarCena(id)],
+    ['Selecionar várias cenas', () => navCenas.selecionar(id)],
     ['Apagar a cena (o botão Desfazer traz de volta)', () => apagarCena(id), true]
   ], volta);
 }
@@ -61,6 +62,7 @@ function duplicarCena(id) {
   const c = JSON.parse(JSON.stringify(P.clipes[i])); c.id = novoId();
   for (const t of c.textos || []) if (t.id) t.id = novoId();
   P.clipes.splice(i + 1, 0, c);
+  navCenas.atual(c.id); navFotos.atual(c.id);
   salvar(); desenharProjeto(); focarId('clipe-' + c.id);
   anunciarDepois('Cena duplicada. A cópia é a cena ' + (i + 2) + '.', 500);
 }
@@ -69,7 +71,7 @@ function apagarCena(id) {
   lembrar('apagar a cena ' + (i + 1));
   P.clipes.splice(i, 1); salvar(); desenharProjeto();
   const viz = P.clipes[i] || P.clipes[i - 1];
-  if (viz) focarId('clipe-' + viz.id); else focarId('t-projeto');
+  if (viz) { navCenas.atual(viz.id); navFotos.atual(viz.id); desenharProjeto(); focarId('clipe-' + viz.id); } else focarId('t-projeto');
   anunciarDepois('Cena ' + (i + 1) + ' apagada. Para trazer de volta, use Desfazer, na barra de baixo.', 500);
 }
 

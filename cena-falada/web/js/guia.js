@@ -29,8 +29,8 @@ function oQueFalta(p) {
     passos.push(['Montagem rápida: fotos e vídeos no ritmo da música', ir('b-pr-montagem')]);
   } else {
     fala = (n === 1 ? '1 cena' : n + ' cenas') + ', ' + falarTempo(dur) + ', ' + (trs ? (fx.length === 1 ? '1 faixa de áudio' : fx.length + ' faixas de áudio') : 'sem áudio nenhum') + (temTexto(p) ? '' : ', sem texto na tela') + '.';
-    if (!trs) { faltaAlgo = true; passos.push(['Pôr uma música (vira uma faixa)', irFaixas]); }
-    if (!temTexto(p)) { faltaAlgo = true; passos.push(['Pôr um texto numa cena', ir('b-ir-cenas')]); }
+    if (!trs) { faltaAlgo = true; passos.push(['Colocar uma música (vira uma faixa)', irFaixas]); }
+    if (!temTexto(p)) { faltaAlgo = true; passos.push(['Colocar um texto numa cena', ir('b-ir-cenas')]); }
     if (n === 1) { faltaAlgo = true; passos.push(['Trazer mais cenas', ir('b-pr-importar')]); }
     if (aviso.length) { fala += ' Atenção: ' + aviso.join('; ') + '.'; faltaAlgo = true; passos.push(['Ver as faixas', irFaixas]); }
     passos.push(['Ouvir o projeto inteiro', () => { abrirProjeto(p, 'b-mini-tocar'); setTimeout(() => $('b-mini-tocar').click(), 200); }]);
@@ -40,7 +40,7 @@ function oQueFalta(p) {
   return { fala, passos };
 }
 function abrirExportarDoProjeto(p) {
-  if (!p.clipes.length) { anunciar('O projeto está vazio: ponha pelo menos uma cena antes de exportar.'); return; }
+  if (!p.clipes.length) { anunciar('O projeto está vazio: coloque pelo menos uma cena antes de exportar.'); return; }
   P = p; abrirExportar();
 }
 $('b-pr-faltando').onclick = () => {
@@ -124,7 +124,7 @@ function focoParaContinuar(p) {
 // ---------- Dicas na primeira vez em cada aba ----------
 const DICAS = {
   linha: 'Linha do tempo: aqui estão as cenas, na ordem do vídeo. Cada cena tem o botão Ações ao lado, para mover, duplicar ou apagar. Há também o cursor do projeto, para andar pelo vídeo ouvindo.',
-  audio: 'Áudio: até seis faixas. Cada faixa é um botão: toque nela para editar. O botão Adicionar áudio põe música, voz ou uma faixa vazia.',
+  audio: 'Áudio: até seis faixas. Cada faixa é um botão: toque nela para editar. O botão Adicionar áudio coloca música, voz ou uma faixa vazia.',
   fotos: 'Fotos: o álbum do projeto. O botão Adicionar fotos traz da galeria. Cada foto tem o botão Ações.',
   video: 'Vídeo: grave, traga da galeria ou busque no YouTube. Aqui também ficam a montagem rápida, a IA e o fundo.'
 };

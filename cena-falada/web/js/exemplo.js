@@ -12,7 +12,7 @@ function copiasDoExemplo(refazer) {
   for (const n of EXEMPLO_ARQUIVOS) { const c = A && A.copiarExemplo ? A.copiarExemplo(n, !!refazer) : ''; if (!c) return null; r[n] = c; }
   return r;
 }
-/** Monta o projeto de exemplo (não salva na lista; quem chama põe). Devolve null se não deu para copiar os arquivos. */
+/** Monta o projeto de exemplo (não salva na lista; quem chama coloca). Devolve null se não deu para copiar os arquivos. */
 function montarExemplo(refazer) {
   const arq = copiasDoExemplo(refazer); if (!arq) return null;
   let dur = 27000;

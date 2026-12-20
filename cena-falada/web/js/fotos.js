@@ -149,7 +149,7 @@ $('b-ft-texto').onclick = async () => {
   if (!t || !t.trim()) return;
   const e = fotoAberta.edicao; e.textos = e.textos || [];
   e.textos.push({ texto: t.trim().slice(0, 200), posicao: 'base', tamanho: 'medio' });
-  mudouFoto('Texto posto embaixo. Toque nele na lista para mudar de lugar.', 'b-ft-texto');
+  mudouFoto('Texto colocado embaixo. Toque nele na lista para mudar de lugar.', 'b-ft-texto');
 };
 $('b-ft-limpar').onclick = () => { fotoAberta.edicao = {}; mudouFoto('Edições tiradas. A foto voltou ao original.'); };
 $('b-ft-descrever').onclick = () => { anunciar(CFG.descricao === 'ia' && CFG.chave ? 'Descrevendo com IA…' : 'Olhando…'); descreverFoto(fotoAberta, true); };
@@ -220,14 +220,14 @@ window.fotoClipe = (id, json, erro) => {
   if (!pd || pd.id !== id) return;
   fotoClipePedido = null;
   const p = projetos.find(x => x.id === pd.projeto);
-  if (erro || !p) { anunciar('Não consegui pôr a foto: ' + (erro || 'o projeto sumiu.')); if (p) abrirProjeto(p, 'b-pr-foto'); return; }
+  if (erro || !p) { anunciar('Não consegui colocar a foto: ' + (erro || 'o projeto sumiu.')); if (p) abrirProjeto(p, 'b-pr-foto'); return; }
   const o = JSON.parse(json);
   P = p; lembrar();
   const c = { id: novoId(), uri: o.caminho, nome: pd.nome || o.nome, ini: 0, fim: 3000, fonteDur: 3000, largura: o.largura, altura: o.altura, temAudio: false,
     imagem: true, movimento: 'aproximar', volume: 100, textos: [], origem: 'foto', quando: Date.now(), desc: pd.desc };
   p.clipes.push(c); salvar();
   abrirProjeto(p, 'clipe-' + c.id);
-  anunciar('Foto posta no fim do vídeo, como cena ' + p.clipes.length + ': 3 segundos, aproximando devagar. Abra a cena para mudar o tempo e o movimento, ou use Mover para antes.');
+  anunciar('Foto colocada no fim do vídeo, como cena ' + p.clipes.length + ': 3 segundos, aproximando devagar. Abra a cena para mudar o tempo e o movimento, ou use Mover para antes.');
 };
 function previaFotoClipe() {
   const c = C();
@@ -245,7 +245,7 @@ $('cl-movimento').onchange = () => {
   anunciar($('cl-movimento').selectedOptions[0].textContent + '.');
 };
 $('b-pr-foto').onclick = () => {
-  if (!fotos.length) { anunciar('Ainda não há fotos no app. Use Pôr uma foto da galeria, ou tire fotos pelo início.'); return; }
+  if (!fotos.length) { anunciar('Ainda não há fotos no app. Use Colocar uma foto da galeria, ou tire fotos pelo início.'); return; }
   escolhendoPara = P; abrirFotos();
 };
 $('b-pr-foto-galeria').onclick = () => { fotoPara = 'projeto'; if (A) A.escolherFoto(); };
@@ -290,7 +290,7 @@ $('b-ia-criar').onclick = () => {
   if (!A) return;
   const pedido = $('ia-pedido').value.trim();
   if (!pedido) { anunciar('Escreva o que acontece no vídeo.'); $('ia-pedido').focus(); return; }
-  if (!CFG.chave) { anunciar('Falta a chave do Gemini. Ponha em Configurações.'); return; }
+  if (!CFG.chave) { anunciar('Falta a chave do Gemini. Coloque em Configurações.'); return; }
   let comeco = { tipo: 'nada' }, depoisDe = P.clipes.length - 1;
   const cv = $('ia-comeco').value;
   if (cv.startsWith('clipe:')) { const i = +cv.slice(6), c = P.clipes[i]; comeco = { tipo: 'clipe', uri: c.uri, ms: c.fim }; depoisDe = i; }

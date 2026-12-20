@@ -29,3 +29,9 @@ Testar a 3.5 no Poco X7 Pro (diagnóstico 3.5, com os itens da emenda, da revis�
 ## Arquivado do CONTEXTO.md em 2026-12-20
 
 **Busca no YouTube (não oficial), fases 1 a 3 feitas e a 4 feita (aviso de direitos e créditos copiáveis na exportação; cursor tocando da internet; falta só créditos dentro do vídeo) (fase 3: download com `BaixarYoutube.java`, 18 verificações com Android falso; baixar e juntar imagem e som não foram testados em aparelho):** motor `BuscaYoutube.java` com NewPipe Extractor v0.27.1, ligado na `Ponte`, testado na JVM (busca, mais resultados, detalhes, links); o download não deu para testar fora do celular. Plano, riscos e números em `ANOTACOES.md` ("Busca não oficial no YouTube"). Próximo: diagnóstico no Poco.
+
+## Arquivado do CONTEXTO.md em 2026-12-20
+
+**Depuração 4.1 terminada (20/12/2026, sem Poco):** `bash ferramentas/testar-tudo.sh` passa inteiro em cerca de 2 min (117 módulos, 18 ações, 40 faixas, 7 apagar, 25 lista, varredura em 3 partes com 987 cliques e 0 falhas, a11y 22 telas sem falha). Consertos: `falarTempo` com Infinity/NaN, trecho vazio não corta mais o anterior (`vaosFaixa`), R9 feito ("Cena" em tudo que é falado, página e Java), aviso atrasado não passa por cima do Desfazer (`anunciarDepois`), `refazerM4a` e `Exportador` mais seguros. Lint não roda offline (falta lint-gradle). Desempenho com 30 cenas e 6x20 trechos: tudo abaixo de 2 ms no PC (`ferramentas/medir-desempenho.js`). Próximo: `diag cena-falada 4.1` no Poco.
+
+**4.0 (versionCode 27) mandada compilar em 19/12/2026, ainda sem teste no Poco:** projeto no centro, 3 portas, cursor do projeto, faixas com trechos, busca e download do YouTube, direitos e créditos na exportação. Primeiro passo depois do lançamento: `diag cena-falada 4.0` no Poco.

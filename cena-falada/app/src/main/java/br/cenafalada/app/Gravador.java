@@ -263,7 +263,7 @@ final class Gravador implements SensorEventListener {
                         } catch (Throwable te) { paraGaleria = f; o.put("avisoEstilo", "não consegui aplicar o estilo: " + te.getMessage()); }
                     }
                     try { o.put("galeria", Foto.guardarNaGaleria(tela, paraGaleria, f.getName()).toString()); if (paraGaleria != f) paraGaleria.delete(); }
-                    catch (Exception e) { o.put("avisoGaleria", "não consegui pôr uma cópia na galeria: " + e.getMessage()); }
+                    catch (Exception e) { o.put("avisoGaleria", "não consegui colocar uma cópia na galeria: " + e.getMessage()); }
                     o.put("erro", "");
                 } catch (Exception e) { try { o.put("erro", String.valueOf(e.getMessage())); } catch (Exception ignorado) { /* nada */ } }
                 tela.js("window.fotoTirada && window.fotoTirada(" + JSONObject.quote(o.toString()) + ")");

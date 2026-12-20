@@ -200,7 +200,7 @@ rodar('Módulos', async t => {
     const txtSob = textoTrecho(vaosFaixa(f, duracaoProjeto(P)).find(v => v.t.id === 't1'));
     return { recusou0, recusou40, recusouSemFonte, txt, txtSob };
   });
-  t.conferir('trecho 0: recusa pôr vazio', zero.recusou0 && zero.recusou40);
+  t.conferir('trecho 0: recusa colocar vazio', zero.recusou0 && zero.recusou40);
   t.conferir('trecho sem fonte: recusa', zero.recusouSemFonte);
   t.conferir('trecho 0: diz que não toca', /Não toca/.test(zero.txt), zero.txt);
   t.conferir('sobreposto: diz que é cortado', /Cortado aos 2 segundos, porque o próximo trecho entra/.test(zero.txtSob), zero.txtSob);
@@ -223,13 +223,13 @@ rodar('Módulos', async t => {
     const r = {};
     // vídeo do YouTube chega com o foco numa cena
     abrirProjeto(projetos.find(x => x.id === 'rico')); selecionarAba('linha', false); await espera(100);
-    $('clipe-c2').focus();
+    navCenas.atual('c2'); desenharProjeto(); $('clipe-c2').focus();
     ytBaixando = { id: 'y1', para: 'projeto', projeto: P, tipo: 'video', titulo: 'T' };
     window.youtubeBaixou('y1', JSON.stringify({ uri: 'yt.mp4', nome: 'yt', duracao: 5000 }), '');
     await espera(50);
     r.cena = document.activeElement.id === 'clipe-c2' && document.activeElement.isConnected && P.clipes.length === 5;
     // botão Ações da cena também volta
-    $('clipe-c3-acoes').focus(); desenharProjeto(); r.acoes = document.activeElement.id === 'clipe-c3-acoes' && document.activeElement.isConnected;
+    navCenas.atual('c3'); desenharProjeto(); $('clipe-c3-acoes').focus(); desenharProjeto(); r.acoes = document.activeElement.id === 'clipe-c3-acoes' && document.activeElement.isConnected;
     // som do YouTube chega com a faixa aberta e o foco num trecho
     selecionarAba('faixa-0', false); await espera(50);
     $('trecho-t2').focus();

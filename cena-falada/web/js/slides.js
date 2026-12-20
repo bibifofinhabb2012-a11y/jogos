@@ -65,7 +65,7 @@ function desenharSlides() {
   if (slSel >= 0 && slSel < F.length) $('sl-foto-qual').textContent = 'Foto ' + (slSel + 1) + ' de ' + F.length + ', entra em ' + falarTempo(F[slSel].inicio || 0) + '.';
   $('b-sl-antes').disabled = $('b-sl-depois').disabled = $('b-sl-momento').disabled = slSel <= 0;
   const de = $('sl-marcar-de'), antes = de.value; de.textContent = '';
-  for (let i = 1; i < F.length; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i === 1 ? 'Do começo: a narração toca do início e o primeiro toque põe a foto 2' : 'Da foto ' + (i + 1) + ' em diante (toca do começo da foto ' + i + ')'; de.appendChild(o); }
+  for (let i = 1; i < F.length; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i === 1 ? 'Do começo: a narração toca do início e o primeiro toque coloca a foto 2' : 'Da foto ' + (i + 1) + ' em diante (toca do começo da foto ' + i + ')'; de.appendChild(o); }
   if (antes && +antes < F.length) de.value = antes;
   $('b-sl-marcar').textContent = slMarcando ? 'Parar de marcar' : 'Começar a marcar';
   $('b-sl-marcar').disabled = !n || F.length < 2 || gravandoVoz;
@@ -365,7 +365,7 @@ $('b-sl-montar').onclick = () => {
     const f = porLegado(p, 'narracao', S.narracao);
     salvar(); abrirProjeto(p, 'h-audio');
     const n = narracaoDe(p);
-    anunciar('Narração posta na faixa ' + (faixasDe(p).indexOf(f) + 1) + ': ' + falarTempo(narrDur(n)) + '.' + (narrDur(n) > duracaoProjeto(p) + 300 ? ' Ela é maior que o vídeo: o fim dela fica de fora.' : ''));
+    anunciar('Narração colocada na faixa ' + (faixasDe(p).indexOf(f) + 1) + ': ' + falarTempo(narrDur(n)) + '.' + (narrDur(n) > duracaoProjeto(p) + 300 ? ' Ela é maior que o vídeo: o fim dela fica de fora.' : ''));
     return;
   }
   if (!S.fotos.length) return;

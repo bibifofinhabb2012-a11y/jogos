@@ -25,8 +25,8 @@ rodar('Guia de criação', async t => {
   await pg.locator('#b-pr-faltando').click();
   let r = await rotulos();
   t.conferir('janela diz o estado', await ev(() => /3 cenas.*sem áudio nenhum.*sem texto/.test($('ap-titulo').textContent)), await ev(() => $('ap-titulo').textContent));
-  t.conferir('sugere música, texto, ouvir e exportar', /Pôr uma música/.test(r[0]) && r.some(x => /texto/.test(x)) && r.some(x => /Ouvir/.test(x)) && /Exportar/.test(r[r.length - 1]), r);
-  await pg.locator('#ap-lista button', { hasText: 'Pôr uma música' }).click(); await pg.waitForTimeout(300);
+  t.conferir('sugere música, texto, ouvir e exportar', /Colocar uma música/.test(r[0]) && r.some(x => /texto/.test(x)) && r.some(x => /Ouvir/.test(x)) && /Exportar/.test(r[r.length - 1]), r);
+  await pg.locator('#ap-lista button', { hasText: 'Colocar uma música' }).click(); await pg.waitForTimeout(300);
   t.conferir('o passo leva ao botão certo', await foco() === 'b-aud-adicionar', await foco());
 
   // Exportar na barra

@@ -23,10 +23,12 @@ const URL = 'file://' + path.join(__dirname, '..', 'web', 'index.html');
   const acao = async t => { await pg.locator('#ap-lista button', { hasText: t }).click(); await pg.waitForTimeout(250); };
   const nomes = () => ev(() => P.clipes.map(c => c.id).join());
   await ev(() => abrirProjeto(projetos[0])); await pg.waitForTimeout(200);
-  conf('3 itens com ações', await pg.locator('#lista-clipes .item-projeto').count() === 3);
+  conf('mostra 1 de 3, com Ações', await pg.locator('#lista-clipes .item-projeto').count() === 1 && /Cena 1 de 3/.test(await ev(() => $('nav-cenas-pos').textContent)));
+  await pg.locator('#nav-cenas-prox').click(); await pg.waitForTimeout(100);
+  conf('Próxima mostra a cena 2', /Cena 2 de 3/.test(await ev(() => $('nav-cenas-pos').textContent)) && await foco() === 'nav-cenas-prox', await foco());
   // toque longo na cena 2 -> mover para antes
   await pg.locator('#clipe-c2').dispatchEvent('contextmenu');
-  conf('janela com 5 ações', (await pg.locator('#ap-lista button').count()) === 5);
+  conf('janela com 6 ações', (await pg.locator('#ap-lista button').count()) === 6);
   await acao('Mover para antes');
   conf('moveu', await nomes() === 'c2,c1,c3', await nomes()); conf('foco ficou na cena', await foco() === 'clipe-c2', await foco());
   // desfazer diz o quê
@@ -36,7 +38,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'web', 'index.html');
   // duplicar e apagar
   await pg.locator('#proj-acoes-x, #lista-clipes .proj-acoes').nth(0).click(); await acao('Duplicar a cena');
   conf('duplicou', (await nomes()).split(',').length === 4 && (await foco()).startsWith('clipe-'), await foco());
-  await pg.locator('#lista-clipes .proj-acoes').nth(1).click(); await acao('Apagar a cena');
+  await pg.locator('#lista-clipes .proj-acoes').nth(0).click(); await acao('Apagar a cena');
   conf('apagou', (await nomes()).split(',').length === 3 && (await foco()).startsWith('clipe-'), [await nomes(), await foco()]);
   // limites
   await ev(() => moverCena(P.clipes[0].id, -1)); await pg.waitForTimeout(150); conf('limite fala', /primeira/.test(await fala()), await fala());

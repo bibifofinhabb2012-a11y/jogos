@@ -84,11 +84,11 @@ const URL = 'file://' + path.join(__dirname, '..', 'web', 'index.html');
   await ev(() => desfazer());
   r = await ev(() => P.faixas[1].trechos.length);
   conf('desfazer', r === 1, r);
-  // 7. Pôr música cria faixa nova (a segunda música é faixa comum)
+  // 7. Colocar música cria faixa nova (a segunda música é faixa comum)
   await ev(() => { $('b-musica').onclick(); arquivosEscolhidos('musica', JSON.stringify([{ uri: 'outra.mp3', nome: 'Outra', duracao: 30000 }])); });
   await pg.waitForTimeout(150);
   r = await ev(() => ({ n: P.faixas.length, f: P.faixas[3], aba: abaAtual, pedidos: __musica }));
-  conf('pôr música', r.n === 4 && !r.f.origemLegado && r.f.volume === 30 && r.f.trechos[0].repetir && r.aba === 'faixa-3' && r.pedidos === 1, r);
+  conf('colocar música', r.n === 4 && !r.f.origemLegado && r.f.volume === 30 && r.f.trechos[0].repetir && r.aba === 'faixa-3' && r.pedidos === 1, r);
   // 8. trazer áudio não dá nome à faixa
   await ev(() => { $('b-nova-faixa').onclick(); $('b-fx-escolher').onclick(); arquivosEscolhidos('audio', JSON.stringify([{ uri: 'sino.mp3', nome: 'sino.mp3', duracao: 2000 }])); });
   r = await ev(() => ({ n: P.faixas.length, nome: P.faixas[4].nome, tr: P.faixas[4].trechos.length }));

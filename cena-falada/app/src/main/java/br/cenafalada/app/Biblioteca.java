@@ -42,7 +42,7 @@ final class Biblioteca {
         fila.execute(() -> {
             try {
                 if (chave == null || chave.trim().isEmpty())
-                    throw new Exception("Falta a chave do " + ("pexels".equals(fonte) ? "Pexels" : "Pixabay") + ". Ponha em Configurações.");
+                    throw new Exception("Falta a chave do " + ("pexels".equals(fonte) ? "Pexels" : "Pixabay") + ". Coloque em Configurações.");
                 progresso(tela, id, "Buscando…");
                 JSONArray lista = "pexels".equals(fonte) ? pexels(tipo, termo, chave.trim()) : pixabay(tipo, termo, chave.trim());
                 if (lista.length() == 0) { responder(tela, id, lista, "Nada encontrado para \"" + termo + "\". Tente outras palavras."); return; }
@@ -201,7 +201,7 @@ final class Biblioteca {
     static void gerar(MainActivity tela, String id, String pedido, String proporcao, String chave, String modelo) {
         fila.execute(() -> {
             try {
-                if (chave == null || chave.trim().isEmpty()) throw new Exception("Falta a chave do Gemini. Ponha em Configurações.");
+                if (chave == null || chave.trim().isEmpty()) throw new Exception("Falta a chave do Gemini. Coloque em Configurações.");
                 progresso(tela, id, "Pedindo a imagem à IA. Pode levar meio minuto…");
                 JSONObject corpo = new JSONObject()
                         .put("model", modelo == null || modelo.trim().isEmpty() ? "gemini-nano-banana-2.1" : modelo.trim())

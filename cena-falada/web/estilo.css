@@ -169,3 +169,11 @@ dialog#acoes-projeto::backdrop { background: rgba(0, 0, 0, 0.7); }
 .erro-tocar { border-color: #d9534f; margin-top: 12px; }
 .erro-tocar p { margin: 0 0 6px; }
 .erro-tocar button { min-height: 48px; }
+
+/* 4.3: lista uma por vez (cenas e fotos) e seleção de várias */
+.nav-pos { margin: 6px 0 2px; font-weight: 700; color: var(--suave); }
+.nav-linha { display: flex; gap: 8px; }
+.nav-linha button { flex: 1 1 0; min-width: 0; min-height: 52px; text-align: center; }
+.nav-selecao { display: grid; gap: 6px; margin: 8px 0; }
+.nav-chk { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--borda); border-radius: 12px; background: var(--campo); }
+.nav-chk input { width: 1.5rem; height: 1.5rem; flex: none; margin-top: 2px; }

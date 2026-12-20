@@ -92,8 +92,8 @@
       <button id="b-yt-cursor">Marcar um pedaço no cursor, direto da internet</button>
       <button id="b-yt-copiar">Copiar o link</button>
       <h3 id="h-yt-baixar">Trazer para o aparelho</h3>
-      <button id="b-yt-baixar-audio" class="grande">Pôr o som no projeto</button>
-      <button id="b-yt-baixar-video">Pôr o vídeo no projeto</button>
+      <button id="b-yt-baixar-audio" class="grande">Colocar o som no projeto</button>
+      <button id="b-yt-baixar-video">Colocar o vídeo no projeto</button>
       <label for="yt-qualidade">Qualidade do vídeo</label>
       <select id="yt-qualidade">
         <option value="360">360p, arquivo pequeno</option>
@@ -387,7 +387,7 @@
     <h3>Cenas, na ordem do vídeo</h3>
     <div id="lista-clipes"></div>
     <h3 id="h-marcadores" tabindex="-1">Marcadores</h3>
-    <p id="sem-marcadores" class="ajuda">Nenhum marcador. Ponha marcadores pelo cursor do projeto, para voltar rápido a um ponto.</p>
+    <p id="sem-marcadores" class="ajuda">Nenhum marcador. Coloque marcadores pelo cursor do projeto, para voltar rápido a um ponto.</p>
     <div id="lista-marcadores"></div>
     <button id="b-lista-falada">Ler a linha do tempo inteira</button>
     <p id="pr-lista-falada" class="caixa" hidden tabindex="-1"></p>
@@ -400,7 +400,7 @@
     <button id="b-aud-adicionar" class="grande">Adicionar áudio</button>
     <button id="b-aud-ferramentas">Ferramentas de áudio</button>
     <div id="origem-audio" hidden>
-      <button id="b-musica">Pôr uma música (vira uma faixa nova, repetindo até o fim)</button>
+      <button id="b-musica">Colocar uma música (vira uma faixa nova, repetindo até o fim)</button>
       <button id="b-audio-gravar-voz">Gravar a sua voz (vira uma faixa nova)</button>
       <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa vazia</button>
       <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
@@ -410,16 +410,16 @@
 
   <div id="painel-fotos" class="painel" role="tabpanel" aria-labelledby="aba-fotos" hidden>
     <h2 id="h-fotos" tabindex="-1">Fotos</h2>
-    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você põe na sequência, e ela vira uma cena na Linha do tempo. Cada foto tem o botão Ações.</p>
+    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você coloca na sequência, e ela vira uma cena na Linha do tempo. Cada foto tem o botão Ações.</p>
     <p id="pr-fotos-resumo"></p>
     <div id="lista-fotos-projeto"></div>
     <button id="b-fo-adicionar" class="grande">Adicionar fotos</button>
     <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
     <div id="origem-fotos" hidden>
       <button id="b-pr-album">Trazer fotos da galeria para o álbum</button>
-      <button id="b-pr-foto">Pôr uma foto do app (Minhas fotos) no vídeo</button>
-      <button id="b-pr-foto-galeria">Pôr uma foto da galeria direto no vídeo</button>
-      <button id="b-pr-album-todas" hidden>Pôr no vídeo todas as fotos do álbum que estão fora</button>
+      <button id="b-pr-foto">Colocar uma foto do app (Minhas fotos) no vídeo</button>
+      <button id="b-pr-foto-galeria">Colocar uma foto da galeria direto no vídeo</button>
+      <button id="b-pr-album-todas" hidden>Colocar no vídeo todas as fotos do álbum que estão fora</button>
     </div>
   </div>
 
@@ -451,7 +451,7 @@
     <h2 id="h-faixa" tabindex="-1">Faixa</h2>
     <p id="fx-resumo"></p>
     <h3>Trechos, na ordem do vídeo</h3>
-    <p id="fx-sem-trechos" class="ajuda">Nenhum trecho ainda. Cada trecho é um pedaço de um áudio do projeto, posto num momento do vídeo. O mesmo áudio pode entrar em vários trechos.</p>
+    <p id="fx-sem-trechos" class="ajuda">Nenhum trecho ainda. Cada trecho é um pedaço de um áudio do projeto, colocado num momento do vídeo. O mesmo áudio pode entrar em vários trechos.</p>
     <div id="fx-trechos"></div>
     <div id="fx-trecho" class="trecho-caixa" hidden>
       <h3 id="h-trecho" tabindex="-1">Trecho</h3>
@@ -470,7 +470,7 @@
       </div>
       <button id="b-tr-fechar">Fechar o trecho</button>
     </div>
-    <h3>Pôr áudio nesta faixa</h3>
+    <h3>Colocar áudio nesta faixa</h3>
     <button id="b-fx-colar" class="grande" hidden>Colar o trecho copiado</button>
     <button id="b-fx-escolher" class="grande">Trazer um áudio do celular</button>
     <button id="b-fx-gravar-voz">Gravar a sua voz aqui</button>
@@ -665,7 +665,7 @@
   <button id="b-tirar-efeitos">Tirar todos os efeitos desta cena</button>
   <h2>Texto na tela</h2>
   <div id="lista-textos"></div>
-  <button id="b-novo-texto">Pôr um texto a partir daqui</button>
+  <button id="b-novo-texto">Colocar um texto a partir daqui</button>
   <h2>Organizar</h2>
   <button id="b-mover-antes">Mover para antes</button>
   <button id="b-mover-depois">Mover para depois</button>
@@ -729,7 +729,7 @@
     <option value="lomo">Lomo: cores fortes e cantos bem escuros</option>
     <option value="anos70">Foto dos anos 70: desbotada e amarelada</option></select>
   <label for="ft-data">Data laranja no canto</label>
-  <select id="ft-data"><option value="estilo">Como o estilo pede</option><option value="sim">Pôr a data</option><option value="nao">Sem data</option></select>
+  <select id="ft-data"><option value="estilo">Como o estilo pede</option><option value="sim">Colocar a data</option><option value="nao">Sem data</option></select>
   <label for="ft-brilho">Brilho</label>
   <select id="ft-brilho"></select>
   <label for="ft-contraste">Contraste: diferença entre claro e escuro</label>
@@ -738,7 +738,7 @@
   <select id="ft-nitidez"><option value="0">Normal</option><option value="25">Um pouco</option><option value="50">Média</option><option value="80">Forte</option></select>
   <h2>Texto na foto</h2>
   <div id="ft-textos"></div>
-  <button id="b-ft-texto">Pôr um texto</button>
+  <button id="b-ft-texto">Colocar um texto</button>
   <button id="b-ft-limpar">Tirar todas as edições</button>
   <h2>Guardar</h2>
   <button class="grande" id="b-ft-salvar">Guardar uma cópia editada na galeria</button>
@@ -785,7 +785,7 @@
   <p id="mt-resumo-itens"></p>
   <div id="mt-itens"></div>
   <button id="b-mt-escolher">Escolher fotos e vídeos da galeria</button>
-  <button id="b-mt-fotos-app">Pôr uma foto do app (Minhas fotos)</button>
+  <button id="b-mt-fotos-app">Colocar uma foto do app (Minhas fotos)</button>
   <button id="b-mt-limpar" class="vermelho" hidden>Tirar todos da lista</button>
   <h2>2. Música</h2>
   <p id="mt-musica"></p>
@@ -1176,7 +1176,7 @@
   <label class="marcar"><input type="checkbox" id="cf-economia"> Economizar bateria: tela a 60 quadros por segundo</label>
   <p class="ajuda">Celulares como o Poco X7 Pro mostram a tela a 120 quadros por segundo, o que gasta mais e esquenta. Com isto ligado, o app pede 60. Não muda os vídeos: a gravação continua com a qualidade escolhida.</p>
   <h2>Teste de desempenho</h2>
-  <p class="ajuda">Para saber quanto o celular aguenta: faz uma cópia do último projeto aberto, repetindo as cenas até dar 30 e pondo a música também nas 6 faixas de áudio. O projeto original não muda. Depois de exportar, o tempo que levou fica guardado aqui.</p>
+  <p class="ajuda">Para saber quanto o celular aguenta: faz uma cópia do último projeto aberto, repetindo as cenas até dar 30 e colocando a música também nas 6 faixas de áudio. O projeto original não muda. Depois de exportar, o tempo que levou fica guardado aqui.</p>
   <button id="b-teste-pesado">Criar o projeto de teste pesado</button>
   <button id="b-ver-desempenho">Ver os tempos das últimas exportações</button>
   <p id="cf-desempenho" class="caixa" hidden tabindex="-1"></p>
@@ -1214,13 +1214,13 @@
   <h2>Para quem enxerga ou enxerga pouco</h2>
   <p>Em Configurações, Aparência: imagem da câmera e das cenas na tela, cores (escuro, claro ou alto contraste), tamanho da letra (soma com o do Android), explicações nas telas e desenhos nos botões. Com a imagem ligada, a câmera mostra uma moldura que fica verde com o enquadramento bom, amarela com o rosto fora do centro e vermelha sem rosto, escuro ou celular torto, e a frase do guia por cima. Tocar na imagem foca ali; dois dedos dão zoom. Na cena, aparecem fotos ao longo do vídeo e três barras: posição, começo e fim (arrastar corta). Os efeitos aparecem no vídeo enquanto toca, e "Tocar o projeto inteiro" mostra tudo junto, com música e fundo. Quando o celular tem leitor de tela ligado na primeira vez que o app abre, a imagem começa desligada; quando não tem, começa ligada e o guia passa a ser só na tela.</p>
   <h2>Fotos</h2>
-  <p>"Tirar fotos", no início, abre a câmera em modo foto, com o mesmo guia de enquadramento, temporizador, lanterna (que vira flash: ligada, automática ou desligada) e controle Bluetooth. Na tela da câmera, "Mudar para vídeo" e "Mudar para fotos" trocam de modo. Cada foto vai direto para a galeria, na pasta Imagens, Linear Video, e o app pode descrever cada uma logo depois: quem aparece, se tem gente cortada ou de olhos fechados, se ficou tremida, a luz. Em "Minhas fotos" dá para editar: formato (quadrado, retrato do Instagram, stories, horizontal) com o rosto maior no centro, aproximar, girar, espelhar, filtro, brilho, contraste, nitidez e texto. A edição nunca muda a original: "Guardar uma cópia editada" põe outra foto na galeria. Também dá para editar fotos que já estavam na galeria.</p>
+  <p>"Tirar fotos", no início, abre a câmera em modo foto, com o mesmo guia de enquadramento, temporizador, lanterna (que vira flash: ligada, automática ou desligada) e controle Bluetooth. Na tela da câmera, "Mudar para vídeo" e "Mudar para fotos" trocam de modo. Cada foto vai direto para a galeria, na pasta Imagens, Linear Video, e o app pode descrever cada uma logo depois: quem aparece, se tem gente cortada ou de olhos fechados, se ficou tremida, a luz. Em "Minhas fotos" dá para editar: formato (quadrado, retrato do Instagram, stories, horizontal) com o rosto maior no centro, aproximar, girar, espelhar, filtro, brilho, contraste, nitidez e texto. A edição nunca muda a original: "Guardar uma cópia editada" coloca outra foto na galeria. Também dá para editar fotos que já estavam na galeria.</p>
   <h2>Foto no meio do vídeo</h2>
-  <p>No projeto, "Pôr uma foto do app" mostra suas fotos (com a edição que você fez) e "Pôr uma foto da galeria" abre a galeria. A foto entra no fim do vídeo como uma cena de 3 segundos, aproximando devagar; com "Mover para antes" ela vai para o lugar certo. Ao abrir essa cena, você escolhe quanto tempo a foto fica na tela (de 2 a 15 segundos) e o movimento: aproximar, afastar, passear para a direita ou para a esquerda, ou parada. Filtro, máscara, texto, transição e fundo funcionam como em qualquer cena. A foto não tem som: a música do projeto continua por baixo.</p>
+  <p>No projeto, "Colocar uma foto do app" mostra suas fotos (com a edição que você fez) e "Colocar uma foto da galeria" abre a galeria. A foto entra no fim do vídeo como uma cena de 3 segundos, aproximando devagar; com "Mover para antes" ela vai para o lugar certo. Ao abrir essa cena, você escolhe quanto tempo a foto fica na tela (de 2 a 15 segundos) e o movimento: aproximar, afastar, passear para a direita ou para a esquerda, ou parada. Filtro, máscara, texto, transição e fundo funcionam como em qualquer cena. A foto não tem som: a música do projeto continua por baixo.</p>
   <h2>Cena criada por IA</h2>
   <p>"Criar um vídeo com IA", no início, ou "Criar uma cena com IA", no projeto: você escreve a cena e o Google (modelo Gemini Omni Flash) faz um take de 4 a 15 segundos, com imagem e som. Pode começar só do texto, do último quadro de uma cena (para continuar a cena) ou de uma foto. Usa a mesma chave do Gemini, mas criar vídeo é pago: precisa do faturamento ativado no Google AI Studio. O preço aproximado aparece no botão antes de criar; 360p serve de rascunho barato. Quando a cena chega, o app descreve o que apareceu, para você conferir se a IA fez o que foi pedido.</p>
   <h2>Slides com a sua voz</h2>
-  <p>No início, "Slides com a sua voz". Primeiro a narração: grave na hora (de preferência com fone, para a voz do leitor de tela não entrar), use um áudio do celular ou o som de um vídeo. Depois escolha as fotos, na ordem. Em "Começar a marcar", a narração toca com a foto 1 na tela; cada toque em "Próxima foto agora" (ou um botão de volume, ou o controle Bluetooth) põe a próxima foto naquele instante. "Conferir" toca de novo, com um bipe em cada troca. Para acertar uma foto só: toque nela na lista e use "meio segundo antes", "meio segundo depois" ou "digitar o momento exato". "Montar o vídeo" cria o projeto; dele, "Mudar em que momento cada foto aparece" volta aqui.</p>
+  <p>No início, "Slides com a sua voz". Primeiro a narração: grave na hora (de preferência com fone, para a voz do leitor de tela não entrar), use um áudio do celular ou o som de um vídeo. Depois escolha as fotos, na ordem. Em "Começar a marcar", a narração toca com a foto 1 na tela; cada toque em "Próxima foto agora" (ou um botão de volume, ou o controle Bluetooth) coloca a próxima foto naquele instante. "Conferir" toca de novo, com um bipe em cada troca. Para acertar uma foto só: toque nela na lista e use "meio segundo antes", "meio segundo depois" ou "digitar o momento exato". "Montar o vídeo" cria o projeto; dele, "Mudar em que momento cada foto aparece" volta aqui.</p>
   <h2>Webcam do computador</h2>
   <p>O celular vira a câmera do computador, pelo Wi-Fi. No computador (Windows 10 ou 11), instale o programa Cena Falada para Windows: o link está na tela da webcam, com um botão para mandar o link para você abrir lá. O instalador pede permissão de administrador uma vez, para criar a câmera "Cena Falada" no Windows. Depois: no celular, toque em "Usar o celular como webcam do computador"; no computador, abra o programa. Ele procura o celular na rede e conecta sozinho; se não achar, toque em "Falar o endereço deste celular" e digite o endereço no programa. O celular avisa quando o computador conecta e quando cai. Aí, no Zoom, Google Meet, Microsoft Teams, Discord, WhatsApp ou OBS, escolha a câmera "Cena Falada". Ajustes da câmera (lanterna, zoom, exposição, foco) e o guia de enquadramento valem durante a chamada. O som da chamada continua pelo microfone do computador. Dicas: celular deitado (de lado) num apoio; carregador ligado; não bloqueie o celular (a câmera para), mas pode apagar a luz da tela pelo botão da própria tela. Programas que só aceitam câmeras "modernas" do Windows, como o app Câmera do próprio Windows, podem não mostrar a Cena Falada.</p>
   <h2>Narração e som de vídeo</h2>
@@ -1233,7 +1233,7 @@
   <p>Em cada cena, a partir da segunda, dá para escolher a transição da cena anterior para ela: misturar, deslizar para um dos lados, zoom, giro ou clarão, com a duração. Nos textos, além do tamanho e do lugar, há animação (aparecer devagar, subir, saltar, digitando letra por letra, ou pulsando nas batidas), estilo (caixa escura, só contorno, etiqueta colorida ou neon), cor e tipo de letra. Com música escolhida, o app conhece as batidas dela: em cada cena dá para ligar o "zoom no ritmo", e a música pode começar em qualquer segundo. Em cenas com fala, "Música mais baixa, para ouvir quem fala" abaixa a música só durante aquela cena. No fim do vídeo, a música some devagar.</p>
   <h2>Projetos e cenas</h2>
   <p>Cada vídeo é um projeto, que tem uma ou mais cenas em sequência. Uma cena é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Linear Video, que aparece na galeria.</p>
-  <p>A tela do projeto tem abas, e cada aba diz o que tem. Cenas: as cenas na ordem do vídeo, gravar, trazer da galeria, IA, montagem rápida e fundo. Fotos: o álbum do projeto, com as fotos que você trouxe; só entra no vídeo a foto que você põe na sequência. Áudio: até seis faixas, chamadas Faixa 1, Faixa 2 e assim por diante (dá para dar um nome a cada uma). Todo som é uma faixa: música, voz, efeitos. Cada faixa tem trechos, cada um com o momento em que entra no vídeo, o pedaço do arquivo e repetir até o fim; a faixa tem volume, nome e abaixar a faixa de fundo enquanto toca. "Pôr uma música" cria uma faixa que repete até o fim; a primeira música é a de fundo: abaixa nas falas e some no fim. "Gravar a sua voz" cria uma faixa com a voz. Resultado: tocar o projeto inteiro, exportar, renomear e apagar. Embaixo, em todas as abas, ficam "Tocar o projeto" (com pausar, continuar e parar) e "Desfazer". No teclado do computador, as setas andam entre as abas.</p>
+  <p>A tela do projeto tem abas, e cada aba diz o que tem. Cenas: as cenas na ordem do vídeo, gravar, trazer da galeria, IA, montagem rápida e fundo. Fotos: o álbum do projeto, com as fotos que você trouxe; só entra no vídeo a foto que você coloca na sequência. Áudio: até seis faixas, chamadas Faixa 1, Faixa 2 e assim por diante (dá para dar um nome a cada uma). Todo som é uma faixa: música, voz, efeitos. Cada faixa tem trechos, cada um com o momento em que entra no vídeo, o pedaço do arquivo e repetir até o fim; a faixa tem volume, nome e abaixar a faixa de fundo enquanto toca. "Colocar uma música" cria uma faixa que repete até o fim; a primeira música é a de fundo: abaixa nas falas e some no fim. "Gravar a sua voz" cria uma faixa com a voz. Resultado: tocar o projeto inteiro, exportar, renomear e apagar. Embaixo, em todas as abas, ficam "Tocar o projeto" (com pausar, continuar e parar) e "Desfazer". No teclado do computador, as setas andam entre as abas.</p>
   <h2>Gravar</h2>
   <p>Antes de gravar, a câmera fica olhando e o app diz como está o enquadramento: se tem rosto, se está no centro, perto ou longe, se está escuro, se o celular está torto. Com a câmera da frente, as direções são do seu ponto de vista: "vá para a sua esquerda". Com a de trás, o app diz para onde virar o celular.</p>
   <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>
@@ -1248,7 +1248,7 @@
   <h2>Saber o que aparece</h2>
   <p>"Descrever este momento" diz o que aparece na imagem naquele ponto. "Descrever a cena inteira" faz uma linha do tempo, com os tempos, e aponta trechos ruins para cortar: tela preta, câmera no chão, tremido. Com IA, a descrição é completa, mas pode errar. Sem internet, o app diz só quantos rostos, onde, se sorriem, texto escrito, luz, cor e se está tremido.</p>
   <h2>Texto e música</h2>
-  <p>Pare no ponto onde o texto deve aparecer e use "Pôr um texto a partir daqui". A música de fundo toca do começo ao fim do vídeo, repetindo se for curta, com o volume que você escolher. O som de cada cena tem volume próprio.</p>
+  <p>Pare no ponto onde o texto deve aparecer e use "Colocar um texto a partir daqui". A música de fundo toca do começo ao fim do vídeo, repetindo se for curta, com o volume que você escolher. O som de cada cena tem volume próprio.</p>
   <h2>Live</h2>
   <p>"Fazer uma live" transmite a câmera e o microfone para o YouTube, a Twitch e o Facebook, numa rede ou em várias ao mesmo tempo. Antes de entrar, a câmera já fica ligada e o guia de enquadramento funciona como na gravação. Durante a live, o guia avisa por vibração, e "Como está a live" diz há quanto tempo está no ar, como está cada rede e a qualidade. Se a internet piorar, a qualidade baixa sozinha; se a conexão cair, o app tenta voltar por uns minutos. A live continua com a tela apagada (fica um aviso na barra de notificações). Transmitir para várias redes ao mesmo tempo gasta a internet de cada uma somada: em 720p, perto de 1,2 GB por hora para cada rede.</p>
   <p>Comentários: o app lê os da Twitch e os do YouTube. Os do Facebook não, porque a Meta só libera para apps aprovados por ela. A voz do app ou o leitor de tela saem pelo alto-falante se não tiver fone, e aí entram na live.</p>
@@ -1257,14 +1257,14 @@
   <p>Twitch: em dashboard.twitch.tv, Configurações, Transmissão, "Chave de transmissão principal", botão Copiar. O nome do canal é o seu nome de usuário da Twitch.</p>
   <p>Facebook: em facebook.com/live/producer, escolha usar uma chave de transmissão. Ali aparecem a URL do servidor e a chave; dá para marcar a chave como permanente, para não ter que trocar a cada live. Se o servidor mostrado for diferente do que está aqui, cole o de lá.</p>
   <h2>Efeitos</h2>
-  <p>Máscaras: em cada cena dá para pôr máscara de gato, urso ou cachorro e um acessório na cabeça (touca de Papai Noel, chifres de rena, coroa ou óculos escuros). O app acha cada rosto no vídeo e desenha a máscara no lugar, do tamanho e na inclinação da cabeça; se a pessoa virar de perfil ou sair do quadro, a máscara some e volta quando o rosto volta. Funciona melhor com o rosto de frente e com luz. Aparece no vídeo exportado; use "Descrever" nele para conferir.</p>
+  <p>Máscaras: em cada cena dá para colocar máscara de gato, urso ou cachorro e um acessório na cabeça (touca de Papai Noel, chifres de rena, coroa ou óculos escuros). O app acha cada rosto no vídeo e desenha a máscara no lugar, do tamanho e na inclinação da cabeça; se a pessoa virar de perfil ou sair do quadro, a máscara some e volta quando o rosto volta. Funciona melhor com o rosto de frente e com luz. Aparece no vídeo exportado; use "Descrever" nele para conferir.</p>
   <p>Na tela de gravar e na de live, os ajustes da câmera, do guia, dos bipes e do controle ficam no botão "Ajustes", numa tela à parte; a câmera continua aberta enquanto você ajusta, e o guia fica calado, a não ser que esteja gravando ou ao vivo. Lá está também "Conhecer os bipes", para ouvir cada bipe e treinar com bipes surpresa.</p>
   <button id="b-bipes-ajuda">Conhecer os bipes</button>
   <p>Se a tela bloquear, ou se você sair do app, com a câmera aberta, a câmera desliga na hora. Se estava gravando, a gravação para e a cena fica guardada. Ao voltar, a câmera liga de novo. Só a live continua com a tela bloqueada.</p>
   <p>Cada cena tem filtro de cor, brilho, contraste, zoom, velocidade, entrada e saída. Entrada e saída escurecem a imagem e baixam o som juntos, nos segundos que você escolher: é a transição entre uma cena e outra. Velocidade e volume dá para ouvir no editor; os outros efeitos aparecem no vídeo exportado.</p>
   <p>Créditos: a busca das batidas da música e a montagem automática foram feitas no próprio app, sem serviço de fora; só o plano da IA usa o Gemini.</p>
   <h2>Fundo</h2>
-  <p>No projeto, "Escolher um fundo" troca o que está atrás da pessoa em todas as cenas: desfocar, cor lisa, foto ou vídeo da galeria, busca no Pixabay ou no Pexels, ou uma imagem criada pela IA. Na busca, a IA descreve cada resultado, se a chave do Gemini estiver posta. Em cada cena dá para desligar o fundo.</p>
+  <p>No projeto, "Escolher um fundo" troca o que está atrás da pessoa em todas as cenas: desfocar, cor lisa, foto ou vídeo da galeria, busca no Pixabay ou no Pexels, ou uma imagem criada pela IA. Na busca, a IA descreve cada resultado, se a chave do Gemini estiver colocada. Em cada cena dá para desligar o fundo.</p>
   <p>Créditos: fotos e vídeos do Pixabay (pixabay.com) e do Pexels (pexels.com), com o nome de quem fez dito em cada resultado. As duas licenças deixam usar de graça e editar; o crédito é bem-vindo, não obrigatório.</p>
   <button id="b-voltar-ajuda">Voltar</button>
 </section>
@@ -1288,6 +1288,7 @@
 <script src="js/extras.js"></script>
 <script src="js/abas.js"></script>
 <script src="js/adicionar.js"></script>
+<script src="js/navegador.js"></script>
 <script src="js/cursor-projeto.js"></script>
 <script src="js/youtube.js"></script>
 <script src="js/guia.js"></script>

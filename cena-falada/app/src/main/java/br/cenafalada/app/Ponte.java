@@ -512,7 +512,7 @@ public class Ponte {
     /** Uma linha sobre um arquivo do projeto: abre ou não, tamanho, duração, formato. */
     @JavascriptInterface public String sondarArquivo(String uri) { return Diagnostico.arquivo(tela, uri); }
 
-    /** Põe um texto na área de transferência (o link do vídeo, por exemplo). */
+    /** Coloca um texto na área de transferência (o link do vídeo, por exemplo). */
     @JavascriptInterface public void copiar(String texto) {
         tela.runOnUiThread(() -> {
             ClipboardManager cm = (ClipboardManager) tela.getSystemService(Context.CLIPBOARD_SERVICE);

@@ -252,7 +252,7 @@ public class TelaCursorNativo extends ComponentActivity {
         catch (Exception e) { dizer("Não consegui abrir a cena: " + e.getMessage(), "Não consegui abrir a cena: " + e.getMessage()); }
     }
 
-    /** Põe na tela o clipe que a página mandou. posNova negativo: usa o "pos" que veio no json. */
+    /** Coloca na tela o clipe que a página mandou. posNova negativo: usa o "pos" que veio no json. */
     private void aplicarEstado(org.json.JSONObject o, long posNova) throws Exception {
         String uri = o.getString("uri");
         long ini = o.getLong("ini"), fim = o.getLong("fim");

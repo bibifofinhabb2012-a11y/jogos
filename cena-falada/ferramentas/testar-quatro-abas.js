@@ -49,16 +49,18 @@ rodar('Quatro abas e diagnóstico', async t => {
   t.conferir('Criar com ajuda: montagem e IA', r.length === 2 && /Montagem/.test(r[0]) && /IA/.test(r[1]), r); await pg.locator('#ap-cancelar').click(); await pg.waitForTimeout(150);
   t.conferir('resumo do vídeo fala só das cenas de vídeo', /2 cenas de vídeo/.test(await ev(() => $('pr-video-resumo').textContent)), await ev(() => $('pr-video-resumo').textContent));
 
-  // fotos com ações
+  // fotos com ações: uma por vez
   await ev(() => selecionarAba('fotos', false));
-  t.conferir('foto do vídeo e foto do álbum têm Ações', await pg.locator('#lista-fotos-projeto .proj-acoes').count() === 2, await pg.locator('#lista-fotos-projeto .proj-acoes').count());
+  t.conferir('fotos: 5 botões na lista', await pg.locator('#lista-fotos-projeto button').count() === 5, await pg.locator('#lista-fotos-projeto button').count());
   await pg.locator('#foto-video-c2-acoes').click(); r = await itens();
-  t.conferir('ações da foto no vídeo: 5', r.length === 5 && /Abrir a cena/.test(r[0]), r);
-  await pg.locator('#ap-lista button', { hasText: 'Duplicar' }).click(); await pg.waitForTimeout(400);
+  t.conferir('ações da foto no vídeo: 6', r.length === 6 && /Abrir a cena/.test(r[0]) && r.some(x => /Selecionar várias/.test(x)), r);
+  await pg.locator('#ap-lista button', { hasText: 'Duplicar' }).click(); await pg.waitForTimeout(500);
   t.conferir('duplicou a foto', await ev(() => P.clipes.filter(c => c.imagem).length) === 2);
   t.conferir('o foco volta para a lista de fotos', await ev(() => !!document.activeElement.closest('#painel-fotos')), await ev(() => document.activeElement.id));
+  await pg.locator('#nav-fotos-prox').click(); await pg.locator('#nav-fotos-prox').click(); await pg.waitForTimeout(150);
+  t.conferir('terceira foto é a do álbum', /Foto 3 de 3/.test(await ev(() => $('nav-fotos-pos').textContent)));
   await pg.locator('#album-f1-acoes').click(); r = await itens();
-  t.conferir('ações da foto do álbum: pôr no fim e tirar', r.length === 2 && /Pôr no fim/.test(r[0]) && /Tirar do álbum/.test(r[1]), r);
+  t.conferir('ações da foto do álbum: colocar no fim, selecionar, tirar', r.length === 3 && /Colocar no fim/.test(r[0]) && /Selecionar/.test(r[1]) && /Tirar do álbum/.test(r[2]), r);
   await pg.locator('#ap-lista button', { hasText: 'Tirar do álbum' }).click(); await pg.waitForTimeout(300);
   t.conferir('tirou do álbum', await ev(() => P.album.length) === 0);
   await pg.locator('#b-desfazer').click(); await pg.waitForTimeout(150);

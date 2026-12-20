@@ -28,6 +28,19 @@ As ideias que a pessoa pede para anotar, para fazer depois. Quando ela disser "a
   - Primeiro vem o criador de figurinhas normais e acessíveis. O som fica para depois.
   - Hoje o WhatsApp só cria figurinha com som pelo editor dele (vídeo MP4 com som). Os pacotes de outros apps não aceitam som.
 
+- **Figurinhas: revisão de acessibilidade (10 achados)** (anotada em 20/12/2026, do `revisor` na 0.1)
+  - Aviso falado (`#aviso`) nasce com `display:none` e só aparece junto com o texto; o TalkBack pode não ler. Manter sempre presente e esconder só visualmente (padrão `so-leitor`, `_padroes/acessibilidade.md` §8). `web/index.html:21`, `web/estilo.css:25`, `web/figurinhas.js:31`.
+  - Botões repetidos sem dizer de qual item são ("Mudar", "Subir", "Descer", "Apagar"; "Descrever", "Pôr num pacote"): pôr o número ou a descrição no `aria-label`. `figurinhas.js:331`, `170`, `393`.
+  - O foco se perde depois de apagar, mover, renomear e salvar a chave (`ir(..., true)` não foca o título e o botão foi refeito). `figurinhas.js:339`, `348`, `360`, `425`, `430`.
+  - `prompt()` e `confirm()` na WebView podem não abrir e deixam o foco solto; criar `perguntar()` na página, como no Ânima. `figurinhas.js:306`, `338`, `345`, `351`, `432`.
+  - Compartilhar de outro app na abertura a frio pode se perder (`receberCompartilhado` roda 600 ms depois do `onCreate`; sem `window.figEvento` nada chega). Guardar o evento pendente. `MainActivity.java:70`, `102`, `243`.
+  - Renomear não deixa limpar o autor, mas o texto diz que pode. `figurinhas.js:347`, `Pacotes.java:159`.
+  - Emoji digitado sem emoji vira 😀 sem aviso, e só os 3 primeiros valem. `figurinhas.js:70`, `Pacotes.java:104`.
+  - Progresso da atualização não é falado. `figurinhas.js:449`, `477`.
+  - Vídeo no meio da fila de compartilhados falha ("não reconheci esta imagem"); raro. `MainActivity.java:256`.
+  - Tela de pacote manda todas as figurinhas em base64 numa chamada só; pode travar com muitas animadas. `MainActivity.java:187`.
+  - Não verificado: o que o TalkBack fala de fato, se o diálogo nativo abre com o foco certo, tempo de carga da página, `Provedor`, `WebP`, `Atualizar` e o envio à IA.
+
 ### Lançador
 
 - **Relatar os bugs do Lançador** (anotada em 12/12/2026): a pessoa vai listar os bugs que encontrou; os comandos de voz das telas novas do Atendente (agenda, espera, fichas, resumo) esperam por isso.

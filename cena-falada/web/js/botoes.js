@@ -169,4 +169,5 @@ $('b-ouvir-trecho').onclick = () => { if (A && marcaA !== null && marcaB !== nul
 $('b-tirar-trecho').onclick = tirarTrecho;
 
 $('cf-yt-wifi').onchange = () => { CFG.ytSoWifi = $('cf-yt-wifi').checked; salvar(); anunciar($('cf-yt-wifi').checked ? 'Só no Wi-Fi.' : 'Baixa também nos dados móveis.'); };
+$('b-cf-exemplo').onclick = () => { if (projetos.some(ehExemplo)) { anunciar('O projeto de exemplo já está na lista de projetos, por último. Para voltar ao original, use a ação Restaurar o exemplo nele.'); return; } const p = restaurarExemplo(false); if (p) anunciar('O projeto de exemplo está na lista de projetos, por último.'); };
 $('cf-destino').onchange = () => { CFG.destino = $('cf-destino').value; salvar(); anunciar('Guardado.'); };

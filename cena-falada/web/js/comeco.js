@@ -1,6 +1,7 @@
 'use strict';
 // ---------- começo ----------
 aplicarAparencia();
+garantirExemplo();
 desenharInicio();
 mostrar('inicio');
 if (A) {

@@ -50,7 +50,7 @@ opcoesVolume($('cl-volume'), 200);
 // ---------- 4.0: em qual projeto entra o que for gravado ou trazido ----------
 /** Devolve o projeto (ou null para criar um novo na hora) ou undefined se a pessoa cancelar. */
 function escolherDestino() {
-  const ult = projetos.find(x => x.id === CFG.ultimoProjeto) || null;
+  const ult = projetos.find(x => x.id === CFG.ultimoProjeto && !x.exemplo) || null;
   const modo = CFG.destino || 'perguntar';
   if (modo === 'novo' || (modo === 'ultimo' && !ult)) return Promise.resolve(null);
   if (modo === 'ultimo') return Promise.resolve(ult);

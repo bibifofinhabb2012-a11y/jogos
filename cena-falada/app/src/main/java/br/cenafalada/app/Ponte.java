@@ -37,6 +37,28 @@ public class Ponte {
 
     @JavascriptInterface public void pedirPermissoes() { tela.pedirPermissoes(); }
 
+    /**
+     * 4.2: copia um arquivo do projeto de exemplo (assets/exemplo/nome) para a memória do app e devolve o caminho.
+     * refazer = true joga fora a cópia e copia de novo (Restaurar o exemplo). Vazio se falhar.
+     */
+    @JavascriptInterface
+    public String copiarExemplo(String nome, boolean refazer) {
+        try {
+            if (nome == null || nome.contains("/") || nome.contains("..") || nome.isEmpty()) return "";
+            File pasta = new File(tela.getFilesDir(), "exemplo");
+            if (!pasta.exists() && !pasta.mkdirs()) return "";
+            File f = new File(pasta, nome);
+            if (refazer || !f.exists() || f.length() == 0) {
+                try (java.io.InputStream in = tela.getAssets().open("exemplo/" + nome); java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+                    byte[] buf = new byte[1 << 16];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+            }
+            return f.getAbsolutePath();
+        } catch (Exception e) { return ""; }
+    }
+
     @JavascriptInterface public String videoRecebido() { return tela.pegarVideoRecebido(); }
 
     @JavascriptInterface public void escolherVideos() { tela.escolher("video"); }

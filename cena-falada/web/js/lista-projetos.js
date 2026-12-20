@@ -7,7 +7,7 @@ const ESPERA_RESTAURAR = 10000;
 let lixeira = null;   // { p, pos, timer }
 
 function resumoProjeto(p) {
-  return p.nome + ': ' + (p.clipes.length === 1 ? '1 cena' : p.clipes.length + ' cenas') + ', ' + falarTempo(duracaoProjeto(p)) + '.';
+  return p.nome + (p.exemplo ? ' (projeto de exemplo, mexa à vontade)' : '') + ': ' + (p.clipes.length === 1 ? '1 cena' : p.clipes.length + ' cenas') + ', ' + falarTempo(duracaoProjeto(p)) + '.';
 }
 function itemProjeto(p) {
   const d = document.createElement('div'); d.className = 'item-projeto';
@@ -33,7 +33,7 @@ function abrirAcoesProjeto(p) {
     ['Renomear', () => renomearProjeto(p)],
     ['Duplicar', () => duplicarProjeto(p)],
     ['Apagar (dá para desfazer por 10 segundos)', () => apagarProjeto(p), true]
-  ], () => focarProjeto(p));
+  ].concat(p.exemplo ? [['Restaurar o exemplo: volta ao original, perde o que você mudou', () => restaurarExemplo(true)]] : []), () => focarProjeto(p));
 }
 async function renomearProjeto(p) {
   const n = await perguntar('Novo nome do projeto', p.nome);
@@ -46,7 +46,7 @@ async function renomearProjeto(p) {
 }
 function duplicarProjeto(p) {
   const c = JSON.parse(JSON.stringify(p));
-  c.id = novoId(); c.criado = Date.now();
+  c.id = novoId(); c.criado = Date.now(); delete c.exemplo;
   c.nome = (p.nome + ' (cópia)').slice(0, 80);
   for (const x of c.clipes || []) x.id = novoId();
   projetos.splice(projetos.indexOf(p) + 1, 0, c);
@@ -70,7 +70,9 @@ function apagarProjeto(p) {
   fecharLixeira();   // um apagado antes ainda esperando vira definitivo
   const pos = projetos.indexOf(p);
   if (pos < 0) return;
-  projetos.splice(pos, 1); salvar();
+  projetos.splice(pos, 1);
+  if (p.exemplo) CFG.exemploOculto = true;   // apagou de propósito: não volta sozinho
+  salvar();
   const r = $('b-restaurar-projeto');
   r.textContent = 'Desfazer: trazer de volta o projeto ' + p.nome;
   r.hidden = false;
@@ -84,7 +86,9 @@ $('b-restaurar-projeto').onclick = () => {
   if (!lixeira) return;
   const { p, pos } = lixeira;
   clearTimeout(lixeira.timer); lixeira = null;
-  projetos.splice(Math.min(pos, projetos.length), 0, p); salvar();
+  projetos.splice(Math.min(pos, projetos.length), 0, p);
+  if (p.exemplo) CFG.exemploOculto = false;
+  salvar();
   $('b-restaurar-projeto').hidden = true;
   desenharInicio(); focarProjeto(p);
   anunciar('Projeto ' + p.nome + ' de volta.');

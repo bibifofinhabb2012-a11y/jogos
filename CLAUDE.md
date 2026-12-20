@@ -53,7 +53,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 
 ## Automações fixas
 - No GitHub, sem ordem e sem compilar: `teste-acessibilidade`, `teste-acessibilidade-apps`, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`. Na sessão (hooks): situação, índices, checagem de sintaxe, testes ao fim do turno (Ânima, Linear Video, Orfeu, Figurinhas, Lançador, Dobi, Atendente; Meu Bebê fica de fora) e lembrete do `CONTEXTO.md`.
-- Scripts em `_padroes/ferramentas/`: `fecha.sh`, `compila-doc.sh`, `nova-versao.sh`, `indice.sh`, `enxugar-contexto.sh`, `diag-extrair.sh`, `captura.js`. Detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
+- Scripts em `_padroes/ferramentas/`: `fecha.sh`, `compila-doc.sh`, `compila-app.sh`, `nova-versao.sh`, `diag-gravar.sh`, `medir-sessao.sh`, `indice.sh`, `enxugar-contexto.sh`, `diag-extrair.sh`, `captura.js`. Detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `brinca/` (+18).

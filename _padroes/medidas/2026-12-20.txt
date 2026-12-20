@@ -1,0 +1,12 @@
+Medido em 2026-12-20
+Sessões lidas: 10; chamadas de ferramenta: 7118; tokens de resultado (estimativa): 3368998
+Imagens: 128 (~192000 tokens); permissões negadas: 37
+Maiores consumidores (tokens, chamadas, ferramenta):
+    930308   1721  Bash cd
+    779923    603  Read
+    637638    533  Bash sed
+    272558    524  Bash grep
+    158492    230  Bash cat
+    100662    580  Bash git
+     62942     70  WebSearch
+     62434    437  Bash python3

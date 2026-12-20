@@ -16,6 +16,9 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 
 ## Scripts prontos (`_padroes/ferramentas/`)
 - `fecha.sh <app> "mensagem" [--sem-contexto]`: enxuga o `CONTEXTO.md` (o excedente do Estado Atual vai para o `HISTORICO.md`), comita com `[skip ci]` e envia para a branch de trabalho. Recusa a `main` e recusa mudança de código sem `CONTEXTO.md`.
+- `compila-app.sh <app> --ordem-direta`: COMPILA. Só com ordem direta. Confere que a versão subiu e que novidades e `CONTEXTO.md` mudaram, envia só a pasta do app para a `main` sem `[skip ci]` (o push dispara o fluxo de build), alinha a branch e imprime o link da execução (`gh api`).
+- `diag-gravar.sh <app> <versão> <arquivo>`: grava o relatório do diagnóstico, cria bugs novos no `BUGS.md` e marca "Voltou em" nos corrigidos que reapareceram. Imprime um resumo para o Estado Atual.
+- `medir-sessao.sh [n] [--salvar]`: estima onde os tokens vão nas últimas sessões (por ferramenta, imagens, permissões negadas). `--salvar` guarda em `_padroes/medidas/` para comparar antes e depois.
 - `compila-doc.sh`: "compila doc". Envia só documentação (`.md`, `.claude/`, `_padroes/`, `diagnosticos/`) da branch de trabalho para a `main` com `[skip ci]`, num checkout à parte (não mexe na sua pasta). Recusa se houver qualquer outro arquivo ou se a `main` mudou os mesmos arquivos, nunca toca em `downloads/`, e alinha a branch com a `main` no fim.
 - `nova-versao.sh <app> [versionName]`: sobe versão, lista o que falta e imprime um rascunho das novidades (commits do app desde a última versão publicada). Não comita, não compila.
 - `indice.sh <app>`: gera `<app>/INDICE.md` (arquivos, linhas e assinaturas) para busca com Grep. Fica no `.gitignore`: é refeito ao abrir a sessão e ao fim de cada turno.

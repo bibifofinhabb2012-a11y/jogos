@@ -148,6 +148,9 @@ final class Exportador {
             seqs.add(new EditedMediaItemSequence.Builder(bg).setIsLooping(true).build());
         }
 
+        // 4.1: na página a música e a narração viraram faixas. Enquanto a faixa delas está como veio (um trecho do
+        // começo), a página ainda manda "musica" e "narracao" por aqui, para manter o abaixar e o sumir no fim
+        // (e porque a exportação do PC só mistura estas duas). Mexida, a faixa vem em "faixas", sem envelope.
         JSONObject m = p.optJSONObject("musica");
         if (m != null && m.optString("uri").length() > 0) {
             List<AudioProcessor> av = new ArrayList<>();
@@ -177,11 +180,11 @@ final class Exportador {
                     .build();
             seqs.add(new EditedMediaItemSequence.Builder(voz).build());
         }
-        // faixas de áudio (3.6, até 4): cada uma numa sequência própria, com espera até o momento em que entra.
+        // faixas de áudio (3.6; 4.1 até 6, música e narração mexidas entram aqui): cada uma numa sequência própria, com espera até o momento em que entra.
         // "Repetir" vira cópias do trecho até o fim do vídeo (ate), sem setIsLooping: assim a espera não se repete
         // e a faixa nunca deixa o vídeo mais comprido.
         JSONArray fx = p.optJSONArray("faixas");
-        if (fx != null) for (int k = 0; k < fx.length() && k < 4; k++) {
+        if (fx != null) for (int k = 0; k < fx.length() && k < 6; k++) {
             JSONObject f = fx.getJSONObject(k);
             // 4.0: a faixa é uma lista de trechos (cada um aponta para um áudio do projeto e diz onde entra).
             // Vira uma sequência só: espera, trecho, espera, trecho... A página já mandou em ordem, sem sobrepor,

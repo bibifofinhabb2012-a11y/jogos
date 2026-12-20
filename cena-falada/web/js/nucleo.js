@@ -128,7 +128,7 @@ function duracaoFinal(c) { return duracaoClipe(c) / vel(c); }
 function duracaoProjeto(p) { return p.clipes.reduce((s, c) => s + duracaoFinal(c), 0); }
 function novoProjeto(nome) {
   const d = new Date();
-  const p = { id: novoId(), nome: nome || 'Vídeo de ' + d.getDate() + '/' + (d.getMonth() + 1) + ' às ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'), criado: Date.now(), clipes: [], musica: null };
+  const p = { id: novoId(), nome: nome || 'Vídeo de ' + d.getDate() + '/' + (d.getMonth() + 1) + ' às ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'), criado: Date.now(), clipes: [], faixas: [], versaoFaixas: 41 };
   projetos.unshift(p); salvar();
   return p;
 }

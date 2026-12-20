@@ -2,7 +2,7 @@
 // ---------- o pedido que o Android monta (exportar e tocar o projeto inteiro) ----------
 /** Batidas da música que caem dentro de cada clipe, em ms do clipe (tempo original, antes da velocidade). */
 function batidasPorClipe(p) {
-  const m = p.musica, saida = [];
+  const m = musicaDe(p), saida = [];
   const B = m && m.batidas && m.batidas.length ? m.batidas.map(b => b - (m.ini || 0)).filter(b => b >= 0) : [];
   let t = 0;
   for (const c of p.clipes) {
@@ -23,25 +23,25 @@ function clipesParaMontar(p) {
   });
 }
 /** A música com o começo escolhido, os trechos em que ela abaixa e o fim suave. */
+/** 4.1: a música é a faixa de fundo; vai por aqui só enquanto está como veio (senão vai em faixasParaMontar, sem abaixar). */
 function musicaParaMontar(p) {
-  if (!p.musica) return null;
-  const m = { uri: p.musica.uri, volume: p.musica.volume, ini: p.musica.ini || 0 };
+  const mf = faixasDe(p).find(x => x.origemLegado === 'musica');
+  const mu = legadoSimples(p, mf) ? musicaDe(p) : null;
+  if (!mu) return null;
+  const m = { uri: mu.uri, volume: mu.volume, ini: mu.ini || 0 };
   const abaixar = []; let t = 0;
   for (const c of p.clipes) {
     const d = duracaoFinal(c);
     if (c.abaixarMusica) { const u = abaixar[abaixar.length - 1]; if (u && u[1] >= t - 1) u[1] = t + d; else abaixar.push([t, t + d]); }
     t += d;
   }
-  // com narração, a música fica baixa enquanto a voz toca
-  const nr = narracaoParaMontar(p);
-  if (nr) abaixar.push([0, nr.fim - nr.ini]);
-  // faixas de áudio marcadas com "a música abaixa"
+  // faixas marcadas com "abaixa" (a narração migrada vem com isso ligado, como era na 3.x)
   for (const a of abaixarPelasFaixas(p)) abaixar.push(a);
   abaixar.sort((x, y) => x[0] - y[0]);
   const juntos = [];
   for (const a of abaixar) { const u = juntos[juntos.length - 1]; if (u && a[0] <= u[1] + 800) u[1] = Math.max(u[1], a[1]); else juntos.push([a[0], a[1]]); }
   if (juntos.length) m.abaixar = juntos.map(a => [Math.round(a[0]), Math.round(a[1])]);
-  if (p.musica.sumir !== 0) { m.fim = Math.round(t); m.sumir = Math.min(p.musica.sumir || 2000, Math.round(t / 3)); }
+  if (mu.sumir !== 0) { m.fim = Math.round(t); m.sumir = Math.min(mu.sumir || 2000, Math.round(t / 3)); }
   return m;
 }
 
@@ -82,7 +82,7 @@ function abrirExportar() {
   if (!P.clipes.length) return;
   $('ex-nome').value = P.nome;
   if (P.formato) $('ex-formato').value = P.formato;
-  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (P.musica ? ', com música' : '') + (P.narracao ? ', com narração' : '') + (faixasParaMontar(P).length ? ', ' + faixasParaMontar(P).length + ' de ' + MAX_FAIXAS + ' faixas de áudio' : '') + '.';
+  $('ex-resumo').textContent = (P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P)) + (n => n ? ', ' + (n === 1 ? '1 faixa de áudio' : n + ' faixas de áudio') : '')(faixasDe(P).filter(f => f.trechos.length).length) + '.';
   desenharDireitos();
   $('ex-progresso').hidden = true; $('b-compartilhar').hidden = $('b-ouvir-pronto').hidden = $('b-revisar-pronto').hidden = true; $('ex-revisao').hidden = true;
   $('b-comecar-export').hidden = false; $('b-cancelar-export').hidden = true;

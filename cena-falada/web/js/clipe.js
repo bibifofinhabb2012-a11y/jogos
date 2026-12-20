@@ -29,8 +29,9 @@ function desenharClipe() {
   $('cl-saida').value = String(ef.saida || 0);
   $('cl-usa-fundo').value = c.fundo === false ? 'nao' : 'sim';
   $('cl-abaixar').value = c.abaixarMusica ? 'sim' : 'nao';
-  $('cl-abaixar').disabled = !P.musica;
-  const temBatidas = !!(P.musica && P.musica.batidas && P.musica.batidas.length);
+  const mus = musicaDe(P);
+  $('cl-abaixar').disabled = !mus;
+  const temBatidas = !!(mus && mus.batidas && mus.batidas.length);
   $('cl-pulso').value = ef.pulsoLigado ? 'sim' : 'nao';
   $('cl-pulso').hidden = $('rot-pulso').hidden = !temBatidas;
   const tr = c.transicao || { tipo: 'nenhuma', dur: 500 };

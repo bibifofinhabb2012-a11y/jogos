@@ -26,9 +26,9 @@ const ICONES = {
   'b-fotos-novo': '📷', 'b-fotos-tirar': '📷', 'b-fotos-lista': '🖼', 'b-fotos-galeria': '🖼', 'b-modo': '🔁', 'b-ultima-foto': '🖼', 'b-ft-descrever': '👁', 'b-ft-girar': '↻', 'b-ft-espelhar': '⇋', 'b-ft-texto': '🔤', 'b-ft-limpar': '✖', 'b-ft-salvar': '💾', 'b-ft-mandar': '📤', 'b-ft-apagar': '🗑',
   'b-pr-foto': '🖼', 'b-pr-foto-galeria': '🖼', 'b-ia-novo': '✨', 'b-pr-ia': '✨', 'b-ia-criar': '✨', 'b-ia-cancelar': '✖', 'b-ia-colar': '📋', 'b-ia-foto': '🖼',
   'b-comecar-export': '💾', 'b-compartilhar': '📤', 'b-ouvir-pronto': '▶',
-  'b-montagem-novo': '🎞', 'b-pr-montagem': '🎞', 'b-mt-escolher': '🖼', 'b-mt-musica': '🎵', 'b-mt-ouvir': '▶', 'b-mt-montar': '🎞', 'b-mt-limpar': '✖', 'b-mt-sem-musica': '✖', 'b-musica-ini': '⏱',
+  'b-montagem-novo': '🎞', 'b-pr-montagem': '🎞', 'b-mt-escolher': '🖼', 'b-mt-musica': '🎵', 'b-mt-ouvir': '▶', 'b-mt-montar': '🎞', 'b-mt-limpar': '✖', 'b-mt-sem-musica': '✖',
   'b-nova-faixa': '➕', 'b-mini-tocar': '▶', 'b-mini-parar': '⏹', 'b-pr-album': '🖼', 'b-pr-album-todas': '🎞', 'b-fx-escolher': '🎚', 'b-tr-ouvir': '▶', 'b-tr-cursor': '🎯', 'b-tr-copiar': '📋', 'b-fx-colar': '📋', 'b-fx-gravar-voz': '🎙', 'b-tr-tirar': '🗑',
-  'b-tr-entra': '⏱', 'b-tr-ini': '✂', 'b-tr-fim': '✂', 'b-fx-tirar': '🗑', 'b-ouvir-musica': '▶', 'b-pr-narracao': '🎙'
+  'b-tr-entra': '⏱', 'b-tr-ini': '✂', 'b-tr-fim': '✂', 'b-fx-tirar': '🗑', 'b-audio-gravar-voz': '🎙', 'b-fx-renomear': '✏'
 };
 for (const [id, ic] of Object.entries(ICONES)) { const b = $(id); if (b) b.dataset.icone = ic; }
 for (const b of document.querySelectorAll('button[id^="b-voltar"]')) b.dataset.icone = '←';

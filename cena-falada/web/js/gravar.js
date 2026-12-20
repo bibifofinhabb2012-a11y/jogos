@@ -199,11 +199,8 @@ window.arquivosEscolhidos = (tipo, json) => {
     if (!lista.length) return;
     if (para === 'montagem') { musicaEscolhidaMt(lista[0]); return; }
     if (!P) return;
-    const m = lista[0]; lembrar();
-    P.musica = { uri: m.uri, nome: m.nome, duracao: m.duracao, volume: P.musica ? P.musica.volume : 30, ini: 0 };
-    salvar(); desenharProjeto(); anunciar('Música: ' + m.nome + '.');
-    // as batidas servem para o zoom no ritmo e os textos que pulsam
-    if (A && A.batidas) { const id = 'pb' + Date.now(); esperandoBatidas[id] = { para: 'projeto', projeto: P.id, uri: m.uri }; A.batidas(id, m.uri); }
+    // 4.1: "Pôr música" cria uma faixa nova (abas.js)
+    musicaNaFaixaNova(lista[0]);
     return;
   }
   const videos = lista.filter(v => v.temVideo);

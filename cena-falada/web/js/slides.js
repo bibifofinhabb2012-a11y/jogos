@@ -31,7 +31,7 @@ function slDuracaoFoto(i) {
 function abrirSlides(projeto, so) {
   vozParaFaixa = null;
   if (projeto && projeto.slides) S = JSON.parse(JSON.stringify(projeto.slides));
-  else if (projeto) { S = slNovo(projeto); S.narracao = projeto.narracao ? Object.assign({}, projeto.narracao) : null; S.formato = projeto.formato && projeto.formato !== 'original' ? projeto.formato : 'vertical'; }
+  else if (projeto) { S = slNovo(projeto); { const n = projeto.faixas || projeto.narracao ? narracaoDe(projeto) : null; if (n) delete n.faixa; S.narracao = n; } S.formato = projeto.formato && projeto.formato !== 'original' ? projeto.formato : 'vertical'; }
   else { let r = null; try { r = JSON.parse(localStorage.getItem('cena.slides') || 'null'); } catch (e) { r = null; } S = r && !r.projeto ? r : slNovo(null); }
   S.projeto = projeto ? projeto.id : null;
   S.so = !!so;
@@ -89,7 +89,7 @@ $('b-voltar-slides').onclick = () => {
   const p = S && S.projeto ? projetos.find(x => x.id === S.projeto) : null;
   if (!S.projeto) slGuardar();
   const paraFaixa = S.so && vozParaFaixa; vozParaFaixa = null;
-  if (p) abrirProjeto(p, paraFaixa ? 'b-fx-gravar-voz' : S.so ? 'b-pr-narracao' : 'b-pr-slides'); else { desenharInicio(); mostrar('inicio', 'b-slides-novo'); }
+  if (p) abrirProjeto(p, paraFaixa ? (paraFaixa === 'nova' ? 'b-audio-gravar-voz' : 'b-fx-gravar-voz') : S.so ? 'h-audio' : 'b-pr-slides'); else { desenharInicio(); mostrar('inicio', 'b-slides-novo'); }
 };
 
 // ---- gravar a voz ----
@@ -359,10 +359,13 @@ $('b-sl-montar').onclick = () => {
     if (!p || !S.narracao) return;
     // 4.0: "Gravar a sua voz aqui" numa faixa: a voz vira um trecho da faixa
     if (vozParaFaixa && vozNaFaixa(p, S.narracao)) return;
+    // 4.1: a narração é uma faixa (a que veio dos slides é trocada; sem ela, nasce uma faixa nova)
+    if (!faixaLegado(p, 'narracao') && faixasDe(p).length >= MAX_FAIXAS) { anunciar('O projeto já tem ' + MAX_FAIXAS + ' faixas, o máximo. Tire uma faixa antes.'); return; }
     P = p; lembrar();
-    p.narracao = Object.assign({}, S.narracao);
-    salvar(); abrirProjeto(p, 'pr-narracao');
-    anunciar('Narração posta no projeto: ' + falarTempo(narrDur(p.narracao)) + '.' + (narrDur(p.narracao) > duracaoProjeto(p) + 300 ? ' Ela é maior que o vídeo: o fim dela fica de fora.' : ''));
+    const f = porLegado(p, 'narracao', S.narracao);
+    salvar(); abrirProjeto(p, 'h-audio');
+    const n = narracaoDe(p);
+    anunciar('Narração posta na faixa ' + (faixasDe(p).indexOf(f) + 1) + ': ' + falarTempo(narrDur(n)) + '.' + (narrDur(n) > duracaoProjeto(p) + 300 ? ' Ela é maior que o vídeo: o fim dela fica de fora.' : ''));
     return;
   }
   if (!S.fotos.length) return;
@@ -375,7 +378,7 @@ $('b-sl-montar').onclick = () => {
       imagem: true, movimento: S.movimento === 'alternar' ? MOV_ALTERNAR[i % 4] : S.movimento, volume: 100, textos: [], origem: 'foto', quando: Date.now(), desc: f.desc || '',
       transicao: i > 0 && S.transicao === 'misturar' ? { tipo: 'misturar', dur: 500 } : undefined };
   });
-  p.narracao = S.narracao ? Object.assign({}, S.narracao) : null;
+  porLegado(p, 'narracao', S.narracao || null);
   p.formato = S.formato;
   p.slides = JSON.parse(JSON.stringify(Object.assign({}, S, { projeto: p.id, so: false })));
   delete p.slidesRascunho;
@@ -383,22 +386,16 @@ $('b-sl-montar').onclick = () => {
   if (!S.projeto) localStorage.removeItem('cena.slides');
   S.projeto = p.id;
   abrirProjeto(p, 'b-ver-projeto');
-  anunciar('Vídeo montado: ' + p.clipes.length + (p.clipes.length === 1 ? ' foto' : ' fotos') + ', ' + falarTempo(duracaoProjeto(p)) + (p.narracao ? ', com a sua narração' : '') + '. Toque em Tocar o projeto inteiro para ouvir, ou em Exportar.');
+  anunciar('Vídeo montado: ' + p.clipes.length + (p.clipes.length === 1 ? ' foto' : ' fotos') + ', ' + falarTempo(duracaoProjeto(p)) + (narracaoDe(p) ? ', com a sua narração' : '') + '. Toque em Tocar o projeto inteiro para ouvir, ou em Exportar.');
 };
 
-// ---- narração no projeto ----
-function textoNarracao(p) {
-  const n = p.narracao;
-  if (!n) return 'Sem narração.';
-  return 'Narração: ' + (n.nome || 'gravada') + ', ' + falarTempo(narrDur(n)) + ', volume ' + (n.volume || 100) + ' por cento.' + (narrDur(n) > duracaoProjeto(p) + 300 ? ' Ela é maior que o vídeo: o fim fica de fora.' : '');
-}
-$('b-pr-narracao').onclick = () => abrirSlides(P, true);
+// ---- narração no projeto (4.1: é uma faixa; volume, corte e tirar ficam na faixa) ----
 $('b-pr-slides').onclick = () => { const r = P.slidesRascunho || P.slides; abrirSlides(Object.assign({}, P, { slides: r }), false); };
-$('b-tirar-narracao').onclick = () => { lembrar(); P.narracao = null; if (P.slides) P.slides.narracao = null; salvar(); desenharProjeto(); anunciar('Narração tirada.'); };
-opcoesVolume($('pr-vol-narracao'), 200);
-$('pr-vol-narracao').onchange = () => { if (!P.narracao) return; lembrar(); P.narracao.volume = +$('pr-vol-narracao').value; salvar(); anunciar('Narração em ' + P.narracao.volume + ' por cento.'); };
+/** A narração pelo caminho antigo (Android e PC), só enquanto a faixa dela está como veio; mexida, vai em faixasParaMontar. */
 function narracaoParaMontar(p) {
-  const n = p.narracao;
+  const f = faixasDe(p).find(x => x.origemLegado === 'narracao');
+  if (!legadoSimples(p, f)) return null;
+  const n = narracaoDe(p);
   if (!n || !n.uri) return null;
   const ini = n.ini || 0, fim = Math.min(n.fim || n.duracao || 0, ini + Math.round(duracaoProjeto(p)));
   return { uri: n.uri, ini, fim, volume: n.volume || 100 };

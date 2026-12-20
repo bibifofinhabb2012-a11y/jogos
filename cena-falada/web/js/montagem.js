@@ -35,7 +35,7 @@ function abrirMontagem(projeto) {
   if (mt && mt.itens) M.itens = mt.itens.map(i => Object.assign({}, i));
   else if (projeto) M.itens = projeto.clipes.map(itemDeClipe);
   if (mt && mt.musica) M.musica = Object.assign({}, mt.musica);
-  else if (projeto && projeto.musica) M.musica = { uri: projeto.musica.uri, nome: projeto.musica.nome, duracao: projeto.musica.duracao, ini: projeto.musica.ini || 0, batidas: projeto.musica.batidas, periodo: projeto.musica.periodo, bpm: projeto.musica.bpm, animado: projeto.musica.animado };
+  else if (projeto && musicaDe(projeto)) { const pm = musicaDe(projeto); M.musica = { uri: pm.uri, nome: pm.nome, duracao: pm.duracao, ini: pm.ini || 0, batidas: pm.batidas, periodo: pm.periodo, bpm: pm.bpm, animado: pm.animado }; }
   const o = mt || {};
   $('mt-estilo').value = o.estilo || CFG.mtEstilo || 'animado';
   $('mt-ritmo').value = o.ritmo || CFG.mtRitmo || 'estilo';
@@ -44,7 +44,7 @@ function abrirMontagem(projeto) {
   $('mt-som').value = o.som || CFG.mtSom || 'auto';
   $('mt-ia').value = o.ia || CFG.mtIa || (CFG.chave ? 'sim' : 'nao');
   $('mt-ocasiao').value = o.ocasiao || ''; $('mt-titulo').value = o.titulo || '';
-  $('mt-vol-musica').value = String(o.volMusica || (projeto && projeto.musica ? projeto.musica.volume : estiloAgora().volMusica));
+  $('mt-vol-musica').value = String(o.volMusica || (projeto && musicaDe(projeto) ? musicaDe(projeto).volume : estiloAgora().volMusica));
   $('mt-comeco').value = o.comeco || 'zero';
   $('mt-situacao').hidden = true;
   if (M.musica && !M.musica.batidas) analisarMusicaMt();
@@ -230,8 +230,9 @@ window.batidas = (id, json, erro) => {
   let r = null; try { r = json ? JSON.parse(json) : null; } catch (x) { r = null; }
   if (e.para === 'projeto') {
     const p = projetos.find(x => x.id === e.projeto);
-    if (!p || !p.musica || p.musica.uri !== e.uri) return;
-    if (r) { Object.assign(p.musica, { batidas: r.batidas, periodo: r.periodo, bpm: r.bpm, animado: r.animado }); salvar(); if (P === p && telaAtual === 'projeto') desenharProjeto(); }
+    const pm = p && musicaDe(p);
+    if (!pm || pm.uri !== e.uri) return;
+    if (r) { Object.assign(pm.faixa, { batidas: r.batidas, periodo: r.periodo, bpm: r.bpm, animado: r.animado }); salvar(); if (P === p && telaAtual === 'projeto') desenharProjeto(); }
     return;
   }
   if (!M.musica || M.musica.uri !== e.uri) return;
@@ -368,10 +369,11 @@ function construirMontagem(plano) {
   if (p) { P = p; lembrar(); }
   else { const d = new Date(); p = novoProjeto(titulo || 'Montagem de ' + d.getDate() + '/' + (d.getMonth() + 1)); P = p; }
   p.clipes = clipes;
+  // 4.1: a música da montagem é a faixa de fundo do projeto (troca a que havia; sem música, ela sai)
   if (M.musica) {
     const m = M.musica;
-    p.musica = { uri: m.uri, nome: m.nome, duracao: m.duracao, volume: +$('mt-vol-musica').value, ini: m.ini || 0, sumir: 2000, batidas: m.batidas, periodo: m.periodo, bpm: m.bpm, animado: m.animado };
-  } else p.musica = null;
+    porLegado(p, 'musica', { uri: m.uri, nome: m.nome, duracao: m.duracao, volume: +$('mt-vol-musica').value, ini: m.ini || 0, sumir: 2000, batidas: m.batidas, periodo: m.periodo, bpm: m.bpm, animado: m.animado });
+  } else porLegado(p, 'musica', null);
   p.formato = $('mt-formato').value;
   const resumoIA = plano && plano.resumo ? String(plano.resumo).trim() : '';
   const fala = clipes.filter(c => c.abaixarMusica).length;
@@ -426,13 +428,4 @@ $('b-voltar-montagem').onclick = () => {
   const p = M.projeto && projetos.find(x => x.id === M.projeto);
   if (p) abrirProjeto(p, 'b-pr-montagem'); else { desenharInicio(); mostrar('inicio', 'b-montagem-novo'); }
 };
-$('b-musica-ini').onclick = async () => {
-  if (!P.musica) return;
-  const r = await perguntar('Em que segundo a música começa? Escreva minutos e segundos, como 1:05, ou só os segundos. Zero é o começo.', P.musica.ini ? String(Math.round(P.musica.ini / 1000)) : '0', 'decimal');
-  $('b-musica-ini').focus();
-  const ms = lerTempo(r);
-  if (ms === null) { if (r !== null) anunciar('Não entendi o tempo.'); return; }
-  lembrar(); P.musica.ini = Math.max(0, Math.min(ms, (P.musica.duracao || ms + 1) - 1000));
-  if (P.musica.batidas && P.musica.ini > 0) { const b = P.musica.batidas.find(x => x >= P.musica.ini - 150); if (b !== undefined) P.musica.ini = b; }
-  salvar(); desenharProjeto(); anunciar('A música começa em ' + falarTempo(P.musica.ini) + '.');
-};
+// 4.1: "onde a música começa" virou "Onde o trecho começa no áudio" na faixa (cai na batida mais perto, abas.js)

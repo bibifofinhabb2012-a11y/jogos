@@ -1,8 +1,8 @@
 'use strict';
-// ---------- abas do projeto (3.6): Cenas, Fotos, Música, Voz, até 4 faixas de áudio e Resultado ----------
-// Um painel por vez. As 4 faixas dividem um painel só (#painel-faixa), preenchido com a faixa da aba escolhida.
+// ---------- abas do projeto (3.6; 4.0 com seis abas; 4.1 até 6 faixas e tudo é faixa) ----------
+// Um painel por vez. As faixas dividem um painel só (#painel-faixa), preenchido com a faixa da aba escolhida.
 // Clicar numa aba leva o foco ao título do painel; no teclado (NVDA), as setas andam entre as abas.
-const MAX_FAIXAS = 4;
+const MAX_FAIXAS = 6;
 let abaAtual = 'linha';
 // 4.0: seis abas; nomes da 3.6 viram os novos
 const ALIAS_ABA = { cenas: 'linha', fotos: 'midia', musica: 'audio', voz: 'audio' };
@@ -30,7 +30,101 @@ function migrarFaixa(p, f) {
   }
   for (const k of ['uri', 'arquivo', 'duracao', 'ini', 'fim', 'entra', 'repetir']) delete f[k];
 }
-function faixasDe(p) { if (!p.faixas) p.faixas = []; for (const f of p.faixas) migrarFaixa(p, f); return p.faixas; }
+function faixasDe(p) { migrarProjetoFaixas(p); for (const f of p.faixas) migrarFaixa(p, f); return p.faixas; }
+
+// ---- 4.1: tudo é faixa ----
+// A música de fundo (p.musica) e a narração dos slides (p.narracao) da 3.x viram faixas comuns, com um trecho só.
+// origemLegado guarda o jeito de tocar que veio junto: 'musica' = toca como fundo (o Exportador abaixa nas falas e nas
+// faixas marcadas, some no fim, batidas para os efeitos); 'narracao' = voz do começo do vídeo, que abaixa a música.
+// Roda sempre que alguém pede as faixas: sem musica/narracao no projeto, não faz nada (pode repetir sem estragar).
+const CAMPOS_FUNDO = ['sumir', 'batidas', 'periodo', 'bpm', 'animado'];
+function migrarProjetoFaixas(p) {
+  if (!p) return p;
+  if (!Array.isArray(p.faixas)) p.faixas = [];
+  if ('musica' in p) { const m = p.musica; delete p.musica; if (m && m.uri) porLegado(p, 'musica', m); }
+  if ('narracao' in p) { const n = p.narracao; delete p.narracao; if (n && n.uri) porLegado(p, 'narracao', n); }
+  if (p.versaoFaixas !== 41) p.versaoFaixas = 41;
+  return p;
+}
+/**
+ * Põe (ou troca) a faixa que faz o papel da música (tipo 'musica': uri, nome, duracao, volume, ini, sumir, batidas...)
+ * ou da narração (tipo 'narracao': uri, nome, duracao, ini, fim, volume, galeria). a null tira essa faixa.
+ * Devolve a faixa. Não confere o limite de faixas: quem chama confere (o projeto antigo nunca perde o áudio).
+ */
+function porLegado(p, tipo, a) {
+  if (!Array.isArray(p.faixas)) p.faixas = [];
+  const lista = p.faixas, musica = tipo === 'musica';
+  let f = lista.find(x => x.origemLegado === tipo);
+  if (!a || !a.uri) { if (f) lista.splice(lista.indexOf(f), 1); return null; }
+  const fo = fontePorArquivo(p, { uri: a.uri, nome: a.nome || (musica ? 'música' : 'voz'), duracao: a.duracao || 0 });
+  const ini = Math.max(0, Math.round(a.ini || 0));
+  const fim = Math.round(musica ? (a.duracao || fo.duracao || 0) : (a.fim || a.duracao || fo.duracao || 0));
+  if (!f) {
+    // a narração abaixava a música enquanto tocava: a faixa dela vem com "abaixa" ligado
+    f = { id: novoId(), nome: '', volume: 100, abaixar: !musica, trechos: [], origemLegado: tipo };
+    lista.push(f);
+  }
+  f.trechos = [{ id: novoId(), fonte: fo.id, ini, fim, entra: 0, repetir: musica }];
+  // volumes como o Exportador lia: música sem volume = 30; narração com 0 ou sem volume = 100
+  f.volume = musica ? (a.volume === undefined || a.volume === null ? 30 : +a.volume) : (+a.volume || 100);
+  if (musica) { for (const k of CAMPOS_FUNDO) { if (a[k] !== undefined) f[k] = a[k]; else delete f[k]; } }
+  else if (a.galeria) f.galeria = a.galeria; else delete f.galeria;
+  return f;
+}
+function faixaLegado(p, tipo) { return faixasDe(p).find(f => f.origemLegado === tipo && f.trechos.length) || null; }
+function primeiroTrecho(f) { return f.trechos.slice().sort((x, y) => (x.entra || 0) - (y.entra || 0))[0]; }
+/** A música como a 3.x lia (uri, nome, duracao, volume, ini, batidas...), tirada da faixa dela; null sem música. */
+function musicaDe(p) {
+  const f = faixaLegado(p, 'musica'); if (!f) return null;
+  const t = primeiroTrecho(f), fo = fonteDe(p, t.fonte); if (!fo) return null;
+  const m = { faixa: f, uri: fo.uri, nome: fo.nome, duracao: fo.duracao || 0, volume: f.volume === undefined ? 30 : f.volume, ini: t.ini || 0 };
+  for (const k of CAMPOS_FUNDO) if (f[k] !== undefined) m[k] = f[k];
+  return m;
+}
+/** A narração como a 3.x lia (uri, nome, duracao, ini, fim, volume, galeria), tirada da faixa dela; null sem narração. */
+function narracaoDe(p) {
+  const f = faixaLegado(p, 'narracao'); if (!f) return null;
+  const t = primeiroTrecho(f), fo = fonteDe(p, t.fonte); if (!fo) return null;
+  const n = { faixa: f, uri: fo.uri, nome: fo.nome, duracao: fo.duracao || 0, ini: t.ini || 0, fim: t.fim || 0, volume: f.volume || 100 };
+  if (f.galeria) n.galeria = f.galeria;
+  return n;
+}
+/**
+ * A faixa ainda tem o formato antigo (um trecho só, do começo do vídeo)? Então ela vai para o Android pelo caminho
+ * antigo (música com o volume que abaixa e some; narração), que também é o único que a exportação do PC mistura.
+ * Mexida (mais trechos, entra depois, música cortada no fim ou sem repetir), vira faixa comum e perde o abaixar/sumir.
+ */
+function legadoSimples(p, f) {
+  if (!f || !f.origemLegado || f.trechos.length !== 1) return false;
+  const t = f.trechos[0], fo = fonteDe(p, t.fonte);
+  if (!fo || (t.entra || 0) > 20) return false;
+  if (f.origemLegado === 'musica') return !!t.repetir && (!fo.duracao || (t.fim || 0) >= fo.duracao - 50);
+  if (f.origemLegado === 'narracao') return !t.repetir;
+  return false;
+}
+/** "Pôr música": o áudio escolhido vira uma faixa nova que repete até o fim do vídeo. A primeira faz o papel de fundo. */
+function musicaNaFaixaNova(a) {
+  if (!P || !a) return;
+  const fx = faixasDe(P);
+  if (fx.length >= MAX_FAIXAS) { anunciar('Já tem ' + MAX_FAIXAS + ' faixas, o máximo. Tire uma faixa antes de pôr outra música.'); return; }
+  lembrar();
+  const fundo = !fx.some(f => f.origemLegado === 'musica');
+  let f;
+  if (fundo) f = porLegado(P, 'musica', { uri: a.uri, nome: a.nome, duracao: a.duracao, volume: 30 });
+  else {
+    const fo = fontePorArquivo(P, a);
+    f = { id: novoId(), nome: '', volume: 30, abaixar: false, trechos: [{ id: novoId(), fonte: fo.id, ini: 0, fim: fo.duracao || a.duracao || 0, entra: 0, repetir: true }] };
+    fx.push(f);
+  }
+  const k = fx.indexOf(f);
+  salvar(); desenharAbas();
+  if (telaAtual === 'projeto') { selecionarAba('faixa-' + k, false); setTimeout(() => $('h-faixa').focus(), 60); }
+  const fo = fonteDe(P, f.trechos[0].fonte);
+  setTimeout(() => anunciar('Faixa ' + (k + 1) + ' criada com ' + fo.nome + ', ' + falarTempo(fo.duracao || 0) + ', repetindo até o fim do vídeo, volume 30 por cento.' +
+    (fundo ? ' Ela toca como fundo: abaixa nas falas e some no fim.' : '')), 500);
+  // as batidas servem para o zoom no ritmo e os textos que pulsam
+  if (fundo && A && A.batidas) { const id = 'pb' + Date.now(); esperandoBatidas[id] = { para: 'projeto', projeto: P.id, uri: a.uri }; A.batidas(id, a.uri); }
+}
 const lenTrecho = t => Math.max(0, (t.fim || 0) - (t.ini || 0));
 /**
  * Cada trecho em ordem, com quanto do vídeo ele cobre (ocupa): vai até o próximo trecho da mesma faixa ou até o fim
@@ -55,7 +149,7 @@ function fimDaFaixa(f, total) {
 /** As faixas como o Android monta: cada uma com os trechos que tocam, em ordem e sem sobrepor. */
 function faixasParaMontar(p) {
   const total = Math.round(duracaoProjeto(p));
-  return faixasDe(p).map(f => ({
+  return faixasDe(p).filter(f => !legadoSimples(p, f)).map(f => ({
     volume: f.volume === undefined ? 100 : f.volume, ate: total,
     trechos: vaosFaixa(f, total).filter(v => v.ocupa > 20 && fonteDe(p, v.t.fonte)).map(v => ({
       uri: fonteDe(p, v.t.fonte).uri, ini: v.t.ini || 0, fim: v.t.fim || 0, entra: Math.round(v.t.entra || 0), ocupa: Math.round(v.ocupa)
@@ -65,7 +159,7 @@ function faixasParaMontar(p) {
 /** Trechos do vídeo em que a música abaixa por causa das faixas marcadas com "Abaixa". */
 function abaixarPelasFaixas(p) {
   const total = duracaoProjeto(p), r = [];
-  for (const f of faixasDe(p)) if (f.abaixar) for (const v of vaosFaixa(f, total)) if (v.ocupa > 0) r.push([v.t.entra || 0, (v.t.entra || 0) + v.ocupa]);
+  for (const f of faixasDe(p)) if (f.abaixar && f.origemLegado !== 'musica') for (const v of vaosFaixa(f, total)) if (v.ocupa > 0) r.push([v.t.entra || 0, (v.t.entra || 0) + v.ocupa]);
   return r;
 }
 function textoTrecho(v) {
@@ -80,10 +174,21 @@ function textoTrecho(v) {
   else if (v.corte === 'fim') s += ' Cortado aos ' + falarTempo(v.ocupa) + ', porque o vídeo acaba.';
   return s;
 }
+/** Nome falado da faixa: "Faixa 2" ou "Faixa 2, Voz do Pedro" quando a pessoa deu nome. */
+function nomeFaixa(f, k) { return 'Faixa ' + (k + 1) + (f.nome ? ', ' + f.nome : ''); }
+/** O que a faixa faz além de tocar: fundo (a antiga música) ou abaixar a faixa de fundo. */
+function papelFaixa(p, f) {
+  if (f.origemLegado === 'musica' && f.trechos.length) {
+    if (!legadoSimples(p, f)) return ', toca como faixa comum: com a faixa mexida, ela não abaixa sozinha nem some no fim';
+    const m = musicaDe(p);
+    return ', toca como fundo: abaixa nas falas e some no fim' + (m && m.batidas ? '. ' + ritmoTexto(m) : '');
+  }
+  return f.abaixar ? ', abaixa a faixa de fundo' : '';
+}
 function textoFaixa(f, k) {
   const n = f.trechos.length;
-  if (!n) return 'Faixa ' + (k + 1) + ': ainda sem áudio. Traga um áudio do celular, cole um trecho copiado ou grave a sua voz.';
-  return 'Faixa ' + (k + 1) + ': ' + (n === 1 ? '1 trecho' : n + ' trechos') + ', volume ' + (f.volume === undefined ? 100 : f.volume) + ' por cento' + (f.abaixar ? ', abaixa a música' : '') + '.';
+  if (!n) return nomeFaixa(f, k) + ': ainda sem áudio. Traga um áudio do celular, cole um trecho copiado ou grave a sua voz.';
+  return nomeFaixa(f, k) + ': ' + (n === 1 ? '1 trecho' : n + ' trechos') + ', volume ' + (f.volume === undefined ? 100 : f.volume) + ' por cento' + papelFaixa(P, f) + '.';
 }
 
 function fotosDoAlbum(p) { if (!p.album) p.album = []; return p.album; }
@@ -108,15 +213,14 @@ function desenharAbas() {
   rotuloAba($('aba-midia'), 'Mídia', fotosNoVideo || album ? nFotos + ' no vídeo' + (album ? ', ' + album + ' no álbum' : '') : 'vídeos e fotos',
     fotosNoVideo || album ? nFotos + (album ? ' · ' + album + ' álbum' : '') : 'vídeos e fotos');
   const fx = faixasDe(P), trs = fx.reduce((n, f) => n + f.trechos.length, 0);
-  const partes = [P.musica ? 'com música' : 'sem música'];
-  if (fx.length) partes.push(fx.length === 1 ? '1 faixa' : fx.length + ' faixas');
+  const partes = [fx.length ? (fx.length === 1 ? '1 faixa' : fx.length + ' faixas') : 'sem faixas'];
   rotuloAba($('aba-audio'), 'Áudio', partes.join(', ') + (trs ? ', ' + (trs === 1 ? '1 trecho' : trs + ' trechos') : ''), partes.join(' · '));
   rotuloAba($('aba-texto'), 'Texto e efeitos', P.fundo ? 'com fundo trocado' : 'textos e fundo', 'textos e fundo');
   rotuloAba($('aba-criar'), 'Criar com ajuda', 'montagem e IA', 'montagem, IA');
   rotuloAba($('aba-resultado'), 'Resultado', P.clipes.length ? falarTempo(duracaoProjeto(P)) : 'sem vídeo');
   $('b-nova-faixa').hidden = fx.length >= MAX_FAIXAS;
-  $('b-nova-faixa').textContent = 'Adicionar uma faixa de áudio (' + fx.length + ' de ' + MAX_FAIXAS + ')';
-  $('sec-narracao').hidden = !P.narracao;
+  $('b-nova-faixa').textContent = 'Adicionar uma faixa vazia (' + fx.length + ' de ' + MAX_FAIXAS + ')';
+  $('b-musica').hidden = $('b-audio-gravar-voz').hidden = fx.length >= MAX_FAIXAS;
   if (idxFaixa(abaAtual) >= fx.length) abaAtual = 'audio';
   selecionarAba(abaAtual, false);
 }
@@ -128,7 +232,9 @@ function desenharListaFaixas() {
   fx.forEach((f, k) => {
     const b = document.createElement('button');
     b.id = 'b-faixa-' + k;
-    b.textContent = 'Faixa ' + (k + 1) + (f.nome ? ', ' + f.nome : '') + ': ' + (f.trechos.length ? (f.trechos.length === 1 ? '1 trecho' : f.trechos.length + ' trechos') : 'vazia') + (f.abaixar ? ', abaixa a música' : '') + '. Toque para abrir.';
+    const n = f.trechos.length, fo = n ? fonteDe(P, primeiroTrecho(f).fonte) : null;
+    // diz o que tem dentro (o áudio do primeiro trecho), sem virar o nome da faixa
+    b.textContent = nomeFaixa(f, k) + ': ' + (n ? (n === 1 ? '1 trecho' : n + ' trechos') + (fo ? ', ' + fo.nome : '') : 'vazia') + papelFaixa(P, f) + '. Toque para abrir.';
     b.onclick = () => selecionarAba('faixa-' + k, true);
     l.appendChild(b);
   });
@@ -143,12 +249,10 @@ function textoLinhaDoTempo(p) {
     r.push('Cena ' + (i + 1) + ': ' + (ehFotoClipe(c) ? 'foto' : 'vídeo') + (c.nome ? ' ' + c.nome : '') + ', de ' + falarTempo(t) + ' a ' + falarTempo(t + d) + (c.textos && c.textos.length ? ', com ' + (c.textos.length === 1 ? '1 texto' : c.textos.length + ' textos') : '') + '.');
     t += d;
   });
-  r.push(p.musica ? 'Música de fundo: ' + p.musica.nome + ', volume ' + p.musica.volume + ' por cento.' : 'Sem música de fundo.');
-  if (p.narracao) r.push('Narração dos slides: ' + falarTempo(narrDur(p.narracao)) + '.');
   const fx = faixasDe(p);
   if (!fx.length) r.push('Sem faixas de áudio.');
   fx.forEach((f, k) => {
-    r.push('Faixa ' + (k + 1) + (f.nome ? ', ' + f.nome : '') + ', volume ' + (f.volume === undefined ? 100 : f.volume) + ' por cento' + (f.abaixar ? ', abaixa a música' : '') + (f.trechos.length ? ':' : ': vazia.'));
+    r.push(nomeFaixa(f, k) + ', volume ' + (f.volume === undefined ? 100 : f.volume) + ' por cento' + papelFaixa(p, f) + (f.trechos.length ? ':' : ': vazia.'));
     for (const v of vaosFaixa(f, total)) {
       const fo = fonteDe(p, v.t.fonte);
       r.push('  ' + (fo ? fo.nome : 'áudio que sumiu') + ', ' + falarTempo(lenTrecho(v.t)) + (v.t.ini ? ', a partir de ' + falarTempo(v.t.ini) + ' do áudio' : '') + ', toca de ' + falarTempo(v.t.entra || 0) + ' a ' + falarTempo((v.t.entra || 0) + v.ocupa) + (v.t.repetir ? ', repetindo' : '') + (v.ocupa <= 20 ? ', não toca' : '') + '.');
@@ -225,6 +329,7 @@ function desenharFaixa() {
   if (!f) return;
   if (!trechoDe(f, trechoAberto)) trechoAberto = null;
   $('h-faixa').textContent = 'Faixa ' + (k + 1) + (f.nome ? ': ' + f.nome : '');
+  $('b-fx-renomear').textContent = f.nome ? 'Renomear a faixa (agora: ' + f.nome + ')' : 'Dar um nome à faixa';
   $('fx-resumo').textContent = textoFaixa(f, k);
   const total = duracaoProjeto(P), vaos = vaosFaixa(f, total);
   const l = $('fx-trechos'); l.textContent = '';
@@ -271,7 +376,8 @@ function desenharFaixa() {
   }
   $('fx-volume').value = String(f.volume === undefined ? 100 : f.volume);
   $('fx-abaixar').value = f.abaixar ? 'sim' : 'nao';
-  if (document.activeElement !== $('fx-nome')) $('fx-nome').value = f.nome || '';
+  // a faixa de fundo não abaixa a si mesma
+  $('fx-abaixar').hidden = document.querySelector('label[for=fx-abaixar]').hidden = f.origemLegado === 'musica';
 }
 function mudouFaixa(frase, foco) {
   salvar(); desenharAbas(); desenharFaixa();
@@ -286,9 +392,9 @@ function abrirTrecho(id) {
   setTimeout(() => (trechoAberto ? $('h-trecho') : $('trecho-' + id)).focus(), 60);
 }
 /** Põe um trecho de uma fonte na faixa, no momento "entra" do vídeo, e abre ele. */
-function porTrecho(f, fo, ini, fim, entra, foco) {
+function porTrecho(f, fo, ini, fim, entra, foco, jaLembrou) {
   if (!fo || fim - ini <= 50) { anunciar('Esse trecho está vazio.'); return; }
-  lembrar();
+  if (!jaLembrou) lembrar();
   const t = { id: novoId(), fonte: fo.id, ini: Math.round(ini), fim: Math.round(fim), entra: Math.round(entra), repetir: false };
   f.trechos.push(t);
   trechoAberto = t.id;
@@ -327,7 +433,6 @@ function audioDaFaixa(a) {
   if (!a) { anunciar('Nenhum áudio escolhido.'); return; }
   const f = P.faixas[k];
   const fo = fontePorArquivo(P, a);
-  if (!f.nome && !f.trechos.length) f.nome = fo.nome.slice(0, 40);
   if (telaAtual === 'projeto') selecionarAba('faixa-' + k, false);
   porTrecho(f, fo, 0, fo.duracao || a.duracao || 0, fimDaFaixa(f));
 }
@@ -342,6 +447,14 @@ $('b-fx-colar').onclick = async () => {
   const fo = fontePorArquivo(P, { uri: c.uri, nome: c.nome, duracao: c.duracao });
   porTrecho(f, fo, c.ini, c.fim, ms);
 };
+$('b-audio-gravar-voz').onclick = () => {
+  if (faixasDe(P).length >= MAX_FAIXAS) { anunciar('Já tem ' + MAX_FAIXAS + ' faixas, o máximo. Tire uma faixa antes.'); return; }
+  pararFaixa();
+  abrirSlides({ id: P.id, formato: P.formato }, true);
+  vozParaFaixa = 'nova';
+  anunciar('Gravando a sua voz para uma faixa nova. Quando terminar, use o botão de pôr no projeto.');
+};
+$('b-musica').onclick = () => { pararFaixa(); musicaPara = 'projeto'; if (A) A.escolherMusica(); else anunciar('Escolher música só funciona no app.'); };
 $('b-fx-gravar-voz').onclick = () => {
   const f = faixaAberta(); if (!f) return;
   pararFaixa();
@@ -352,6 +465,17 @@ $('b-fx-gravar-voz').onclick = () => {
 /** A voz gravada na tela de narração (slides.js, modo só voz) entra como trecho da faixa. Devolve true se tratou. */
 function vozNaFaixa(p, n) {
   const id = vozParaFaixa; vozParaFaixa = null;
+  // 4.1: "Gravar a sua voz" da tela Áudio: a faixa só nasce quando a voz chega (cancelar não deixa faixa vazia)
+  if (id === 'nova' && n && n.uri) {
+    if (faixasDe(p).length >= MAX_FAIXAS) { anunciar('O projeto já tem ' + MAX_FAIXAS + ' faixas, o máximo. A voz ficou na tela de gravação.'); return true; }
+    P = p; lembrar();
+    faixasDe(p).push({ id: novoId(), nome: '', volume: 100, abaixar: true, trechos: [] });
+    const k = p.faixas.length - 1, fo = fontePorArquivo(p, { uri: n.uri, nome: n.nome || 'Voz', duracao: n.duracao || 0 });
+    abaAtual = 'faixa-' + k;
+    abrirProjeto(p, 'h-faixa');
+    porTrecho(p.faixas[k], fo, n.ini || 0, n.fim || n.duracao || 0, projetoTocandoAgora && projetoPausado ? posProjeto : 0, 'h-trecho', true);
+    return true;
+  }
   const k = id ? faixasDe(p).findIndex(f => f.id === id) : -1;
   if (k < 0 || !n || !n.uri) return false;
   P = p; abaAtual = 'faixa-' + k;
@@ -407,7 +531,9 @@ $('b-tr-ini').onclick = async () => {
   $('b-tr-ini').focus();
   if (ms === null) return;
   lembrar(); t.ini = ms;
-  mudouFaixa('O trecho começa em ' + falarTempo(ms) + ' do áudio, ' + falarTempo(lenTrecho(t)) + '.');
+  const f = faixaAberta();
+  if (f && f.origemLegado === 'musica' && f.batidas && t.ini > 0) { const b = f.batidas.find(x => x >= t.ini - 150); if (b !== undefined && b < (t.fim || Infinity) - 100) t.ini = b; }
+  mudouFaixa('O trecho começa em ' + falarTempo(t.ini) + ' do áudio' + (t.ini !== ms ? ', na batida mais perto' : '') + ', ' + falarTempo(lenTrecho(t)) + '.');
 };
 $('b-tr-fim').onclick = async () => {
   const { t } = trechoAbertoAgora(), fo = t && fonteDe(P, t.fonte); if (!t) return;
@@ -449,19 +575,29 @@ $('fx-volume').onchange = () => {
   if (ouvindoTrecho && A) A.volumeTocador(Math.min(1, f.volume / 100));
   mudouFaixa('Faixa em ' + f.volume + ' por cento.');
 };
-$('fx-abaixar').onchange = () => { const f = faixaAberta(); if (!f) return; lembrar(); f.abaixar = $('fx-abaixar').value === 'sim'; mudouFaixa(f.abaixar ? 'A música abaixa enquanto a faixa toca.' : 'A música fica no mesmo volume.'); };
-$('fx-nome').onchange = () => {
-  const f = faixaAberta(); if (!f) return;
-  lembrar(); f.nome = $('fx-nome').value.trim().slice(0, 40);
-  mudouFaixa('Nome da faixa: ' + (f.nome || 'sem nome') + '.');
-};
+$('fx-abaixar').onchange = () => { const f = faixaAberta(); if (!f) return; lembrar(); f.abaixar = $('fx-abaixar').value === 'sim'; mudouFaixa(f.abaixar ? 'A faixa de fundo abaixa enquanto esta toca.' : 'A faixa de fundo fica no mesmo volume.'); };
+/** 4.1: nome por botão e janela. Vazio volta a ser só "Faixa N". */
+async function renomearFaixa(k, foco) {
+  const f = P && faixasDe(P)[k]; if (!f) return;
+  const v = await perguntar('Nome da faixa ' + (k + 1) + '. Deixe vazio para ela se chamar só Faixa ' + (k + 1) + '.', f.nome || '', 'text');
+  if (foco && $(foco)) $(foco).focus();
+  if (v === null) return;
+  const nome = v.trim().slice(0, 40);
+  if (nome === (f.nome || '')) return;
+  lembrar(); f.nome = nome;
+  mudouFaixa(nome ? 'A faixa ' + (k + 1) + ' agora se chama ' + nome + '.' : 'A faixa ' + (k + 1) + ' ficou sem nome.', foco);
+}
+$('b-fx-renomear').onclick = () => renomearFaixa(idxFaixa(abaAtual), 'b-fx-renomear');
 let confirmaTirarFaixa = 0;
 $('b-fx-tirar').onclick = () => {
   const k = idxFaixa(abaAtual), f = faixaAberta(); if (!f) return;
   if (Date.now() - confirmaTirarFaixa > 6000) { confirmaTirarFaixa = Date.now(); $('b-fx-tirar').textContent = 'Confirmar: tirar a faixa ' + (k + 1); anunciar('Toque de novo para confirmar. Os áudios continuam no projeto.'); return; }
   confirmaTirarFaixa = 0; $('b-fx-tirar').textContent = 'Tirar esta faixa';
   pararFaixa(); lembrar();
-  P.faixas.splice(k, 1); salvar();
+  P.faixas.splice(k, 1);
+  // a narração dos slides tirada não volta quando os slides forem montados de novo
+  if (f.origemLegado === 'narracao' && P.slides) P.slides.narracao = null;
+  salvar();
   abaAtual = 'audio';
   desenharAbas();
   selecionarAba(abaAtual, true);
@@ -622,11 +758,9 @@ function fotosParaAlbum(lista) {
 // ---- resultado ----
 function desenharResultado() {
   if (!P) return;
-  const fx = faixasParaMontar(P).length;
+  const fx = faixasDe(P).filter(f => f.trechos.length).length;
   const partes = [(P.clipes.length === 1 ? '1 clipe' : P.clipes.length + ' clipes') + ', ' + falarTempo(duracaoProjeto(P))];
-  partes.push(P.musica ? 'com música' : 'sem música');
-  if (P.narracao) partes.push('com narração');
-  if (fx) partes.push(fx === 1 ? '1 faixa de áudio' : fx + ' faixas de áudio');
+  partes.push(fx ? (fx === 1 ? '1 faixa de áudio' : fx + ' faixas de áudio') : 'sem áudio além do som das cenas');
   if (P.fundo) partes.push('com fundo trocado');
   $('pr-resultado').textContent = P.clipes.length ? 'O vídeo agora: ' + partes.join(', ') + '.' : 'Ainda não há vídeo: ponha clipes na Linha do tempo.';
 }
@@ -664,15 +798,16 @@ $('b-teste-pesado').onclick = () => {
   for (let i = 0; copia.clipes.length < 30; i++) copia.clipes.push(Object.assign(JSON.parse(JSON.stringify(orig[i % orig.length])), { id: novoId() }));
   copia.faixas = [];
   copia.fontes = [];
-  if (base.musica) {
-    const fo = fontePorArquivo(copia, { uri: base.musica.uri, nome: base.musica.nome, duracao: base.musica.duracao || 0 });
+  const mus = musicaDe(base);
+  if (mus) {
+    const fo = fontePorArquivo(copia, { uri: mus.uri, nome: mus.nome, duracao: mus.duracao || 0 });
     for (let k = 0; k < MAX_FAIXAS; k++)
       copia.faixas.push({ id: novoId(), nome: 'Teste ' + (k + 1), volume: 20, abaixar: false,
-        trechos: [{ id: novoId(), fonte: fo.id, ini: 0, fim: base.musica.duracao || 0, entra: k * 3000, repetir: true }] });
+        trechos: [{ id: novoId(), fonte: fo.id, ini: 0, fim: mus.duracao || 0, entra: k * 3000, repetir: true }] });
   }
   projetos.unshift(copia); salvar();
   abrirProjeto(copia);
-  anunciar('Projeto de teste criado: 30 clipes, ' + falarTempo(duracaoProjeto(copia)) + (copia.faixas.length ? ', 4 faixas com a música' : ', sem faixas, porque o projeto original não tem música') + '. Exporte e veja o tempo em Configurações.');
+  anunciar('Projeto de teste criado: 30 clipes, ' + falarTempo(duracaoProjeto(copia)) + (copia.faixas.length ? ', ' + copia.faixas.length + ' faixas com a música' : ', sem faixas, porque o projeto original não tem música') + '. Exporte e veja o tempo em Configurações.');
 };
 function textoDesempenho() {
   const l = CFG.desempenho || [];

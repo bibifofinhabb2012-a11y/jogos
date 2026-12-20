@@ -91,19 +91,6 @@ $('b-modo').onclick = () => {
 
 $('b-pr-gravar').onclick = () => abrirGravacao(P);
 $('b-pr-importar').onclick = () => { destinoArquivos = P; if (A) A.escolherVideos(); };
-$('b-musica').onclick = () => { if (A) A.escolherMusica(); };
-$('b-tirar-musica').onclick = () => { lembrar(); P.musica = null; salvar(); desenharProjeto(); anunciar('Música tirada.'); };
-let ouvindoMusica = false;
-$('b-ouvir-musica').onclick = () => {
-  if (!A || !P.musica) return;
-  if (!ouvindoMusica) { A.abrirTocador(P.musica.uri, P.musica.ini || 0, 0, P.musica.volume / 100); A.tocar(); ouvindoMusica = true; $('b-ouvir-musica').textContent = 'Parar a música'; }
-  else { A.fecharTocador(); ouvindoMusica = false; $('b-ouvir-musica').textContent = 'Ouvir a música'; }
-};
-$('pr-vol-musica').onchange = () => {
-  if (!P.musica) return;
-  lembrar(); P.musica.volume = +$('pr-vol-musica').value; salvar();
-  if (ouvindoMusica && A) A.volumeTocador(P.musica.volume / 100);
-};
 $('b-exportar').onclick = () => { pararMusica(); abrirExportar(); };
 $('b-fundo').onclick = () => { pararMusica(); abrirFundo(); };
 $('b-desc-fundo').onclick = descreverFundo;
@@ -133,7 +120,8 @@ $('b-apagar-projeto').onclick = () => {
   $('b-apagar-projeto').textContent = 'Apagar o projeto';
   desenharInicio(); mostrar('projetos'); anunciar('Projeto ' + n + ' apagado.');
 };
-function pararMusica() { if (ouvindoMusica && A) { A.fecharTocador(); ouvindoMusica = false; $('b-ouvir-musica').textContent = 'Ouvir a música'; } }
+// 4.1: a música virou faixa e se ouve pelo trecho (pararFaixa); fica o nome para quem ainda chama
+function pararMusica() { /* nada a parar */ }
 $('b-voltar-projeto').onclick = () => { const id = P && P.id; pararMusica(); desenharInicio(); mostrar('projetos', id && $('proj-' + id) ? 'proj-' + id : 'b-projeto-criar'); };
 $('b-porta-gravar').onclick = () => mostrar('gravarmenu');
 $('b-voltar-gravarmenu').onclick = () => mostrar('inicio', 'b-porta-gravar');

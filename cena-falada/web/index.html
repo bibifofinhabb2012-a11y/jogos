@@ -388,7 +388,7 @@
     <h3 id="h-marcadores" tabindex="-1">Marcadores</h3>
     <p id="sem-marcadores" class="ajuda">Nenhum marcador. Ponha marcadores pelo cursor do projeto, para voltar rápido a um ponto.</p>
     <div id="lista-marcadores"></div>
-    <button id="b-lista-falada">Ler a linha do tempo inteira: cenas, música e faixas</button>
+    <button id="b-lista-falada">Ler a linha do tempo inteira: cenas e faixas</button>
     <p id="pr-lista-falada" class="caixa" hidden tabindex="-1"></p>
   </div>
 
@@ -411,24 +411,11 @@
   <div id="painel-audio" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
     <h2 id="h-audio" tabindex="-1">Áudio</h2>
     <h3>Faixas, com os trechos de cada uma</h3>
+    <p class="ajuda">Todo som do projeto fica numa faixa: música, voz, efeitos. Abra a faixa para ouvir, cortar, mudar o volume ou dar um nome.</p>
     <div id="lista-faixas"></div>
-    <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa de áudio</button>
-    <h3 id="h-musica" tabindex="-1">Música de fundo</h3>
-    <p id="pr-musica"></p>
-    <button id="b-musica" class="grande">Escolher a música</button>
-    <button id="b-ouvir-musica" hidden>Ouvir a música</button>
-    <button id="b-musica-ini" hidden>Escolher onde a música começa</button>
-    <label for="pr-vol-musica">Volume da música</label>
-    <select id="pr-vol-musica"></select>
-    <button id="b-tirar-musica" class="vermelho" hidden>Tirar a música</button>
-    <div id="sec-narracao" hidden>
-      <h3 id="h-voz" tabindex="-1">Narração dos slides</h3>
-      <p id="pr-narracao"></p>
-      <button id="b-pr-narracao">Trocar ou cortar a narração</button>
-      <label for="pr-vol-narracao">Volume da narração</label>
-      <select id="pr-vol-narracao"></select>
-      <button id="b-tirar-narracao" class="vermelho" hidden>Tirar a narração</button>
-    </div>
+    <button id="b-musica" class="grande">Pôr uma música (vira uma faixa nova, repetindo até o fim)</button>
+    <button id="b-audio-gravar-voz">Gravar a sua voz (vira uma faixa nova)</button>
+    <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa vazia</button>
     <h3>Ferramentas de áudio</h3>
     <p class="ajuda">Tratam um áudio ou o som de um vídeo e guardam o resultado na pasta Música. Depois ele pode entrar numa faixa.</p>
     <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
@@ -486,10 +473,9 @@
     <h3>Ajustes da faixa</h3>
     <label for="fx-volume">Volume da faixa</label>
     <select id="fx-volume"></select>
-    <label for="fx-abaixar">Música de fundo enquanto a faixa toca</label>
+    <label for="fx-abaixar">A faixa de fundo (a música) enquanto esta toca</label>
     <select id="fx-abaixar"><option value="nao">Continua no mesmo volume</option><option value="sim">Abaixa</option></select>
-    <label for="fx-nome">Nome da faixa</label>
-    <input type="text" id="fx-nome" autocomplete="off">
+    <button id="b-fx-renomear">Dar um nome à faixa</button>
     <button id="b-fx-tirar" class="vermelho">Tirar esta faixa</button>
   </div>
 
@@ -1173,7 +1159,7 @@
   <label class="marcar"><input type="checkbox" id="cf-economia"> Economizar bateria: tela a 60 quadros por segundo</label>
   <p class="ajuda">Celulares como o Poco X7 Pro mostram a tela a 120 quadros por segundo, o que gasta mais e esquenta. Com isto ligado, o app pede 60. Não muda os vídeos: a gravação continua com a qualidade escolhida.</p>
   <h2>Teste de desempenho</h2>
-  <p class="ajuda">Para saber quanto o celular aguenta: faz uma cópia do último projeto aberto, repetindo os clipes até dar 30 e pondo a música também nas 4 faixas de áudio. O projeto original não muda. Depois de exportar, o tempo que levou fica guardado aqui.</p>
+  <p class="ajuda">Para saber quanto o celular aguenta: faz uma cópia do último projeto aberto, repetindo os clipes até dar 30 e pondo a música também nas 6 faixas de áudio. O projeto original não muda. Depois de exportar, o tempo que levou fica guardado aqui.</p>
   <button id="b-teste-pesado">Criar o projeto de teste pesado</button>
   <button id="b-ver-desempenho">Ver os tempos das últimas exportações</button>
   <p id="cf-desempenho" class="caixa" hidden tabindex="-1"></p>
@@ -1223,7 +1209,7 @@
   <p>Em cada clipe, a partir do segundo, dá para escolher a transição do clipe anterior para ele: misturar, deslizar para um dos lados, zoom, giro ou clarão, com a duração. Nos textos, além do tamanho e do lugar, há animação (aparecer devagar, subir, saltar, digitando letra por letra, ou pulsando nas batidas), estilo (caixa escura, só contorno, etiqueta colorida ou neon), cor e tipo de letra. Com música escolhida, o app conhece as batidas dela: em cada clipe dá para ligar o "zoom no ritmo", e a música pode começar em qualquer segundo. Em clipes com fala, "Música mais baixa, para ouvir quem fala" abaixa a música só durante aquele clipe. No fim do vídeo, a música some devagar.</p>
   <h2>Projetos e clipes</h2>
   <p>Cada vídeo é um projeto, que tem um ou mais clipes em sequência. Um clipe é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Linear Video, que aparece na galeria.</p>
-  <p>A tela do projeto tem abas, e cada aba diz o que tem. Cenas: os clipes na ordem do vídeo, gravar, trazer da galeria, IA, montagem rápida e fundo. Fotos: o álbum do projeto, com as fotos que você trouxe; só entra no vídeo a foto que você põe na sequência. Música: a música de fundo. Voz: a narração. Faixa 1 a 4: até quatro áudios a mais, como efeitos, chuva ou outra música, cada um com o momento em que entra no vídeo, o trecho do arquivo, o volume, repetir até o fim e abaixar a música enquanto toca. Para criar uma, use "Adicionar uma faixa de áudio", logo abaixo das abas. Resultado: tocar o projeto inteiro, exportar, renomear e apagar. Embaixo, em todas as abas, ficam "Tocar o projeto" (com pausar, continuar e parar) e "Desfazer". No teclado do computador, as setas andam entre as abas.</p>
+  <p>A tela do projeto tem abas, e cada aba diz o que tem. Cenas: os clipes na ordem do vídeo, gravar, trazer da galeria, IA, montagem rápida e fundo. Fotos: o álbum do projeto, com as fotos que você trouxe; só entra no vídeo a foto que você põe na sequência. Áudio: até seis faixas, chamadas Faixa 1, Faixa 2 e assim por diante (dá para dar um nome a cada uma). Todo som é uma faixa: música, voz, efeitos. Cada faixa tem trechos, cada um com o momento em que entra no vídeo, o pedaço do arquivo e repetir até o fim; a faixa tem volume, nome e abaixar a faixa de fundo enquanto toca. "Pôr uma música" cria uma faixa que repete até o fim; a primeira música é a de fundo: abaixa nas falas e some no fim. "Gravar a sua voz" cria uma faixa com a voz. Resultado: tocar o projeto inteiro, exportar, renomear e apagar. Embaixo, em todas as abas, ficam "Tocar o projeto" (com pausar, continuar e parar) e "Desfazer". No teclado do computador, as setas andam entre as abas.</p>
   <h2>Gravar</h2>
   <p>Antes de gravar, a câmera fica olhando e o app diz como está o enquadramento: se tem rosto, se está no centro, perto ou longe, se está escuro, se o celular está torto. Com a câmera da frente, as direções são do seu ponto de vista: "vá para a sua esquerda". Com a de trás, o app diz para onde virar o celular.</p>
   <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>

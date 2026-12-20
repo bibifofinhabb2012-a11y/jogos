@@ -24,20 +24,11 @@ function desenharProjeto() {
     b.onclick = () => abrirClipe(i);
     l.appendChild(b);
   });
-  $('pr-musica').textContent = P.musica ? 'Música: ' + P.musica.nome + ', ' + falarTempo(P.musica.duracao || 0) + (P.musica.ini ? ', começando em ' + falarTempo(P.musica.ini) : '') + '.' + (P.musica.batidas ? ' ' + ritmoTexto(P.musica) : '') : 'Sem música de fundo.';
-  $('b-musica-ini').hidden = !P.musica;
+  migrarProjetoFaixas(P);
   $('pr-montagem').hidden = !P.montagem;
   $('pr-montagem').textContent = P.montagem ? P.montagem.resumo : '';
   $('b-pr-montagem').textContent = P.montagem ? 'Montar de novo: outro estilo, música, ordem ou frases' : 'Montagem rápida com os clipes deste projeto';
-  $('b-musica').textContent = P.musica ? 'Trocar a música' : 'Escolher a música';
-  $('b-tirar-musica').hidden = $('b-ouvir-musica').hidden = !P.musica;
-  $('pr-vol-musica').value = String(P.musica ? P.musica.volume : 30);
-  $('pr-vol-musica').disabled = !P.musica;
-  $('pr-narracao').textContent = textoNarracao(P);
-  $('b-tirar-narracao').hidden = !P.narracao;
   $('b-pr-slides').hidden = !P.slides;
-  $('pr-vol-narracao').value = String(P.narracao ? P.narracao.volume || 100 : 100);
-  $('pr-vol-narracao').disabled = !P.narracao;
   $('pr-fundo').textContent = textoFundo(P.fundo);
   $('b-fundo').textContent = P.fundo ? 'Trocar o fundo' : 'Escolher um fundo';
   $('b-tirar-fundo').hidden = !P.fundo;
@@ -52,7 +43,6 @@ function opcoesVolume(sel, max) {
     o.textContent = v === 0 ? 'Mudo' : v + ' por cento'; sel.appendChild(o);
   }
 }
-opcoesVolume($('pr-vol-musica'), 100);
 opcoesVolume($('cl-volume'), 200);
 
 // ---------- 4.0: em qual projeto entra o que for gravado ou trazido ----------

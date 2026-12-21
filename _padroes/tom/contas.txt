@@ -1,0 +1,3 @@
+# começo do e-mail da conta=nome do arquivo em _padroes/tom/
+wil=wil
+bibifofinha=alyne

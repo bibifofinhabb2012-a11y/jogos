@@ -27,7 +27,7 @@ import java.io.InputStream;
  * Câmera, tocador, descrição de imagens e exportação ficam no Java (Gravador, Tocador, Quadros, Exportador).
  */
 public class MainActivity extends ComponentActivity {
-    static final int PEDIDO_PERMISSOES = 1, ESCOLHER_VIDEOS = 10, ESCOLHER_MUSICA = 11, ESCOLHER_FUNDO = 12, ESCOLHER_FOTO = 13, ESCOLHER_MONTAGEM = 14, ESCOLHER_SLIDES = 15, ESCOLHER_SOM_DO_VIDEO = 16, ESCOLHER_AUDIO = 17;
+    static final int PEDIDO_PERMISSOES = 1, PEDIDO_GALERIA = 2, ESCOLHER_VIDEOS = 10, ESCOLHER_MUSICA = 11, ESCOLHER_FUNDO = 12, ESCOLHER_FOTO = 13, ESCOLHER_MONTAGEM = 14, ESCOLHER_SLIDES = 15, ESCOLHER_SOM_DO_VIDEO = 16, ESCOLHER_AUDIO = 17;
 
     WebView web;
     Gravador gravador;
@@ -155,6 +155,31 @@ public class MainActivity extends ComponentActivity {
     public void onRequestPermissionsResult(int pedido, String[] permissoes, int[] resultados) {
         super.onRequestPermissionsResult(pedido, permissoes, resultados);
         if (pedido == PEDIDO_PERMISSOES) js("window.permissoesRespondidas && window.permissoesRespondidas(" + temPermissoes() + ")");
+        if (pedido == PEDIDO_GALERIA) Galeria.listar(this, galeriaLimite, true);
+    }
+
+    // ---------- Galeria (lista de fotos para o seletor com descrição) ----------
+
+    private int galeriaLimite = 300;
+
+    String[] permissoesGaleria() {
+        if (Build.VERSION.SDK_INT >= 34) return new String[]{Manifest.permission.READ_MEDIA_IMAGES, "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"};
+        if (Build.VERSION.SDK_INT >= 33) return new String[]{Manifest.permission.READ_MEDIA_IMAGES};
+        return new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
+    }
+
+    /** Alguma permissão de fotos vale (no Android 14 em diante, "só as escolhidas" também conta). */
+    boolean temGaleria() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        for (String p : permissoesGaleria()) if (checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) return true;
+        return false;
+    }
+
+    /** Lista as fotos mais recentes; pede a permissão antes se faltar. Resposta: window.galeriaListada(json, erro). */
+    void listarGaleria(int limite) {
+        galeriaLimite = limite;
+        if (temGaleria()) { Galeria.listar(this, limite, false); return; }
+        runOnUiThread(() -> requestPermissions(permissoesGaleria(), PEDIDO_GALERIA));
     }
 
     // ---------- Escolher arquivos ----------

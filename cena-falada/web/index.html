@@ -416,6 +416,7 @@
     <button id="b-fo-adicionar" class="grande">Adicionar fotos</button>
     <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
     <div id="origem-fotos" hidden>
+      <button id="b-ef-abrir">Escolher fotos da galeria ouvindo a descrição de cada uma</button>
       <button id="b-pr-album">Trazer fotos da galeria para o álbum</button>
       <button id="b-pr-foto">Colocar uma foto do app (Minhas fotos) no vídeo</button>
       <button id="b-pr-foto-galeria">Colocar uma foto da galeria direto no vídeo</button>
@@ -672,6 +673,25 @@
   <button id="b-apagar-clipe" class="vermelho">Apagar esta cena</button>
   <button id="b-desfazer-clipe">Desfazer a última mudança</button>
   <button id="b-voltar-clipe">Voltar ao projeto</button>
+</section>
+
+<!-- ============ ESCOLHER FOTOS COM DESCRIÇÃO ============ -->
+<section id="tela-escolher" class="tela" aria-labelledby="t-escolher" hidden>
+  <h1 id="t-escolher" tabindex="-1">Escolher fotos</h1>
+  <p id="ef-resumo" class="ajuda"></p>
+  <p id="ef-pos" class="nav-pos"></p>
+  <img id="ef-previa" class="so-imagem" alt="" style="display:block;max-width:100%;max-height:40vh;margin:4px auto 8px;border-radius:8px;background:#000">
+  <button id="ef-item" class="grande">Procurando as fotos…</button>
+  <div class="nav-linha">
+    <button id="ef-ant" aria-label="Foto anterior">Anterior</button>
+    <button id="ef-prox" aria-label="Próxima foto">Próxima</button>
+    <button id="ef-ir" aria-label="Ir para uma foto de um número">Ir para o número</button>
+  </div>
+  <button id="b-ef-buscar">Procurar pela descrição</button>
+  <button id="b-ef-todas">Escolher todas as que aparecem</button>
+  <button id="b-ef-mais" hidden>Descrever mais fotos</button>
+  <button id="b-ef-pronto" class="grande">Terminar: ver o que fazer com as escolhidas</button>
+  <button id="b-voltar-escolher">Cancelar</button>
 </section>
 
 <!-- ============ FOTOS ============ -->
@@ -1288,6 +1308,7 @@
 <script src="js/extras.js"></script>
 <script src="js/abas.js"></script>
 <script src="js/adicionar.js"></script>
+<script src="js/escolher-fotos.js"></script>
 <script src="js/navegador.js"></script>
 <script src="js/cursor-projeto.js"></script>
 <script src="js/youtube.js"></script>

@@ -5,6 +5,8 @@
 - **Arquivos:** `instalar.ps1` (idempotente: Reaper em `<Base>\reaper`, OSARA e SWS no REAPER do `%APPDATA%`, ASIO4ALL via winget, relatório na área de transferência).
 
 ## Estado Atual
+- Instalador agora baixa 3 kits SFZ CC0 da Karoryfer (Big Rusty, Unruly, Swirly; uns 2,2 GB) em `<Base>\kits`. `-SemKits` pula. Links do GitHub conferidos (HTTP 200); extração com Expand-Archive não testada no Windows.
+- Objetivo confirmado: usar o módulo só como MIDI e tocar com kits externos; importador SFZ no Reaper (um ReaSamplOmatic5000 por região) é o próximo código.
 - `instalar.ps1` escrito, sem teste no Windows. Pontos incertos: instalação silenciosa (`/S`) do OSARA e do SWS; se falhar, ele abre o instalador normal e explica no relatório.
 - Falta o driver oficial da Fast Track Pro (download manual no site da M-Audio).
 - Ideia do som: NVDA no Fifine USB, Reaper no ASIO da Fast Track, fone da Fast Track no P10 (adaptador P2 para P10).

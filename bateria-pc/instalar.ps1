@@ -2,10 +2,12 @@
 # Pode rodar de novo sem estragar nada: o que já está pronto é pulado.
 # Tudo grande vai para o segundo disco (nunca o C:). O Reaper fica em <Base>\reaper.
 # Uso:  powershell -ExecutionPolicy Bypass -File instalar.ps1
+#       (opcional) -SemKits   não baixa os kits de bateria (uns 2,2 GB).
 #       (opcional) -Base "E:\bateria-pc"   escolhe a pasta; sem isso usa o disco D (ou, se não existir, o de mais espaço que não seja o C:).
 
 param(
-    [string]$Base = ""
+    [string]$Base = "",
+    [switch]$SemKits
 )
 
 $ErrorActionPreference = "Continue"
@@ -60,7 +62,7 @@ if (-not (Test-Path "${unidade}:\")) {
     FalaAlto "Parei. O disco $unidade não existe neste computador."
     exit 1
 }
-foreach ($p in @($Base, "$Base\tmp", "$Base\log", "$Base\musicas", "$Base\gravacoes", "$Base\samples", "$Base\scripts")) {
+foreach ($p in @($Base, "$Base\tmp", "$Base\log", "$Base\musicas", "$Base\gravacoes", "$Base\samples", "$Base\kits", "$Base\scripts")) {
     New-Item -ItemType Directory -Force -Path $p | Out-Null
 }
 $env:TEMP = "$Base\tmp"; $env:TMP = "$Base\tmp"
@@ -188,6 +190,42 @@ if ($asioOk) {
     else { Registra "ASIO4ALL" "aviso" "o winget não instalou. Só precisa se o driver oficial da M-Audio Fast Track Pro não funcionar. Dá para baixar em asio4all.org." }
 } else {
     Registra "ASIO4ALL" "aviso" "sem winget neste Windows. Só precisa se o driver oficial da M-Audio não funcionar. Baixe em asio4all.org."
+}
+
+# ---------- kits de bateria (SFZ, licença CC0 = domínio público) ----------
+# Karoryfer Samples: Big Rusty Drums, Unruly Drums e Swirly Drums. Cada um vira uma pasta em <Base>\kits.
+$listaKits = @(
+    @{ Nome = "Big Rusty Drums"; Pasta = "big-rusty-drums"; Url = "https://github.com/sfzinstruments/karoryfer.big-rusty-drums/releases/download/v1.100/Big_Rusty_Drums_1100.zip" },
+    @{ Nome = "Unruly Drums"; Pasta = "unruly-drums"; Url = "https://github.com/sfzinstruments/karoryfer.unruly-drums/releases/download/v1.100/Unruly_Drums_1100.zip" },
+    @{ Nome = "Swirly Drums"; Pasta = "swirly-drums"; Url = "https://github.com/sfzinstruments/karoryfer.swirly-drums/releases/download/v1.104/Swirly.Drums_1104.zip" }
+)
+if ($SemKits) {
+    Registra "Kits" "ok" "pulados por -SemKits."
+} else {
+    New-Item -ItemType Directory -Force -Path "$Base\kits" | Out-Null
+    foreach ($k in $listaKits) {
+        $dest = "$Base\kits\$($k.Pasta)"
+        if ((Test-Path $dest) -and (Get-ChildItem $dest -Recurse -Filter *.sfz -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+            Registra ("Kit " + $k.Nome) "ok" "já estava em $dest."
+            continue
+        }
+        $zip = "$Base\tmp\$($k.Pasta).zip"
+        FalaAlto ("Baixando o kit " + $k.Nome + ". Cada kit tem entre 600 e 900 megas.")
+        if (-not (Baixa $k.Url $zip)) {
+            Registra ("Kit " + $k.Nome) "falhou" "o download não completou. Rode de novo para tentar outra vez."
+            continue
+        }
+        try {
+            Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
+            Expand-Archive -Path $zip -DestinationPath $dest -Force
+            Remove-Item $zip -Force -ErrorAction SilentlyContinue
+            $qtd = @(Get-ChildItem $dest -Recurse -Filter *.sfz).Count
+            if ($qtd -gt 0) { Registra ("Kit " + $k.Nome) "ok" "pronto em $dest com $qtd arquivos .sfz." }
+            else { Registra ("Kit " + $k.Nome) "falhou" "descompactou mas não achei arquivo .sfz dentro." }
+        } catch {
+            Registra ("Kit " + $k.Nome) "falhou" ("não consegui descompactar: " + $_.Exception.Message)
+        }
+    }
 }
 
 # ---------- atalhos de dois cliques ----------

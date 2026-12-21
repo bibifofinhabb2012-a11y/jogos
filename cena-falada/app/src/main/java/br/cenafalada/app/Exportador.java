@@ -88,7 +88,22 @@ final class Exportador {
     }
 
     /** O projeto inteiro como a Media3 entende. maxLado > 0 diminui o tamanho (prévia na tela, mais leve). */
+    /**
+     * Na prévia (CompositionPlayer) toda mídia de vídeo ou som precisa dizer a duração inteira, antes do corte;
+     * sem isso a soma da sequência vira -9223372036854775807 (TIME_UNSET) e o tocador recusa com IllegalStateException.
+     * Na exportação não precisa (a Transformer mede sozinha), então só mede quando maxLado > 0.
+     */
+    private static EditedMediaItem.Builder comDuracao(EditedMediaItem.Builder b, android.content.Context tela, String uri, boolean previa) {
+        if (!previa) return b;
+        try {
+            long ms = Midia.info(tela, Midia.uri(uri)).optLong("duracao", 0);
+            if (ms > 0) b.setDurationUs(ms * 1000);
+        } catch (Exception e) { /* sem medida: deixa como estava */ }
+        return b;
+    }
+
     static Composition montar(android.content.Context tela, JSONObject p, int maxLado) throws Exception {
+        final boolean previa = maxLado > 0;
         JSONArray clipes = p.getJSONArray("clipes");
         if (clipes.length() == 0) throw new Exception("O projeto não tem cenas.");
         int[] tam = tamanho(p, clipes.getJSONObject(0));
@@ -133,7 +148,7 @@ final class Exportador {
                 audio.add(par.first);
                 video.add(par.second);
             }
-            itens.add(new EditedMediaItem.Builder(mi).setEffects(new Effects(audio, video)).build());
+            itens.add(comDuracao(new EditedMediaItem.Builder(mi), tela, c.getString("uri"), previa).setEffects(new Effects(audio, video)).build());
         }
         List<EditedMediaItemSequence> seqs = new ArrayList<>();
         seqs.add(new EditedMediaItemSequence.Builder(itens).experimentalSetForceAudioTrack(true).build());
@@ -141,7 +156,7 @@ final class Exportador {
         if (fundoVideo) {
             List<Effect> vf = new ArrayList<>();
             vf.add(Presentation.createForWidthAndHeight(w, hh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP));
-            EditedMediaItem bg = new EditedMediaItem.Builder(MediaItem.fromUri(Midia.uri(fundo.getString("arquivo"))))
+            EditedMediaItem bg = comDuracao(new EditedMediaItem.Builder(MediaItem.fromUri(Midia.uri(fundo.getString("arquivo")))), tela, fundo.getString("arquivo"), previa)
                     .setRemoveAudio(true)
                     .setEffects(new Effects(new ArrayList<>(), vf))
                     .build();
@@ -160,7 +175,7 @@ final class Exportador {
             long iniMusica = Math.max(0, m.optLong("ini", 0));
             MediaItem.Builder mb = new MediaItem.Builder().setUri(Midia.uri(m.getString("uri")));
             if (iniMusica > 0) mb.setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(iniMusica).build());
-            EditedMediaItem musica = new EditedMediaItem.Builder(mb.build())
+            EditedMediaItem musica = comDuracao(new EditedMediaItem.Builder(mb.build()), tela, m.getString("uri"), previa)
                     .setRemoveVideo(true)
                     .setEffects(new Effects(av, new ArrayList<>()))
                     .build();
@@ -174,7 +189,7 @@ final class Exportador {
             long a = Math.max(0, nr.optLong("ini", 0)), b = nr.optLong("fim", 0);
             MediaItem.ClippingConfiguration.Builder cb = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(a);
             if (b > a) cb.setEndPositionMs(b);
-            EditedMediaItem voz = new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(nr.getString("uri"))).setClippingConfiguration(cb.build()).build())
+            EditedMediaItem voz = comDuracao(new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(nr.getString("uri"))).setClippingConfiguration(cb.build()).build()), tela, nr.getString("uri"), previa)
                     .setRemoveVideo(true)
                     .setEffects(new Effects(an, new ArrayList<>()))
                     .build();
@@ -218,7 +233,7 @@ final class Exportador {
                         List<AudioProcessor> af = new ArrayList<>();
                         af.add(volume(volF));
                         MediaItem.ClippingConfiguration cc = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(a).setEndPositionMs(a + d).build();
-                        sb.addItem(new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(turi)).setClippingConfiguration(cc).build())
+                        sb.addItem(comDuracao(new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(turi)).setClippingConfiguration(cc).build()), tela, turi, previa)
                                 .setRemoveVideo(true)
                                 .setEffects(new Effects(af, new ArrayList<>()))
                                 .build());
@@ -242,7 +257,7 @@ final class Exportador {
                 List<AudioProcessor> af = new ArrayList<>();
                 af.add(volume(f.optInt("volume", 100) / 100f));
                 MediaItem.ClippingConfiguration cc = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(a).setEndPositionMs(a + d).build();
-                pedacos.add(new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(f.getString("uri"))).setClippingConfiguration(cc).build())
+                pedacos.add(comDuracao(new EditedMediaItem.Builder(new MediaItem.Builder().setUri(Midia.uri(f.getString("uri"))).setClippingConfiguration(cc).build()), tela, f.getString("uri"), previa)
                         .setRemoveVideo(true)
                         .setEffects(new Effects(af, new ArrayList<>()))
                         .build());

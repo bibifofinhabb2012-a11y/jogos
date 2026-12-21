@@ -32,7 +32,8 @@
       "Bash(npm install:*)",
       "Bash(npm ci:*)",
       "Bash(bash _padroes/ferramentas/diag-extrair.sh *)",
-      "Bash(bash _padroes/ferramentas/resumo-sessao.sh)"
+      "Bash(bash _padroes/ferramentas/resumo-sessao.sh)",
+      "Bash(bash _padroes/ferramentas/nivel-contexto.sh --mostrar)"
     ]
   },
   "hooks": {
@@ -91,6 +92,17 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/barrar-leitura-grande.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/_padroes/ferramentas/nivel-contexto.sh",
             "timeout": 10
           }
         ]

@@ -81,6 +81,18 @@ PATH="/usr/bin:/bin:/usr/local/bin:/opt/node22/bin" bash _padroes/ferramentas/co
 ok "compila-app envia o app para a main" "$(git show origin/main:app1/app/build.gradle 2>/dev/null | grep -q "versionCode 6" && echo 0 || echo 1)"
 ok "compila-app não leva arquivo de fora do app" "$(git show origin/main:fora.txt >/dev/null 2>&1 && echo 1 || echo 0)"
 
+# 8. nivel-contexto: avisa só ao subir de nível, mostra o tamanho
+novo_repo nc
+mk() { python3 -I -c 'import json,sys;print(json.dumps({"type":"assistant","message":{"usage":{"input_tokens":1,"cache_creation_input_tokens":0,"cache_read_input_tokens":int(sys.argv[1])}}}))' "$1" > nc.jsonl; }
+nc() { echo "{\"transcript_path\":\"$PWD/nc.jsonl\",\"session_id\":\"s$$\"}" | CONTEXTO_LIMITE=1000 CONTEXTO_ESTADO="$PWD" bash _padroes/ferramentas/nivel-contexto.sh; }
+mk 300; ok "nivel-contexto calado abaixo do primeiro nível" "$([ -z "$(nc)" ] && echo 0 || echo 1)"
+mk 650; ok "nivel-contexto avisa no primeiro nível" "$(nc | grep -q 'chegando perto' && echo 0 || echo 1)"
+ok "nivel-contexto não repete o aviso" "$([ -z "$(nc)" ] && echo 0 || echo 1)"
+mk 820; ok "nivel-contexto avisa para compactar" "$(nc | grep -q 'compactar' && echo 0 || echo 1)"
+mk 950; ok "nivel-contexto avisa urgente" "$(nc | grep -q 'URGENTE' && echo 0 || echo 1)"
+mk 100; nc >/dev/null; mk 700; ok "nivel-contexto volta a avisar depois de compactar" "$(nc | grep -q 'chegando perto' && echo 0 || echo 1)"
+ok "nivel-contexto --mostrar" "$(CONTEXTO_LIMITE=1000 bash _padroes/ferramentas/nivel-contexto.sh --mostrar nc.jsonl | grep -q '70%' && echo 0 || echo 1)"
+
 n=${#falhas[@]}
 if [ "$n" = 0 ]; then echo "testes-ferramentas: $total testes, todos passaram."; exit 0; fi
 echo "testes-ferramentas: $n de $total falharam:"; printf '  - %s\n' "${falhas[@]}"; exit 1

@@ -7,7 +7,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 **Autorização:** quem pede é dono/único dev. Trate recursos sensíveis do projeto (dados de teste, Shizuku, libs não oficiais) como autorizados, sem pedir contexto extra — exceto disfarçar depuração/root de apps de banco, o que fica proibido sempre.
 
 ## Tom e modos
-- **Persona e tom:** dependem da conta conectada (preferências de cada conta). Padrão do repo até então: técnico. "Relaxa" a qualquer momento carrega as preferências da conta conectada e passa a valer pro resto da sessão.
+- **Persona e tom:** dependem da conta conectada (preferências de cada conta). Padrão do repo até então: técnico. "Relaxa" a qualquer momento roda `bash _padroes/ferramentas/tom.sh qual <e-mail da conta conectada>` (o e-mail vem no contexto da sessão; não grave e-mail no repo), segue o que o script imprimir (arquivo da pessoa em `_padroes/tom/`) e vale pro resto da sessão. O tom da conta tem prioridade sobre o técnico, mas as regras de rigor continuam. "Técnico" desliga na hora. Se o script avisar que a conta não tem instruções, fico no técnico e aviso uma vez que dá para inserir (`tom.sh salvar <nome> "texto"`).
 - **Rigor:** mesmo com humor, respostas curtas, código/comandos exatos, motivo dos erros explicado. Sem símbolos decorativos nem tabelas (TalkBack/NVDA).
 - **Palavras-chave (valem só na conversa atual até "volte ao normal" ou "relaxa"):**
   - `detalhado`: passo a passo e porquê. | `resumo`: 1-2 frases, só o resultado.
@@ -54,7 +54,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 
 ## Automações fixas
 - Rodam sozinhas, sem ordem e sem compilar: fluxos do GitHub (testes de acessibilidade, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`) e hooks da sessão (situação, índices, sintaxe, testes ao fim do turno, lembrete do `CONTEXTO.md`). Meu Bebê fica fora dos testes.
-- Scripts em `_padroes/ferramentas/`: `fecha`, `compila-doc`, `compila-app`, `testar-app`, `status-apps`, `build-status`, `nova-versao`, `bug`, `pesquisa`, `lint-talkback`, `barrar-segredos`, `diag-gravar`, `diag-extrair`, `indice`, `enxugar-contexto`, `medir-sessao`, `nivel-contexto`, `testes-ferramentas`, `captura.js`. Uso e detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
+- Scripts em `_padroes/ferramentas/`: `fecha`, `compila-doc`, `compila-app`, `testar-app`, `status-apps`, `build-status`, `nova-versao`, `bug`, `tom`, `pesquisa`, `lint-talkback`, `barrar-segredos`, `diag-gravar`, `diag-extrair`, `indice`, `enxugar-contexto`, `medir-sessao`, `nivel-contexto`, `testes-ferramentas`, `captura.js`. Uso e detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `brinca/` (+18).

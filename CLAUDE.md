@@ -54,7 +54,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 
 ## Automações fixas
 - Rodam sozinhas, sem ordem e sem compilar: fluxos do GitHub (testes de acessibilidade, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`) e hooks da sessão (situação, índices, sintaxe, testes ao fim do turno, lembrete do `CONTEXTO.md`). Meu Bebê fica fora dos testes.
-- Scripts em `_padroes/ferramentas/`: `fecha`, `compila-doc`, `compila-app`, `testar-app`, `status-apps`, `build-status`, `nova-versao`, `bug`, `pesquisa`, `lint-talkback`, `barrar-segredos`, `diag-gravar`, `diag-extrair`, `indice`, `enxugar-contexto`, `medir-sessao`, `captura.js`. Uso e detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
+- Scripts em `_padroes/ferramentas/`: `fecha`, `compila-doc`, `compila-app`, `testar-app`, `status-apps`, `build-status`, `nova-versao`, `bug`, `pesquisa`, `lint-talkback`, `barrar-segredos`, `diag-gravar`, `diag-extrair`, `indice`, `enxugar-contexto`, `medir-sessao`, `nivel-contexto`, `testes-ferramentas`, `captura.js`. Uso e detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `brinca/` (+18).

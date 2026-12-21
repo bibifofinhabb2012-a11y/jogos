@@ -20,6 +20,7 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 - `compila-app.sh <app> --ordem-direta`: COMPILA. Só com ordem direta. Confere que a versão subiu e que novidades e `CONTEXTO.md` mudaram, roda `testar-app.sh` (se o teste falhar, recusa e não envia nada), envia só a pasta do app para a `main` sem `[skip ci]` (o push dispara o fluxo de build), alinha a branch e imprime o link da execução (`gh api`).
 - `diag-gravar.sh <app> <versão> <arquivo>`: grava o relatório do diagnóstico, cria bugs novos no `BUGS.md` e marca "Voltou em" nos corrigidos que reapareceram. Imprime um resumo para o Estado Atual.
 - `medir-sessao.sh [n] [--salvar]`: estima onde os tokens vão nas últimas sessões (por ferramenta, imagens, permissões negadas). `--salvar` guarda em `_padroes/medidas/` para comparar antes e depois.
+- `nivel-contexto.sh [--mostrar [arquivo]]`: mede o tamanho real da conversa (entrada mais cache da última resposta) e, como hook `UserPromptSubmit`, me faz agir ao passar de 60% (aviso), 80% e 90% (rodo o `fecha <app>` sozinho nos apps com mudança pendente e aviso para /compact ou /clear). Avisa só ao subir de nível; abaixo do primeiro não imprime nada. Ajuste: `CONTEXTO_LIMITE` (padrão: o tamanho que você escolhe com /autocompact, senão 200000 tokens) e `CONTEXTO_NIVEIS` (padrão "60 80 90"). Quem digita /compact e /clear é você.
 - `testar-app.sh <app>`: roda os testes do app sem condição (compilação do Java só com erro novo, auditoria de acessibilidade, `npm test` do bot). Dependência que falta na máquina é pulada, não vira falha.
 - `status-apps.sh [--salvar arquivo]`: uma frase por app (versão no código x publicada, último build, tamanho do `CONTEXTO.md`, falta de teste). Marca "FALTA COMPILAR" quando o código está à frente do publicado.
 - `build-status.sh <app>`: terminou, falhou ou ainda roda, em todos os fluxos do app; se falhou, traz o motivo escrito pelo `motivo-da-falha`.
@@ -27,6 +28,7 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 - `pesquisa.sh buscar|anotar`: memória das pesquisas na web em `_padroes/pesquisas.md`. Nota de versão com mais de 60 dias aparece como VELHA e deve ser refeita.
 - `bug.sh <app> "texto"`: registra bug solto no `BUGS.md` do app (versão e data); se já existe, avisa; se estava corrigido, marca "Voltou em".
 - `lint-talkback.sh <app>`: triagem estática de TalkBack em app Java/XML (ImageButton sem descrição, View ou TextView clicável sem papel, descrição vazia). É heurística e só vê o que o app cria direto com `new`; apps que montam botões por funções auxiliares passam batido.
+- `testes-ferramentas.sh`: testa os próprios scripts e hooks num repositório temporário (68 testes: modo executável, recusas, envio, compila-doc preservando o modo). Roda sozinho ao fim do turno quando algo em `_padroes/ferramentas/` ou `.claude/hooks/` mudou.
 - `compila-doc.sh`: "compila doc". Envia só documentação (`.md`, `.claude/`, `_padroes/`, `diagnosticos/`) da branch de trabalho para a `main` com `[skip ci]`, num checkout à parte (não mexe na sua pasta). Recusa se houver qualquer outro arquivo ou se a `main` mudou os mesmos arquivos, nunca toca em `downloads/`, e alinha a branch com a `main` no fim.
 - `nova-versao.sh <app> [versionName]`: sobe versão, lista o que falta e imprime um rascunho das novidades (commits do app desde a última versão publicada). Não comita, não compila.
 - `indice.sh <app>`: gera `<app>/INDICE.md` (arquivos, linhas e assinaturas) para busca com Grep. Fica no `.gitignore`: é refeito ao abrir a sessão e ao fim de cada turno.
@@ -35,6 +37,9 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 - `diag-extrair.sh <app>`: junta o que a skill `diag` precisa.
 
 - `status-semanal.yml`: toda segunda-feira (e à mão) roda `status-apps.sh`, grava no resumo da execução e na branch `relatorios` (`status-apps.txt`, sempre o mais recente). Não compila e não gasta IA.
+
+## Distribuição dos APKs
+O peso do repositório (4 GiB) e o plano seguro para sair do commit de APK estão em `_padroes/apk-distribuicao.md`. Nada foi trocado: os apps instalados dependem do endereço atual.
 
 ## Como mudar ou desligar
 - Mudar o que um fluxo confere: editar o arquivo dele ou o script em `.github/scripts/`. Tudo é texto; rode o script à mão num repositório de teste antes.

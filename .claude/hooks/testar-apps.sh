@@ -1,5 +1,6 @@
 #!/bin/bash
 # Hook Stop: ao fim do turno, testa os apps cujo código mudou desde a última checagem (Meu Bebê, Estúdio Subliminal e Voz Inteira ficam fora de propósito).
+#  - Scripts de _padroes/ferramentas e hooks: testes-ferramentas.sh se algo neles mudou.
 #  - Ânima: teste próprio com cenários de estado (tarot-acessivel/ferramentas/testar_acessibilidade.js) se algo em tarot-acessivel/web mudou.
 #  - Linear Video, Orfeu, Figurinhas (WebView): auditoria de acessibilidade (_padroes/a11y/rodar.js) se algo em <app>/web ou em _padroes/a11y mudou.
 #  - Lançador, Dobi, Atendente (Java): compila com o android.jar e só acusa erro NOVO (ignora o que já falhava antes, como R e Shizuku).
@@ -22,6 +23,12 @@ mudou() { # $1 = id da marca, resto = caminhos; verdadeiro se mudou desde a últ
 }
 passou() { echo "$head_atual" > "$marcas/$1"; }
 chaves() { awk '/error:/{e=$0; sub(/:[0-9]+:/,":",e); getline a; getline b; getline c; if (c ~ /symbol:/) e=e " " c; print e}' | sort -u; }
+
+# Os próprios scripts de ferramentas e hooks (repositório temporário, não toca no seu)
+if mudou "ferramentas" _padroes/ferramentas .claude/hooks; then
+  saida=$(timeout 100 bash _padroes/ferramentas/testes-ferramentas.sh 2>&1); cod=$?
+  if [ "$cod" = 0 ]; then passou "ferramentas"; else falhas="$falhas\n== ferramentas (testes dos scripts) ==\n$(printf '%s' "$saida" | head -20)"; fi
+fi
 
 if [ -d tarot-acessivel/web ] && command -v node >/dev/null && node -e "require('playwright')" 2>/dev/null \
    && mudou "anima" tarot-acessivel/web tarot-acessivel/ferramentas/testar_acessibilidade.js _padroes/a11y/auditar.js; then

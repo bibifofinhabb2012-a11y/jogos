@@ -261,32 +261,42 @@ final class Dsp {
         return y;
     }
 
-    /** Catedral: reverberação de Schroeder (quatro atrasos com realimentação e dois de fase), com cauda longa. */
+    /**
+     * Catedral: reverberação de Schroeder/Freeverb com seis atrasos com realimentação, cada um com um abafador de
+     * agudos na volta (a cauda vai ficando escura, como numa nave de pedra, e some o som metálico), mais dois passa-tudo.
+     * Cada atraso é normalizado pelo próprio ganho (volume parecido com o original), o canal da direita ganha atrasos um
+     * pouco diferentes (som aberto) e a reverberação entra 20 ms depois da voz. Cauda de 5 s.
+     */
     private static float[] catedral(float[] x, int ch, int sr) {
-        int n = x.length / ch, total = n + 5 * sr;
+        int n = x.length / ch, total = n + 5 * sr, pre = (int) (0.02 * sr);
         float[] y = new float[total * ch];
         System.arraycopy(x, 0, y, 0, x.length);
-        int[] combs = {(int) (0.061 * sr), (int) (0.073 * sr), (int) (0.083 * sr), (int) (0.097 * sr)};
-        float[] g = {0.86f, 0.85f, 0.84f, 0.83f};
-        float[] molhado = new float[total], buf = new float[total];     // reaproveitados nos canais e nos atrasos (memória)
+        double[] tempos = {0.0437, 0.0509, 0.0571, 0.0643, 0.0701, 0.0773};
+        float g = 0.9f, amorte = 0.3f, molhadoGanho = 7.0f / tempos.length;
+        float[] molhado = new float[total], lp = new float[total];      // reaproveitados nos canais e nos atrasos (memória)
         for (int c = 0; c < ch; c++) {
             java.util.Arrays.fill(molhado, 0f);
-            for (int k = 0; k < combs.length; k++) {
+            for (int k = 0; k < tempos.length; k++) {
+                int d = (int) (tempos[k] * sr) + c * 23;
+                java.util.Arrays.fill(lp, 0f);
+                float anterior = 0f;
                 for (int i = 0; i < total; i++) {
                     float in = i < n ? x[i * ch + c] : 0f;
-                    buf[i] = in + (i >= combs[k] ? g[k] * buf[i - combs[k]] : 0f);
-                    molhado[i] += buf[i] * 0.25f;
+                    float saida = in + (i >= d ? g * lp[i - d] : 0f);
+                    anterior = (1f - amorte) * saida + amorte * anterior;   // abafador de agudos na realimentação
+                    lp[i] = anterior;
+                    molhado[i] += saida * (1f - g) * molhadoGanho;
                 }
             }
             for (int ap : new int[]{(int) (0.005 * sr), (int) (0.0017 * sr)}) {
-                java.util.Arrays.fill(buf, 0f);                          // aqui buf guarda o estado s do passa-tudo
+                java.util.Arrays.fill(lp, 0f);                          // aqui lp guarda o estado s do passa-tudo
                 for (int i = 0; i < total; i++) {
-                    float atrasado = i >= ap ? buf[i - ap] : 0f;
-                    buf[i] = molhado[i] + 0.5f * atrasado;
-                    molhado[i] = -0.5f * buf[i] + atrasado;
+                    float atrasado = i >= ap ? lp[i - ap] : 0f;
+                    lp[i] = molhado[i] + 0.5f * atrasado;
+                    molhado[i] = -0.5f * lp[i] + atrasado;
                 }
             }
-            for (int i = 0; i < total; i++) y[i * ch + c] += 0.35f * molhado[i];
+            for (int i = pre; i < total; i++) y[i * ch + c] += molhado[i - pre];
         }
         return y;
     }

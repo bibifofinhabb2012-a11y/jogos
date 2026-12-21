@@ -23,24 +23,24 @@ final class Dsp {
         }
 
         static Biquad passaAlta(int ch, int sr, double f, double q) {
-            double w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q);
+            double w = 2 * Math.PI * Math.min(f, 0.45 * sr) / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q);
             return new Biquad(ch, (1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al);
         }
 
         static Biquad passaBaixa(int ch, int sr, double f, double q) {
-            double w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q);
+            double w = 2 * Math.PI * Math.min(f, 0.45 * sr) / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q);
             return new Biquad(ch, (1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al);
         }
 
         /** Realça ou corta uma faixa em volta de f (ganho em dB). */
         static Biquad faixa(int ch, int sr, double f, double q, double db) {
-            double a = Math.pow(10, db / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q);
+            double a = Math.pow(10, db / 40), w = 2 * Math.PI * Math.min(f, 0.45 * sr) / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q);
             return new Biquad(ch, 1 + al * a, -2 * c, 1 - al * a, 1 + al / a, -2 * c, 1 - al / a);
         }
 
         /** Graves: sobe ou desce tudo abaixo de f. */
         static Biquad graves(int ch, int sr, double f, double db) {
-            double a = Math.pow(10, db / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w);
+            double a = Math.pow(10, db / 40), w = 2 * Math.PI * Math.min(f, 0.45 * sr) / sr, c = Math.cos(w);
             double al = Math.sin(w) / 2 * Math.sqrt(2), d = 2 * Math.sqrt(a) * al;
             return new Biquad(ch, a * ((a + 1) - (a - 1) * c + d), 2 * a * ((a - 1) - (a + 1) * c), a * ((a + 1) - (a - 1) * c - d),
                     (a + 1) + (a - 1) * c + d, -2 * ((a - 1) + (a + 1) * c), (a + 1) + (a - 1) * c - d);
@@ -48,7 +48,7 @@ final class Dsp {
 
         /** Agudos: sobe ou desce tudo acima de f. */
         static Biquad agudos(int ch, int sr, double f, double db) {
-            double a = Math.pow(10, db / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w);
+            double a = Math.pow(10, db / 40), w = 2 * Math.PI * Math.min(f, 0.45 * sr) / sr, c = Math.cos(w);
             double al = Math.sin(w) / 2 * Math.sqrt(2), d = 2 * Math.sqrt(a) * al;
             return new Biquad(ch, a * ((a + 1) + (a - 1) * c + d), -2 * a * ((a - 1) + (a + 1) * c), a * ((a + 1) + (a - 1) * c - d),
                     (a + 1) - (a - 1) * c + d, 2 * ((a - 1) - (a + 1) * c), (a + 1) - (a - 1) * c - d);

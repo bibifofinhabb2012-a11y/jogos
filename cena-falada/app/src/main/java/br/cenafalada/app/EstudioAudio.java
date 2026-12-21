@@ -80,6 +80,7 @@ final class EstudioAudio {
         if (fimMs > 0 && fimMs > iniMs) {
             int ai = Math.max(0, (int) (iniMs * sr / 1000) * ch);
             int af = Math.min(x.length, (int) (fimMs * sr / 1000) * ch);
+            if (ai >= x.length) throw new Exception("O começo está depois do fim do áudio.");
             if (af > ai) {
                 float[] y = new float[af - ai];
                 System.arraycopy(x, ai, y, 0, y.length);
@@ -93,7 +94,10 @@ final class EstudioAudio {
         cb.progresso(52);
 
         // 3) tirar silêncios
-        if (op.optBoolean("silencio", false)) x = tirarSilencios(x, ch, sr, op.optString("silencioNivel", "medio"));
+        if (op.optBoolean("silencio", false)) {
+            x = tirarSilencios(x, ch, sr, op.optString("silencioNivel", "medio"));
+            if (x.length == 0) throw new Exception("Não sobrou som depois de tirar os silêncios. Use a sensibilidade leve ou desligue essa opção.");
+        }
         cb.progresso(64);
 
         // 3b) efeitos de som (Dsp): estalos, voz clara, equalizador e o efeito escolhido (eco e catedral alongam o áudio com a cauda)
@@ -114,7 +118,7 @@ final class EstudioAudio {
 
         // 5) volume
         int vol = op.optInt("volume", 100);
-        if (vol != 100) { float g = vol / 100f; for (int i = 0; i < x.length; i++) x[i] = limitar(x[i] * g); }
+        if (vol != 100) { float g = vol / 100f; for (int i = 0; i < x.length; i++) x[i] *= g; if (vol > 100) Dsp.limitarSuave(x); }
 
         // 6) aparecer / sumir
         int apMs = op.optInt("aparecer", 0), suMs = op.optInt("sumir", 0);
@@ -160,7 +164,7 @@ final class EstudioAudio {
         int n = Math.min(x.length / ch, (int) ((long) ms * sr / 1000));
         for (int q = 0; q < n; q++) {
             float f = (float) q / n;                 // 0 → 1
-            float g = entrada ? f : (1f - f);
+            float g = f;                             // entrada: 0 no primeiro quadro; saída: q=0 é o último quadro, também 0
             int base = entrada ? q * ch : (x.length - (q + 1) * ch);
             for (int c = 0; c < ch; c++) x[base + c] *= g;
         }
@@ -348,7 +352,7 @@ final class EstudioAudio {
         boolean mux0 = false;
 
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-        int total = x.length, lido = 0;
+        int total = x.length, lido = 0, ultimoPct = -1;
         boolean entradaFim = false, saidaFim = false;
         int porQuadro = ch * 1024;                       // alimenta ~1024 quadros por vez
 
@@ -385,12 +389,14 @@ final class EstudioAudio {
                 mux.start();
                 mux0 = true;
             }
-            if (total > 0) cb.progresso(74 + Math.min(20, (int) (lido / (double) total * 20)));
+            if (total > 0) { int pct = 74 + Math.min(20, (int) (lido / (double) total * 20)); if (pct != ultimoPct) { ultimoPct = pct; cb.progresso(pct); } }
         }
         enc.stop();
         enc.release();
-        try { mux.stop(); } catch (Exception e) { /* nada */ }
+        boolean fechou = true;
+        try { mux.stop(); } catch (Exception e) { fechou = false; }
         mux.release();
+        if (!fechou || !mux0) { saida.delete(); throw new Exception("Não consegui gravar o arquivo de áudio."); }
     }
 
     // ---------------------------------------------------------------- util

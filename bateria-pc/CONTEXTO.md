@@ -13,6 +13,10 @@
 - Falta o driver oficial da Fast Track Pro (download manual no site da M-Audio).
 - Ideia do som: NVDA no Fifine USB, Reaper no ASIO da Fast Track, fone da Fast Track no P10 (adaptador P2 para P10).
 
+- Instalador já rodado no PC: Reaper, OSARA e SWS ok em `D:\bateria-pc`, configuração redirecionada para o D. ASIO4ALL não instalou (só reserva). Os 3 kits e o script aprender pads foram adicionados depois; a pessoa ainda precisa rodar o instalador de novo para recebê-los.
+- Pendências da pessoa: instalar o driver M-Audio Fast Track Pro, ativar a entrada MIDI da Fast Track nas preferências do Reaper, rodar "Bateria: aprender pads" e contar o resultado.
+- Objetivo confirmado: módulo só como MIDI, sons de kits externos (SFZ) montados por script no Reaper.
+
 ## Próximo Passo
 - Rodar o instalador no PC e conferir o relatório.
 - Olhar a estrutura dos .sfz dos kits e decidir como o Reaper carrega (muitas regiões por peça).

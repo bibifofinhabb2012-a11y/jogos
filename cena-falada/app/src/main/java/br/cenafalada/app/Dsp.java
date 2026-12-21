@@ -112,6 +112,35 @@ final class Dsp {
         if (dbAgudos != 0) Biquad.agudos(ch, sr, 4000, dbAgudos).aplicar(x, ch);
     }
 
+    // ---------------------------------------------------------------- canais
+
+    /**
+     * Mistura som com mais de dois canais (3, 4, 5, 6 ou 8) em estéreo, pois o codificador AAC do celular recusa 5.1.
+     * Ordem do Android: esquerda, direita, centro (se houver), graves LFE (6 e 8 canais), depois os de trás e os do lado.
+     * Centro e trás entram com 0,707 (menos 3 dB) nos dois lados, o LFE fica de fora, e tudo é escalado por 0,55 para não estourar.
+     */
+    static float[] paraEstereo(float[] x, int ch) {
+        if (ch <= 2) return x;
+        int n = x.length / ch;
+        float[] y = new float[n * 2];
+        boolean centro = ch == 3 || ch >= 5;
+        int primeiroTras = ch == 3 ? -1 : ch == 4 ? 2 : ch == 5 ? 3 : 4;      // 6 e 8 canais: pula o LFE (índice 3)
+        final float k = 0.707f, esc = 0.55f;
+        for (int i = 0; i < n; i++) {
+            int b = i * ch;
+            float l = x[b], r = x[b + 1];
+            if (centro) { float c = x[b + 2] * k; l += c; r += c; }
+            if (primeiroTras >= 0) {
+                for (int q = primeiroTras; q < ch; q++) {
+                    float v = x[b + q] * k;
+                    if (((q - primeiroTras) & 1) == 0) l += v; else r += v;     // pares vão para a esquerda, ímpares para a direita
+                }
+            }
+            y[i * 2] = l * esc; y[i * 2 + 1] = r * esc;
+        }
+        return y;
+    }
+
     // ---------------------------------------------------------------- ruído e silêncios
 
     /** Energia (RMS) em janelas de `janela` quadros, todos os canais somados. */

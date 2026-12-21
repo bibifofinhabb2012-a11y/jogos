@@ -227,7 +227,7 @@ window.audioProcessado = (id, json, erro) => {
   audioResultado = { uri: o.caminho, nome: o.nome, duracao: o.duracao, galeria: o.galeria || '' };
   $('b-au-ouvir').hidden = false;
   $('b-au-mandar').hidden = !audioResultado.galeria;
-  $('au-situacao').textContent = 'Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Ficou em Música, Linear Video.' : '.') + (o.cortadoMin ? ' Atenção: o áudio era longo demais para a memória do celular e foi cortado em ' + o.cortadoMin + ' minutos. Trate em partes.' : '');
+  $('au-situacao').textContent = 'Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Ficou em Música, Linear Video.' : '.') + (o.canaisOriginais > 2 ? ' O áudio tinha ' + o.canaisOriginais + ' canais e foi misturado em estéreo.' : '') + (o.cortadoMin ? ' Atenção: o áudio era longo demais para a memória do celular e foi cortado em ' + o.cortadoMin + ' minutos. Trate em partes.' : '');
   anunciar($('au-situacao').textContent);
   $('b-au-ouvir').focus();
 };

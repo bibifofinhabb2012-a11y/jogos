@@ -74,6 +74,8 @@ final class EstudioAudio {
         Decodificado d = decodificar(uri, iniMs * 1000L, fimMs * 1000L);
         int sr = d.sampleRate, ch = Math.max(1, d.canais);
         float[] x = d.amostras;        // intercalado: [c0,c1,c0,c1,...]
+        int canaisOriginais = ch;
+        if (ch > 2) { x = Dsp.paraEstereo(x, ch); ch = 2; Dsp.limitarSuave(x); }   // o AAC do celular recusa 5.1 e afins
         cb.progresso(38);
 
         // 2) reduzir ruído (expansor suave abaixo do piso estimado)
@@ -126,6 +128,7 @@ final class EstudioAudio {
 
         JSONObject o = new JSONObject()
                 .put("cortadoMin", d.limiteMin)
+                .put("canaisOriginais", canaisOriginais)
                 .put("caminho", saida.getAbsolutePath())
                 .put("nome", saida.getName())
                 .put("duracao", (long) (x.length / (float) ch / sr * 1000));

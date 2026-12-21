@@ -3,7 +3,15 @@
 # Hook UserPromptSubmit: lê o JSON do hook no stdin; sem aviso novo, não imprime nada (não gasta token).
 # Uso manual: nivel-contexto.sh --mostrar [arquivo.jsonl]   (sem arquivo, usa a sessão mais recente deste projeto)
 # Ajuste por variável: CONTEXTO_LIMITE (tokens, padrão 200000), CONTEXTO_NIVEIS (porcentagens "60 80 90").
-limite="${CONTEXTO_LIMITE:-${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-200000}}"; niveis="${CONTEXTO_NIVEIS:-60 80 90}"
+# padrão: o tamanho escolhido com /autocompact (autoCompactWindow em ~/.claude/settings.json, por modelo ou geral), senão 200000
+escolhido=$(python3 -I -c 'import json,os
+try:
+    d=json.load(open(os.path.expanduser("~/.claude/settings.json")))
+    v=[d.get("autoCompactWindow")]+[m.get("autoCompactWindow") for m in (d.get("modelSettings") or {}).values() if isinstance(m,dict)]
+    print(int(max([x for x in v if isinstance(x,int)] or [0])))
+except Exception: print(0)' 2>/dev/null)
+[ "${escolhido:-0}" -gt 0 ] 2>/dev/null || escolhido=200000
+limite="${CONTEXTO_LIMITE:-${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-$escolhido}}"; niveis="${CONTEXTO_NIVEIS:-60 80 90}"
 estado="${CONTEXTO_ESTADO:-/tmp}"
 modo=hook; arq=""
 if [ "$1" = "--mostrar" ]; then modo=mostrar; arq="$2"; fi

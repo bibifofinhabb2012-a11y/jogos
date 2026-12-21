@@ -5,6 +5,15 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.52': [
+    ['Arquivo do consulente (novo)', [
+      ['Em Ajustes, Arquivo do consulente: o resumo no alto diz o modelo e quantos itens estão marcados. "Ouvir o que o arquivo terá" fala a estrutura. Escolher Completo, Resumido ou Enxuto marca as caixas; mexer numa caixa passa o modelo para Personalizado.', 'testado no Chromium e pelo teste de acessibilidade; TalkBack não'],
+      ['Cada grupo (Conteúdo, Fechamento) tem Marcar todos e Desmarcar todos. Guardar como Meu modelo e voltar a ele depois.', 'testado no Chromium'],
+      ['Preencha nome, frase e contatos. Na ficha de uma pessoa, escolha a ordem própria das consultas.', 'testado só na lógica (Node)'],
+      ['Mande o PDF de uma pessoa com consultas repetidas: a pergunta e o título aparecem uma vez; mapa, sinastria e numerologia uma vez só, antes do caderno; o aviso de reflexão só no fim; rodapé "Nome, página N de M"; sem página em branco; sem "Ânima" no PDF.', 'montagem testada no Chromium; o PDF final no celular não'],
+      ['Nos oráculos (pêndulo, sim ou não, cabala, numerologia) o aviso "jogo de reflexão" não aparece mais. Na tiragem com clarificação, o campo do nome do espaço começa vazio.', 'testado no Chromium']
+    ]]
+  ],
   '1.51': [
     ['Descrição da carta (novo)', [
       ['Em Baralhos, abra um baralho seu e uma carta: depois de "Nome da carta" tem o campo "Descrição da carta (opcional)", com a dica de que é lida na tiragem. O campo de várias linhas é lido e editado sem travar? Nos baralhos que vêm no app o campo não aparece.', 'testado no Chromium; TalkBack não'],

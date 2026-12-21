@@ -297,10 +297,10 @@ function csAbrirOraculo(q, o) {
 function csDesenharItem(q, x) {
   const d = document.createElement('details'); d.className = 'resultado-item';
   const s = document.createElement('summary');
-  s.textContent = csNomeOraculo(x.tipo) + ': ' + x.titulo + (x.pergunta ? '. Pergunta: ' + x.pergunta : '') + (x.recado ? ', com recado' : '');
+  s.textContent = csNomeOraculo(x.tipo) + ': ' + x.titulo + (x.recado ? ', com recado' : '');
   d.appendChild(s); d.open = x.id === csAbrirId;
   if (x.pergunta) { const p = document.createElement('p'); p.textContent = 'Pergunta: ' + x.pergunta; d.appendChild(p); }
-  String(x.texto || '').split('\n').filter((l) => l.trim()).forEach((l) => { const p = document.createElement('p'); p.textContent = l; d.appendChild(p); });
+  csCorpo(x).split('\n').filter((l) => l.trim()).forEach((l) => { const p = document.createElement('p'); p.textContent = l; d.appendChild(p); });
   // imagem: só aparece se a pessoa pedir
   const caixaImg = document.createElement('div'); caixaImg.hidden = true; d.appendChild(caixaImg);
   const bi = document.createElement('button'); bi.textContent = 'Mostrar a imagem'; bi.hidden = true;
@@ -330,7 +330,7 @@ function csDesenharItem(q, x) {
   campo('Anotação sobre este resultado (só sua)', 'nota', 2);
   if (!q.eu) campo('Recado para ' + (csNomeDe(q) || 'a pessoa') + ' sobre este resultado (vai no arquivo)', 'recado', 2);
   const m = document.createElement('button'); m.textContent = 'Mandar o texto';
-  m.onclick = () => A.mandarTexto(x.titulo + (x.pergunta ? '\nPergunta: ' + x.pergunta : '') + '\n' + x.texto);
+  m.onclick = () => A.mandarTexto(x.titulo + (x.pergunta ? '\nPergunta: ' + x.pergunta : '') + '\n' + csCorpo(x));
   d.appendChild(m);
   if (x.k === 'leitura') {
     const mesa = document.createElement('button'); mesa.textContent = 'Abrir a tiragem na mesa das cartas';
@@ -516,69 +516,7 @@ ir = function (...args) {
 };
 
 // ---------------------------------------------------------------- Arquivo do consulente
-/** Consultas e tiragens avulsas da pessoa, da mais nova para a mais antiga. */
-function csMontarArquivo(c, q, escopo) {
-  const sec = [];
-  const qs = escopo === 'consulta' && q ? [q] : csConsultasDe(c.id);
-  qs.forEach((x) => {
-    const itens = csItensDe(x), rec = (x.recado || '').trim();
-    if (!itens.length && !rec) return;
-    sec.push({ data: x.data, titulo: 'Consulta de ' + csData(x.data), oraculos: Array.from(new Set(itens.map((i) => csNomeOraculo(i.tipo)))).join(', '), itens, recado: rec });
-  });
-  if (c && !(escopo === 'consulta' && q)) {
-    csTiragensAvulsas(c.id).forEach((h) => sec.push({ data: h.data, titulo: 'Tiragem de cartas de ' + csData(h.data), oraculos: 'Cartas', itens: [csItemDeLeitura(h, '')], recado: '' }));
-  }
-  sec.sort((a, b) => b.data - a.data);
-  return sec;
-}
-function csTextoArquivo(c, sec) {
-  const l = ['Suas consultas' + (c ? ', ' + c.nome : '')];
-  sec.forEach((s) => {
-    l.push('', s.titulo);
-    s.itens.forEach((x) => {
-      l.push('', csNomeOraculo(x.tipo) + ': ' + x.titulo);
-      if (x.pergunta) l.push('Pergunta: ' + x.pergunta);
-      l.push(x.texto);
-      if ((x.recado || '').trim()) l.push('Recado: ' + x.recado.trim());
-    });
-    if (s.recado) l.push('', 'Recado da consulta: ' + s.recado);
-  });
-  return l.join('\n');
-}
-async function csBlocosArquivo(c, sec) {
-  const b = [{ t: 'h1', s: c ? 'Suas consultas, ' + c.nome : 'Suas consultas' }];
-  const por = (CFG.oraculista || '').trim();
-  b.push({ t: 'peq', s: [por ? 'Atendimento: ' + por : '', csPlural(sec.length, 'registro', 'registros') + ', de ' + csData(sec[sec.length - 1].data) + ' a ' + csData(sec[0].data)].filter(Boolean).join('. ') });
-  b.push({ t: 'p', s: 'Aqui estão as suas consultas, da mais recente para a mais antiga. Cada uma traz as perguntas, os resultados com as explicações e os recados.' });
-  b.push({ t: 'h2', s: 'Índice' });
-  sec.forEach((s, i) => b.push({ t: 'p', s: (i + 1) + '. ' + s.titulo + (s.oraculos ? ', ' + s.oraculos : '') }));
-  for (const s of sec) {
-    b.push({ t: 'quebra' }, { t: 'h2', s: s.titulo });
-    if (s.oraculos) b.push({ t: 'peq', s: 'Oráculos: ' + s.oraculos });
-    for (const x of s.itens) {
-      b.push({ t: 'h2', s: csNomeOraculo(x.tipo) + ': ' + x.titulo });
-      if (x.pergunta) b.push({ t: 'p', s: 'Pergunta: ' + x.pergunta });
-      for (const cv of await csCanvasesDe(x)) b.push({ t: 'img', cv, w: Math.min(900, Math.round(1250 * cv.width / cv.height)) });
-      String(x.texto || '').split('\n').filter((l) => l.trim()).forEach((l) => b.push({ t: 'p', s: l }));
-      if ((x.recado || '').trim()) b.push({ t: 'p', s: 'Recado: ' + x.recado.trim() });
-    }
-    if (s.recado) b.push({ t: 'p', s: 'Recado da consulta: ' + s.recado });
-  }
-  b.push({ t: 'quebra' }, { t: 'peq', s: 'Gerado pelo Ânima. As leituras são um jogo de reflexão, não uma previsão.' });
-  return b;
-}
-/** escopo: 'tudo' ou 'consulta'. formato: 'pdf' ou 'texto'. acao: 'guardar' ou 'mandar'. */
-async function csArquivoFazer(c, q, escopo, formato, acao) {
-  if (!c) { falar('Não achei a pessoa desta consulta.', true); return; }
-  csGravarCamposConsulta();
-  const sec = csMontarArquivo(c, q, escopo);
-  if (!sec.length) { falar('Ainda não há nada para pôr no arquivo.', true); return; }
-  if (formato === 'texto') { A.mandarTexto(csTextoArquivo(c, sec)); return; }
-  const nome = 'Ânima - ' + c.nome + ' - ' + new Date().toISOString().slice(0, 10);
-  await maisFazerPdf(nome, await csBlocosArquivo(c, sec), acao);
-  const i = window.__pdfInfo;
-  if (i && i.nome === nome) falar('PDF de ' + csPlural(i.folhas, 'folha', 'folhas') + ', ' + (i.bytes / 1048576).toFixed(1).replace('.', ',') + ' megabytes.');
-}
+// A montagem (csMontarArquivo, csTextoArquivo, csBlocosArquivo, csArquivoFazer) está em arquivo.js.
 let csArqCtx = null;
 function csAbrirArquivo(ficha) {
   if (ficha) csArqCtx = { c: csConsulente(csVendoC), q: null };

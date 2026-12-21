@@ -718,7 +718,7 @@ function montarPdf(folhas, m) {
   obj(1, '<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) >>');
   obj(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + folhas.length + ' >>');
   obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-  obj(4, '<< /Title ' + hexUtf16(m.nome) + ' /Creator ' + hexUtf16('Ânima') + ' /Producer ' + hexUtf16('Ânima') + ' >>');
+  obj(4, '<< /Title ' + hexUtf16(m.nome) + ' ' + (m.autor !== undefined ? '/Author ' + hexUtf16(m.autor) + ' ' : '') + '/Creator ' + hexUtf16(m.autor !== undefined ? m.autor : 'Ânima') + ' /Producer ' + hexUtf16(m.autor !== undefined ? m.autor : 'Ânima') + ' >>');
   folhas.forEach((f, i) => {
     const nImg = 5 + i * 3, nCont = 6 + i * 3, nPag = 7 + i * 3;
     const k = T.pw / f.w;

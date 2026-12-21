@@ -89,7 +89,6 @@ function cbTiragem() {
     const s = CB_SEPHIROT[k], i = ids[k];
     partes.push((k + 1) + '. ' + s[0] + ', ' + s[1] + ': ' + CB_PERGUNTAS[k] + '. Carta: ' + nomes[i] + '.');
   }
-  partes.push('É um jogo de reflexão, não uma previsão.');
   return { titulo: 'Tiragem da Árvore da Vida', partes, notas: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
 }
 

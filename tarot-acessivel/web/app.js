@@ -969,7 +969,9 @@ function numeroNaMesa(l, i) {
   return n;
 }
 /** O nome do espaço de clarificação (o que as cartas respondem) e o baralho de uma carta dele. */
-const papelClar = (l, p) => (p && p.curto) || (l.clar && l.clar.papel) || 'Clarificação';
+/** Tira o "Clarificação" que o campo antigo deixava colado no que a pessoa escrevia. */
+const limparPapel = (t) => { const s = String(t || '').trim(), m = /^(.+?)\s*Clarificação$/.exec(s); return m ? m[1].trim() : s; };
+const papelClar = (l, p) => (p && p.curto) || limparPapel(l.clar && l.clar.papel) || 'Clarificação';
 function baralhoDaPosClar(l, i) {
   const p = l.tiragem.pos[i] || {}, c = l.cartas[i];
   if (p.nomeBaralho) return p.nomeBaralho;
@@ -1222,7 +1224,7 @@ function clarDe(l) {
 }
 function prepararClar() {
   const l = leituraNaMesa, cl = clarDe(l);
-  $('m-seg-papel').value = cl.papel || 'Clarificação';
+  $('m-seg-papel').value = limparPapel(cl.papel);
   atualizarClar();
 }
 /** A lista de baralhos de clarificação, com Embaralhar e Tirar de cada um, e o que dá para adicionar. */
@@ -1317,7 +1319,7 @@ function tirarClar(id) {
     x = xs.length ? Math.min(...xs) : 0;
     y = ps.length ? Math.ceil(Math.max(...ps.map((p) => p.y)) + 1) : 0;
   }
-  const papel = $('m-seg-papel').value.trim() || cl.papel || 'Clarificação';
+  const papel = $('m-seg-papel').value.trim() || limparPapel(cl.papel) || 'Clarificação';
   cl.papel = papel;
   ps.push({ x, y, extra: true, segundo: true, papel: papel + ' (' + b2.nome + ')', curto: papel, nomeBaralho: b2.nome });
   l.cartas.push({ id: cid, nome: carta ? carta.nome : '?', inv, b: id });

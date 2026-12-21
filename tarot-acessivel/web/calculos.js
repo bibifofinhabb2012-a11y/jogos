@@ -55,7 +55,7 @@ function clNumerologia(v) {
     const n = clReduz(clReduz(v.nasc.d) + clReduz(v.nasc.m) + clReduz(ref.y));
     partes.push('Ano pessoal ' + n + ', em ' + ref.y + ': ' + NUM_ANO[n]);
   }
-  partes.push('Numerologia pitagórica: A=1 até I=9, e recomeça. A letra Y conta como consoante. É um jogo de reflexão, não uma previsão.');
+  partes.push('Numerologia pitagórica: A=1 até I=9, e recomeça. A letra Y conta como consoante.');
   return { titulo: 'Numerologia', partes };
 }
 
@@ -159,7 +159,7 @@ function clDados() {
       'Planeta ' + p[0] + ': ' + p[1] + '.',
       'Signo ' + s[0] + ': isso aparece ' + s[1] + '.',
       'Casa ' + (c + 1) + ': o assunto é ' + DO_CASAS[c] + '.',
-      'Junte os três e relacione com a pergunta que você fez. É um jogo de reflexão, sem previsão.'
+      'Junte os três e relacione com a pergunta que você fez.'
     ]
   };
 }

@@ -262,7 +262,9 @@
   <h3 id="cn-soltas-titulo">Tiragens avulsas</h3>
   <ul class="lista" id="cn-soltas"></ul>
   <h3>Arquivo da pessoa</h3>
-  <p class="ajuda">Reúne as consultas da mais nova para a mais antiga, com resultados, imagens e recados. Suas anotações nunca vão nele.</p>
+  <p class="ajuda">O que vai no arquivo você escolhe em Ajustes, Arquivo do consulente. Suas anotações nunca vão nele.</p>
+  <label for="cn-ordem">Ordem das consultas no arquivo desta pessoa</label>
+  <select id="cn-ordem"><option value="">Seguir o padrão dos ajustes</option><option value="recente">Da mais recente para a mais antiga</option><option value="antiga">Da mais antiga para a mais recente</option></select>
   <button class="principal" id="cn-mandar-arquivo">Mandar o arquivo</button>
   <details id="cn-mais-det"><summary>Mais opções</summary>
   <button id="cn-arquivo">Outras opções do arquivo</button>
@@ -336,7 +338,7 @@
 
 <section class="tela" id="tela-arquivo" hidden>
   <h2 tabindex="-1" id="ar-titulo">Arquivo</h2>
-  <p class="ajuda">O arquivo leva os resultados, as perguntas e os recados. Suas anotações nunca vão nele. As consultas saem da mais nova para a mais antiga.</p>
+  <p class="ajuda">O arquivo leva os resultados, as perguntas e os recados. Suas anotações nunca vão nele.</p>
   <label for="ar-escopo">O que incluir</label>
   <select id="ar-escopo"><option value="tudo">Tudo da pessoa</option><option value="consulta">Só esta consulta</option></select>
   <label for="ar-formato">Formato</label>
@@ -456,7 +458,7 @@
       <h3>Clarificação</h3>
       <p class="ajuda explica">Outros baralhos para tirar cartas de clarificação, sem limite. Elas ficam no Espaço 2 da mesa.</p>
       <label for="m-seg-papel">Nome do espaço</label>
-      <input type="text" id="m-seg-papel" value="Clarificação" autocomplete="off">
+      <input type="text" id="m-seg-papel" value="" placeholder="Clarificação" autocomplete="off">
       <ul class="lista" id="m-seg-lista"></ul>
       <label for="m-seg-gesto" id="m-seg-gesto-rotulo">O gesto de tirar tira do</label>
       <select id="m-seg-gesto"></select>
@@ -1046,6 +1048,7 @@
   <h2 tabindex="-1">Ajustes</h2>
   <ul class="lista" id="aj-menu">
     <li><button data-ir="aj-perfil">Perfil e assinatura</button></li>
+    <li><button data-ir="aj-arquivo">Arquivo do consulente</button></li>
     <li><button data-ir="aj-aparencia">Aparência e abertura</button></li>
     <li><button data-ir="aj-imagem">Imagem da tiragem</button></li>
     <li><button id="cf-mesa" data-icone="engrenagem">Mesa: o que aparece e teclas de volume</button></li>
@@ -1075,6 +1078,47 @@
     <option value="discreta">Discreta: bem clara e espaçada, quase não aparece</option>
     <option value="forte">Forte: mais visível e mais junta, difícil de apagar</option>
   </select>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-arquivo" hidden>
+  <h2 tabindex="-1" id="aj-arquivo-titulo">Arquivo do consulente</h2>
+  <p class="ajuda">Aqui você escolhe uma vez o que vai no arquivo do consulente. Ao mandar o PDF ou o texto, o app já sabe o que levar e não pergunta nada. Suas anotações nunca vão no arquivo.</p>
+  <p id="arq-resumo" class="ajuda"></p>
+  <button class="principal" id="arq-ouvir" data-icone="som">Ouvir o que o arquivo terá</button>
+  <h3>Modelo</h3>
+  <label for="arq-modelo">Modelo em uso</label>
+  <select id="arq-modelo"></select>
+  <button id="arq-guardar-modelo">Guardar as caixas de agora como Meu modelo</button>
+  <h3>Conteúdo</h3>
+  <button id="arq-marcar-conteudo">Marcar todos de Conteúdo</button>
+  <button id="arq-desmarcar-conteudo">Desmarcar todos de Conteúdo</button>
+  <div id="arq-lista-conteudo"></div>
+  <h3>Fechamento</h3>
+  <button id="arq-marcar-fechamento">Marcar todos de Fechamento</button>
+  <button id="arq-desmarcar-fechamento">Desmarcar todos de Fechamento</button>
+  <div id="arq-lista-fechamento"></div>
+  <h3>Ordem das consultas</h3>
+  <label for="arq-ordem">Padrão para todas as pessoas (cada pessoa pode ter a sua, na ficha dela)</label>
+  <select id="arq-ordem"><option value="recente">Da mais recente para a mais antiga</option><option value="antiga">Da mais antiga para a mais recente</option></select>
+  <h3>Assinatura</h3>
+  <p class="ajuda">Tudo opcional e guardado no seu perfil: outro perfil de oraculista tem a sua própria assinatura. Sem nome, o arquivo sai sem assinatura.</p>
+  <label for="arq-nome">Nome no arquivo (seu nome ou o do seu atendimento)</label>
+  <input type="text" id="arq-nome" autocomplete="off">
+  <label for="arq-frase">Frase de despedida</label>
+  <textarea id="arq-frase" rows="3"></textarea>
+  <label for="arq-c-instagram">Instagram</label>
+  <input type="text" id="arq-c-instagram" autocomplete="off">
+  <label class="marca"><input type="checkbox" id="arq-v-instagram"> Instagram vai no arquivo</label>
+  <label for="arq-c-whatsapp">WhatsApp</label>
+  <input type="text" id="arq-c-whatsapp" autocomplete="off" inputmode="tel">
+  <label class="marca"><input type="checkbox" id="arq-v-whatsapp"> WhatsApp vai no arquivo</label>
+  <label for="arq-c-email">E-mail</label>
+  <input type="text" id="arq-c-email" autocomplete="off" inputmode="email">
+  <label class="marca"><input type="checkbox" id="arq-v-email"> E-mail vai no arquivo</label>
+  <label for="arq-c-site">Site</label>
+  <input type="text" id="arq-c-site" autocomplete="off" inputmode="url">
+  <label class="marca"><input type="checkbox" id="arq-v-site"> Site vai no arquivo</label>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1562,7 +1606,7 @@
 
 <section class="tela" id="tela-mapa" hidden>
   <h2 tabindex="-1">Mapa astral</h2>
-  <p class="ajuda">Calcula as posições dos planetas, o Ascendente, o Meio do Céu e as casas pela data, hora e lugar de nascimento. Zodíaco tropical. Casas de Placidus, ou outro sistema à sua escolha. É um jogo de reflexão, não uma previsão.</p>
+  <p class="ajuda">Calcula as posições dos planetas, o Ascendente, o Meio do Céu e as casas pela data, hora e lugar de nascimento. Zodíaco tropical. Casas de Placidus, ou outro sistema à sua escolha.</p>
   <div id="mp-c-nome"><label for="mp-nome">Nome, para guardar o mapa (opcional)</label><input type="text" id="mp-nome" autocomplete="off"></div>
   <div id="mp-c-data"><label for="mp-data">Data de nascimento (por exemplo 25/03/1990)</label><input type="text" inputmode="numeric" id="mp-data" autocomplete="off" placeholder="25/03/1990"></div>
   <div id="mp-c-hora"><label for="mp-hora">Hora de nascimento, de 0 a 23 horas (por exemplo 14:30)</label><input type="text" inputmode="numeric" id="mp-hora" autocomplete="off" placeholder="14:30"></div>
@@ -1596,7 +1640,7 @@
 
 <section class="tela" id="tela-sinastria" hidden>
   <h2 tabindex="-1">Sinastria</h2>
-  <p class="ajuda">Compara os mapas astrais de duas pessoas: contatos entre os planetas, casas cruzadas, elementos e mapa composto. Usa os mapas guardados em Mapa astral. É um jogo de reflexão, não uma previsão: não dá nota nem porcentagem de compatibilidade.</p>
+  <p class="ajuda">Compara os mapas astrais de duas pessoas: contatos entre os planetas, casas cruzadas, elementos e mapa composto. Usa os mapas guardados em Mapa astral. Não dá nota nem porcentagem de compatibilidade.</p>
   <div id="sn-aviso" hidden>
     <p>Para fazer a sinastria, calcule dois mapas em Mapa astral. Cada mapa calculado fica guardado sozinho neste aparelho.</p>
     <button id="sn-ir-mapa">Ir para o Mapa astral</button>
@@ -1640,7 +1684,7 @@
 
 <section class="tela" id="tela-cabala" hidden>
   <h2 tabindex="-1">Cabala: árvore da vida</h2>
-  <p class="ajuda">A árvore tem 10 esferas, as Sephirot, ligadas por 22 caminhos. Cada caminho leva uma letra hebraica e uma carta dos arcanos maiores, pela correspondência da Golden Dawn. Tudo é falado em lista, sem desenho. É um jogo de reflexão, não uma previsão.</p>
+  <p class="ajuda">A árvore tem 10 esferas, as Sephirot, ligadas por 22 caminhos. Cada caminho leva uma letra hebraica e uma carta dos arcanos maiores, pela correspondência da Golden Dawn. Tudo é falado em lista, sem desenho.</p>
   <h3>Esferas</h3>
   <label for="cb-seph">Sephirah</label><select id="cb-seph"></select>
   <button id="cb-b-seph">Ouvir a Sephirah</button>
@@ -1812,6 +1856,7 @@
 <script src="consulta.js"></script>
 <script src="consulentes.js"></script>
 <script src="consulta-mesa.js"></script>
+<script src="arquivo.js"></script>
 <script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>

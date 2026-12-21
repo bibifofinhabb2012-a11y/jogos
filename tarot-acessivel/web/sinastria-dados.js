@@ -72,4 +72,4 @@ const SND_ELEMENTO_TEXTO = [
   'Água em destaque: a relação tem peso emocional, sensibilidade e intuição.'
 ];
 const SND_MODO = ['cardinal', 'fixo', 'mutável'];
-const SND_AVISO = 'Leitura para reflexão, não previsão. Nenhum mapa diz sozinho se uma relação dá certo: o que decide é o que as pessoas fazem com o que sentem.';
+const SND_AVISO = 'Nenhum mapa diz sozinho se uma relação dá certo: o que decide é o que as pessoas fazem com o que sentem.';

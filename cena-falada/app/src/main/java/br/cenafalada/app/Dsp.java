@@ -112,6 +112,117 @@ final class Dsp {
         if (dbAgudos != 0) Biquad.agudos(ch, sr, 4000, dbAgudos).aplicar(x, ch);
     }
 
+    // ---------------------------------------------------------------- ruído e silêncios
+
+    /** Energia (RMS) em janelas de `janela` quadros, todos os canais somados. */
+    private static float[] energia(float[] x, int ch, int janela) {
+        int quadros = x.length / ch;
+        int nJ = (quadros + janela - 1) / janela;
+        float[] e = new float[nJ];
+        for (int j = 0; j < nJ; j++) {
+            double soma = 0; int cont = 0;
+            for (int q = j * janela; q < Math.min(quadros, (j + 1) * janela); q++) {
+                for (int c = 0; c < ch; c++) { float v = x[q * ch + c]; soma += v * v; cont++; }
+            }
+            e[j] = cont == 0 ? 0 : (float) Math.sqrt(soma / cont);
+        }
+        return e;
+    }
+
+    /** Estima o piso de ruído pelo percentil baixo (10%) das energias das janelas. */
+    private static float pisoRuido(float[] e) {
+        if (e.length == 0) return 0f;
+        float[] c = e.clone();
+        java.util.Arrays.sort(c);
+        return c[Math.max(0, Math.min(c.length - 1, (int) (c.length * 0.1f)))];
+    }
+
+    private static void suavizar(float[] g) {
+        for (int i = 1; i < g.length; i++) g[i] = g[i] * 0.4f + g[i - 1] * 0.6f;
+        for (int i = g.length - 2; i >= 0; i--) g[i] = g[i] * 0.4f + g[i + 1] * 0.6f;
+    }
+
+    /**
+     * Expansor suave, no próprio vetor (sem cópia): janelas perto do piso de ruído são atenuadas, a fala passa inteira.
+     * O ganho de cada janela vale no centro dela e é ligado ao da vizinha por reta, quadro a quadro (sem degraus, sem estalo).
+     */
+    static void reduzirRuido(float[] x, int ch, int sr, String nivel) {
+        int janela = Math.max(1, sr / 50);           // ~20 ms
+        float[] e = energia(x, ch, janela);
+        if (e.length == 0) return;
+        float piso = pisoRuido(e);
+        float fator = "forte".equals(nivel) ? 3.5f : "leve".equals(nivel) ? 1.8f : 2.6f;
+        float limiar = piso * fator + 1e-5f;
+        float[] ganho = new float[e.length];
+        for (int j = 0; j < e.length; j++) {
+            if (e[j] >= limiar) ganho[j] = 1f;
+            else { float r = e[j] / limiar; ganho[j] = Math.max(0.12f, r * r); }
+        }
+        suavizar(ganho);
+        int quadros = x.length / ch;
+        for (int q = 0; q < quadros; q++) {
+            float pos = (q + 0.5f) / janela - 0.5f;   // 0 = centro da janela 0
+            int i0 = (int) Math.floor(pos);
+            float f = pos - i0;
+            float a = ganho[Math.max(0, Math.min(ganho.length - 1, i0))];
+            float b = ganho[Math.max(0, Math.min(ganho.length - 1, i0 + 1))];
+            float g = a + (b - a) * f;
+            for (int c = 0; c < ch; c++) x[q * ch + c] *= g;
+        }
+    }
+
+    /**
+     * Tira trechos silenciosos longos (acima de ~330 ms), deixando ~160 ms de respiro dos dois lados.
+     * Compacta no próprio vetor e, em cada emenda, faz 8 ms de descida e de subida para não dar estalo.
+     * Devolve um vetor do tamanho exato (vazio se não sobrou som).
+     */
+    static float[] tirarSilencios(float[] x, int ch, int sr, String nivel) {
+        int janela = Math.max(1, sr / 50);
+        float[] e = energia(x, ch, janela);
+        if (e.length == 0) return x;
+        float piso = pisoRuido(e);
+        float fator = "forte".equals(nivel) ? 1.6f : "leve".equals(nivel) ? 3.5f : 2.4f;
+        float limiar = piso * fator + 1e-5f;
+        int folgaJ = Math.max(1, (sr / janela) / 6);
+        int minJ = Math.max(2, (sr / janela) / 3);
+
+        boolean[] manter = new boolean[e.length];
+        for (int j = 0; j < e.length; j++) manter[j] = e[j] >= limiar;
+        boolean[] fim = manter.clone();
+        for (int j = 0; j < e.length; j++) if (manter[j])
+            for (int k = -folgaJ; k <= folgaJ; k++) { int p = j + k; if (p >= 0 && p < e.length) fim[p] = true; }
+        int j = 0;
+        while (j < fim.length) {
+            if (!fim[j]) {
+                int ini = j; while (j < fim.length && !fim[j]) j++;
+                if (j - ini < minJ) for (int k = ini; k < j; k++) fim[k] = true;
+            } else j++;
+        }
+        int quadros = x.length / ch, w = 0;
+        int[] emendas = new int[fim.length + 1]; int nEmendas = 0;     // quadro de saída onde uma parte cortada termina e outra começa
+        boolean tirouAntes = false;
+        for (int q = 0; q < quadros; q++) {
+            boolean fica = fim[Math.min(fim.length - 1, q / janela)];
+            if (fica) {
+                if (tirouAntes && w > 0) emendas[nEmendas++] = w;
+                tirouAntes = false;
+                if (w != q) for (int c = 0; c < ch; c++) x[w * ch + c] = x[q * ch + c];
+                w++;
+            } else tirouAntes = true;
+        }
+        int rampa = Math.max(1, sr * 8 / 1000);
+        for (int k = 0; k < nEmendas; k++) {
+            int em = emendas[k];
+            for (int r = 0; r < rampa; r++) {
+                float g = (float) r / rampa;                    // 0 → 1
+                int depois = em + r, antes = em - 1 - r;
+                if (depois < w) for (int c = 0; c < ch; c++) x[depois * ch + c] *= g;
+                if (antes >= 0) for (int c = 0; c < ch; c++) x[antes * ch + c] *= g;
+            }
+        }
+        return w * ch == x.length ? x : java.util.Arrays.copyOf(x, w * ch);
+    }
+
     // ---------------------------------------------------------------- efeitos (podem alongar o áudio com a cauda)
 
     /** Efeito pelo nome: telefone, eco, eco-longo, catedral, vibrante. Nome desconhecido devolve o mesmo áudio. */

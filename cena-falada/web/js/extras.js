@@ -227,7 +227,7 @@ window.audioProcessado = (id, json, erro) => {
   audioResultado = { uri: o.caminho, nome: o.nome, duracao: o.duracao, galeria: o.galeria || '' };
   $('b-au-ouvir').hidden = false;
   $('b-au-mandar').hidden = !audioResultado.galeria;
-  $('au-situacao').textContent = 'Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Ficou em Música, Linear Video.' : '.') + (o.cortado30 ? ' Atenção: o áudio passava de 30 minutos e foi cortado aí.' : '');
+  $('au-situacao').textContent = 'Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Ficou em Música, Linear Video.' : '.') + (o.cortadoMin ? ' Atenção: o áudio era longo demais para a memória do celular e foi cortado em ' + o.cortadoMin + ' minutos. Trate em partes.' : '');
   anunciar($('au-situacao').textContent);
   $('b-au-ouvir').focus();
 };

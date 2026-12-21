@@ -1,7 +1,7 @@
 # Bateria PC — contexto
 - **O que é:** estúdio de bateria eletrônica para estudar tocando em cima de músicas, acessível com NVDA. Reaper + OSARA + SWS, depois script "Sessão de bateria" e app de estudo.
 - **Equipamento:** bateria eletrônica com módulo (saída MIDI DIN, saída P10, fone P2), interface M-Audio Fast Track Pro (2 entradas combo, MIDI in/out, fone P10), fone Fifine USB para o NVDA. Modelo do módulo: aguardando foto.
-- **PC alvo:** Windows com NVDA, C: com pouco espaço: tudo em outro disco (padrão: o de maior espaço livre que não seja o C:), pasta `bateria-pc`.
+- **PC alvo:** Windows com NVDA, C: com pouco espaço: tudo em outro disco (padrão: D:, e a pasta %APPDATA%\REAPER do C: vira junção para D:\bateria-pc\reaper-config), pasta `bateria-pc`.
 - **Arquivos:** `instalar.ps1` (idempotente: Reaper em `<Base>\reaper`, OSARA e SWS no REAPER do `%APPDATA%`, ASIO4ALL via winget, relatório na área de transferência).
 
 ## Estado Atual

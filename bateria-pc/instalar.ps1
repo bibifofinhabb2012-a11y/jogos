@@ -2,7 +2,7 @@
 # Pode rodar de novo sem estragar nada: o que já está pronto é pulado.
 # Tudo grande vai para o segundo disco (nunca o C:). O Reaper fica em <Base>\reaper.
 # Uso:  powershell -ExecutionPolicy Bypass -File instalar.ps1
-#       (opcional) -Base "E:\bateria-pc"   escolhe a pasta; sem isso ele acha o disco com mais espaço que não seja o C:.
+#       (opcional) -Base "E:\bateria-pc"   escolhe a pasta; sem isso usa o disco D (ou, se não existir, o de mais espaço que não seja o C:).
 
 param(
     [string]$Base = ""
@@ -38,14 +38,18 @@ function Registra([string]$etapa, [string]$estado, [string]$detalhe) {
 
 # ---------- escolhe o disco ----------
 if ($Base -eq "") {
-    $melhor = Get-PSDrive -PSProvider FileSystem |
-        Where-Object { $_.Name -ne "C" -and $_.Name.Length -eq 1 -and $_.Free -gt 0 } |
-        Sort-Object Free -Descending | Select-Object -First 1
-    if (-not $melhor) {
-        FalaAlto "Parei. Não achei nenhum disco além do C. Conecte o segundo SSD e rode de novo."
-        exit 1
+    if (Test-Path "D:\") {
+        $Base = "D:\bateria-pc"
+    } else {
+        $melhor = Get-PSDrive -PSProvider FileSystem |
+            Where-Object { $_.Name -ne "C" -and $_.Name.Length -eq 1 -and $_.Free -gt 0 } |
+            Sort-Object Free -Descending | Select-Object -First 1
+        if (-not $melhor) {
+            FalaAlto "Parei. Não achei o disco D nem outro além do C. Conecte o segundo SSD e rode de novo."
+            exit 1
+        }
+        $Base = "$($melhor.Name):\bateria-pc"
     }
-    $Base = "$($melhor.Name):\bateria-pc"
 }
 $unidade = (Split-Path -Qualifier $Base).TrimEnd(":")
 if ($unidade -eq "C") {
@@ -86,6 +90,25 @@ function AchaLink([string]$pagina, [string]$padrao) {
 }
 
 $recursos = Join-Path $env:APPDATA "REAPER"
+$destinoConfig = "$Base\reaper-config"
+New-Item -ItemType Directory -Force -Path $destinoConfig | Out-Null
+# O Reaper e as extensões gravam a configuração em %APPDATA%\REAPER (no C:).
+# Aqui essa pasta vira um atalho (junção) para o disco escolhido, e nada fica no C:.
+try {
+    $item = Get-Item $recursos -Force -ErrorAction SilentlyContinue
+    if ($item -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        Copy-Item "$recursos\*" $destinoConfig -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item $recursos -Recurse -Force
+        $item = $null
+    }
+    if (-not $item) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $recursos) | Out-Null
+        New-Item -ItemType Junction -Path $recursos -Target $destinoConfig | Out-Null
+    }
+    Registra "Configuração" "ok" "a pasta do Reaper no C: aponta para $destinoConfig."
+} catch {
+    Registra "Configuração" "aviso" "não consegui redirecionar a configuração para o disco $unidade ($($_.Exception.Message)). Ela ficará no C:, poucos megas."
+}
 New-Item -ItemType Directory -Force -Path (Join-Path $recursos "UserPlugins") | Out-Null
 
 # ---------- Reaper ----------

@@ -42,7 +42,6 @@ function orOgham(qtd) {
     const l = OG_LETRAS[i];
     return (pos[k] ? pos[k] + ': ' : '') + l[0] + ', letra da árvore ' + l[1] + '. ' + l[2];
   });
-  partes.push('É um jogo de reflexão, não uma previsão.');
   return { titulo: qtd === 3 ? 'Ogham, três letras' : 'Ogham, uma letra', partes };
 }
 

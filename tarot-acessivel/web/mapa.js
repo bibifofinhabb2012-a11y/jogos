@@ -139,7 +139,7 @@ function mptFrases(r, e) {
 function mptLeitura(r) {
   const partes = [];
   const c = (id) => r.planetas.find((x) => x.id === id);
-  partes.push('Leitura para reflexão, não previsão. Cada trecho diz o que o corpo representa, o signo e, havendo hora, a casa.');
+  partes.push('Cada trecho diz o que o corpo representa, o signo e, havendo hora, a casa.');
   r.planetas.forEach((p) => {
     let t = p.nome + ', que representa ' + MPD_FUNCAO[p.id] + ', em ' + p.signoNome + '. ' + MPD_SIGNO[p.id][p.signo];
     if (r.temHora && p.id !== 'no') t += ' Na casa ' + p.casa + ': ' + MPD_CASA[p.casa - 1] + '.';

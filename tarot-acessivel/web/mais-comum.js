@@ -8,7 +8,6 @@
 
 const MAIS = [];
 const MAIS_MAX = 100;
-const MAIS_AVISO = 'É um jogo de reflexão, não uma previsão.';
 const maisChave = (id) => 'tarot.mais.' + id;
 const maisConsultas = (id) => guardado(maisChave(id), []);
 function maisGuardarConsulta(id, c) { const l = maisConsultas(id); l.unshift(c); guardar(maisChave(id), l.slice(0, MAIS_MAX)); }
@@ -33,7 +32,6 @@ function maisTexto(def, r) {
   if (r.pergunta) t.push('Pergunta: ' + maisFim(r.pergunta));
   t.push(maisFim(r.titulo));
   r.partes.forEach((p) => t.push(p));
-  t.push(MAIS_AVISO);
   return t;
 }
 
@@ -82,7 +80,8 @@ function maisDesenhar(cv, def, r) {
 const MAIS_PAG = { W: 1654, H: 2339, M: 130, FUNDO: '#fbf7ee', TEXTO: '#2a2236', DESTAQUE: '#8a6d1a', SUAVE: '#7a6a8a' };
 
 /** Blocos: {t:'h1'|'h2'|'p'|'peq', s} {t:'img', cv} {t:'linhas', n} {t:'sep'} {t:'quebra'}. Devolve as folhas para montarPdf. */
-async function maisPaginar(blocos) {
+async function maisPaginar(blocos, opc) {
+  opc = opc || {};
   const { W, H, M } = MAIS_PAG, LARG = W - 2 * M, BASE = H - 190;
   const paginas = [];
   let cv, ctx, y, textos;
@@ -91,10 +90,6 @@ async function maisPaginar(blocos) {
     ctx.fillStyle = MAIS_PAG.FUNDO; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#d9c9a0'; ctx.lineWidth = 3; ctx.strokeRect(50, 50, W - 100, H - 100);
     textos = []; paginas.push({ cv, textos }); y = M;
-    const rod = 'Ânima, página ' + paginas.length;
-    ctx.font = '30px sans-serif'; ctx.fillStyle = MAIS_PAG.SUAVE; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const x = W / 2 - ctx.measureText(rod).width / 2;
-    ctx.fillText(rod, x, H - 90); textos.push({ txt: rod, px: 30, x, y: H - 90 });
   };
   const ESTILO = { h1: [78, 'bold', MAIS_PAG.DESTAQUE, 1.3], h2: [54, 'bold', MAIS_PAG.TEXTO, 1.3], p: [40, '', MAIS_PAG.TEXTO, 1.45], peq: [32, '', MAIS_PAG.SUAVE, 1.4] };
   const escrever = (s, k) => {
@@ -122,19 +117,31 @@ async function maisPaginar(blocos) {
       y += 30;
     } else { if (b.t === 'h1' || b.t === 'h2') y += 24; escrever(b.s, b.t); y += b.t === 'p' ? 18 : 8; }
   }
+  if (opc.rodape) {
+    paginas.forEach((p, i) => {
+      const rod = opc.rodape(i + 1, paginas.length);
+      if (!rod) return;
+      const c2 = p.cv.getContext('2d');
+      c2.font = '30px sans-serif'; c2.fillStyle = MAIS_PAG.SUAVE; c2.textAlign = 'left'; c2.textBaseline = 'alphabetic';
+      const x = W / 2 - c2.measureText(rod).width / 2;
+      c2.fillText(rod, x, H - 90); p.textos.push({ txt: rod, px: 30, x, y: H - 90 });
+    });
+  }
   const folhas = [];
   for (const p of paginas) folhas.push({ bytes: await jpegDoCanvas(p.cv), w: W, h: H, textos: p.textos });
   return folhas;
 }
 
 let maisOcupado = false;
-async function maisFazerPdf(nome, blocos, acao) {
+async function maisFazerPdf(nome, blocos, acao, opc) {
+  opc = Object.assign(typeof arqOpcoesPdf === 'function' ? arqOpcoesPdf() : {}, opc || {});
   if (maisOcupado) { falar('Ainda montando o PDF anterior.'); return; }
   maisOcupado = true;
   try {
     falar('Montando o PDF. Pode levar alguns segundos.', true);
-    const folhas = await maisPaginar(blocos);
-    const pdf = montarPdf(folhas, { nome, estilo: { pagina: 'a4' } });
+    const fecho = opc.fecho && opc.fecho.length ? [{ t: 'sep' }].concat(opc.fecho) : [];
+    const folhas = await maisPaginar(blocos.concat(fecho), opc);
+    const pdf = montarPdf(folhas, { nome, autor: opc.autor, estilo: { pagina: 'a4' } });
     if (!A.pdfComecar(nome)) throw new Error('o celular não abriu o arquivo');
     const PEDACO = 3 * 262144;
     for (let i = 0; i < pdf.length; i += PEDACO) {
@@ -150,16 +157,17 @@ async function maisFazerPdf(nome, blocos, acao) {
 function maisBlocosConsulta(def, r, comTitulo) {
   const cv = document.createElement('canvas'); maisDesenhar(cv, def, r);
   const b = [];
-  if (comTitulo) b.push({ t: 'h1', s: 'Ânima: ' + def.nome }, { t: 'peq', s: maisDataCurta(r.data) });
+  if (comTitulo) b.push({ t: 'h1', s: def.nome }, { t: 'peq', s: maisDataCurta(r.data) });
   else b.push({ t: 'h2', s: def.nome + ', ' + maisDataCurta(r.data) });
   if (r.pergunta) b.push({ t: 'p', s: 'Pergunta: ' + r.pergunta });
   b.push({ t: 'img', cv }, { t: 'h2', s: r.titulo });
   r.partes.forEach((p) => b.push({ t: 'p', s: p }));
-  b.push({ t: 'peq', s: MAIS_AVISO }, { t: 'sep' }, { t: 'p', s: 'Minhas anotações:' }, { t: 'linhas', n: 6 });
+  b.push({ t: 'sep' }, { t: 'p', s: 'Minhas anotações:' }, { t: 'linhas', n: 6 });
   return b;
 }
 function maisBlocosLivreto(def) {
-  const b = [{ t: 'h1', s: 'Ânima: ' + def.nome }, { t: 'p', s: def.resumo }, { t: 'peq', s: def.aviso || MAIS_AVISO }];
+  const b = [{ t: 'h1', s: def.nome }, { t: 'p', s: def.resumo }];
+  if (def.aviso) b.push({ t: 'peq', s: def.aviso });
   def.livreto().forEach((s) => { b.push({ t: 'h2', s: s.titulo }); s.linhas.forEach((l) => b.push({ t: 'p', s: l })); });
   return b;
 }

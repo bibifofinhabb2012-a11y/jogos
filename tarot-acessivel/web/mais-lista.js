@@ -65,7 +65,7 @@ MAIS.push({
 MAIS.push({
   id: 'omikuji', nome: 'Omikuji, sorte japonesa',
   resumo: 'Papel de sorte como nos templos do Japão: um grau de sorte e um conselho para seis assuntos. Os graus bons saem mais.',
-  aviso: 'No Japão, quem tira uma sorte difícil costuma amarrar o papel num galho do templo, para deixá-la lá. Aqui, leia e deixe ir. ' + MAIS_AVISO,
+  aviso: 'No Japão, quem tira uma sorte difícil costuma amarrar o papel num galho do templo, para deixá-la lá. Aqui, leia e deixe ir.',
   acoes: [{ id: 'tirar', rotulo: 'Tirar o papel da sorte', fazer: () => {
     const soma = MAIS_OMI_GRAUS.reduce((a, g) => a + g[4], 0);
     let k = aleatorio(soma), gi = 0;

@@ -43,7 +43,7 @@ rodar('Quatro abas e diagnóstico', async t => {
   await ev(() => { P.faixas = []; desenharAbas(); });
   await ev(() => selecionarAba('fotos', false));
   await pg.locator('#b-fo-adicionar').click(); r = await itens();
-  t.conferir('Adicionar fotos: 3', r.length === 3, r); await pg.locator('#ap-cancelar').click(); await pg.waitForTimeout(150);
+  t.conferir('Adicionar fotos: 4', r.length === 4, r); await pg.locator('#ap-cancelar').click(); await pg.waitForTimeout(150);
   await ev(() => selecionarAba('video', false));
   await pg.locator('#b-vd-criar').click(); r = await itens();
   t.conferir('Criar com ajuda: montagem e IA', r.length === 2 && /Montagem/.test(r[0]) && /IA/.test(r[1]), r); await pg.locator('#ap-cancelar').click(); await pg.waitForTimeout(150);

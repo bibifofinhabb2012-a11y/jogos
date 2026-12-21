@@ -35,6 +35,7 @@ rodar "projeto de exemplo"           node "$AQUI/testar-exemplo.js"
 rodar "guia de criação"            node "$AQUI/testar-guia.js"
 rodar "quatro abas e diagnóstico"  node "$AQUI/testar-quatro-abas.js"
 rodar "listas longas"              node "$AQUI/testar-listas-longas.js"
+rodar "escolher fotos com descrição" node "$AQUI/testar-escolher-fotos.js"
 rodar "varredura: telas"           node "$AQUI/testar-pagina.js" telas
 rodar "varredura: abas"            node "$AQUI/testar-pagina.js" abas
 rodar "varredura: faixas"          node "$AQUI/testar-pagina.js" faixas

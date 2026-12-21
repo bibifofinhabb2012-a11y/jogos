@@ -196,6 +196,59 @@ final class Descritor {
                 + "," + JSONObject.quote(erro == null ? "" : erro) + ")");
     }
 
+    // ---------- Seletor de fotos: um lote de fotos da galeria numa chamada só ----------
+
+    static final String INSTRUCOES_LOTE = "Você descreve fotos para uma pessoa cega que está escolhendo quais colocar num vídeo. "
+            + "Responda em português do Brasil, sem formatação. Para cada foto, em no máximo duas frases curtas e até 35 palavras: "
+            + "quem ou o que aparece, onde, e texto legível se houver. Se a foto tiver problema que atrapalha (escura, tremida, desfocada, "
+            + "pessoa cortada, dedo na lente, captura de tela, documento), comece a descrição com 'Atenção:' e diga o problema. "
+            + "Não invente: se não der para ver, diga. Responda só um JSON: uma lista de objetos {\"n\": número da foto, \"desc\": texto}.";
+
+    /**
+     * Descreve até 8 fotos de uma vez. urisJson: lista JSON de endereços. Modo "ia": uma chamada do Gemini com todas as miniaturas (384 px);
+     * modo "rapido": cada uma pela análise local. Resposta: window.descricaoLote(id, json [{uri, desc}], erro).
+     */
+    static void lote(MainActivity tela, String id, String urisJson, String modo, String chave, String modelo) {
+        fila.execute(() -> {
+            JSONArray saida = new JSONArray();
+            try {
+                JSONArray uris = new JSONArray(urisJson);
+                List<Bitmap> imgs = new ArrayList<>();
+                List<String> boas = new ArrayList<>();
+                for (int i = 0; i < uris.length(); i++) {
+                    Bitmap b = Galeria.miniatura(tela, uris.getString(i), "ia".equals(modo) ? 384 : 512);
+                    if (b == null) { saida.put(new JSONObject().put("uri", uris.getString(i)).put("desc", "").put("falhou", true)); continue; }
+                    imgs.add(b); boas.add(uris.getString(i));
+                }
+                if ("ia".equals(modo) && !imgs.isEmpty()) {
+                    List<Object> partes = new ArrayList<>();
+                    partes.add("Descreva as " + imgs.size() + " fotos a seguir, na ordem.");
+                    for (int i = 0; i < imgs.size(); i++) { partes.add("Foto " + (i + 1) + ":"); partes.add(imgs.get(i)); }
+                    String texto = gemini(chave, modelo, partes, INSTRUCOES_LOTE, new JSONObject().put("responseMimeType", "application/json"));
+                    texto = texto.replaceAll("^```(json)?", "").replaceAll("```$", "").trim();
+                    JSONArray r = new JSONArray(texto);
+                    String[] descs = new String[imgs.size()];
+                    for (int i = 0; i < r.length(); i++) {
+                        JSONObject o = r.optJSONObject(i);
+                        if (o == null) continue;
+                        int n = o.optInt("n", i + 1) - 1;
+                        if (n >= 0 && n < descs.length) descs[n] = o.optString("desc", "").replaceAll("\\s+", " ").trim();
+                    }
+                    for (int i = 0; i < boas.size(); i++) {
+                        JSONObject o = new JSONObject().put("uri", boas.get(i)).put("desc", descs[i] == null ? "" : descs[i]);
+                        if (descs[i] == null || descs[i].isEmpty()) o.put("falhou", true);
+                        saida.put(o);
+                    }
+                } else {
+                    for (int i = 0; i < imgs.size(); i++) saida.put(new JSONObject().put("uri", boas.get(i)).put("desc", Analise.fatos(imgs.get(i)).frase()).put("local", true));
+                }
+                tela.js("window.descricaoLote && window.descricaoLote(" + JSONObject.quote(id) + "," + JSONObject.quote(saida.toString()) + ",'')");
+            } catch (Exception e) {
+                tela.js("window.descricaoLote && window.descricaoLote(" + JSONObject.quote(id) + "," + JSONObject.quote(saida.toString()) + "," + JSONObject.quote(e.getMessage() == null ? "Erro ao descrever." : e.getMessage()) + ")");
+            }
+        });
+    }
+
     // ---------- Gemini (generateContent) ----------
 
     /** partes: String (texto) ou Bitmap (vai como JPEG). */

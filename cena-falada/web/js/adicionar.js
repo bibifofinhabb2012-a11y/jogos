@@ -21,7 +21,7 @@ $('b-aud-ferramentas').onclick = () => janelaOrigem('Ferramentas de áudio', [
   ['b-som-novo', 'Tirar o som de um vídeo (vira um áudio na pasta Música)'], ['b-audio-novo', 'Estúdio de áudio: cortar, limpar e normalizar um áudio']
 ], 'b-aud-ferramentas');
 $('b-fo-adicionar').onclick = () => janelaOrigem('Adicionar fotos', [
-  ['b-pr-album', 'Trazer fotos da galeria para o álbum'], ['b-pr-foto-galeria', 'Colocar uma foto da galeria direto no vídeo'],
+  ['b-ef-abrir', 'Escolher fotos da galeria ouvindo a descrição de cada uma (recomendado)'], ['b-pr-album', 'Trazer fotos da galeria para o álbum, pelo seletor do Android'], ['b-pr-foto-galeria', 'Colocar uma foto da galeria direto no vídeo'],
   ['b-pr-foto', 'Colocar uma foto do app (Minhas fotos) no vídeo'], ['b-pr-album-todas']
 ], 'b-fo-adicionar');
 $('b-vd-criar').onclick = () => janelaOrigem('Criar com ajuda', [

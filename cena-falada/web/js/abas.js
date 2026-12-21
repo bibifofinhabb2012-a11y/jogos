@@ -713,7 +713,7 @@ function fotosParaAlbum(lista) {
   lembrar();
   const album = fotosDoAlbum(P);
   let novas = 0;
-  for (const o of imgs) if (!album.some(f => f.uri === o.uri)) { album.push({ id: novoId(), uri: o.uri, nome: (o.nome || 'foto').replace(/\.[^.]+$/, ''), desc: '' }); novas++; }
+  for (const o of imgs) if (!album.some(f => f.uri === o.uri)) { album.push({ id: novoId(), uri: o.uri, nome: (o.nome || 'foto').replace(/\.[^.]+$/, ''), desc: o.desc || '' }); novas++; }
   salvar(); desenharAbas();
   if (telaAtual === 'projeto') { selecionarAba('fotos', false); desenharFotosProjeto(); }
   anunciar(novas === 1 ? '1 foto no álbum. Ela ainda não está no vídeo.' : novas + ' fotos no álbum. Elas ainda não estão no vídeo.' + (imgs.length > novas ? ' ' + (imgs.length - novas) + ' já estavam.' : ''));

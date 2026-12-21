@@ -2,7 +2,7 @@
 // ---------- projeto ----------
 // 4.3: estes botões ficam escondidos (são abertos por "Adicionar" e "Ações"); quem pedia o foco neles cai no botão que os abre
 const FOCO_ESCONDIDO = { 'b-musica': 'b-aud-adicionar', 'b-audio-gravar-voz': 'b-aud-adicionar', 'b-nova-faixa': 'b-aud-adicionar', 'b-som-novo': 'b-aud-ferramentas', 'b-audio-novo': 'b-aud-ferramentas',
-  'b-pr-album': 'b-fo-adicionar', 'b-pr-foto': 'b-fo-adicionar', 'b-pr-foto-galeria': 'b-fo-adicionar', 'b-pr-album-todas': 'b-fo-adicionar',
+  'b-ef-abrir': 'b-fo-adicionar', 'b-pr-album': 'b-fo-adicionar', 'b-pr-foto': 'b-fo-adicionar', 'b-pr-foto-galeria': 'b-fo-adicionar', 'b-pr-album-todas': 'b-fo-adicionar',
   'b-pr-montagem': 'b-vd-criar', 'b-pr-ia': 'b-vd-criar', 'b-exportar': 'b-pr-exportar', 'b-ver-projeto': 'b-mini-tocar', 'b-renomear': 'b-pr-acoes', 'b-apagar-projeto': 'b-pr-acoes' };
 function abrirProjeto(p, foco) {
   if (P !== p) abaAtual = abasGuardadas[p.id] || 'linha';

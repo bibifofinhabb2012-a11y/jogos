@@ -233,6 +233,16 @@ public class Ponte {
     @JavascriptInterface
     public void descreverImagem(String id, String caminho, String modo, String chave, String modelo) { Descritor.imagem(tela, id, caminho, modo, chave, modelo); }
 
+    /** Seletor de fotos com descrição: lista a galeria (window.galeriaListada), descreve um lote (window.descricaoLote) e dá a miniatura (data URL). */
+    @JavascriptInterface
+    public void listarGaleria(int limite) { tela.listarGaleria(Math.max(1, Math.min(limite, 2000))); }
+
+    @JavascriptInterface
+    public void descreverLote(String id, String urisJson, String modo, String chave, String modelo) { Descritor.lote(tela, id, urisJson, modo, chave, modelo); }
+
+    @JavascriptInterface
+    public String miniaturaGaleria(String uri, int lado) { return Galeria.miniaturaUrl(tela, uri, Math.max(64, Math.min(lado, 640))); }
+
     // ---------- Fundos: bibliotecas e imagem gerada ----------
 
     /** fonte: "pixabay" ou "pexels"; tipo: "foto" ou "video". Resposta: window.fundosEncontrados(id, json, erro). */

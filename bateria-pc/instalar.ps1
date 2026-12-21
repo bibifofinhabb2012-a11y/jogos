@@ -228,6 +228,32 @@ if ($SemKits) {
     }
 }
 
+# ---------- scripts de bateria dentro do Reaper ----------
+# Baixados da branch do projeto, copiados para <config do Reaper>\Scripts\bateria e registrados na lista de ações.
+$urlScripts = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/claude/friendly-tesla-cr3340/bateria-pc/reaper/"
+$scriptsReaper = @(
+    @{ Arq = "aprender-pads.lua"; Nome = "Bateria: aprender pads do módulo" }
+)
+$pastaScripts = Join-Path $recursos "Scripts\bateria"
+New-Item -ItemType Directory -Force -Path $pastaScripts | Out-Null
+$kb = Join-Path $recursos "reaper-kb.ini"
+foreach ($sc in $scriptsReaper) {
+    $destino = Join-Path $pastaScripts $sc.Arq
+    try {
+        Invoke-WebRequest ($urlScripts + $sc.Arq + "?v=" + (Get-Random)) -OutFile $destino -UseBasicParsing -Headers @{ "Cache-Control" = "no-cache" }
+        $sha = [System.Security.Cryptography.SHA1]::Create()
+        $id = "RS" + (([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($sc.Arq))) -replace "-", "").ToLower())
+        $jaTem = (Test-Path $kb) -and (Select-String -Path $kb -SimpleMatch $id -Quiet)
+        if (-not $jaTem) {
+            $linha = 'SCR 4 0 ' + $id + ' "' + $sc.Nome + '" "' + $destino + '"' + "`r`n"
+            [IO.File]::AppendAllText($kb, $linha, (New-Object Text.UTF8Encoding($false)))
+        }
+        Registra ("Script " + $sc.Arq) "ok" "copiado para $pastaScripts e registrado como ação: $($sc.Nome)."
+    } catch {
+        Registra ("Script " + $sc.Arq) "falhou" ("não consegui baixar ou registrar: " + $_.Exception.Message)
+    }
+}
+
 # ---------- atalhos de dois cliques ----------
 try {
     Set-Content -Path "$Base\abrir-reaper.cmd" -Encoding ASCII -Value ("@echo off`r`nstart `"`" `"$Base\reaper\reaper.exe`"")

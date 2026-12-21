@@ -209,7 +209,7 @@ final class Descritor {
 
     /** config: generationConfig do Gemini (por exemplo, resposta em JSON), ou null. */
     static String gemini(String chave, String modelo, List<Object> partes, String instrucoes, JSONObject config) throws Exception {
-        if (chave == null || chave.trim().isEmpty()) throw new Exception("Falta a chave do Gemini. Ponha em Configurações, ou use a descrição rápida, sem internet.");
+        if (chave == null || chave.trim().isEmpty()) throw new Exception("Falta a chave do Gemini. Coloque em Configurações, ou use a descrição rápida, sem internet.");
         JSONArray ps = new JSONArray();
         for (Object o : partes) {
             if (o instanceof Bitmap) {

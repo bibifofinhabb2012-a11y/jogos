@@ -32,7 +32,7 @@ rodar('Desempenho', async t => {
     m['cenas na lista'] = document.querySelectorAll('#lista-clipes button[id^=clipe-]:not([id$=-acoes])').length;
     m.desenharProjeto = med(() => desenharProjeto());
     m.desenharAbas = med(() => desenharAbas());
-    for (const a of ['linha', 'midia', 'audio', 'texto', 'criar', 'resultado', 'faixa-0']) m['aba ' + a] = med(() => selecionarAba(a, false));
+    for (const a of ['linha', 'audio', 'fotos', 'video', 'faixa-0']) m['aba ' + a] = med(() => selecionarAba(a, false));
     selecionarAba('faixa-0', false);
     m['abrir trecho'] = med(() => { trechoAberto = null; abrirTrecho('t0_5'); });
     m.salvar = med(() => salvar());

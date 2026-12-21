@@ -1,8 +1,8 @@
 'use strict';
 // ---------- busca não oficial no YouTube (4.0, fase 2: tela) ----------
 // O motor é o BuscaYoutube.java (NewPipe Extractor). Aqui: aviso dos riscos, busca, lista que fala tudo, detalhe e ouvir.
-// Fase 3: baixar o som ou o vídeo (BaixarYoutube.java) e pôr no projeto.
-let ytOrigem = 'projetos';            // de onde abriu: 'projeto' (aba Mídia) ou 'projetos' (tela Projetos)
+// Fase 3: baixar o som ou o vídeo (BaixarYoutube.java) e colocar no projeto.
+let ytOrigem = 'projetos';            // de onde abriu: 'projeto' (aba Vídeo) ou 'projetos' (tela Projetos)
 let ytCursor = null;                 // cursor aberto na internet: { a, b, pronto }
 let ytBaixando = null;               // download em andamento: { id, tipo, para, projeto, titulo }
 let ytPedido = 0, ytItens = [], ytTemMais = false, ytAberto = null, ytOuvindo = false, ytDetalhePedido = 0;

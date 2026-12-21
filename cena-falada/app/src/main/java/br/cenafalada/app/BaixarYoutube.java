@@ -218,7 +218,7 @@ final class BaixarYoutube {
         return c;
     }
 
-    /** Tamanho do arquivo, que o YouTube põe no próprio link (clen=...). 0 se não tiver. */
+    /** Tamanho do arquivo, que o YouTube coloca no próprio link (clen=...). 0 se não tiver. */
     static long clen(String url) {
         int i = url.indexOf("clen=");
         if (i < 0) return 0;
@@ -236,7 +236,7 @@ final class BaixarYoutube {
         return s.isEmpty() ? "YouTube" : s;
     }
 
-    /** Põe a imagem de um arquivo e o som do outro num MP4 só, copiando as amostras (sem recodificar). */
+    /** Coloca a imagem de um arquivo e o som do outro num MP4 só, copiando as amostras (sem recodificar). */
     static void juntar(File imagem, File som, File saida) throws Exception {
         MediaExtractor ev = new MediaExtractor(), ea = new MediaExtractor();
         MediaMuxer mux = null;

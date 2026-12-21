@@ -30,8 +30,8 @@ const URL = 'file://' + path.join(__dirname, '..', 'web', 'index.html');
   c('ferramentas abertas', await vis('#b-fx-tirar') && await pg.locator('button.alternar[data-alvo=ft-faixa]').getAttribute('aria-expanded') === 'true');
   await pg.locator('#b-fx-tirar').click(); await pg.waitForTimeout(300);
   c('tirou faixa sem confirmar', await ev(() => P.faixas.length) === 0 && await ev(() => abaAtual) === 'audio', await ev(() => abaAtual));
-  // projeto: apagar pela aba Resultado vai para a lista com desfazer
-  await ev(() => selecionarAba('resultado', false)); await pg.locator('#b-apagar-projeto').click(); await pg.waitForTimeout(300);
+  // projeto: apagar pelas Ações do projeto (barra de baixo) vai para a lista com desfazer
+  await pg.locator('#b-pr-acoes').click(); await pg.locator('#ap-lista button', { hasText: 'Apagar o projeto' }).click(); await pg.waitForTimeout(300);
   c('projeto apagado com desfazer', await ev(() => projetos.length) === 0 && await pg.locator('#b-restaurar-projeto').isVisible());
   console.log('Apagar e desfazer: ' + ok + ' passaram, ' + fal.length + ' falharam' + (erros.length ? ', erros de página: ' + erros.join(' | ') : '') + '.');
   fal.forEach(f => console.log('FALHOU: ' + f));

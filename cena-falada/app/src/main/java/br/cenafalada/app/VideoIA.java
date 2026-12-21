@@ -43,7 +43,7 @@ final class VideoIA {
         fila.execute(() -> {
             String interacao = "";
             try {
-                if (chaveAtual.isEmpty()) throw new Exception("Falta a chave do Gemini. Ponha em Configurações.");
+                if (chaveAtual.isEmpty()) throw new Exception("Falta a chave do Gemini. Coloque em Configurações.");
                 JSONObject p = new JSONObject(json);
                 String modelo = p.optString("modelo", "gemini-omni-1.2-flash");
                 if (modelo.isEmpty()) modelo = "gemini-omni-1.2-flash";

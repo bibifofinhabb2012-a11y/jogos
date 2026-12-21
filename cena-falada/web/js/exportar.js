@@ -169,7 +169,7 @@ function textoRevisao(r) {
   if (!r.semSom && !r.mudoTodo && r.mediaDb < -30) L.push('O volume está baixo, média de ' + db(r.mediaDb) + '. Dá para subir o volume das cenas ou da música.');
   if (!L.length) return 'Revisão: não achei tela preta, trechos mudos nem som estourado. Volume médio ' + db(r.mediaDb) + ', pico ' + db(r.picoDb) + '.';
   const tem = (r.achados || []).some(a => a.tipo === 'preto');
-  return 'Revisão: ' + L.join(' ') + (tem ? ' Se a tela preta é de uma entrada ou saída que você pôs, está certo.' : '');
+  return 'Revisão: ' + L.join(' ') + (tem ? ' Se a tela preta é de uma entrada ou saída que você colocou, está certo.' : '');
 }
 function revisarPronto() {
   if (!A || !A.revisarVideo || !exportado) { anunciar('A revisão só funciona no app, com o vídeo já exportado.'); return; }

@@ -36,7 +36,7 @@ $('b-ajuda').onclick = () => mostrar('ajuda');
 $('b-bipes-ajuda').onclick = () => abrirBipes('ajuda');
 $('b-voltar-ajuda').onclick = () => mostrar('inicio', 'b-ajuda');
 $('b-voltar-config').onclick = () => mostrar('inicio', 'b-config');
-$('cf-descricao').onchange = () => { CFG.descricao = $('cf-descricao').value; salvar(); if (CFG.descricao === 'ia' && !CFG.chave) anunciar('Falta pôr a chave do Gemini, logo abaixo.'); };
+$('cf-descricao').onchange = () => { CFG.descricao = $('cf-descricao').value; salvar(); if (CFG.descricao === 'ia' && !CFG.chave) anunciar('Falta colocar a chave do Gemini, logo abaixo.'); };
 $('cf-chave').onchange = () => { CFG.chave = $('cf-chave').value.trim(); if (CFG.chave) CFG.descricao = 'ia'; salvar(); desenharConfig(); anunciar(CFG.chave ? 'Chave guardada. A descrição passa a usar IA.' : 'Chave apagada.'); };
 $('b-colar-chave').onclick = () => {
   const t = A ? A.colar().trim() : '';

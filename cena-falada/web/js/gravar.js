@@ -199,7 +199,7 @@ window.arquivosEscolhidos = (tipo, json) => {
     if (!lista.length) return;
     if (para === 'montagem') { musicaEscolhidaMt(lista[0]); return; }
     if (!P) return;
-    // 4.1: "Pôr música" cria uma faixa nova (abas.js)
+    // 4.1: "Colocar música" cria uma faixa nova (abas.js)
     musicaNaFaixaNova(lista[0]);
     return;
   }
@@ -306,7 +306,7 @@ function buscarFundos() {
   if (!termo) { anunciar('Escreva o que procurar.'); $('fu-termo').focus(); return; }
   const fonte = $('fu-fonte').value, tipo = $('fu-tipo').value;
   const chave = fonte === 'pexels' ? CFG.pexels : CFG.pixabay;
-  if (!chave) { situacaoFundo('Falta a chave do ' + (fonte === 'pexels' ? 'Pexels' : 'Pixabay') + '. Ponha em Configurações; lá explica onde pegar, é grátis.', true); return; }
+  if (!chave) { situacaoFundo('Falta a chave do ' + (fonte === 'pexels' ? 'Pexels' : 'Pixabay') + '. Coloque em Configurações; lá explica onde pegar, é grátis.', true); return; }
   if (!A) return;
   const id = 'b' + (++pedidoFundo); buscaAtual = id;
   $('fu-resultados').textContent = ''; $('fu-creditos').hidden = true;
@@ -348,7 +348,7 @@ function baixarFundo(r) {
 function gerarFundo() {
   const pedido = $('fu-pedido').value.trim();
   if (!pedido) { anunciar('Descreva o fundo que você quer.'); $('fu-pedido').focus(); return; }
-  if (!CFG.chave) { situacaoFundo('Falta a chave do Gemini. Ponha em Configurações.', true); return; }
+  if (!CFG.chave) { situacaoFundo('Falta a chave do Gemini. Coloque em Configurações.', true); return; }
   if (!A) return;
   const id = 'g' + (++pedidoFundo);
   esperandoFundo[id] = { tipo: 'imagem', origem: 'ia', fonte: 'Gemini', pedido };
@@ -767,7 +767,7 @@ function desenharLive() {
   }
   $('lv-nome-outro').textContent = CFG.outroNome || 'Outro servidor';
   $('lv-d-outro').parentElement.hidden = !urlDe(REDES[3]);
-  $('lv-destinos-aviso').textContent = faltam.length ? 'Sem chave de transmissão: ' + faltam.join(', ') + '. Ponha em Configurações, na parte Lives.' : '';
+  $('lv-destinos-aviso').textContent = faltam.length ? 'Sem chave de transmissão: ' + faltam.join(', ') + '. Coloque em Configurações, na parte Lives.' : '';
   $('lv-formato').value = CFG.liveFormato; $('lv-qualidade').value = CFG.liveQualidade; $('lv-filtro').value = CFG.liveFiltro;
   $('lv-alvo').value = CFG.alvo; $('lv-guia').value = CFG.liveGuia; $('lv-copia').value = CFG.liveCopia;
   $('lv-comentarios-modo').value = CFG.liveComentarios; $('lv-vel-voz').value = CFG.liveVelVoz;
@@ -790,7 +790,7 @@ function abrirLive() {
 function situacaoLive(t, falar = true) { $('lv-situacao').textContent = t; if (falar) anunciar(t); }
 function entrarAoVivo() {
   const destinos = REDES.filter(r => $('lv-d-' + r.id).checked && urlDe(r)).map(r => ({ nome: nomeRede(r), url: urlDe(r), id: r.id }));
-  if (!destinos.length) { anunciar(REDES.some(r => urlDe(r)) ? 'Marque pelo menos uma rede.' : 'Falta pôr a chave de transmissão em Configurações, na parte Lives.'); return; }
+  if (!destinos.length) { anunciar(REDES.some(r => urlDe(r)) ? 'Marque pelo menos uma rede.' : 'Falta colocar a chave de transmissão em Configurações, na parte Lives.'); return; }
   if (!A) return;
   liveComecando = true; liveInicio = Date.now(); comentariosLive = []; publicoLive = {}; taxaBaixa = false; liveMudo = false;
   desenharLive(); desenharComentarios();

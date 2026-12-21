@@ -104,11 +104,11 @@ final class Montador {
                 + " \"itens\": [{\"n\": número do item, \"desc\": \"o que aparece, em até 12 palavras\", "
                 + "\"inicio_s\": para vídeo, o segundo (contado do começo dele) onde começa o melhor trecho, o mais bonito ou com mais ação, evitando tremido, escuro ou câmera no chão; para foto, 0, "
                 + "\"fala\": true se no vídeo alguém fala para a câmera ou há uma fala importante (aí a música abaixa), senão false, "
-                + "\"legenda\": " + (frases ? "\"frase curta (até 6 palavras) para escrever na tela neste item, ou vazio; ponha legenda em uns 30 a 50 por cento dos itens, não em todos\"" : "\"\"")
+                + "\"legenda\": " + (frases ? "\"frase curta (até 6 palavras) para escrever na tela neste item, ou vazio; coloque legenda em uns 30 a 50 por cento dos itens, não em todos\"" : "\"\"")
                 + ", \"descartar\": true só se o item estiver muito ruim (tela preta, tudo borrado, sem nada visível)}],\n"
                 + " \"frase_final\": \"" + (frases ? "frase curta para o fim do vídeo, até 6 palavras, ou vazio" : "") + "\",\n"
                 + " \"resumo\": \"duas frases contando para a pessoa cega como o vídeo ficou: o começo, o meio e o fim\"}\n"
-                + "Ponha os itens na ordem que conta melhor a história (abra com um item forte e feche com um que dê sensação de fim). "
+                + "Coloque os itens na ordem que conta melhor a história (abra com um item forte e feche com um que dê sensação de fim). "
                 + "Use todos os itens, cada um uma vez, a não ser os descartados.";
     }
 

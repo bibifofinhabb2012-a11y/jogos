@@ -62,7 +62,7 @@ const ESTADOS = [
   ['texto-existente', abrir('rico') + ' abrirClipe(0); abrirTexto(0);']
 ];
 for (const id of ['rico', 'vazio', 'antigo', 'quebrado']) {
-  for (const aba of ['linha', 'midia', 'audio', 'texto', 'criar', 'resultado']) ESTADOS.push(['projeto-' + id + '-' + aba, abrir(id) + " selecionarAba('" + aba + "', false);"]);
+  for (const aba of ['linha', 'audio', 'fotos', 'video']) ESTADOS.push(['projeto-' + id + '-' + aba, abrir(id) + " selecionarAba('" + aba + "', false);"]);
 }
 ESTADOS.push(['projeto-rico-faixa1', abrir('rico') + " selecionarAba('faixa-0', false);"]);
 ESTADOS.push(['projeto-rico-faixa1-trecho', abrir('rico') + " selecionarAba('faixa-0', false); abrirTrecho('t1');"]);
@@ -200,7 +200,7 @@ async function fecharJanela(pg) {
     const controles = await pg.evaluate(listarControles, null);
     estadosFeitos++;
     let suja = false;
-    // recriar = recarregar a mesma página (o script de início põe os projetos de exemplo de novo)
+    // recriar = recarregar a mesma página (o script de início coloca os projetos de exemplo de novo)
     const recriar = async () => { await pg.goto(URL); await preparar(); suja = false; };
 
     for (const c of controles) {

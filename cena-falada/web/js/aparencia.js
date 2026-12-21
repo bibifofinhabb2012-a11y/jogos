@@ -238,7 +238,7 @@ $('b-ver-projeto').onclick = () => {
   pararMusica(); pararFaixa();
   projetoTocandoAgora = true; projetoPausado = false; posProjeto = 0; atualizarMini();
   $('b-ver-projeto').textContent = 'Parar o projeto';
-  $('pr-ver-aviso').hidden = true;
+  limparErroTocar();
   atualizarPalco();
   A.tocarProjeto(JSON.stringify({
     formato: P.formato || 'original', altura: 720,
@@ -272,9 +272,7 @@ $('b-emenda-prox').onclick = () => ouvirEmenda(iClipe, 'prox');
 window.projetoTocando = () => {};
 window.projetoErro = m => {
   pararProjetoInteiro();
-  $('pr-ver-aviso').textContent = 'Não consegui tocar o projeto inteiro neste celular: ' + m + '. A exportação não depende disso.';
-  $('pr-ver-aviso').hidden = false;
-  anunciar($('pr-ver-aviso').textContent);
+  mostrarErroTocar(m);
 };
 
 // ---- relógio da tela: gravação, posição do vídeo e mudanças de quadro ----

@@ -28,7 +28,7 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 
 /**
- * Atualização automática (versão 2.7). O fluxo do GitHub Actions põe em downloads/ do repositório público
+ * Atualização automática (versão 2.7). O fluxo do GitHub Actions coloca em downloads/ do repositório público
  * o APK (cena-falada.apk) e cena-falada.json com versionCode, versionName, tamanho, sha256 e novidades.
  *   verificar(): lê o json e responde window.atualizacaoVerificada(json, erro).
  *   baixar(): baixa o APK (window.atualizacaoProgresso(pct)), confere sha256 e assinatura (tem de ser a do app
@@ -38,7 +38,7 @@ import java.util.Arrays;
  *     Instalado avisa por notificação; ao abrir, window.atualizacaoInstalada(versao, novidades).
  * Caminho mudável (como no Ânima): o json pode trazer "apk" (endereço https do APK; senão, cena-falada.apk ao lado
  * do json) e "proximo" (endereço https do json a usar daqui em diante, guardado no celular). Para mudar de lugar,
- * ponha esses campos em cena-falada/atualizacao.json (o fluxo junta ao json publicado) e deixe o caminho antigo
+ * coloque esses campos em cena-falada/atualizacao.json (o fluxo junta ao json publicado) e deixe o caminho antigo
  * no ar até todos abrirem o app uma vez. Se o caminho novo cair, o app tenta o de fábrica de novo.
  * A assinatura continua conferida: um caminho novo não consegue instalar um app que não seja este.
  */

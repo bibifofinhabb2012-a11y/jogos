@@ -1,8 +1,8 @@
 {
- "versionCode": 69,
- "versionName": "1.50.69",
+ "versionCode": 70,
+ "versionName": "1.51.70",
  "url": "https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/anima-pc/Anima-instalar.exe",
- "sha256": "09ecc1a514b74a3f2bccbaf5e6cc4d8385f5a77c588ad7132484f06c8aca4a71",
- "tamanho": 125032945,
+ "sha256": "6f00feb4edd5a4e5a361d719fab7c578d8f8312e041ce646b3286516281e9fc6",
+ "tamanho": 125032650,
  "novidades": "Ânima 1.29: os Ajustes viraram uma lista de categorias (Perfil e assinatura, Aparência e abertura, Imagem da tiragem, Mesa, Sons e vibração, Gestos, IA, Pagamentos, Cópia de segurança, Bateria e atualização), cada uma na sua tela. Praticar ganhou botão no início. Os materiais em PDF abrem pelo começo de Tiragens guardadas. Sincronizar os perfis fica na tela Perfis; sincronizar os baralhos, só em Baralhos. A chave da IA fica só em Ajustes, IA. Nova tiragem pede só o nome de quem recebe e a pergunta (o resto fica na mesa, em Dados da consulta).\nÂnima para computador: a atualização automática voltou a funcionar (o instalador agora pede a permissão de administrador do Windows; antes dava erro de JavaScript). Os Ajustes não mostram mais a seção Bateria nem o botão de mandar a cópia, que só servem no celular. Esta versão precisa ser instalada à mão uma vez; depois, atualiza sozinha.\nÂnima 1.28: as abas da mesa ficam embaixo da tela. Nos Ajustes, a nova seção Ajustes da mesa escolhe o que aparece na mesa (o que você desmarca só fica escondido), um som ao abrir a mesa, o som de chamando enquanto ninguém atende a chamada e um aviso quando alguém entra ou manda mensagem. Botão Trocar o baralho do gesto quando há clarificação. O leitor de tela não repete mais o nome dos campos."
 }

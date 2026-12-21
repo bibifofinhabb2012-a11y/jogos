@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
@@ -78,6 +79,8 @@ public class TelaCursorProjeto extends ComponentActivity {
 
     private TextView situacao, posTexto, analise;
     private Button btTocar, btPasso, btOuvir, btVoltar, btAvancar;
+    /** Valor da barra falado em tempo ao focar (stateDescription). Se o TalkBack repetir a fala a cada passo, ponha false. */
+    private static final boolean ESTADO_FALADO = true;
     private SeekBar barra;
 
     private final Runnable pararPreview = () -> { if (!tocando && tocador != null) tocador.pause(); };
@@ -115,11 +118,11 @@ public class TelaCursorProjeto extends ComponentActivity {
         raiz.addView(titulo, linha());
 
         TextView ajuda = new TextView(this);
-        ajuda.setText("A linha do tempo inteira, só com o som das cenas. Voltar e Avançar andam um passo exato e "
+        ajuda.setText(("A linha do tempo inteira, só com o som das cenas. Voltar e Avançar andam um passo exato e "
                 + "atravessam as emendas; com o som parado, cada passo toca um pedacinho. Os botões de salto vão para "
                 + "a próxima emenda, pausa da fala, quadro preto ou marcador. Para dividir, cortar, marcar ou desfazer "
                 + "no ponto do cursor, use Ações no cursor, o toque longo na barra ou o menu de ações do TalkBack em "
-                + "cima dela. O projeto muda na hora, e esta tela fica aberta.");
+                + "cima dela. O projeto muda na hora, e esta tela fica aberta.") + " Com o foco na barra, os botões de volume do celular também andam um passo.");
         ajuda.setPadding(0, dp(4), 0, dp(12));
         raiz.addView(ajuda, linha());
 
@@ -144,6 +147,8 @@ public class TelaCursorProjeto extends ComponentActivity {
         barra.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
+                // O valor do cursor em palavras ("2 minutos e 3 segundos"), em vez dos "por cento" da barra.
+                if (ESTADO_FALADO && Build.VERSION.SDK_INT >= 30 && !cenas.isEmpty()) info.setStateDescription(falarTempo(barra.getProgress()));
                 List<Object[]> as = acoes();
                 info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
                 for (int k = 0; k < as.size(); k++)
@@ -335,9 +340,29 @@ public class TelaCursorProjeto extends ComponentActivity {
         porSom(novo, true);
         int i = cenaEm(novo);
         // ao atravessar a emenda, diz em que cena entrou
-        String fala = antes + falarTempo(novo) + (i != cenaFalada ? ". Cena " + (i + 1) + nomeCena(i) : "");
+        String fala = antes + falarTempo(novo) + (i != cenaFalada ? ". Cena " + (i + 1) + nomeCena(i) : "")
+                + (novo == 0 || novo == total ? ", limite" : "");
         cenaFalada = i;
         barra.announceForAccessibility(fala);
+    }
+
+
+    /** Com o foco do TalkBack na barra, os botões de volume do celular andam um passo (para mais e para menos). */
+    private boolean teclaDeVolume(int tecla) {
+        return (tecla == KeyEvent.KEYCODE_VOLUME_UP || tecla == KeyEvent.KEYCODE_VOLUME_DOWN)
+                && barra != null && !cenas.isEmpty() && (barra.isAccessibilityFocused() || barra.hasFocus());
+    }
+
+    @Override public boolean onKeyDown(int tecla, KeyEvent ev) {
+        if (teclaDeVolume(tecla)) {
+            irPara(barra.getProgress() + (tecla == KeyEvent.KEYCODE_VOLUME_UP ? passoMs : -passoMs), "");
+            return true;
+        }
+        return super.onKeyDown(tecla, ev);
+    }
+
+    @Override public boolean onKeyUp(int tecla, KeyEvent ev) {
+        return teclaDeVolume(tecla) || super.onKeyUp(tecla, ev);
     }
 
     private void porSom(long ms, boolean pedacinho) {

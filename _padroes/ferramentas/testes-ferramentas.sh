@@ -88,7 +88,7 @@ nc() { echo "{\"transcript_path\":\"$PWD/nc.jsonl\",\"session_id\":\"s$$\"}" | C
 mk 300; ok "nivel-contexto calado abaixo do primeiro nível" "$([ -z "$(nc)" ] && echo 0 || echo 1)"
 mk 650; ok "nivel-contexto avisa no primeiro nível" "$(nc | grep -q 'chegando perto' && echo 0 || echo 1)"
 ok "nivel-contexto não repete o aviso" "$([ -z "$(nc)" ] && echo 0 || echo 1)"
-mk 820; ok "nivel-contexto avisa para compactar" "$(nc | grep -q 'compactar' && echo 0 || echo 1)"
+mk 820; ok "nivel-contexto manda fechar sozinho no segundo nível" "$(nc | grep -q "fecha.sh" && echo 0 || echo 1)"
 mk 950; ok "nivel-contexto avisa urgente" "$(nc | grep -q 'URGENTE' && echo 0 || echo 1)"
 mk 100; nc >/dev/null; mk 700; ok "nivel-contexto volta a avisar depois de compactar" "$(nc | grep -q 'chegando perto' && echo 0 || echo 1)"
 ok "nivel-contexto --mostrar" "$(CONTEXTO_LIMITE=1000 bash _padroes/ferramentas/nivel-contexto.sh --mostrar nc.jsonl | grep -q '70%' && echo 0 || echo 1)"

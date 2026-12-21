@@ -45,12 +45,13 @@ printf '%s' "$nivel" > "$arqnivel" 2>/dev/null
 # só avisa quando sobe de nível; se a conversa encolheu (compactou), o nível baixa e volta a poder avisar
 [ "$nivel" -gt "$anterior" ] || exit 0
 total=$(echo $niveis | wc -w)
-if [ "$nivel" -ge "$total" ]; then acao="URGENTE: a conversa está quase no limite. Diga que é hora de rodar /compact agora, ou de rodar fecha <app> e depois /clear se o trabalho estiver fechado."
-elif [ "$nivel" -ge 2 ]; then acao="Diga que é hora de compactar a conversa (/compact), ou, se o trabalho estiver fechado, de rodar fecha <app> e depois /clear."
+fecha="Antes de avisar, feche sozinho o trabalho: para cada app com mudança ainda não enviada, atualize o Estado Atual / Próximo Passo do CONTEXTO.md e rode bash _padroes/ferramentas/fecha.sh <app> \"mensagem\" (só na branch de trabalho, nunca na main). Se não houver mudança pendente, pule o fechamento."
+if [ "$nivel" -ge "$total" ]; then acao="URGENTE: a conversa está quase no limite. $fecha Depois diga que fechou e que é hora de rodar /compact agora (ou /clear se o trabalho acabou)."
+elif [ "$nivel" -ge 2 ]; then acao="$fecha Depois diga que fechou e que é hora de compactar a conversa (/compact), ou de rodar /clear se o trabalho estiver fechado."
 else acao="Diga que está chegando perto do nível de compactar e sugira fechar o que está em andamento com fecha <app>."; fi
 python3 -I - "$pct" "$usado" "$limite" "$acao" <<'PY'
 import json, sys
 pct, usado, limite, acao = sys.argv[1:5]
-txt = "Medidor de contexto: a conversa está em %s%% do limite (%d mil de %d mil tokens). %s Seja breve, em uma frase, e siga o pedido da pessoa. Não faça isso sozinho: quem digita /compact e /clear é a pessoa." % (pct, int(usado)//1000, int(limite)//1000, acao)
+txt = "Medidor de contexto: a conversa está em %s%% do limite (%d mil de %d mil tokens). %s Seja breve, em uma frase, e siga o pedido da pessoa. Quem digita /compact e /clear é a pessoa; você não consegue." % (pct, int(usado)//1000, int(limite)//1000, acao)
 print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": txt}}))
 PY

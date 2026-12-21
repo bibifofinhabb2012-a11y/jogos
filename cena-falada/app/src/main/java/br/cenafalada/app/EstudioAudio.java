@@ -24,14 +24,15 @@ import java.nio.ShortBuffer;
 
 /**
  * Estúdio de áudio: pega um áudio (o som tirado de um vídeo, ou um áudio da galeria) e trata.
- * Operações, nesta ordem: cortar por tempo → reduzir ruído → tirar silêncios → normalizar → volume → aparecer/sumir.
+ * Operações, nesta ordem: cortar por tempo → reduzir ruído → tirar silêncios → efeitos (Dsp: estalos, voz clara,
+ * equalizador, efeito, limitador suave) → normalizar → volume → aparecer/sumir.
  * Decodifica para PCM 16 bits (MediaExtractor + MediaCodec), faz as contas em float e codifica de novo em AAC (.m4a).
  * Guarda em audios/ (pasta do app) e em Música/Linear Video.
  *
  * Só usa android.media (sem bibliotecas externas), para dar para conferir a compilação aqui.
  * ATENÇÃO: em aparelho (3.4) só rodou o caminho do corte por tempo — decodificar, cortar, recodificar em AAC
- * e guardar, com dois áudios curtos, sem erro. Reduzir ruído, tirar silêncios, normalizar, volume e fades
- * continuam sem teste em aparelho, assim como áudios longos e formatos fora de m4a/aac (ver ANOTACOES.md).
+ * e guardar, com dois áudios curtos, sem erro. Reduzir ruído, tirar silêncios, os efeitos do Dsp, normalizar,
+ * volume e fades continuam sem teste em aparelho, assim como áudios longos e formatos fora de m4a/aac (ver ANOTACOES.md).
  */
 final class EstudioAudio {
     interface Retorno {
@@ -51,8 +52,11 @@ final class EstudioAudio {
         new Thread(() -> {
             try {
                 rodar(uri, nome, opcoesJson, cb);
+            } catch (OutOfMemoryError e) {
+                cb.pronto(null, "Faltou memória para esse áudio. Corte um trecho menor ou tire o eco e a catedral.");
             } catch (Throwable e) {
-                cb.pronto(null, String.valueOf(e.getMessage()));
+                String m = e.getMessage();
+                cb.pronto(null, m == null || m.isEmpty() || "null".equals(m) ? "erro inesperado (" + e.getClass().getSimpleName() + ")" : m);
             } finally {
                 ocupado = false;
             }
@@ -68,6 +72,7 @@ final class EstudioAudio {
         Decodificado d = decodificar(uri);
         int sr = d.sampleRate, ch = Math.max(1, d.canais);
         float[] x = d.amostras;        // intercalado: [c0,c1,c0,c1,...]
+        boolean cortado30 = d.cortado;
         cb.progresso(30);
 
         // 1) cortar por tempo (ini/fim em ms)
@@ -96,6 +101,10 @@ final class EstudioAudio {
         if (op.optBoolean("vozClara", false)) Dsp.vozClara(x, ch, sr);
         Dsp.equalizar(x, ch, sr, op.optDouble("eqGraves", 0), op.optDouble("eqMedios", 0), op.optDouble("eqAgudos", 0));
         x = Dsp.efeito(op.optString("efeito", "nenhum"), x, ch, sr);
+        // os efeitos deixam o som passar de 1 sem corte seco; aqui os picos são domados de leve (só se algum efeito rodou)
+        if (op.optBoolean("cliques", false) || op.optBoolean("vozClara", false) || op.optDouble("eqGraves", 0) != 0
+                || op.optDouble("eqMedios", 0) != 0 || op.optDouble("eqAgudos", 0) != 0
+                || !"nenhum".equals(op.optString("efeito", "nenhum"))) Dsp.limitarSuave(x);
 
         // 4) normalizar: pelo pico (0,97) ou pelo volume médio (melhor para voz baixa)
         if (op.optBoolean("normalizar", false)) {
@@ -125,6 +134,7 @@ final class EstudioAudio {
         cb.progresso(96);
 
         JSONObject o = new JSONObject()
+                .put("cortado30", cortado30)
                 .put("caminho", saida.getAbsolutePath())
                 .put("nome", saida.getName())
                 .put("duracao", (long) (x.length / (float) ch / sr * 1000));
@@ -247,7 +257,7 @@ final class EstudioAudio {
 
     // ---------------------------------------------------------------- decodificar
 
-    private static final class Decodificado { float[] amostras; int sampleRate; int canais; }
+    private static final class Decodificado { float[] amostras; int sampleRate; int canais; boolean cortado; }
 
     private Decodificado decodificar(String uri) throws Exception {
         MediaExtractor ex = new MediaExtractor();
@@ -273,7 +283,7 @@ final class EstudioAudio {
 
             java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream();
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            boolean entradaFim = false, saidaFim = false;
+            boolean entradaFim = false, saidaFim = false, cortado = false;
             long maxBytes = (long) MAX_SEGUNDOS * sr * Math.max(1, ch) * 2L;
             while (!saidaFim) {
                 if (!entradaFim) {
@@ -298,7 +308,7 @@ final class EstudioAudio {
                     }
                     dec.releaseOutputBuffer(oe, false);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) saidaFim = true;
-                    if (pcm.size() > maxBytes) saidaFim = true;
+                    if (pcm.size() > maxBytes) { saidaFim = true; cortado = true; }
                 } else if (oe == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     MediaFormat of = dec.getOutputFormat();
                     if (of.containsKey(MediaFormat.KEY_SAMPLE_RATE)) sr = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
@@ -314,7 +324,7 @@ final class EstudioAudio {
             for (int i = 0; i < f.length; i++) f[i] = sb.get(i) / 32768f;
 
             Decodificado d = new Decodificado();
-            d.amostras = f; d.sampleRate = sr; d.canais = Math.max(1, ch);
+            d.amostras = f; d.sampleRate = sr; d.canais = Math.max(1, ch); d.cortado = cortado;
             return d;
         } finally {
             ex.release();

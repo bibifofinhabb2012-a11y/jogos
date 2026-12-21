@@ -4,7 +4,8 @@ package br.cenafalada.app;
  * Efeitos de som em Java puro, sobre o áudio em decimal intercalado ([c0,c1,c0,c1,...], de -1 a 1).
  * Filtros biquad pela receita pública de Robert Bristow-Johnson (Audio EQ Cookbook), eco com realimentação,
  * reverberação de Schroeder e vibrato por atraso variável. Sem biblioteca, sem rede.
- * Quem usa: EstudioAudio.rodar, na ordem: tirar cliques, voz clara, equalizador, efeito, normalizar.
+ * Quem usa: EstudioAudio.rodar, na ordem: tirar cliques, voz clara, equalizador, efeito, limitador suave, normalizar.
+ * Os efeitos não cortam os picos: deixam passar de 1 e o limitarSuave faz a passada final.
  */
 final class Dsp {
     private Dsp() {}
@@ -65,20 +66,33 @@ final class Dsp {
         }
     }
 
-    private static void limitar(float[] x) {
-        for (int i = 0; i < x.length; i++) x[i] = x[i] > 1f ? 1f : (x[i] < -1f ? -1f : x[i]);
+    /**
+     * Limitador suave: abaixo de 0,8 não mexe; acima, curva que nunca passa de 1. Os efeitos deixam o áudio passar de 1
+     * (sem corte seco) e esta passada final domestica os picos sem distorcer como o corte duro.
+     */
+    static void limitarSuave(float[] x) {
+        for (int i = 0; i < x.length; i++) {
+            float a = Math.abs(x[i]);
+            if (a > 0.8f) x[i] = Math.signum(x[i]) * (0.8f + 0.2f * (float) Math.tanh((a - 0.8f) / 0.2f));
+        }
     }
 
     // ---------------------------------------------------------------- limpeza
 
-    /** Tira estalos: um ponto que salta mais de 0,12 do vizinho, com os vizinhos parecidos entre si, é trocado pela média deles. */
+    /**
+     * Tira estalos: um ponto isolado que salta mais de 0,12 da média dos vizinhos é trocado por essa média.
+     * Só conta como estalo se também os pontos duas casas adiante ficam perto dos vizinhos (som suave em volta);
+     * numa onda aguda e forte (sibilante, prato) os pontos mais distantes variam e nada é tocado.
+     */
     static void tirarCliques(float[] x, int ch) {
         int n = x.length / ch;
         for (int c = 0; c < ch; c++) {
-            for (int i = 1; i < n - 1; i++) {
+            for (int i = 2; i < n - 2; i++) {
                 float a = x[(i - 1) * ch + c], v = x[i * ch + c], b = x[(i + 1) * ch + c];
                 float media = (a + b) / 2f;
-                if (Math.abs(v - media) > 0.12f && Math.abs(a - b) < 0.05f) x[i * ch + c] = media;
+                if (Math.abs(v - media) > 0.12f && Math.abs(a - b) < 0.05f
+                        && Math.abs(x[(i - 2) * ch + c] - a) < 0.08f && Math.abs(x[(i + 2) * ch + c] - b) < 0.08f)
+                    x[i * ch + c] = media;
             }
         }
     }
@@ -89,7 +103,6 @@ final class Dsp {
         Biquad.passaAlta(ch, sr, 90, 0.707).aplicar(x, ch);
         Biquad.faixa(ch, sr, 3000, 1.0, 3).aplicar(x, ch);
         Biquad.agudos(ch, sr, 6000, 2).aplicar(x, ch);
-        limitar(x);
     }
 
     /** Equalizador de três bandas: graves (até 200 Hz), médios (em torno de 1 kHz) e agudos (a partir de 4 kHz), em dB. */
@@ -97,7 +110,6 @@ final class Dsp {
         if (dbGraves != 0) Biquad.graves(ch, sr, 200, dbGraves).aplicar(x, ch);
         if (dbMedios != 0) Biquad.faixa(ch, sr, 1000, 0.9, dbMedios).aplicar(x, ch);
         if (dbAgudos != 0) Biquad.agudos(ch, sr, 4000, dbAgudos).aplicar(x, ch);
-        limitar(x);
     }
 
     // ---------------------------------------------------------------- efeitos (podem alongar o áudio com a cauda)
@@ -135,7 +147,6 @@ final class Dsp {
                 y[i * ch + c] += (float) mistura * v;
             }
         }
-        limitar(y);
         return y;
     }
 
@@ -146,10 +157,10 @@ final class Dsp {
         System.arraycopy(x, 0, y, 0, x.length);
         int[] combs = {(int) (0.061 * sr), (int) (0.073 * sr), (int) (0.083 * sr), (int) (0.097 * sr)};
         float[] g = {0.86f, 0.85f, 0.84f, 0.83f};
+        float[] molhado = new float[total], buf = new float[total];     // reaproveitados nos canais e nos atrasos (memória)
         for (int c = 0; c < ch; c++) {
-            float[] molhado = new float[total];
+            java.util.Arrays.fill(molhado, 0f);
             for (int k = 0; k < combs.length; k++) {
-                float[] buf = new float[total];
                 for (int i = 0; i < total; i++) {
                     float in = i < n ? x[i * ch + c] : 0f;
                     buf[i] = in + (i >= combs[k] ? g[k] * buf[i - combs[k]] : 0f);
@@ -157,16 +168,15 @@ final class Dsp {
                 }
             }
             for (int ap : new int[]{(int) (0.005 * sr), (int) (0.0017 * sr)}) {
-                float[] s = new float[total];
+                java.util.Arrays.fill(buf, 0f);                          // aqui buf guarda o estado s do passa-tudo
                 for (int i = 0; i < total; i++) {
-                    float atrasado = i >= ap ? s[i - ap] : 0f;
-                    s[i] = molhado[i] + 0.5f * atrasado;
-                    molhado[i] = -0.5f * s[i] + atrasado;
+                    float atrasado = i >= ap ? buf[i - ap] : 0f;
+                    buf[i] = molhado[i] + 0.5f * atrasado;
+                    molhado[i] = -0.5f * buf[i] + atrasado;
                 }
             }
             for (int i = 0; i < total; i++) y[i * ch + c] += 0.35f * molhado[i];
         }
-        limitar(y);
         return y;
     }
 

@@ -53,3 +53,7 @@ Testar a 3.5 no Poco X7 Pro (diagnóstico 3.5, com os itens da emenda, da revis�
 ## Arquivado do CONTEXTO.md em 2026-12-21
 
 **4.3 (versionCode 29) mandada compilar em 21/12/2026, sem teste no Poco:** quatro abas, janelas Adicionar, cenas e fotos uma por vez com Selecionar várias, erro de tocar explicado, relatório de diagnóstico, "colocar" no lugar de "pôr". Primeiro passo: tocar o exemplo; se falhar, Ações do projeto, Diagnóstico, e colar o relatório. Depois `diag cena-falada 4.3`.
+
+## Arquivado do CONTEXTO.md em 2026-12-21
+
+**4.4 (versionCode 30) mandada compilar em 21/12/2026, sem teste no Poco. Correção do "Tocar o projeto":** o erro `IllegalStateException: -9223372036854775807` vinha de `CompositionPlayer.getSequenceDurationUs` (Media3 1.8.0): vídeo e áudio sem `setDurationUs` somam TIME_UNSET. `Exportador.montar` agora mede a duração inteira (`Midia.info`) de cada vídeo, música, narração, fundo e trecho de faixa, só na prévia (`maxLado > 0`); exportação igual. Falta no Poco: tocar o exemplo e um projeto com vídeo.

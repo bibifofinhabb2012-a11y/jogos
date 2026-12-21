@@ -10,4 +10,4 @@
 Versão 0.7.
 
 ## Próximo Passo
-(a preencher)
+Cache de fala com pré-geração: plano completo em `PLANO-CACHE.md` (passos 1 a 10; começar pelos passos 1 a 3).

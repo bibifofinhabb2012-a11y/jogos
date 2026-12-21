@@ -1,0 +1,189 @@
+﻿# Instalador do estúdio de bateria (Reaper + OSARA + SWS) para PC com NVDA.
+# Pode rodar de novo sem estragar nada: o que já está pronto é pulado.
+# Tudo grande vai para o segundo disco (nunca o C:). O Reaper fica em <Base>\reaper.
+# Uso:  powershell -ExecutionPolicy Bypass -File instalar.ps1
+#       (opcional) -Base "E:\bateria-pc"   escolhe a pasta; sem isso ele acha o disco com mais espaço que não seja o C:.
+
+param(
+    [string]$Base = ""
+)
+
+$ErrorActionPreference = "Continue"
+$ProgressPreference = "SilentlyContinue"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$resultados = New-Object System.Collections.ArrayList
+$script:avisos = 0
+
+$voz = $null
+try {
+    Add-Type -AssemblyName System.Speech
+    $voz = New-Object System.Speech.Synthesis.SpeechSynthesizer
+    foreach ($v in $voz.GetInstalledVoices()) {
+        if ($v.VoiceInfo.Culture.Name -eq "pt-BR") { $voz.SelectVoice($v.VoiceInfo.Name); break }
+    }
+} catch { $voz = $null }
+
+function Diz([string]$texto) { Write-Host $texto }
+function FalaAlto([string]$texto) {
+    Write-Host $texto
+    if ($script:voz) { try { [void]$script:voz.Speak($texto) } catch { } }
+}
+function Registra([string]$etapa, [string]$estado, [string]$detalhe) {
+    [void]$resultados.Add([pscustomobject]@{ Etapa = $etapa; Estado = $estado; Detalhe = $detalhe })
+    Diz ("{0}: {1}. {2}" -f $etapa, $estado, $detalhe)
+    if ($estado -ne "ok") { $script:avisos++ }
+}
+
+# ---------- escolhe o disco ----------
+if ($Base -eq "") {
+    $melhor = Get-PSDrive -PSProvider FileSystem |
+        Where-Object { $_.Name -ne "C" -and $_.Name.Length -eq 1 -and $_.Free -gt 0 } |
+        Sort-Object Free -Descending | Select-Object -First 1
+    if (-not $melhor) {
+        FalaAlto "Parei. Não achei nenhum disco além do C. Conecte o segundo SSD e rode de novo."
+        exit 1
+    }
+    $Base = "$($melhor.Name):\bateria-pc"
+}
+$unidade = (Split-Path -Qualifier $Base).TrimEnd(":")
+if ($unidade -eq "C") {
+    FalaAlto "Parei. A pasta escolhida está no disco C. Use o segundo SSD."
+    exit 1
+}
+if (-not (Test-Path "${unidade}:\")) {
+    FalaAlto "Parei. O disco $unidade não existe neste computador."
+    exit 1
+}
+foreach ($p in @($Base, "$Base\tmp", "$Base\log", "$Base\musicas", "$Base\gravacoes", "$Base\samples", "$Base\scripts")) {
+    New-Item -ItemType Directory -Force -Path $p | Out-Null
+}
+$env:TEMP = "$Base\tmp"; $env:TMP = "$Base\tmp"
+$livreGB = [math]::Round((Get-PSDrive -Name $unidade).Free / 1GB, 1)
+if ($livreGB -lt 2) {
+    FalaAlto "Parei. O disco $unidade tem só $livreGB gigas livres. Preciso de pelo menos 2."
+    exit 1
+}
+FalaAlto "Começando a preparar o estúdio de bateria em $Base. O disco tem $livreGB gigas livres. Eu aviso quando terminar."
+
+function Baixa([string]$url, [string]$destino) {
+    for ($i = 1; $i -le 3; $i++) {
+        try {
+            Invoke-WebRequest $url -OutFile $destino -UseBasicParsing
+            if ((Test-Path $destino) -and ((Get-Item $destino).Length -gt 100000)) { return $true }
+        } catch { Start-Sleep -Seconds (2 * $i) }
+    }
+    return $false
+}
+function AchaLink([string]$pagina, [string]$padrao) {
+    try {
+        $html = (Invoke-WebRequest $pagina -UseBasicParsing).Content
+        $m = [regex]::Matches($html, $padrao)
+        if ($m.Count -gt 0) { return $m[0].Value }
+    } catch { }
+    return $null
+}
+
+$recursos = Join-Path $env:APPDATA "REAPER"
+New-Item -ItemType Directory -Force -Path (Join-Path $recursos "UserPlugins") | Out-Null
+
+# ---------- Reaper ----------
+$reaperExe = "$Base\reaper\reaper.exe"
+if (Test-Path $reaperExe) {
+    Registra "Reaper" "ok" "já estava instalado em $Base\reaper."
+} else {
+    $rel = AchaLink "https://www.reaper.fm/download.php" 'files/\d+\.x/reaper\d+_x64-install\.exe'
+    if (-not $rel) {
+        Registra "Reaper" "falhou" "não achei o link na página reaper.fm/download.php (o site pode ter mudado ou estar fora do ar)."
+    } else {
+        $arq = "$Base\tmp\reaper-install.exe"
+        if (-not (Baixa ("https://www.reaper.fm/" + $rel) $arq)) {
+            Registra "Reaper" "falhou" "o download de $rel não completou. Cheque a internet e rode de novo."
+        } else {
+            Start-Process -FilePath $arq -ArgumentList "/S", "/D=$Base\reaper" -Wait
+            if (Test-Path $reaperExe) { Registra "Reaper" "ok" "instalado em $Base\reaper." }
+            else { Registra "Reaper" "falhou" "o instalador rodou mas o reaper.exe não apareceu em $Base\reaper." }
+        }
+    }
+}
+
+# ---------- OSARA (deixa o Reaper acessível para o NVDA) ----------
+$osaraDll = Join-Path $recursos "UserPlugins\reaper_osara64.dll"
+if (Test-Path $osaraDll) {
+    Registra "OSARA" "ok" "já estava instalado."
+} else {
+    $link = AchaLink "https://osara.reaperaccessibility.com/snapshots/" 'https://github\.com/jcsteh/osara/releases/download/snapshots/osara_[0-9.]+\.[0-9a-f]+\.exe'
+    if (-not $link) {
+        Registra "OSARA" "falhou" "não achei o link na página de snapshots do OSARA."
+    } else {
+        $arq = "$Base\tmp\osara-install.exe"
+        if (-not (Baixa $link $arq)) {
+            Registra "OSARA" "falhou" "o download não completou."
+        } else {
+            Start-Process -FilePath $arq -ArgumentList "/S" -Wait
+            if (Test-Path $osaraDll) { Registra "OSARA" "ok" "instalado." }
+            else {
+                Registra "OSARA" "falhou" "o instalador silencioso não colocou o OSARA no Reaper. Vou abrir o instalador normal: escolha instalar para a pasta do Reaper em $Base\reaper."
+                Start-Process -FilePath $arq -Wait
+            }
+        }
+    }
+}
+
+# ---------- SWS (comandos extras que o script de bateria usa) ----------
+$swsDll = Join-Path $recursos "UserPlugins\reaper_sws-x64.dll"
+if (Test-Path $swsDll) {
+    Registra "SWS" "ok" "já estava instalado."
+} else {
+    $rel = AchaLink "https://www.sws-extension.org/" 'download/featured/sws-[0-9.]+-Windows-x64\.exe'
+    if (-not $rel) {
+        Registra "SWS" "falhou" "não achei o link no site sws-extension.org."
+    } else {
+        $arq = "$Base\tmp\sws-install.exe"
+        if (-not (Baixa ("https://www.sws-extension.org/" + $rel) $arq)) {
+            Registra "SWS" "falhou" "o download não completou."
+        } else {
+            Start-Process -FilePath $arq -ArgumentList "/S" -Wait
+            if (Test-Path $swsDll) { Registra "SWS" "ok" "instalado." }
+            else {
+                Registra "SWS" "falhou" "o instalador silencioso não colocou o SWS no Reaper. Vou abrir o instalador normal."
+                Start-Process -FilePath $arq -Wait
+            }
+        }
+    }
+}
+
+# ---------- ASIO (driver de áudio de baixa latência) ----------
+$asioOk = (Test-Path "$env:WINDIR\ASIO4ALL v2") -or (Test-Path "${env:ProgramFiles(x86)}\ASIO4ALL v2")
+if ($asioOk) {
+    Registra "ASIO4ALL" "ok" "já estava instalado."
+} elseif (Get-Command winget -ErrorAction SilentlyContinue) {
+    & winget install -e --id ASIO4ALL.ASIO4ALL --silent --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
+    $asioOk = (Test-Path "$env:WINDIR\ASIO4ALL v2") -or (Test-Path "${env:ProgramFiles(x86)}\ASIO4ALL v2")
+    if ($asioOk) { Registra "ASIO4ALL" "ok" "instalado pelo winget." }
+    else { Registra "ASIO4ALL" "aviso" "o winget não instalou. Só precisa se o driver oficial da M-Audio Fast Track Pro não funcionar. Dá para baixar em asio4all.org." }
+} else {
+    Registra "ASIO4ALL" "aviso" "sem winget neste Windows. Só precisa se o driver oficial da M-Audio não funcionar. Baixe em asio4all.org."
+}
+
+# ---------- atalhos de dois cliques ----------
+try {
+    Set-Content -Path "$Base\abrir-reaper.cmd" -Encoding ASCII -Value ("@echo off`r`nstart `"`" `"$Base\reaper\reaper.exe`"")
+    Set-Content -Path "$Base\atualizar-bateria.cmd" -Encoding ASCII -Value ("@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0instalar.ps1`" -Base `"$Base`"")
+    if ($PSCommandPath) { Copy-Item $PSCommandPath "$Base\instalar.ps1" -Force -ErrorAction SilentlyContinue }
+} catch { }
+
+# ---------- relatório ----------
+$linhas = @("Estúdio de bateria. Pasta: $Base. Disco $unidade com $livreGB GB livres antes de instalar.")
+foreach ($r in $resultados) { $linhas += ("{0}: {1}. {2}" -f $r.Etapa, $r.Estado, $r.Detalhe) }
+$linhas += "Falta o driver da M-Audio Fast Track Pro (baixar no site da M-Audio, não dá para automatizar)."
+$relatorio = $linhas -join "`r`n"
+Set-Content -Path "$Base\log\relatorio.txt" -Value $relatorio -Encoding UTF8
+try { Set-Clipboard -Value $relatorio } catch { }
+try { [console]::Beep(880, 200); [console]::Beep(1175, 300) } catch { }
+if ($script:avisos -eq 0) {
+    FalaAlto "Terminei, tudo certo. O relatório está na área de transferência. Para abrir o Reaper, use o atalho abrir-reaper na pasta $Base."
+} else {
+    FalaAlto "Terminei, mas com $($script:avisos) aviso ou falha. O relatório com o motivo de cada um está na área de transferência."
+}

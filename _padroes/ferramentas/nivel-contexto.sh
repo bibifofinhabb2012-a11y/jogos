@@ -3,7 +3,7 @@
 # Hook UserPromptSubmit: lê o JSON do hook no stdin; sem aviso novo, não imprime nada (não gasta token).
 # Uso manual: nivel-contexto.sh --mostrar [arquivo.jsonl]   (sem arquivo, usa a sessão mais recente deste projeto)
 # Ajuste por variável: CONTEXTO_LIMITE (tokens, padrão 200000), CONTEXTO_NIVEIS (porcentagens "60 80 90").
-limite="${CONTEXTO_LIMITE:-200000}"; niveis="${CONTEXTO_NIVEIS:-60 80 90}"
+limite="${CONTEXTO_LIMITE:-${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-200000}}"; niveis="${CONTEXTO_NIVEIS:-60 80 90}"
 estado="${CONTEXTO_ESTADO:-/tmp}"
 modo=hook; arq=""
 if [ "$1" = "--mostrar" ]; then modo=mostrar; arq="$2"; fi

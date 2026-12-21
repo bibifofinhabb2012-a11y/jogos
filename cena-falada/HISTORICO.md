@@ -49,3 +49,7 @@ Testar a 3.5 no Poco X7 Pro (diagnóstico 3.5, com os itens da emenda, da revis�
 ## Arquivado do CONTEXTO.md em 2026-12-21
 
 **4.3, segunda parte (20/12/2026, sem Poco, ainda sem compilar):** cenas (Linha do tempo) e fotos (aba Fotos) agora aparecem uma por vez, sempre com cinco botões: o item, Ações, Anterior, Próxima e Ir para o número (`web/js/navegador.js`, `criarNavegador`). "Selecionar várias" fica nas Ações do item: vira lista de caixas de marcar, com Marcar todas, Desmarcar todas, Ações para as marcadas (mover para o começo ou o fim, duplicar, mudar a duração das fotos, tirar do vídeo; para fotos do álbum, colocar no fim e tirar do álbum) e Sair da seleção. "Pôr" virou "Colocar" em todos os textos (página e Java). Testes: `testar-tudo.sh` 13 de 13 (novo `testar-listas-longas.js`). Foco que pedia `clipe-<id>` agora leva a lista até aquela cena (`abrirProjeto`).
+
+## Arquivado do CONTEXTO.md em 2026-12-21
+
+**4.3 (versionCode 29) mandada compilar em 21/12/2026, sem teste no Poco:** quatro abas, janelas Adicionar, cenas e fotos uma por vez com Selecionar várias, erro de tocar explicado, relatório de diagnóstico, "colocar" no lugar de "pôr". Primeiro passo: tocar o exemplo; se falhar, Ações do projeto, Diagnóstico, e colar o relatório. Depois `diag cena-falada 4.3`.

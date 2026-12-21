@@ -173,7 +173,10 @@ function opcoesEstudio() {
     fim: seg('au-fim'),
     ruido: $('au-ruido').checked, ruidoNivel: $('au-ruido-nivel').value,
     silencio: $('au-silencio').checked, silencioNivel: $('au-silencio-nivel').value,
-    normalizar: $('au-normalizar').checked,
+    normalizar: $('au-normalizar').checked, normalizarModo: $('au-normalizar-modo').value,
+    cliques: $('au-cliques').checked, vozClara: $('au-voz-clara').checked,
+    eqGraves: parseFloat($('au-eq-graves').value) || 0, eqMedios: parseFloat($('au-eq-medios').value) || 0, eqAgudos: parseFloat($('au-eq-agudos').value) || 0,
+    efeito: $('au-efeito').value,
     volume: Math.max(0, Math.min(300, parseInt($('au-volume').value, 10) || 100)),
     aparecer: seg('au-aparecer'), sumir: seg('au-sumir')
   };

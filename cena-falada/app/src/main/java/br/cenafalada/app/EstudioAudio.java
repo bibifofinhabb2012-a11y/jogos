@@ -91,8 +91,16 @@ final class EstudioAudio {
         if (op.optBoolean("silencio", false)) x = tirarSilencios(x, ch, sr, op.optString("silencioNivel", "medio"));
         cb.progresso(64);
 
-        // 4) normalizar (pico em 0,97)
-        if (op.optBoolean("normalizar", false)) normalizar(x, 0.97f);
+        // 3b) efeitos de som (Dsp): estalos, voz clara, equalizador e o efeito escolhido (eco e catedral alongam o áudio com a cauda)
+        if (op.optBoolean("cliques", false)) Dsp.tirarCliques(x, ch);
+        if (op.optBoolean("vozClara", false)) Dsp.vozClara(x, ch, sr);
+        Dsp.equalizar(x, ch, sr, op.optDouble("eqGraves", 0), op.optDouble("eqMedios", 0), op.optDouble("eqAgudos", 0));
+        x = Dsp.efeito(op.optString("efeito", "nenhum"), x, ch, sr);
+
+        // 4) normalizar: pelo pico (0,97) ou pelo volume médio (melhor para voz baixa)
+        if (op.optBoolean("normalizar", false)) {
+            if ("media".equals(op.optString("normalizarModo", "pico"))) Dsp.normalizarPelaMedia(x); else normalizar(x, 0.97f);
+        }
         cb.progresso(70);
 
         // 5) volume

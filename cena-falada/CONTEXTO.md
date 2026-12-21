@@ -14,6 +14,7 @@
 **Revisão do estúdio de áudio, 7 achados consertados (21/12/2026, sem Poco, sem compilar):** fala de progresso só 25, 50 e 75 uma vez cada (`estudioAudio` em `extras.js`; antes repetia "75 por cento" sem parar); erro de memória com mensagem própria e aviso quando passa de 30 min (`cortado30`); catedral reaproveita buffers; efeitos não cortam mais os picos, e `Dsp.limitarSuave` roda depois deles; `tirarCliques` só pega ponto isolado (olha 2 casas adiante, senoide de 10 kHz não é mais tocada); `Terminar em` arredonda para cima; começo maior que o fim avisa e foca o campo; Tratar fica desligado enquanto trata (foco vai antes para `au-situacao`). Testado em JVM (`Dsp`); `EstudioAudio` e a tela sem compilar nem testar no Poco.
 
 ## Próximo Passo
+**Próximo (estúdio de áudio):** plano do que falta em `ANOTACOES.md`, seção "Estúdio de áudio: o que falta". Primeiro item: cursor com botões de volume nos tempos do corte.
 **Próximo (efeitos):** compilar, abrir no Poco, Estúdio de áudio, testar cada efeito com um áudio de voz e conferir rótulos no TalkBack. Decisão pendente: migrar a web para nativo só nos pontos de foco e ajuste fino (incremental), não a página inteira.
 **Próximo (4.5):** abrir no Poco, Adicionar fotos, Escolher fotos da galeria ouvindo a descrição; conferir permissão, descrições chegando e o foco.
 **Próximo:** compilar a 4.3 (subir versionCode 29), abrir no Poco, tocar o exemplo; se falhar, Ações do projeto, Diagnóstico, e colar o relatório na conversa. Depois `diag cena-falada 4.3`.

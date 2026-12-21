@@ -247,6 +247,18 @@ Pedido: máxima usabilidade para quem cria um projeto só com TalkBack, e um pro
 
 **Ordem proposta:** 4.2a "O que falta?" + Exportar na barra + nome automático + abrir vazio na Mídia (só página, testável aqui); 4.2b "Fazer um vídeo" sobre a montagem; 4.2c projeto de exemplo (precisa dos arquivos); 4.2d "Continuar de onde parei". Decisão pendente: tela nativa só depois de testar o toque longo da lista de projetos.
 
+## Estúdio de áudio: o que falta (plano de 21/12/2026, só planejado)
+Feito até aqui (sem Poco): cortar, ruído, silêncios, estalos, voz clara, equalizador, efeitos (telefone, eco, eco longo, catedral, vibrante), normalizar pela média, 5.1 em estéreo, decodificação só do trecho. Referência de ideias: `referencia/APK-EDITOR.md` (Coisas de Cego v0.08, só estudar). Cuidados tirados da leitura do bytecode dela: processar o áudio inteiro e não por pedaços (emenda estala, eco corta), efeito por trecho com cauda, mesmo ganho nos dois canais, ganho suave no tempo.
+1. **Cursor com botões de volume nos tempos do estúdio.** Hoje "Começar em" e "Terminar em" são campos numéricos (`au-ini`, `au-fim`). O cursor nativo (`TelaCursorNativo`) já anda com os botões de volume, mas só nas telas do projeto. Levar o mesmo jeito para o corte do estúdio: abrir o cursor nativo a partir dos dois campos, com passo escolhido, devolvendo o tempo.
+2. **Prévia antes e depois:** tocar só uns 10 s do trecho com os efeitos, sem gravar (a referência tem `renderPreviewSnippet`).
+3. **Efeito por trecho:** aplicar eco, catedral etc. só entre dois tempos, com cauda que termina depois e sem arrastar a fala anterior.
+4. **Redução de ruído por perfil:** o usuário marca um trecho só de ruído; redução espectral (FFT) com ganho suave no tempo e igual nos canais. Ajuda a trocar o expansor atual, que só atenua o fundo.
+5. **Tom independente da velocidade:** mudar o tom sem mudar o tempo, com WSOLA ou Sonic (Apache 2.0). Não copiar a sobreposição de janelas de 4096 da referência (voz duplicada e trêmula).
+6. **Partes de 1 minuto:** exportar em pedaços (a referência tem `splitIntoParts`).
+7. **Entrada por Compartilhar de outro app** (áudio recebido pelo menu Compartilhar).
+8. **Irmão `pc/estudio`** (Windows) com o mesmo `Dsp`.
+9. **Abertos menores:** catedral e 5.1 só conferidos em JVM; olhar todas as opções das telas da referência (falta isso no `APK-EDITOR.md`); testar áudio de mais de 10 min no Poco.
+
 ## Ideias para depois
 
 - Cursor de mídia por gestos, "pegar como se pegasse na mão": deixar o jeito de tratar arquivos num projeto (fotos, vídeos, cortar, colar, mesclar) mais intuitivo, decidindo entre celular e PC pro fluxo de precisão.

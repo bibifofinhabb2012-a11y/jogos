@@ -939,7 +939,7 @@
 <!-- ============ ESTÚDIO DE ÁUDIO ============ -->
 <section id="tela-audio" class="tela" aria-labelledby="t-audio" hidden>
   <h1 id="t-audio" tabindex="-1">Estúdio de áudio</h1>
-  <p id="au-situacao" class="caixa">Escolha de onde vem o áudio.</p>
+  <p id="au-situacao" class="caixa" tabindex="-1">Escolha de onde vem o áudio.</p>
   <div id="au-origem">
     <button id="b-au-video">Tirar o som de um vídeo</button>
     <button id="b-au-audio">Escolher um áudio da galeria</button>
@@ -968,8 +968,33 @@
       <option value="forte">forte (corta mais)</option>
     </select>
 
+    <h2>Voz e efeitos</h2>
+    <label><input type="checkbox" id="au-cliques"> Tirar estalos e cliques</label>
+    <label><input type="checkbox" id="au-voz-clara"> Voz clara (tira o ronco e dá presença)</label>
+    <label for="au-eq-graves">Equalizador, graves</label>
+    <select id="au-eq-graves"><option value="-6">menos 6 decibéis</option><option value="-3">menos 3</option><option value="0" selected>sem mudar</option><option value="3">mais 3</option><option value="6">mais 6</option></select>
+    <label for="au-eq-medios">Equalizador, médios</label>
+    <select id="au-eq-medios"><option value="-6">menos 6 decibéis</option><option value="-3">menos 3</option><option value="0" selected>sem mudar</option><option value="3">mais 3</option><option value="6">mais 6</option></select>
+    <label for="au-eq-agudos">Equalizador, agudos</label>
+    <select id="au-eq-agudos"><option value="-6">menos 6 decibéis</option><option value="-3">menos 3</option><option value="0" selected>sem mudar</option><option value="3">mais 3</option><option value="6">mais 6</option></select>
+    <label for="au-efeito">Efeito</label>
+    <select id="au-efeito">
+      <option value="nenhum" selected>nenhum</option>
+      <option value="telefone">voz de telefone</option>
+      <option value="eco">eco</option>
+      <option value="eco-longo">eco longo</option>
+      <option value="catedral">catedral</option>
+      <option value="vibrante">vibrante</option>
+    </select>
+    <p class="ajuda">Eco, eco longo e catedral deixam o áudio alguns segundos mais comprido, para a cauda terminar.</p>
+
     <h2>Volume</h2>
     <label><input type="checkbox" id="au-normalizar"> Normalizar (deixar o volume parelho)</label>
+    <label for="au-normalizar-modo">Normalizar pelo</label>
+    <select id="au-normalizar-modo">
+      <option value="pico" selected>pico (como antes)</option>
+      <option value="media">volume médio (melhor para voz baixa)</option>
+    </select>
     <label for="au-volume">Volume em por cento</label>
     <input id="au-volume" type="number" min="0" max="300" step="5" value="100" inputmode="numeric">
 

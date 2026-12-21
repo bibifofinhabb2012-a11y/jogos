@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
@@ -68,6 +69,8 @@ public class TelaCursorNativo extends ComponentActivity {
 
     private TextView situacao, posTexto;
     private Button btEscolher, btTocar, btPasso, btOuvir, btMostrarBotoes, btVoltar, btAvancar;
+    /** Valor da barra falado em tempo ao focar (stateDescription). Se o TalkBack repetir a fala a cada passo, ponha false. */
+    private static final boolean ESTADO_FALADO = true;
     private SeekBar barra;
     private LinearLayout linhaBotoes;
 
@@ -98,7 +101,7 @@ public class TelaCursorNativo extends ComponentActivity {
         raiz.addView(titulo, linha());
 
         TextView ajuda = new TextView(this);
-        ajuda.setText(modoFonte ? "Cursor do áudio inteiro, só com som. Ande com Voltar e Avançar, marque o começo e o fim do "
+        ajuda.setText((modoFonte ? "Cursor do áudio inteiro, só com som. Ande com Voltar e Avançar, marque o começo e o fim do "
                 + "trecho e ouça. Depois use Copiar o trecho e cole numa faixa do projeto, quantas vezes quiser: o áudio não é "
                 + "carregado de novo. Aberto por um trecho, as marcas mudam o próprio trecho na hora. As ações ficam no botão "
                 + "Ações no cursor, no toque longo na barra e no menu de ações do TalkBack."
@@ -111,7 +114,7 @@ public class TelaCursorNativo extends ComponentActivity {
                 + "preferir o dedo pra cima e pra baixo. Com o áudio parado, cada passo toca um pedacinho de onde "
                 + "o cursor parou. Para agir no ponto onde o cursor está, use o botão Ações no cursor, o toque "
                 + "longo na barra, ou o menu de ações do TalkBack em cima dela. Se algo travar, o botão "
-                + "Diagnóstico do tocador fala o que está acontecendo.");
+                + "Diagnóstico do tocador fala o que está acontecendo.") + " Com o foco na barra, os botões de volume do celular também andam um passo.");
         ajuda.setPadding(0, dp(4), 0, dp(12));
         raiz.addView(ajuda, linha());
 
@@ -164,6 +167,8 @@ public class TelaCursorNativo extends ComponentActivity {
             // sem inventar gesto novo. O toque longo abre a mesma lista, pra quem não usa esse menu (padrão #5).
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
+                // O valor do cursor em palavras ("2 minutos e 3 segundos"), em vez dos "por cento" da barra.
+                if (ESTADO_FALADO && Build.VERSION.SDK_INT >= 30 && barra.isEnabled()) info.setStateDescription(falarTempo(barra.getProgress()));
                 java.util.List<Object[]> as = acoes();
                 info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
                 for (int k = 0; k < as.size(); k++)
@@ -428,7 +433,25 @@ public class TelaCursorNativo extends ComponentActivity {
         long novo = Math.max(0, Math.min(barra.getMax(), ms));
         barra.setProgress((int) novo);
         porSomNaPosicao(novo, true);
-        if (falar) barra.announceForAccessibility(falarTempo(novo));
+        if (falar) barra.announceForAccessibility(falarTempo(novo) + (novo == 0 || novo == barra.getMax() ? ", limite" : ""));
+    }
+
+    /** Com o foco do TalkBack na barra, os botões de volume do celular andam um passo (para mais e para menos). */
+    private boolean teclaDeVolume(int tecla) {
+        return (tecla == KeyEvent.KEYCODE_VOLUME_UP || tecla == KeyEvent.KEYCODE_VOLUME_DOWN)
+                && barra != null && barra.isEnabled() && (barra.isAccessibilityFocused() || barra.hasFocus());
+    }
+
+    @Override public boolean onKeyDown(int tecla, KeyEvent ev) {
+        if (teclaDeVolume(tecla)) {
+            irPara(barra.getProgress() + (tecla == KeyEvent.KEYCODE_VOLUME_UP ? passoMs : -passoMs), true);
+            return true;
+        }
+        return super.onKeyDown(tecla, ev);
+    }
+
+    @Override public boolean onKeyUp(int tecla, KeyEvent ev) {
+        return teclaDeVolume(tecla) || super.onKeyUp(tecla, ev);
     }
 
     /** Tocando, pula na hora; parado, toca um pedacinho pra dar pra ouvir onde o cursor parou. */

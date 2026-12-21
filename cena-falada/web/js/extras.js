@@ -139,6 +139,7 @@ let audioResultado = null;      // o áudio tratado
 let audioOuvindo = '';          // '', 'original' ou 'resultado'
 let estudioPedido = 0;
 const esperandoEstudio = {};
+let estudioFalouFaixa = 0;     // última faixa de 25% já falada (para não repetir)
 
 function pararAudioEstudio() { if (A && audioOuvindo) { A.pararAudio(); audioOuvindo = ''; $('b-au-ouvir-orig').textContent = 'Ouvir o original'; $('b-au-ouvir').textContent = 'Ouvir o resultado'; } }
 
@@ -158,7 +159,7 @@ function estudioUsarFonte(a) {
   $('b-au-ouvir').hidden = true; $('b-au-mandar').hidden = true;
   const dur = (a.duracao || 0) / 1000;
   $('au-ini').value = '0';
-  $('au-fim').value = dur ? String(Math.round(dur * 10) / 10) : '0';
+  $('au-fim').value = dur ? String(Math.ceil(dur * 10) / 10) : '0';   // para cima: arredondar para baixo comia o fim
   $('au-fim').max = dur ? String(Math.ceil(dur)) : '';
   $('au-volume').value = '100';
   $('au-situacao').textContent = 'Pronto: ' + (a.nome || 'áudio') + ', ' + falarTempo(a.duracao || 0) + '. Ajuste e toque em Tratar.';
@@ -173,7 +174,10 @@ function opcoesEstudio() {
     fim: seg('au-fim'),
     ruido: $('au-ruido').checked, ruidoNivel: $('au-ruido-nivel').value,
     silencio: $('au-silencio').checked, silencioNivel: $('au-silencio-nivel').value,
-    normalizar: $('au-normalizar').checked,
+    normalizar: $('au-normalizar').checked, normalizarModo: $('au-normalizar-modo').value,
+    cliques: $('au-cliques').checked, vozClara: $('au-voz-clara').checked,
+    eqGraves: parseFloat($('au-eq-graves').value) || 0, eqMedios: parseFloat($('au-eq-medios').value) || 0, eqAgudos: parseFloat($('au-eq-agudos').value) || 0,
+    efeito: $('au-efeito').value,
     volume: Math.max(0, Math.min(300, parseInt($('au-volume').value, 10) || 100)),
     aparecer: seg('au-aparecer'), sumir: seg('au-sumir')
   };
@@ -191,24 +195,39 @@ $('b-au-ouvir-orig').onclick = () => {
 $('b-au-tratar').onclick = () => {
   if (!audioFonte) { anunciar('Escolha um áudio primeiro.'); return; }
   if (!A || !A.processarAudio) { anunciar('O estúdio de áudio só funciona no aplicativo.'); return; }
+  const op = opcoesEstudio();
+  if (op.fim > 0 && op.fim <= op.ini) {
+    anunciar('O começo tem que ser antes do fim. Ajuste "Começar em" ou "Terminar em".');
+    $('au-situacao').textContent = 'O começo tem que ser antes do fim.';
+    $('au-fim').focus();
+    return;
+  }
   pararAudioEstudio();
   const id = 'es' + (++estudioPedido);
   esperandoEstudio[id] = true;
+  estudioFalouFaixa = 0;
   $('au-situacao').textContent = 'Tratando o áudio…';
   anunciar('Tratando o áudio. Isso pode levar um instante.');
-  A.processarAudio(id, audioFonte.uri, audioFonte.nome || '', JSON.stringify(opcoesEstudio()));
+  $('au-situacao').focus();                 // tira o foco do botão antes de desligá-lo (senão o TalkBack o perde)
+  $('b-au-tratar').disabled = true;
+  A.processarAudio(id, audioFonte.uri, audioFonte.nome || '', JSON.stringify(op));
 };
 
-window.estudioAudio = (id, pct) => { if (esperandoEstudio[id] && pct % 25 === 0 && pct > 0 && pct < 100) anunciar(pct + ' por cento.'); };
+window.estudioAudio = (id, pct) => {
+  if (!esperandoEstudio[id]) return;
+  const faixa = Math.floor(pct / 25);                 // 1, 2 ou 3: fala 25, 50 e 75 por cento, cada uma uma vez só
+  if (faixa > estudioFalouFaixa && faixa < 4) { estudioFalouFaixa = faixa; anunciar(faixa * 25 + ' por cento.'); }
+};
 window.audioProcessado = (id, json, erro) => {
   if (!esperandoEstudio[id]) return;
   delete esperandoEstudio[id];
-  if (erro || !json) { $('au-situacao').textContent = 'Não deu: ' + erro; anunciar('Não consegui tratar o áudio: ' + erro); return; }
+  $('b-au-tratar').disabled = false;
+  if (erro || !json) { $('au-situacao').textContent = 'Não deu: ' + erro; anunciar('Não consegui tratar o áudio: ' + erro); $('b-au-tratar').focus(); return; }
   const o = JSON.parse(json);
   audioResultado = { uri: o.caminho, nome: o.nome, duracao: o.duracao, galeria: o.galeria || '' };
   $('b-au-ouvir').hidden = false;
   $('b-au-mandar').hidden = !audioResultado.galeria;
-  $('au-situacao').textContent = 'Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Ficou em Música, Linear Video.' : '.');
+  $('au-situacao').textContent = 'Pronto: ' + o.nome + ', ' + falarTempo(o.duracao) + (o.galeria ? '. Ficou em Música, Linear Video.' : '.') + (o.canaisOriginais > 2 ? ' O áudio tinha ' + o.canaisOriginais + ' canais e foi misturado em estéreo.' : '') + (o.cortadoMin ? ' Atenção: o áudio era longo demais para a memória do celular e foi cortado em ' + o.cortadoMin + ' minutos. Trate em partes.' : '');
   anunciar($('au-situacao').textContent);
   $('b-au-ouvir').focus();
 };

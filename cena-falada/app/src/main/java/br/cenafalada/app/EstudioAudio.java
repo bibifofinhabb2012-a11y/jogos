@@ -24,14 +24,15 @@ import java.nio.ShortBuffer;
 
 /**
  * Estúdio de áudio: pega um áudio (o som tirado de um vídeo, ou um áudio da galeria) e trata.
- * Operações, nesta ordem: cortar por tempo → reduzir ruído → tirar silêncios → normalizar → volume → aparecer/sumir.
+ * Operações, nesta ordem: cortar por tempo → reduzir ruído → tirar silêncios → efeitos (Dsp: estalos, voz clara,
+ * equalizador, efeito, limitador suave) → normalizar → volume → aparecer/sumir.
  * Decodifica para PCM 16 bits (MediaExtractor + MediaCodec), faz as contas em float e codifica de novo em AAC (.m4a).
  * Guarda em audios/ (pasta do app) e em Música/Linear Video.
  *
  * Só usa android.media (sem bibliotecas externas), para dar para conferir a compilação aqui.
  * ATENÇÃO: em aparelho (3.4) só rodou o caminho do corte por tempo — decodificar, cortar, recodificar em AAC
- * e guardar, com dois áudios curtos, sem erro. Reduzir ruído, tirar silêncios, normalizar, volume e fades
- * continuam sem teste em aparelho, assim como áudios longos e formatos fora de m4a/aac (ver ANOTACOES.md).
+ * e guardar, com dois áudios curtos, sem erro. Reduzir ruído, tirar silêncios, os efeitos do Dsp, normalizar,
+ * volume e fades continuam sem teste em aparelho, assim como áudios longos e formatos fora de m4a/aac (ver ANOTACOES.md).
  */
 final class EstudioAudio {
     interface Retorno {
@@ -39,7 +40,6 @@ final class EstudioAudio {
         void pronto(String json, String erro);
     }
 
-    private static final int MAX_SEGUNDOS = 30 * 60;   // teto de 30 min, para não estourar a memória
     private final Context ctx;
     private volatile boolean ocupado;
 
@@ -51,8 +51,11 @@ final class EstudioAudio {
         new Thread(() -> {
             try {
                 rodar(uri, nome, opcoesJson, cb);
+            } catch (OutOfMemoryError e) {
+                cb.pronto(null, "Faltou memória para esse áudio. Corte um trecho menor ou tire o eco e a catedral.");
             } catch (Throwable e) {
-                cb.pronto(null, String.valueOf(e.getMessage()));
+                String m = e.getMessage();
+                cb.pronto(null, m == null || m.isEmpty() || "null".equals(m) ? "erro inesperado (" + e.getClass().getSimpleName() + ")" : m);
             } finally {
                 ocupado = false;
             }
@@ -65,39 +68,46 @@ final class EstudioAudio {
         JSONObject op = new JSONObject(opcoesJson == null || opcoesJson.isEmpty() ? "{}" : opcoesJson);
         cb.progresso(2);
 
-        Decodificado d = decodificar(uri);
+        // 1) cortar por tempo (ini/fim em ms): a decodificação já pula para o começo e para no fim, sem ler o resto
+        long iniMs = Math.max(0, op.optLong("ini", 0)), fimMs = op.optLong("fim", 0);
+        if (fimMs <= iniMs) fimMs = 0;                       // fim em zero (ou antes do começo) = até o final
+        Decodificado d = decodificar(uri, iniMs * 1000L, fimMs * 1000L);
         int sr = d.sampleRate, ch = Math.max(1, d.canais);
         float[] x = d.amostras;        // intercalado: [c0,c1,c0,c1,...]
-        cb.progresso(30);
-
-        // 1) cortar por tempo (ini/fim em ms)
-        long iniMs = op.optLong("ini", 0), fimMs = op.optLong("fim", 0);
-        if (fimMs > 0 && fimMs > iniMs) {
-            int ai = Math.max(0, (int) (iniMs * sr / 1000) * ch);
-            int af = Math.min(x.length, (int) (fimMs * sr / 1000) * ch);
-            if (af > ai) {
-                float[] y = new float[af - ai];
-                System.arraycopy(x, ai, y, 0, y.length);
-                x = y;
-            }
-        }
+        int canaisOriginais = ch;
+        if (ch > 2) { x = Dsp.paraEstereo(x, ch); ch = 2; Dsp.limitarSuave(x); }   // o AAC do celular recusa 5.1 e afins
         cb.progresso(38);
 
         // 2) reduzir ruído (expansor suave abaixo do piso estimado)
-        if (op.optBoolean("ruido", false)) x = reduzirRuido(x, ch, sr, op.optString("ruidoNivel", "medio"));
+        if (op.optBoolean("ruido", false)) Dsp.reduzirRuido(x, ch, sr, op.optString("ruidoNivel", "medio"));
         cb.progresso(52);
 
         // 3) tirar silêncios
-        if (op.optBoolean("silencio", false)) x = tirarSilencios(x, ch, sr, op.optString("silencioNivel", "medio"));
+        if (op.optBoolean("silencio", false)) {
+            x = Dsp.tirarSilencios(x, ch, sr, op.optString("silencioNivel", "medio"));
+            if (x.length == 0) throw new Exception("Não sobrou som depois de tirar os silêncios. Use a sensibilidade leve ou desligue essa opção.");
+        }
         cb.progresso(64);
 
-        // 4) normalizar (pico em 0,97)
-        if (op.optBoolean("normalizar", false)) normalizar(x, 0.97f);
+        // 3b) efeitos de som (Dsp): estalos, voz clara, equalizador e o efeito escolhido (eco e catedral alongam o áudio com a cauda)
+        if (op.optBoolean("cliques", false)) Dsp.tirarCliques(x, ch);
+        if (op.optBoolean("vozClara", false)) Dsp.vozClara(x, ch, sr);
+        Dsp.equalizar(x, ch, sr, op.optDouble("eqGraves", 0), op.optDouble("eqMedios", 0), op.optDouble("eqAgudos", 0));
+        x = Dsp.efeito(op.optString("efeito", "nenhum"), x, ch, sr);
+        // os efeitos deixam o som passar de 1 sem corte seco; aqui os picos são domados de leve (só se algum efeito rodou)
+        if (op.optBoolean("cliques", false) || op.optBoolean("vozClara", false) || op.optDouble("eqGraves", 0) != 0
+                || op.optDouble("eqMedios", 0) != 0 || op.optDouble("eqAgudos", 0) != 0
+                || !"nenhum".equals(op.optString("efeito", "nenhum"))) Dsp.limitarSuave(x);
+
+        // 4) normalizar: pelo pico (0,97) ou pelo volume médio (melhor para voz baixa)
+        if (op.optBoolean("normalizar", false)) {
+            if ("media".equals(op.optString("normalizarModo", "pico"))) Dsp.normalizarPelaMedia(x); else normalizar(x, 0.97f);
+        }
         cb.progresso(70);
 
         // 5) volume
         int vol = op.optInt("volume", 100);
-        if (vol != 100) { float g = vol / 100f; for (int i = 0; i < x.length; i++) x[i] = limitar(x[i] * g); }
+        if (vol != 100) { float g = vol / 100f; for (int i = 0; i < x.length; i++) x[i] *= g; if (vol > 100) Dsp.limitarSuave(x); }
 
         // 6) aparecer / sumir
         int apMs = op.optInt("aparecer", 0), suMs = op.optInt("sumir", 0);
@@ -117,6 +127,8 @@ final class EstudioAudio {
         cb.progresso(96);
 
         JSONObject o = new JSONObject()
+                .put("cortadoMin", d.limiteMin)
+                .put("canaisOriginais", canaisOriginais)
                 .put("caminho", saida.getAbsolutePath())
                 .put("nome", saida.getName())
                 .put("duracao", (long) (x.length / (float) ch / sr * 1000));
@@ -142,107 +154,24 @@ final class EstudioAudio {
         int n = Math.min(x.length / ch, (int) ((long) ms * sr / 1000));
         for (int q = 0; q < n; q++) {
             float f = (float) q / n;                 // 0 → 1
-            float g = entrada ? f : (1f - f);
+            float g = f;                             // entrada: 0 no primeiro quadro; saída: q=0 é o último quadro, também 0
             int base = entrada ? q * ch : (x.length - (q + 1) * ch);
             for (int c = 0; c < ch; c++) x[base + c] *= g;
         }
     }
 
-    /** Potência em janelas de ~20 ms, uma por quadro (todos os canais somados). */
-    private float[] energia(float[] x, int ch, int sr, int janela) {
-        int quadros = x.length / ch;
-        int nJ = (quadros + janela - 1) / janela;
-        float[] e = new float[nJ];
-        for (int j = 0; j < nJ; j++) {
-            double soma = 0; int cont = 0;
-            for (int q = j * janela; q < Math.min(quadros, (j + 1) * janela); q++) {
-                for (int c = 0; c < ch; c++) { float v = x[q * ch + c]; soma += v * v; cont++; }
-            }
-            e[j] = cont == 0 ? 0 : (float) Math.sqrt(soma / cont);
-        }
-        return e;
-    }
-
-    /** Estima o piso de ruído pelo percentil baixo das energias das janelas. */
-    private float pisoRuido(float[] e) {
-        float[] c = e.clone();
-        java.util.Arrays.sort(c);
-        int i = Math.max(0, Math.min(c.length - 1, (int) (c.length * 0.1f)));
-        return c[i];
-    }
-
-    /** Expansor suave: janelas perto do piso de ruído são atenuadas; a fala passa inteira. */
-    private float[] reduzirRuido(float[] x, int ch, int sr, String nivel) {
-        int janela = Math.max(1, sr / 50);           // ~20 ms
-        float[] e = energia(x, ch, sr, janela);
-        float piso = pisoRuido(e);
-        float fator = "forte".equals(nivel) ? 3.5f : "leve".equals(nivel) ? 1.8f : 2.6f;
-        float limiar = piso * fator + 1e-5f;
-        float[] ganho = new float[e.length];
-        for (int j = 0; j < e.length; j++) {
-            if (e[j] >= limiar) ganho[j] = 1f;
-            else {
-                float r = e[j] / limiar;             // 0 → 1
-                ganho[j] = Math.max(0.12f, r * r);   // atenua o fundo sem cortar seco
-            }
-        }
-        suavizar(ganho);                              // evita "pump"
-        float[] y = x.clone();
-        for (int q = 0; q < x.length / ch; q++) {
-            float g = ganho[Math.min(ganho.length - 1, q / janela)];
-            for (int c = 0; c < ch; c++) y[q * ch + c] *= g;
-        }
-        return y;
-    }
-
-    private void suavizar(float[] g) {
-        for (int i = 1; i < g.length; i++) g[i] = g[i] * 0.4f + g[i - 1] * 0.6f;
-        for (int i = g.length - 2; i >= 0; i--) g[i] = g[i] * 0.4f + g[i + 1] * 0.6f;
-    }
-
-    /** Tira trechos silenciosos longos, deixando uma folga curta (respiro). */
-    private float[] tirarSilencios(float[] x, int ch, int sr, String nivel) {
-        int janela = Math.max(1, sr / 50);
-        float[] e = energia(x, ch, sr, janela);
-        float piso = pisoRuido(e);
-        float fator = "forte".equals(nivel) ? 1.6f : "leve".equals(nivel) ? 3.5f : 2.4f;
-        float limiar = piso * fator + 1e-5f;
-        int folgaJ = Math.max(1, (sr / janela) / 6);     // ~160 ms de folga
-        int minJ = Math.max(2, (sr / janela) / 3);       // só corta silêncios acima de ~330 ms
-
-        boolean[] manter = new boolean[e.length];
-        for (int j = 0; j < e.length; j++) manter[j] = e[j] >= limiar;
-        // alonga as regiões com som pela folga, dos dois lados
-        boolean[] final_ = manter.clone();
-        for (int j = 0; j < e.length; j++) if (manter[j])
-            for (int k = -folgaJ; k <= folgaJ; k++) { int p = j + k; if (p >= 0 && p < e.length) final_[p] = true; }
-        // silêncios curtos ficam (naturalidade)
-        int j = 0;
-        while (j < final_.length) {
-            if (!final_[j]) {
-                int ini = j; while (j < final_.length && !final_[j]) j++;
-                if (j - ini < minJ) for (int k = ini; k < j; k++) final_[k] = true;
-            } else j++;
-        }
-        // monta a saída
-        int quadros = x.length / ch, mantidos = 0;
-        for (int q = 0; q < quadros; q++) if (final_[Math.min(final_.length - 1, q / janela)]) mantidos++;
-        float[] y = new float[mantidos * ch];
-        int w = 0;
-        for (int q = 0; q < quadros; q++) {
-            if (final_[Math.min(final_.length - 1, q / janela)]) {
-                for (int c = 0; c < ch; c++) y[w++] = x[q * ch + c];
-            }
-        }
-        return y;
-    }
-
     // ---------------------------------------------------------------- decodificar
 
-    private static final class Decodificado { float[] amostras; int sampleRate; int canais; }
+    private static final class Decodificado { float[] amostras; int sampleRate; int canais; int limiteMin; }
 
-    private Decodificado decodificar(String uri) throws Exception {
+    /**
+     * Decodifica só o trecho pedido (iniUs..fimUs; fimUs 0 = até o final): pula direto para perto do começo e para
+     * logo depois do fim. Escreve direto num vetor float (uma cópia só). O teto de tempo vem da memória do aparelho
+     * (cerca de 1/16 da pilha em amostras, para sobrar espaço aos efeitos); passou disso, para ali e avisa (limiteMin > 0).
+     */
+    private Decodificado decodificar(String uri, long iniUs, long fimUs) throws Exception {
         MediaExtractor ex = new MediaExtractor();
+        MediaCodec dec = null;
         try {
             ex.setDataSource(ctx, paraUri(uri), null);
             int faixa = -1;
@@ -258,23 +187,34 @@ final class EstudioAudio {
             int sr = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
             int ch = fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT) ? fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT) : 1;
             String mime = fmt.getString(MediaFormat.KEY_MIME);
+            long durUs = fmt.containsKey(MediaFormat.KEY_DURATION) ? fmt.getLong(MediaFormat.KEY_DURATION) : 0;
+            if (iniUs > 0) ex.seekTo(iniUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
 
-            MediaCodec dec = MediaCodec.createDecoderByType(mime);
+            // teto de amostras pela memória e tamanho inicial pelo trecho pedido
+            long maxAmostras = Math.max(1L << 20, Runtime.getRuntime().maxMemory() / 16);
+            long fimReal = fimUs > 0 ? (durUs > 0 ? Math.min(fimUs, durUs) : fimUs) : durUs;
+            long spanUs = fimReal - Math.max(0, iniUs);
+            long inicial = spanUs > 0 ? (long) (spanUs / 1e6 * sr * Math.max(1, ch) * 1.05) + 8192 : (1L << 20);
+            float[] buf = new float[(int) Math.min(inicial, maxAmostras)];
+            int usados = 0;
+            boolean cortado = false;
+
+            dec = MediaCodec.createDecoderByType(mime);
             dec.configure(fmt, null, null, 0);
             dec.start();
 
-            java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream();
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             boolean entradaFim = false, saidaFim = false;
-            long maxBytes = (long) MAX_SEGUNDOS * sr * Math.max(1, ch) * 2L;
+            long primeiroPts = -1;
             while (!saidaFim) {
                 if (!entradaFim) {
                     int ie = dec.dequeueInputBuffer(10000);
                     if (ie >= 0) {
                         ByteBuffer ib = dec.getInputBuffer(ie);
                         int sz = ib == null ? -1 : ex.readSampleData(ib, 0);
-                        if (sz < 0) { dec.queueInputBuffer(ie, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); entradaFim = true; }
-                        else { dec.queueInputBuffer(ie, 0, sz, ex.getSampleTime(), 0); ex.advance(); }
+                        long t = sz < 0 ? 0 : ex.getSampleTime();
+                        if (sz < 0 || (fimUs > 0 && t > fimUs + 200000L)) { dec.queueInputBuffer(ie, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); entradaFim = true; }
+                        else { dec.queueInputBuffer(ie, 0, sz, t, 0); ex.advance(); }
                     }
                 }
                 int oe = dec.dequeueOutputBuffer(info, 10000);
@@ -282,33 +222,44 @@ final class EstudioAudio {
                     if (info.size > 0) {
                         ByteBuffer ob = dec.getOutputBuffer(oe);
                         if (ob != null) {
-                            byte[] pedaco = new byte[info.size];
+                            if (primeiroPts < 0) primeiroPts = info.presentationTimeUs;
                             ob.position(info.offset);
-                            ob.get(pedaco);
-                            pcm.write(pedaco);
+                            ob.limit(info.offset + info.size);
+                            ShortBuffer sb = ob.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+                            int n = sb.remaining();
+                            if ((long) usados + n > maxAmostras) { n = (int) Math.max(0, maxAmostras - usados); cortado = true; saidaFim = true; }
+                            if (usados + n > buf.length) buf = java.util.Arrays.copyOf(buf, (int) Math.min(maxAmostras, Math.max((long) usados + n, buf.length * 3L / 2)));
+                            for (int k = 0; k < n; k++) buf[usados++] = sb.get() / 32768f;
                         }
                     }
                     dec.releaseOutputBuffer(oe, false);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) saidaFim = true;
-                    if (pcm.size() > maxBytes) saidaFim = true;
+                    if (fimUs > 0 && info.presentationTimeUs > fimUs + 100000L) saidaFim = true;
                 } else if (oe == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     MediaFormat of = dec.getOutputFormat();
                     if (of.containsKey(MediaFormat.KEY_SAMPLE_RATE)) sr = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
                     if (of.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) ch = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
                 }
             }
-            dec.stop();
-            dec.release();
+            ch = Math.max(1, ch);
 
-            byte[] bytes = pcm.toByteArray();
-            ShortBuffer sb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
-            float[] f = new float[sb.remaining()];
-            for (int i = 0; i < f.length; i++) f[i] = sb.get(i) / 32768f;
+            // aparar com precisão: o seek cai antes do pedido e o fim passou um pouco
+            int quadros = usados / ch;
+            long ini = 0, fim = quadros;
+            if (primeiroPts >= 0) {
+                if (iniUs > 0) ini = Math.max(0, Math.min(quadros, (iniUs - primeiroPts) * sr / 1000000L));
+                if (fimUs > 0) fim = Math.max(ini, Math.min(quadros, (fimUs - primeiroPts) * sr / 1000000L));
+            }
+            if (iniUs > 0 && ini >= quadros) throw new Exception("O começo está depois do fim do áudio.");
+            float[] f = (ini == 0 && fim == quadros && buf.length == usados) ? buf
+                    : java.util.Arrays.copyOfRange(buf, (int) ini * ch, (int) fim * ch);
 
             Decodificado d = new Decodificado();
-            d.amostras = f; d.sampleRate = sr; d.canais = Math.max(1, ch);
+            d.amostras = f; d.sampleRate = sr; d.canais = ch;
+            d.limiteMin = cortado ? (int) (maxAmostras / ch / sr / 60) : 0;
             return d;
         } finally {
+            if (dec != null) { try { dec.stop(); } catch (Exception e) { /* nada */ } try { dec.release(); } catch (Exception e) { /* nada */ } }
             ex.release();
         }
     }
@@ -330,7 +281,7 @@ final class EstudioAudio {
         boolean mux0 = false;
 
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-        int total = x.length, lido = 0;
+        int total = x.length, lido = 0, ultimoPct = -1;
         boolean entradaFim = false, saidaFim = false;
         int porQuadro = ch * 1024;                       // alimenta ~1024 quadros por vez
 
@@ -367,12 +318,14 @@ final class EstudioAudio {
                 mux.start();
                 mux0 = true;
             }
-            if (total > 0) cb.progresso(74 + Math.min(20, (int) (lido / (double) total * 20)));
+            if (total > 0) { int pct = 74 + Math.min(20, (int) (lido / (double) total * 20)); if (pct != ultimoPct) { ultimoPct = pct; cb.progresso(pct); } }
         }
         enc.stop();
         enc.release();
-        try { mux.stop(); } catch (Exception e) { /* nada */ }
+        boolean fechou = true;
+        try { mux.stop(); } catch (Exception e) { fechou = false; }
         mux.release();
+        if (!fechou || !mux0) { saida.delete(); throw new Exception("Não consegui gravar o arquivo de áudio."); }
     }
 
     // ---------------------------------------------------------------- util

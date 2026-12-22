@@ -7,7 +7,7 @@
 const DIAG_LISTAS = {
   '1.52': [
     ['Arquivo do consulente (novo)', [
-      ['Em Ajustes, Arquivo do consulente: o resumo no alto diz o modelo e quantos itens estão marcados. "Ouvir o que o arquivo terá" fala a estrutura. Escolher Completo, Resumido ou Enxuto marca as caixas; mexer numa caixa passa o modelo para Personalizado.', 'testado no Chromium e pelo teste de acessibilidade; TalkBack não'],
+      ['Em Ajustes, Arquivo do consulente: o resumo no alto diz o modelo e quantos itens estão marcados. Escolher Completo, Resumido ou Enxuto marca as caixas; mexer numa caixa passa o modelo para Personalizado.', 'testado no Chromium e pelo teste de acessibilidade; TalkBack não'],
       ['Cada grupo (Conteúdo, Fechamento) tem Marcar todos e Desmarcar todos. Guardar como Meu modelo e voltar a ele depois.', 'testado no Chromium'],
       ['Preencha nome, frase e contatos. Na ficha de uma pessoa, escolha a ordem própria das consultas.', 'testado só na lógica (Node)'],
       ['Mande o PDF de uma pessoa com consultas repetidas: a pergunta e o título aparecem uma vez; mapa, sinastria e numerologia uma vez só, antes do caderno; o aviso de reflexão só no fim; rodapé "Nome, página N de M"; sem página em branco; sem "Ânima" no PDF.', 'montagem testada no Chromium; o PDF final no celular não'],

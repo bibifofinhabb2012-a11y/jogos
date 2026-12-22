@@ -4,7 +4,7 @@
 'use strict';
 
 const MPT_CHAVE = 'tarot.mapas';
-// Capitais: nome, UF, latitude, longitude (leste positivo), fuso padrão em horas, zona do banco de fusos.
+// Capitais (a lista curta do seletor; as outras cidades vêm de mapa-cidades.js pela busca): nome, UF, latitude, longitude (leste positivo), fuso padrão em horas, zona do banco de fusos.
 const MPT_LUGARES = [
   ['Rio Branco', 'AC', -9.97, -67.81, -5, 'America/Rio_Branco'], ['Maceió', 'AL', -9.67, -35.74, -3, 'America/Maceio'],
   ['Macapá', 'AP', 0.03, -51.07, -3, 'America/Belem'], ['Manaus', 'AM', -3.12, -60.02, -4, 'America/Manaus'],
@@ -57,6 +57,62 @@ function mptFusoDaZona(zona, y, m, d, h, mi) {
   } catch (e) { return null; }
 }
 
+/** Lugar escolhido: índice de capital ("24") ou "c" + código IBGE de uma cidade. Devolve [nome, UF, lat, lon, fuso padrão, zona] ou null. */
+function mptLugarDe(sel) {
+  if (typeof sel === 'string' && sel[0] === 'c' && typeof MPC_CIDADES !== 'undefined') {
+    const c = MPC_CIDADES.find((x) => 'c' + x[0] === sel);
+    if (!c) return null;
+    const zona = MPC_ZONAS[c[5]];
+    return [c[1], c[2], c[3], c[4], MPC_FUSO[zona] !== undefined ? MPC_FUSO[zona] : -3, zona];
+  }
+  return MPT_LUGARES[+sel] || null;
+}
+/** Garante que o seletor tenha a opção da cidade (para mapas guardados e para a busca). */
+function mptOpcaoDe(sel) {
+  const s = $('mp-lugar');
+  if (!sel || sel === 'outro' || sel[0] !== 'c' || Array.from(s.options).some((o) => o.value === sel)) return;
+  const L = mptLugarDe(sel); if (!L) return;
+  const o = document.createElement('option'); o.value = sel; o.textContent = L[0] + ', ' + L[1];
+  s.insertBefore(o, s.querySelector('option[value="outro"]'));
+}
+const mptSemAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+/** Busca cidades pelo nome (sem acento), com a sigla do estado opcional: "campinas sp". */
+function mptBuscarCidades(texto) {
+  if (typeof MPC_CIDADES === 'undefined') return [];
+  let t = mptSemAcento(texto), uf = '';
+  const m = t.match(/^(.*?)\s+([a-z]{2})$/);
+  if (m && MPC_CIDADES.some((c) => c[2].toLowerCase() === m[2])) { t = m[1]; uf = m[2]; }
+  if (!t) return [];
+  const ini = [], meio = [];
+  MPC_CIDADES.forEach((c) => {
+    if (uf && c[2].toLowerCase() !== uf) return;
+    const n = mptSemAcento(c[1]);
+    if (n === t || n.startsWith(t)) ini.push(c); else if (n.includes(t)) meio.push(c);
+  });
+  return ini.concat(meio);
+}
+function mptAcharCidade() {
+  const q = $('mp-busca').value, lista = $('mp-achadas'); lista.innerHTML = '';
+  if (!mptSemAcento(q)) { $('mp-busca-estado').textContent = 'Escreva o nome da cidade.'; falar('Escreva o nome da cidade.', true); return; }
+  const r = mptBuscarCidades(q), mostra = r.slice(0, 25);
+  mostra.forEach((c) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.textContent = c[1] + ', ' + c[2];
+    b.onclick = () => {
+      const v = 'c' + c[0]; mptOpcaoDe(v); $('mp-lugar').value = v; mptAlternarLugar();
+      lista.innerHTML = ''; $('mp-busca').value = ''; $('mp-busca-estado').textContent = '';
+      falar('Lugar escolhido: ' + c[1] + ', ' + c[2] + '.'); $('mp-lugar').focus();
+    };
+    li.appendChild(b); lista.appendChild(li);
+  });
+  const msg = !r.length ? 'Nenhuma cidade com esse nome. Confira a escrita, ou use Outro lugar, digitando latitude e longitude.'
+    : r.length === 1 ? 'Uma cidade encontrada.'
+    : r.length > mostra.length ? r.length + ' cidades encontradas. Mostrando as ' + mostra.length + ' primeiras; escreva mais letras ou a sigla do estado, por exemplo Campinas SP.'
+    : r.length + ' cidades encontradas.';
+  $('mp-busca-estado').textContent = msg; falar(msg);
+  if (r.length) { const b = lista.querySelector('button'); if (b) setTimeout(() => b.focus(), 150); }
+}
+
 const mptGraus = (p) => p.grau + (p.grau === 1 ? ' grau' : ' graus') + ' e ' + p.min + (p.min === 1 ? ' minuto' : ' minutos');
 const mptFusoFala = (f) => (f === 0 ? 'zero' : (f < 0 ? 'menos ' : 'mais ') + String(Math.abs(f)).replace('.', ' vírgula ')) + (Math.abs(f) === 1 ? ' hora' : ' horas');
 const MPT_SISTEMA = { placidus: 'Casas de Placidus.', iguais: 'Casas iguais, contadas a partir do Ascendente.', inteiras: 'Casas por signo inteiro: a casa 1 é o signo do Ascendente.', porfirio: 'Casas de Porfírio.' };
@@ -93,7 +149,8 @@ function mptLer(v) {
     fuso = mptNum(v.fuso, -12, 14);
     if (fuso == null || fuso === undefined) return { erro: 'Escreva o fuso em horas em relação a Greenwich, por exemplo menos 3. Inclua o horário de verão, se estava valendo.', campo: 'mp-fuso' };
   } else {
-    const L = MPT_LUGARES[+sel];
+    const L = mptLugarDe(sel);
+    if (!L) return { erro: 'Não achei o lugar escolhido. Escolha de novo na lista de lugares.', campo: 'mp-lugar' };
     lat = L[2]; lon = L[3]; lugarNome = L[0] + ', ' + L[1];
     if (v.fusoauto === 'auto') {
       const f = mptFusoDaZona(L[5], dt.y, dt.m, dt.d, hora == null ? 12 : hora, min == null ? 0 : min);
@@ -164,7 +221,7 @@ function mptLeitura(r) {
 
 function mptAlternarLugar() {
   const outro = $('mp-lugar').value === 'outro';
-  $('mp-c-lat').hidden = !outro; $('mp-c-lon').hidden = !outro;
+  $('mp-c-lat').hidden = !outro; $('mp-c-lon').hidden = !outro; $('mp-c-busca').hidden = outro;
   $('mp-c-fusoauto').hidden = outro;
   const manual = outro || $('mp-fusoauto').value === 'manual';
   $('mp-c-fuso').hidden = !manual;
@@ -211,7 +268,7 @@ function mptListarSalvos() {
     b.textContent = it.nome + ', ' + it.data;
     b.onclick = () => {
       $('mp-nome').value = it.nome.startsWith('Nascido em') ? '' : it.nome; $('mp-data').value = it.data; $('mp-hora').value = it.hora;
-      $('mp-semhora').checked = !!it.semhora; $('mp-lugar').value = it.lugar; $('mp-lat').value = it.lat; $('mp-lon').value = it.lon;
+      $('mp-semhora').checked = !!it.semhora; mptOpcaoDe(it.lugar); $('mp-lugar').value = it.lugar; $('mp-lat').value = it.lat; $('mp-lon').value = it.lon;
       $('mp-fusoauto').value = it.fusoauto; $('mp-fuso').value = it.fuso; $('mp-casas').value = it.casas || 'placidus';
       mptSemHora(); mptAlternarLugar(); mptCalcular(false);
     };
@@ -233,6 +290,8 @@ PREPARAR.mapa = () => {
 
 $('b-mapa').onclick = () => ir('mapa');
 $('mp-lugar').onchange = mptAlternarLugar;
+$('mp-buscar').onclick = mptAcharCidade;
+$('mp-busca').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); mptAcharCidade(); } });
 $('mp-fusoauto').onchange = mptAlternarLugar;
 $('mp-semhora').onchange = mptSemHora;
 $('mp-calcular').onclick = () => mptCalcular(true);

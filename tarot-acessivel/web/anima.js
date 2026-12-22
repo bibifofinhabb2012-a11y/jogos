@@ -231,6 +231,13 @@ function fraseBoasVindas() {
   return 'Bem-vindo(a) ao Ânima' + (nome ? ', ' + nome : '') + '.';
 }
 let aberturaFeita = false;
+/** Fim da abertura: o foco vai para o título, menos se a pessoa já estiver num controle ou num popup. */
+function focarInicio() {
+  const h = document.querySelector('#tela-inicio h1'), f = document.activeElement;
+  if (telaAtual !== 'inicio' || !h || dialogoAberto) return;
+  if (f && f.matches('button, input, select, textarea, a[href], [role="button"]') && f.getClientRects().length) return;
+  h.focus();
+}
 async function abertura() {
   const modo = CFG.abertura || 'completa';
   const visual = modo === 'completa' && !CFG.simples && !reduzirMovimento();
@@ -246,7 +253,7 @@ async function abertura() {
     aberturaFeita = true;
     if (!visual) return;
     ab.classList.add('saindo');
-    setTimeout(() => { ab.hidden = true; ab.classList.remove('saindo', 'tocando'); const h = document.querySelector('#tela-inicio h1'); if (telaAtual === 'inicio' && h) h.focus(); }, 700);
+    setTimeout(() => { ab.hidden = true; ab.classList.remove('saindo', 'tocando'); focarInicio(); }, 700);
   };
   ab.onpointerdown = terminar;
   // a animação começa junto com o toque do sino
@@ -279,7 +286,7 @@ PREPARAR.ajustes = () => {
   $('cf-oraculista-pdf').checked = CFG.oraculistaPdf !== false;
   $('cf-abertura').value = CFG.abertura || 'completa';
   $('cf-som-abertura').value = CFG.somAbertura || 'tigela-eletronica';
-  $('cf-volume-abertura').value = CFG.volumeAbertura;
+  $('cf-volume-abertura').value = CFG.volumeAbertura; valorFalado('cf-volume-abertura', porCento);
   $('cf-falar-boas-vindas').checked = CFG.falarBoasVindas !== false;
   $('cf-gestos').checked = CFG.gestos !== false;
   estadoMeuSom();
@@ -296,6 +303,7 @@ $('cf-ouvir-abertura').onclick = async () => {
   const d = await tocarSomAbertura();
   if (!d) falar(CFG.somAbertura === 'nenhum' ? 'Está escolhido Nenhum som.' : Number(CFG.volumeAbertura) === 0 ? 'O volume está em zero.' : 'Não consegui tocar este som.', true);
 };
+$('cf-volume-abertura').oninput = () => valorFalado('cf-volume-abertura', porCento);
 $('cf-volume-abertura').onchange = () => { CFG.volumeAbertura = Number($('cf-volume-abertura').value); salvarCfg(); tocarSomAbertura(); };
 $('cf-falar-boas-vindas').onchange = () => { CFG.falarBoasVindas = $('cf-falar-boas-vindas').checked; salvarCfg(); };
 $('cf-gestos').onchange = () => { CFG.gestos = $('cf-gestos').checked; salvarCfg(); };
@@ -407,14 +415,15 @@ function montarArtes() {
       const bTirar = document.createElement('button'); bTirar.className = 'perigo'; bTirar.textContent = 'Tirar a imagem do celular'; bTirar.setAttribute('aria-label', 'Tirar a imagem do celular de ' + a.nome);
       bTirar.onclick = () => {
         A.apagarArquivoPerfil(perfilId, a.id);
-        CFG.artes[a.id] = { modo: 'padrao', credito: arte(a.id).credito || '' }; salvarCfg(); aplicarAparencia(); montarArtes();
+        CFG.artes[a.id] = { modo: 'padrao', credito: arte(a.id).credito || '' }; salvarCfg(); aplicarAparencia(); montarArtes(); $(idSel).focus();
         falar('Imagem tirada. Voltou a arte do app.');
       };
       fs.appendChild(bTirar);
     }
     const idCred = 'arc-' + a.id;
-    const rc = document.createElement('label'); rc.htmlFor = idCred; rc.textContent = 'Arte por (nome de quem fez; aparece nos créditos)'; fs.appendChild(rc);
-    const cred = document.createElement('input'); cred.type = 'text'; cred.id = idCred; cred.autocomplete = 'off'; cred.value = atual.credito || '';
+    const rc = document.createElement('label'); rc.htmlFor = idCred; rc.dataset.rotulo = 'Arte por, ' + a.nome; rc.textContent = 'Arte por ';
+    const rce = document.createElement('span'); rce.id = idCred + '-exp'; rce.textContent = '(nome de quem fez; aparece nos créditos)'; rc.appendChild(rce); fs.appendChild(rc);
+    const cred = document.createElement('input'); cred.type = 'text'; cred.id = idCred; cred.setAttribute('aria-label', rc.dataset.rotulo); cred.setAttribute('aria-describedby', rce.id); cred.autocomplete = 'off'; cred.value = atual.credito || '';
     cred.onchange = () => { CFG.artes[a.id] = Object.assign({}, arte(a.id), { credito: cred.value.trim() }); salvarCfg(); };
     fs.appendChild(cred);
     caixa.appendChild(fs);

@@ -86,6 +86,9 @@ class Ponte {
     @JavascriptInterface public void chamadaAtiva(boolean sim) { tela.chamada(sim); }
     /** Na mesa, com a opção ligada: as teclas de volume vão para a página (window.teclaVolume). */
     @JavascriptInterface public void teclasVolume(boolean sim) { tela.teclasVolume = sim; }
+    /** Roda de ações: o botão Ações é nativo (menu de ações do TalkBack); a página manda a lista do momento. */
+    @JavascriptInterface public boolean rodaNativa() { return true; }
+    @JavascriptInterface public void rodaAtualizar(String json) { tela.runOnUiThread(() -> { if (tela.roda != null) tela.roda.atualizar(json); }); }
     /** TalkBack ligado: a página mostra todas as explicações; desligado, guarda atrás de um botão "?". */
     @JavascriptInterface public boolean leitorDeTela() { return tela.leitorLigado(); }
     /** Economia de bateria: tela a 60 quadros por segundo. */

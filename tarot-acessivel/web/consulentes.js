@@ -208,23 +208,25 @@ PREPARAR.consulente = () => {
   });
 };
 let csSalvoRelogio = 0;
-function csGravarFicha() {
+function csGravarFicha(avisar) {
   const c = csConsulente(csVendoC);
   if (!c || telaAtual !== 'consulente') return;
   const nome = $('cn-nome').value.trim();
   if (nome) c.nome = nome;
-  const d = $('cn-nasc').value.trim();
-  if (d) { const dt = clData(d); if (dt) c.nasc = dt.y + '-' + String(dt.m).padStart(2, '0') + '-' + String(dt.d).padStart(2, '0'); else { $('cn-salvo').textContent = 'Não entendi a data de nascimento. Escreva dia, mês e ano, por exemplo 25/03/1990.'; return; } } else c.nasc = '';
+  const d = $('cn-nasc').value.trim(), dt = clData(d);
+  const dataRuim = !!d && !dt; // data que não deu para entender: fica a que já estava guardada, e o resto é gravado
+  if (!d) c.nasc = ''; else if (dt) c.nasc = dt.y + '-' + String(dt.m).padStart(2, '0') + '-' + String(dt.d).padStart(2, '0');
   c.hora = $('cn-hora').value.trim(); c.lugar = $('cn-lugar').value.trim(); c.notas = $('cn-notas').value;
   csSalvarC();
   $('cn-titulo').textContent = c.nome;
-  $('cn-salvo').textContent = 'Salvo.';
+  if (avisar) $('cn-salvo').textContent = dataRuim ? 'Não entendi a data de nascimento. Escreva dia, mês e ano, por exemplo 25/03/1990. O resto foi salvo.' : 'Salvo.';
 }
+// digitando, grava em silêncio; ao sair do campo, avisa
 ['cn-nome', 'cn-nasc', 'cn-hora', 'cn-lugar', 'cn-notas'].forEach((id) => {
-  $(id).addEventListener('input', () => { clearTimeout(csSalvoRelogio); csSalvoRelogio = setTimeout(csGravarFicha, 700); });
-  $(id).addEventListener('change', () => { clearTimeout(csSalvoRelogio); csGravarFicha(); });
+  $(id).addEventListener('input', () => { $('cn-salvo').textContent = ''; clearTimeout(csSalvoRelogio); csSalvoRelogio = setTimeout(() => csGravarFicha(false), 700); });
+  $(id).addEventListener('change', () => { clearTimeout(csSalvoRelogio); csGravarFicha(true); });
 });
-$('cn-nova-consulta').onclick = () => { csGravarFicha(); csAbrirNova(csVendoC); };
+$('cn-nova-consulta').onclick = () => { csGravarFicha(false); csAbrirNova(csVendoC); };
 $('cn-apagar').onclick = async () => {
   const c = csConsulente(csVendoC);
   if (!c) return;

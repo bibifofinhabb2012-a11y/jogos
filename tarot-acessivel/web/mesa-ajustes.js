@@ -18,13 +18,14 @@
             n.replaceWith(s); s.appendChild(n);
           }
         });
-        const t = [...lb.querySelectorAll('.rotulo-texto')].map(textoDe).join(' ').trim();
+        const t = lb.dataset.rotulo || [...lb.querySelectorAll('.rotulo-texto')].map(textoDe).join(' ').trim();
         if (t && dentro.getAttribute('aria-label') !== t) dentro.setAttribute('aria-label', t);
         return;
       }
       const id = lb.htmlFor, c = id && document.getElementById(id);
       if (!c || c.hasAttribute('aria-labelledby')) return;
-      const t = textoDe(lb);
+      // data-rotulo: nome fixo, para o rótulo que mostra um número (o valor vai em aria-valuetext)
+      const t = lb.dataset.rotulo || textoDe(lb);
       if (!t) return;
       if (c.getAttribute('aria-label') !== t) c.setAttribute('aria-label', t);
       if (lb.getAttribute('aria-hidden') !== 'true') lb.setAttribute('aria-hidden', 'true');

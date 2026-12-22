@@ -292,10 +292,6 @@ ARQ_CONTATOS.forEach(([k]) => {
   $('arq-c-' + k).addEventListener('input', () => { arq().contatos[k] = $('arq-c-' + k).value; salvarCfg(); });
   $('arq-v-' + k).onchange = () => { arq().vai[k] = $('arq-v-' + k).checked; salvarCfg(); };
 });
-$('arq-ouvir').onclick = () => {
-  const x = typeof csArqCtx !== 'undefined' && csArqCtx ? csArqCtx : null;
-  falar(arqResumoFalado(x && x.c ? x.c : (csConsulente(csVendoC) || null), null, 'tudo') + ' Isto vale para a pessoa que você abriu por último.');
-};
 
 // ---------------------------------------------------------------- ordem própria de cada consulente (ficha)
 const arqPrepararFicha = PREPARAR.consulente;

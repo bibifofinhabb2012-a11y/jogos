@@ -278,7 +278,7 @@
   <div id="cnv-quem">
     <button type="button" id="cnv-jogar-agora" data-icone="cartas">Jogar agora, sem ficha. O que sair fica em Para mim.</button>
     <button type="button" id="cnv-consulente-abrir" data-icone="perfil">Consulente: escolher</button>
-    <dialog id="cnv-consulente-dialogo">
+    <dialog id="cnv-consulente-dialogo" aria-labelledby="cnv-consulente-dialogo-titulo">
       <h3 tabindex="-1" id="cnv-consulente-dialogo-titulo">Escolher consulente</h3>
       <div id="cnv-consulente-lista"></div>
       <button type="button" id="cnv-novo-abrir">Novo consulente</button>
@@ -292,7 +292,7 @@
   </div>
   <h3 id="cnv-oraculos-titulo">Quais oráculos</h3>
   <button type="button" id="cnv-oraculos-abrir" data-icone="cartas">Nenhum oráculo marcado. Dá para começar assim e adicionar depois.</button>
-  <dialog id="cnv-oraculos-dialogo">
+  <dialog id="cnv-oraculos-dialogo" aria-labelledby="cnv-dialogo-titulo">
     <h3 tabindex="-1" id="cnv-dialogo-titulo">Escolher oráculos</h3>
     <div id="cnv-lista"></div>
     <button type="button" class="principal" id="cnv-oraculos-fechar">Pronto</button>
@@ -366,7 +366,8 @@
     <select id="e-por-monte"><option value="1">1 carta</option><option value="2">2 cartas</option><option value="3" selected>3 cartas</option><option value="4">4 cartas</option><option value="5">5 cartas</option><option value="6">6 cartas</option><option value="europeu">Método europeu em cada monte: 1 arcano maior e menores</option></select>
     <label for="e-marca">O que marca cada monte na imagem</label>
     <select id="e-marca"><option value="cristais">Um cristal diferente em cada monte</option><option value="numeros">Números: 1, 2, 3...</option></select>
-    <label class="marca" id="e-sortear-caixa"><input type="checkbox" id="e-sortear"> Sortear os cristais a cada tiragem (desmarcado: sempre Ametista, Quartzo rosa, Citrino, Água-marinha, Esmeralda, Rubi)</label>
+    <label class="marca" id="e-sortear-caixa"><input type="checkbox" id="e-sortear" aria-describedby="e-sortear-exp"> Sortear os cristais a cada tiragem</label>
+    <p class="ajuda" id="e-sortear-exp">Desmarcado: sempre Ametista, Quartzo rosa, Citrino, Água-marinha, Esmeralda, Rubi.</p>
     <label class="marca" id="e-nome-cristal-caixa"><input type="checkbox" id="e-nome-cristal"> Escrever o nome do cristal embaixo dele</label>
     <label for="e-titulo-car">Título da capa (por exemplo: O que vem para você no amor; pode deixar vazio)</label>
     <input type="text" id="e-titulo-car" autocomplete="off">
@@ -494,10 +495,11 @@
     <textarea id="m-pergunta" rows="3"></textarea>
     <label class="marca"><input type="checkbox" id="m-pergunta-imagem"> Mandar a pergunta junto com a imagem (no texto da mensagem)</label>
   </details>
-  <label for="m-notas" data-op="notas">Anotações da leitura (só para você: não vão na imagem, no link nem no material)</label>
-  <textarea id="m-notas" rows="4" data-op="notas"></textarea>
+  <label for="m-notas" data-op="notas">Anotações da leitura</label>
+  <p class="ajuda" id="m-notas-exp" data-op="notas">Só para você: não vão na imagem, no link nem no material.</p>
+  <textarea id="m-notas" aria-describedby="m-notas-exp" rows="4" data-op="notas"></textarea>
   <button type="button" id="m-acoes-abrir">Ações da tiragem</button>
-  <dialog id="m-acoes-dialogo">
+  <dialog id="m-acoes-dialogo" aria-labelledby="m-acoes-dialogo-titulo">
     <h3 tabindex="-1" id="m-acoes-dialogo-titulo">Ações da tiragem</h3>
     <button class="principal" id="m-mandar" data-op="imagem">Mandar a imagem da tiragem</button>
     <label class="marca" data-op="imagem"><input type="checkbox" id="m-legenda"> Mandar junto a lista das cartas em texto</label>
@@ -611,7 +613,7 @@
   <h3>Páginas</h3>
   <ol class="lista" id="mt-paginas"></ol>
   <button type="button" id="mt-add-abrir">Adicionar página</button>
-  <dialog id="mt-add-dialogo">
+  <dialog id="mt-add-dialogo" aria-labelledby="mt-add-dialogo-titulo">
     <h3 tabindex="-1" id="mt-add-dialogo-titulo">Adicionar página</h3>
     <button id="mt-add-capa">Adicionar uma capa</button>
     <button id="mt-add-texto">Adicionar uma página de texto</button>
@@ -667,7 +669,8 @@
     <option value="centro">Centralizado</option>
   </select>
   <label class="marca"><input type="checkbox" id="mt-numeros"> Número da página no rodapé</label>
-  <label class="marca"><input type="checkbox" id="mt-assinatura"> Assinatura no rodapé (a mesma de Ajustes, Perfil e assinatura)</label>
+  <label class="marca"><input type="checkbox" id="mt-assinatura" aria-describedby="mt-assinatura-exp"> Assinatura no rodapé</label>
+  <p class="ajuda" id="mt-assinatura-exp">A mesma de Ajustes, Perfil e assinatura.</p>
   <h3>Conferir e arrumar</h3>
   <button id="mt-ver">Mostrar as páginas aqui (para quem enxerga conferir)</button>
   <div id="mt-previa" hidden></div>
@@ -730,10 +733,14 @@
   <h2 tabindex="-1">Adicionar um baralho</h2>
   <fieldset>
     <legend>Como montar o baralho</legend>
-    <label class="marca"><input type="radio" name="nb-jeito" value="ia" id="nb-jeito-ia"> Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta</label>
-    <label class="marca"><input type="radio" name="nb-jeito" value="visivel" id="nb-jeito-visivel"> Com ajuda visual: montagem do baralho. Quem enxerga tira a foto de cada carta com a câmera do celular, edita (recorta, gira, embeleza), põe o nome e passa para a próxima</label>
-    <label class="marca"><input type="radio" name="nb-jeito" value="pdf" id="nb-jeito-pdf"> De um arquivo PDF: as cartas saem das páginas do PDF (baralho para imprimir, ou cartas escaneadas)</label>
-    <label class="marca"><input type="radio" name="nb-jeito" value="vazio" id="nb-jeito-vazio"> Baralho vazio: crio só com o nome e vou adicionando carta por carta, com a câmera na tela, sem ajuda visual com a IA, ou com foto da galeria</label>
+    <label class="marca"><input type="radio" name="nb-jeito" value="ia" id="nb-jeito-ia" aria-describedby="nb-jeito-ia-exp"> Sem ajuda visual</label>
+    <p class="ajuda" id="nb-jeito-ia-exp">O app guia por som, tira a foto sozinho e a IA reconhece cada carta.</p>
+    <label class="marca"><input type="radio" name="nb-jeito" value="visivel" id="nb-jeito-visivel" aria-describedby="nb-jeito-visivel-exp"> Com ajuda visual: montagem do baralho</label>
+    <p class="ajuda" id="nb-jeito-visivel-exp">Quem enxerga tira a foto de cada carta com a câmera do celular, edita (recorta, gira, embeleza), põe o nome e passa para a próxima.</p>
+    <label class="marca"><input type="radio" name="nb-jeito" value="pdf" id="nb-jeito-pdf" aria-describedby="nb-jeito-pdf-exp"> De um arquivo PDF</label>
+    <p class="ajuda" id="nb-jeito-pdf-exp">As cartas saem das páginas do PDF (baralho para imprimir, ou cartas escaneadas).</p>
+    <label class="marca"><input type="radio" name="nb-jeito" value="vazio" id="nb-jeito-vazio" aria-describedby="nb-jeito-vazio-exp"> Baralho vazio</label>
+    <p class="ajuda" id="nb-jeito-vazio-exp">Você cria só com o nome e vai adicionando carta por carta, com a câmera na tela, sem ajuda visual com a IA, ou com foto da galeria.</p>
   </fieldset>
   <p class="ajuda explica" id="nb-explica"></p>
   <div id="nb-sem-chave" hidden>
@@ -803,7 +810,7 @@
   <div id="bd-meu">
     <h3>Fotos das cartas</h3>
     <button type="button" id="bd-fotos-abrir">Adicionar fotos</button>
-    <dialog id="bd-fotos-dialogo">
+    <dialog id="bd-fotos-dialogo" aria-labelledby="bd-fotos-dialogo-titulo">
       <h3 tabindex="-1" id="bd-fotos-dialogo-titulo">Adicionar fotos</h3>
       <button id="bd-sozinha">Fotografar sem ajuda visual (o app guia por som e a IA lê o nome de cada carta)</button>
       <button id="bd-visivel">Tirar fotos com ajuda visual: montagem do baralho (câmera do celular, editar cada foto, próxima carta)</button>
@@ -815,7 +822,7 @@
     </dialog>
     <h3>Este baralho</h3>
     <button type="button" id="bd-acoes-abrir">Ações do baralho</button>
-    <dialog id="bd-acoes-dialogo">
+    <dialog id="bd-acoes-dialogo" aria-labelledby="bd-acoes-dialogo-titulo">
       <h3 tabindex="-1" id="bd-acoes-dialogo-titulo">Ações do baralho</h3>
       <button id="bd-renomear">Mudar o nome do baralho</button>
       <button id="bd-adicionar">Adicionar uma carta só com o nome</button>
@@ -831,8 +838,9 @@
     <p class="ajuda explica">Este baralho vem com o app. Dá para mudar o nome de cada carta.</p>
     <button id="bd-restaurar">Voltar aos nomes originais</button>
   </div>
-  <label for="bd-tiragem">Tiragem padrão deste baralho (já vem escolhida na Nova tiragem)</label>
-  <select id="bd-tiragem"></select>
+  <label for="bd-tiragem">Tiragem padrão deste baralho</label>
+  <p class="ajuda" id="bd-tiragem-exp">Já vem escolhida na Nova tiragem.</p>
+  <select id="bd-tiragem" aria-describedby="bd-tiragem-exp"></select>
   <h3>Cartas</h3>
   <ol class="lista" id="bd-cartas"></ol>
   <button class="voltar">Voltar</button>
@@ -856,7 +864,7 @@
     <div id="ct-ajustes">
       <button type="button" id="ct-ajustes-abrir">Ajustar a foto</button>
     </div>
-    <dialog id="ct-ajustes-dialogo">
+    <dialog id="ct-ajustes-dialogo" aria-labelledby="ct-ajustes-dialogo-titulo">
       <h3 tabindex="-1" id="ct-ajustes-dialogo-titulo">Ajustar a foto</h3>
       <p class="ajuda" id="ct-foto-info"></p>
       <button id="ct-conferir">Conferir com a IA se a carta está inteira na foto</button>
@@ -888,13 +896,13 @@
       </select>
       <details>
         <summary>Cortar à mão</summary>
-        <label for="ct-c-e">Cortar da esquerda: <span id="ct-v-e">0</span>%</label>
+        <label for="ct-c-e" data-rotulo="Cortar da esquerda">Cortar da esquerda: <span id="ct-v-e">0</span>%</label>
         <input type="range" id="ct-c-e" min="0" max="40" value="0">
-        <label for="ct-c-d">Cortar da direita: <span id="ct-v-d">0</span>%</label>
+        <label for="ct-c-d" data-rotulo="Cortar da direita">Cortar da direita: <span id="ct-v-d">0</span>%</label>
         <input type="range" id="ct-c-d" min="0" max="40" value="0">
-        <label for="ct-c-c">Cortar de cima: <span id="ct-v-c">0</span>%</label>
+        <label for="ct-c-c" data-rotulo="Cortar de cima">Cortar de cima: <span id="ct-v-c">0</span>%</label>
         <input type="range" id="ct-c-c" min="0" max="40" value="0">
-        <label for="ct-c-b">Cortar de baixo: <span id="ct-v-b">0</span>%</label>
+        <label for="ct-c-b" data-rotulo="Cortar de baixo">Cortar de baixo: <span id="ct-v-b">0</span>%</label>
         <input type="range" id="ct-c-b" min="0" max="40" value="0">
         <button id="ct-aplicar">Aplicar o corte</button>
       </details>
@@ -928,7 +936,8 @@
     <button class="principal" id="so-tirar">Tirar a foto agora</button>
     <button id="so-lanterna">Ligar a lanterna</button>
     <label class="marca" id="so-ia-caixa"><input type="checkbox" id="so-ia"> Ler o nome com a IA depois de fotografar</label>
-    <label class="marca"><input type="checkbox" id="so-endireitar"> Recortar e endireitar a carta na foto (desligado: a foto fica como sai da câmera, sem cortar nada)</label>
+    <label class="marca"><input type="checkbox" id="so-endireitar" aria-describedby="so-endireitar-exp"> Recortar e endireitar a carta na foto</label>
+    <p class="ajuda" id="so-endireitar-exp">Desligado: a foto fica como sai da câmera, sem cortar nada.</p>
     <button id="so-app-camera">Usar o app de câmera do celular (as cartas sem foto, uma depois da outra)</button>
     <label class="marca" id="so-dicas-caixa" hidden><input type="checkbox" id="so-dicas"> Dicas faladas de enquadramento (carta inteira, mais perto...)</label>
   </div>
@@ -989,21 +998,21 @@
       <legend>Girar</legend>
       <button id="mt-girar-esq">Girar para a esquerda</button>
       <button id="mt-girar-dir">Girar para a direita</button>
-      <label for="mt-fino">Endireitar aos pouquinhos: <span id="mt-fino-valor">0</span> graus</label>
+      <label for="mt-fino" data-rotulo="Endireitar aos pouquinhos">Endireitar aos pouquinhos: <span id="mt-fino-valor">0</span> graus</label>
       <input type="range" id="mt-fino" min="-15" max="15" step="0.5" value="0">
     </fieldset>
     <fieldset>
       <legend>Embelezar</legend>
       <button id="mt-embelezar">Embelezar automaticamente</button>
-      <label for="mt-brilho">Brilho: <span id="mt-brilho-valor">0</span></label>
+      <label for="mt-brilho" data-rotulo="Brilho">Brilho: <span id="mt-brilho-valor">0</span></label>
       <input type="range" id="mt-brilho" min="-50" max="50" step="1" value="0">
-      <label for="mt-contraste">Contraste: <span id="mt-contraste-valor">0</span></label>
+      <label for="mt-contraste" data-rotulo="Contraste">Contraste: <span id="mt-contraste-valor">0</span></label>
       <input type="range" id="mt-contraste" min="-50" max="50" step="1" value="0">
-      <label for="mt-saturacao">Cores (saturação): <span id="mt-saturacao-valor">0</span></label>
+      <label for="mt-saturacao" data-rotulo="Cores (saturação)">Cores (saturação): <span id="mt-saturacao-valor">0</span></label>
       <input type="range" id="mt-saturacao" min="-50" max="50" step="1" value="0">
-      <label for="mt-calor">Tom (frio ou quente): <span id="mt-calor-valor">0</span></label>
+      <label for="mt-calor" data-rotulo="Tom (frio ou quente)">Tom (frio ou quente): <span id="mt-calor-valor">0</span></label>
       <input type="range" id="mt-calor" min="-30" max="30" step="1" value="0">
-      <label for="mt-nitidez">Nitidez: <span id="mt-nitidez-valor">0</span></label>
+      <label for="mt-nitidez" data-rotulo="Nitidez">Nitidez: <span id="mt-nitidez-valor">0</span></label>
       <input type="range" id="mt-nitidez" min="0" max="100" step="5" value="0">
     </fieldset>
     <button id="mt-desfazer">Desfazer as edições (voltar à foto como foi tirada)</button>
@@ -1072,8 +1081,9 @@
   <button id="cf-perfis" data-icone="perfil">Perfis de oraculista: mudar o nome, trocar ou criar</button>
   <label for="cf-assinatura">Assinatura no pé da imagem (seu nome ou do seu atendimento; pode deixar vazio)</label>
   <input type="text" id="cf-assinatura" autocomplete="off">
-  <label for="cf-marca">Marca d'água: a assinatura repetida na diagonal por cima da imagem inteira, clarinha, para ninguém cortar e postar como se fosse seu (vale para as imagens, o carrossel e o PDF)</label>
-  <select id="cf-marca">
+  <label for="cf-marca">Marca d'água</label>
+  <p class="ajuda" id="cf-marca-exp">A assinatura repetida na diagonal por cima da imagem inteira, clarinha, para ninguém cortar e postar como se fosse seu. Vale para as imagens, o carrossel e o PDF.</p>
+  <select id="cf-marca" aria-describedby="cf-marca-exp">
     <option value="nenhuma">Sem marca d'água</option>
     <option value="discreta">Discreta: bem clara e espaçada, quase não aparece</option>
     <option value="forte">Forte: mais visível e mais junta, difícil de apagar</option>
@@ -1085,7 +1095,6 @@
   <h2 tabindex="-1" id="aj-arquivo-titulo">Arquivo do consulente</h2>
   <p class="ajuda">Aqui você escolhe uma vez o que vai no arquivo do consulente. Ao mandar o PDF ou o texto, o app já sabe o que levar e não pergunta nada. Suas anotações nunca vão no arquivo.</p>
   <p id="arq-resumo" class="ajuda"></p>
-  <button class="principal" id="arq-ouvir" data-icone="som">Ouvir o que o arquivo terá</button>
   <h3>Modelo</h3>
   <label for="arq-modelo">Modelo em uso</label>
   <select id="arq-modelo"></select>
@@ -1318,8 +1327,9 @@
   <input type="text" id="cf-mp-token" autocomplete="off" spellcheck="false">
   <button id="cf-mp-testar">Testar o token</button>
   <button id="cf-mp-obter" data-icone="link">Abrir o painel do Mercado Pago no navegador</button>
-  <label for="cf-cobranca-jeito">Jeito de cobrar que vem escolhido (cada tiragem lembra o último que você usou nela)</label>
-  <select id="cf-cobranca-jeito" data-padrao="pix"><option value="pix">Pix manual</option><option value="mp">Mercado Pago</option></select>
+  <label for="cf-cobranca-jeito">Jeito de cobrar que vem escolhido</label>
+  <p class="ajuda" id="cf-cobranca-jeito-exp">Cada tiragem lembra o último que você usou nela.</p>
+  <select id="cf-cobranca-jeito" aria-describedby="cf-cobranca-jeito-exp" data-padrao="pix"><option value="pix">Pix manual</option><option value="mp">Mercado Pago</option></select>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1401,7 +1411,7 @@
   <h3 id="pf-titulo-uso">Perfil em uso</h3>
   <button type="button" id="pf-acoes-abrir">Ações do perfil</button>
   <label class="marca"><input type="checkbox" id="pf-perguntar"> Perguntar quem vai atender toda vez que abrir o app</label>
-  <dialog id="pf-acoes-dialogo">
+  <dialog id="pf-acoes-dialogo" aria-labelledby="pf-acoes-dialogo-titulo">
     <h3 tabindex="-1" id="pf-acoes-dialogo-titulo">Ações do perfil</h3>
     <button id="pf-renomear">Mudar o nome do(a) oraculista deste perfil</button>
     <button id="pf-duplicar">Fazer uma cópia deste perfil (para usar de modelo)</button>
@@ -1424,7 +1434,8 @@
 <section class="tela" id="tela-aparencia" hidden>
   <h2 tabindex="-1">Aparência e artes</h2>
   <p class="ajuda explica" id="ap-explica"></p>
-  <label class="marca"><input type="checkbox" id="ap-simples"> Modo simples: sem enfeites, sem animações e com fundo liso. Todas as funções continuam.</label>
+  <label class="marca"><input type="checkbox" id="ap-simples" aria-describedby="ap-simples-exp"> Modo simples</label>
+  <p class="ajuda" id="ap-simples-exp">Sem enfeites, sem animações e com fundo liso. Todas as funções continuam.</p>
   <h3>Estilo</h3>
   <label for="ap-tema">Cores</label>
   <select id="ap-tema"></select>
@@ -1539,7 +1550,7 @@
 
 </div>
 
-<dialog id="dialogo">
+<dialog id="dialogo" aria-labelledby="dlg-texto">
   <form method="dialog">
     <p id="dlg-texto"></p>
     <div id="dlg-campo-caixa" hidden>
@@ -1615,7 +1626,7 @@
   <div id="mp-c-lat" hidden><label for="mp-lat">Latitude em graus decimais. Sul tem sinal de menos (por exemplo -23.55)</label><input type="text" inputmode="text" id="mp-lat" autocomplete="off"></div>
   <div id="mp-c-lon" hidden><label for="mp-lon">Longitude em graus decimais. Oeste tem sinal de menos (por exemplo -46.63)</label><input type="text" inputmode="text" id="mp-lon" autocomplete="off"></div>
   <div id="mp-c-fusoauto"><label for="mp-fusoauto">Fuso horário</label><select id="mp-fusoauto"><option value="auto">Automático pelo lugar, com o horário de verão da época</option><option value="manual">Digitar o fuso</option></select></div>
-  <div id="mp-c-fuso" hidden><label for="mp-fuso">Fuso em horas em relação a Greenwich, já com horário de verão se valia (por exemplo -3)</label><input type="text" inputmode="text" id="mp-fuso" autocomplete="off" value="-3"></div>
+  <div id="mp-c-fuso" hidden><label for="mp-fuso">Fuso em horas em relação a Greenwich</label><p class="ajuda" id="mp-fuso-exp">Já com horário de verão, se valia. Por exemplo -3.</p><input type="text" inputmode="text" id="mp-fuso" aria-describedby="mp-fuso-exp" autocomplete="off" value="-3"></div>
   <div id="mp-c-casas"><label for="mp-casas">Sistema de casas</label><select id="mp-casas"><option value="placidus">Placidus (o mais usado)</option><option value="iguais">Casas iguais, a partir do Ascendente</option><option value="inteiras">Signo inteiro</option><option value="porfirio">Porfírio</option></select></div>
   <button class="principal" id="mp-calcular">Calcular o mapa</button>
   <div id="mp-resultado" hidden>

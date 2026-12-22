@@ -192,11 +192,10 @@ function csAbrirNova(consulenteId) {
 function csDesenharLista() {
   const caixa = $('cnv-lista'); caixa.innerHTML = '';
   CS_ORACULOS.forEach((o) => {
-    const l = document.createElement('label'), k = document.createElement('input'), s = document.createElement('span');
+    const l = document.createElement('label'), k = document.createElement('input');
     l.className = 'marca'; k.type = 'checkbox'; k.checked = csMarcados.has(o.id);
     k.onchange = () => { if (k.checked) csMarcados.add(o.id); else csMarcados.delete(o.id); csContagem(); };
-    s.textContent = ' ' + csNomeOraculo(o.id) + '. ' + o.desc;
-    l.appendChild(k); l.appendChild(s); caixa.appendChild(l);
+    l.appendChild(k); l.appendChild(document.createTextNode(' ' + csNomeOraculo(o.id) + '. ' + o.desc)); caixa.appendChild(l);
   });
   csContagem();
 }
@@ -309,11 +308,17 @@ function csDesenharItem(q, x) {
     if (!caixaImg.hidden) { caixaImg.hidden = true; bi.textContent = 'Mostrar a imagem'; return; }
     if (!carregada) {
       bi.disabled = true;
-      (await csCanvasesDe(x)).forEach((cv) => {
-        const im = document.createElement('img'); im.src = cv.toDataURL('image/jpeg', 0.85); im.alt = ''; im.setAttribute('aria-hidden', 'true');
-        im.style.cssText = 'display:block;max-width:100%;height:auto;margin:8px auto;border-radius:8px'; caixaImg.appendChild(im);
-      });
-      bi.disabled = false; carregada = true;
+      try {
+        (await csCanvasesDe(x)).forEach((cv) => {
+          const im = document.createElement('img'); im.src = cv.toDataURL('image/jpeg', 0.85); im.alt = ''; im.setAttribute('aria-hidden', 'true');
+          im.style.cssText = 'display:block;max-width:100%;height:auto;margin:8px auto;border-radius:8px'; caixaImg.appendChild(im);
+        });
+        carregada = true;
+      } catch (e) {
+        caixaImg.innerHTML = ''; // sem metade das imagens: a próxima tentativa começa do zero
+        falar('Não consegui montar a imagem: ' + ((e && e.message) || e), true);
+        return;
+      } finally { bi.disabled = false; }
     }
     caixaImg.hidden = false; bi.textContent = 'Esconder a imagem';
   };
@@ -357,7 +362,7 @@ PREPARAR.consulta = () => {
     : (q.encerrada ? 'Consulta encerrada em ' + csData(q.encerrada) + '. ' : 'Consulta em andamento. ') + csPlural(itens.length, 'resultado', 'resultados') + '.';
   const lem = csLembreteDe(q);
   $('cc-lembrete-caixa').hidden = !lem;
-  if (lem) { $('cc-lembrete').textContent = lem.proxima.trim(); $('cc-lembrete-ok').onclick = () => { lem.proximaFeita = true; csSalvarQ(); $('cc-lembrete-caixa').hidden = true; falar('Lembrete apagado.'); }; }
+  if (lem) { $('cc-lembrete').textContent = lem.proxima.trim(); $('cc-lembrete-ok').onclick = () => { lem.proximaFeita = true; csSalvarQ(); $('cc-lembrete-caixa').hidden = true; $('cc-titulo').focus(); falar('Lembrete apagado.'); }; }
   const rot = $('cc-roteiro'); rot.innerHTML = '';
   csOraculosDe(q).forEach((id) => {
     const o = CS_ORACULOS.find((x) => x.id === id);
@@ -408,7 +413,7 @@ $('cc-encerrar').onclick = () => {
   if (consultaAtivaId === q.id) csDefinirAtiva(null);
   if (guardado(CS_ANT, null) === q.id) guardar(CS_ANT, null);
   pilha.length = 0; pilha.push('inicio');
-  PREPARAR.consulta();
+  PREPARAR.consulta(); $('cc-titulo').focus();
   falar('Consulta encerrada. Ela continua guardada em Consulentes. Para mandar o arquivo, toque em Mandar o arquivo.');
 };
 $('cc-apagar').onclick = async () => {

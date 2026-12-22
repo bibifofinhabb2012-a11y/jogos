@@ -147,6 +147,9 @@ function falarNoPopup(texto, urgente) {
 // as regiões já existem antes de abrir o popup, para o leitor de tela perceber a primeira fala
 document.querySelectorAll('dialog').forEach((d) => { regiaoDoPopup(d, false); regiaoDoPopup(d, true); });
 window.aviso = (t) => falar(t);
+/** Valor falado de um controle deslizante: só em aria-valuetext, nunca no nome. */
+function valorFalado(id, texto) { $(id).setAttribute('aria-valuetext', texto($(id).value)); }
+const porCento = (v) => v + ' por cento';
 
 // ---------------------------------------------------------------- Diálogo (prompt e confirm não funcionam na WebView)
 function perguntar(texto, opcoes) {
@@ -162,6 +165,10 @@ function perguntar(texto, opcoes) {
     $('dlg-campo').hidden = !!opcoes.longo; $('dlg-area').hidden = !opcoes.longo;
     $('dlg-area').value = opcoes.valor || '';
     $('dlg-rotulo').htmlFor = campoId;
+    // já aqui, antes do foco: a união de rótulos (mesa-ajustes.js) só chega depois
+    $(campoId).setAttribute('aria-label', opcoes.rotulo || 'Texto');
+    // com campo, a pergunta é o nome do diálogo; sem campo, o foco já vai para a pergunta e o nome não a repete
+    if (opcoes.campo) { d.removeAttribute('aria-label'); d.setAttribute('aria-labelledby', 'dlg-texto'); } else { d.removeAttribute('aria-labelledby'); d.setAttribute('aria-label', 'Confirmação'); }
     $('dlg-sim').textContent = opcoes.sim || 'Confirmar';
     $('dlg-nao').textContent = opcoes.nao || 'Cancelar';
     d.returnValue = '';
@@ -567,7 +574,7 @@ function atualizarEscolha() {
   const europeuNoMonte = t.montes && $('e-por-monte').value === 'europeu';
   $('e-europeu').hidden = !(t.europeu || europeuNoMonte);
   const cristais = $('e-marca').value === 'cristais';
-  $('e-sortear-caixa').hidden = !cristais; $('e-nome-cristal-caixa').hidden = !cristais;
+  $('e-sortear-caixa').hidden = !cristais; $('e-sortear-exp').hidden = !cristais; $('e-nome-cristal-caixa').hidden = !cristais;
   const b = acharBaralho($('e-baralho').value);
   const m = montarTiragem();
   let ex = m.explica || '';
@@ -2457,7 +2464,7 @@ PREPARAR.carta = () => {
   $('ct-descer').disabled = cartaAberta === b.cartas.length - 1;
   const aj = c.ajuste || {};
   const corte = aj.corte || {};
-  ['e', 'd', 'c', 'b'].forEach((k) => { $('ct-c-' + k).value = corte[k] || 0; $('ct-v-' + k).textContent = corte[k] || 0; });
+  ['e', 'd', 'c', 'b'].forEach((k) => { $('ct-c-' + k).value = corte[k] || 0; $('ct-v-' + k).textContent = corte[k] || 0; valorFalado('ct-c-' + k, porCento); });
   $('ct-folga').value = String(aj.folga === undefined ? 3.5 : aj.folga);
   if (!$('ct-folga').value) $('ct-folga').value = '3.5';
   $('ct-brilho').value = String(aj.brilho || 0); if (!$('ct-brilho').value) $('ct-brilho').value = '0';
@@ -2584,7 +2591,7 @@ window.fotoConferida = (json, erro) => {
 $('ct-girar-e').onclick = () => { emSequencia = false; ajustar((a) => { a.giro = (a.giro + 270) % 360; }); falar('Girando.'); };
 $('ct-girar-d').onclick = () => { emSequencia = false; ajustar((a) => { a.giro = (a.giro + 90) % 360; }); falar('Girando.'); };
 $('ct-auto').onclick = () => { emSequencia = false; ajustar((a) => { a.auto = true; a.inteira = false; a.corte = { e: 0, d: 0, c: 0, b: 0 }; }); falar('Procurando a carta na foto.'); };
-['e', 'd', 'c', 'b'].forEach((k) => { $('ct-c-' + k).oninput = () => { $('ct-v-' + k).textContent = $('ct-c-' + k).value; }; });
+['e', 'd', 'c', 'b'].forEach((k) => { $('ct-c-' + k).oninput = () => { $('ct-v-' + k).textContent = $('ct-c-' + k).value; valorFalado('ct-c-' + k, porCento); }; });
 $('ct-aplicar').onclick = () => {
   emSequencia = false;
   ajustar((a) => { a.auto = false; a.corte = { e: +$('ct-c-e').value, d: +$('ct-c-d').value, c: +$('ct-c-c').value, b: +$('ct-c-b').value }; });

@@ -572,6 +572,7 @@ PREPARAR['aj-sons-oraculos'] = () => {
   const s = somCfg();
   $('sn-ligado').checked = s.ligado; $('sn-entrada').checked = !!s.entrada;
   $('sn-vol-ef').value = String(s.volEfeitos); $('sn-vol-amb').value = String(s.volAmbiente);
+  valorFalado('sn-vol-ef', porCento); valorFalado('sn-vol-amb', porCento);
   const lista = $('sn-lista');
   const abertos = new Set(detalhesAbertosEm(lista));
   lista.innerHTML = '';
@@ -580,6 +581,7 @@ PREPARAR['aj-sons-oraculos'] = () => {
 };
 $('sn-ligado').onchange = () => { somCfg().ligado = $('sn-ligado').checked; salvarCfg(); if (!$('sn-ligado').checked) somAmbParar(0.5); falar($('sn-ligado').checked ? 'Sons dos oráculos ligados.' : 'Sons dos oráculos desligados.'); };
 $('sn-entrada').onchange = () => { somCfg().entrada = $('sn-entrada').checked; salvarCfg(); };
+['sn-vol-ef', 'sn-vol-amb'].forEach((id) => { $(id).oninput = () => valorFalado(id, porCento); });
 $('sn-vol-ef').onchange = () => { somCfg().volEfeitos = Number($('sn-vol-ef').value); salvarCfg(); somOraculo('mais', 'ouvir', { receita: 'nota' }); };
 $('sn-vol-amb').onchange = () => {
   somCfg().volAmbiente = Number($('sn-vol-amb').value); salvarCfg();

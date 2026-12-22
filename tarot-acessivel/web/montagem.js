@@ -340,19 +340,25 @@
     if (h > c.h) { h = c.h; w = h * rf; }
     MT.ed.corte = { x: lim(cx - w / 2, 0, 1 - w), y: lim(cy - h / 2, 0, 1 - h), w, h };
   }
+  // o número vai só no valor do controle; o nome fica fixo (data-rotulo no index.html)
+  const comSinal = (v) => String(v).replace('-', 'menos ').replace('.', ',');
+  function falarValor(k) {
+    valorFalado('mt-' + k, (v) => k === 'fino' ? comSinal(v) + (Math.abs(v) > 0 && Math.abs(v) < 2 ? ' grau' : ' graus') : k === 'nitidez' ? v + ' de 100' : comSinal(v));
+  }
   function mostrarValores() {
     const e = MT.ed;
     for (const k of ['brilho', 'contraste', 'saturacao', 'calor', 'nitidez', 'fino']) {
       $('mt-' + k).value = e[k];
       $('mt-' + k + '-valor').textContent = String(e[k]).replace('.', ',');
+      falarValor(k);
     }
     $('mt-proporcao').value = String(e.proporcao || 0);
     $('mt-tamanho').value = String(e.tamanho === undefined ? 1600 : e.tamanho);
   }
   for (const k of ['brilho', 'contraste', 'saturacao', 'calor', 'nitidez']) {
-    $('mt-' + k).addEventListener('input', () => { MT.ed[k] = +$('mt-' + k).value; $('mt-' + k + '-valor').textContent = MT.ed[k]; depois(refazerCores); });
+    $('mt-' + k).addEventListener('input', () => { MT.ed[k] = +$('mt-' + k).value; $('mt-' + k + '-valor').textContent = MT.ed[k]; falarValor(k); depois(refazerCores); });
   }
-  $('mt-fino').addEventListener('input', () => { MT.ed.fino = +$('mt-fino').value; $('mt-fino-valor').textContent = String(MT.ed.fino).replace('.', ','); depois(refazerPrevia); });
+  $('mt-fino').addEventListener('input', () => { MT.ed.fino = +$('mt-fino').value; $('mt-fino-valor').textContent = String(MT.ed.fino).replace('.', ','); falarValor('fino'); depois(refazerPrevia); });
   $('mt-proporcao').onchange = () => {
     MT.ed.proporcao = +$('mt-proporcao').value; encaixarProporcao(); desenhar();
     falar(MT.ed.proporcao ? 'Formato escolhido. O quadro de recorte segue esse formato.' : 'Recorte livre.');

@@ -28,7 +28,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'web', 'index.html');
   conf('Próxima mostra a cena 2', /Cena 2 de 3/.test(await ev(() => $('nav-cenas-pos').textContent)) && await foco() === 'nav-cenas-prox', await foco());
   // toque longo na cena 2 -> mover para antes
   await pg.locator('#clipe-c2').dispatchEvent('contextmenu');
-  conf('janela com 6 ações', (await pg.locator('#ap-lista button').count()) === 6);
+  conf('janela com 8 ações', (await pg.locator('#ap-lista button').count()) === 8);
   await acao('Mover para antes');
   conf('moveu', await nomes() === 'c2,c1,c3', await nomes()); conf('foco ficou na cena', await foco() === 'clipe-c2', await foco());
   // desfazer diz o quê

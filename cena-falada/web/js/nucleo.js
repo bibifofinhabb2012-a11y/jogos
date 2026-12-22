@@ -165,7 +165,8 @@ function desfazer() {
   Object.keys(P).forEach(k => delete P[k]);
   Object.assign(P, antigo);
   salvar();
-  anunciar(rot ? 'Desfeito: ' + rot + '.' : 'Desfeito.');
+  const resta = h.length;
+  anunciar((rot ? 'Desfeito: ' + rot + '.' : 'Desfeito.') + (resta ? ' Ainda dá para desfazer ' + resta + (resta === 1 ? ' mudança.' : ' mudanças.') : ' Não há mais nada para desfazer.'));
   return true;
 }
 

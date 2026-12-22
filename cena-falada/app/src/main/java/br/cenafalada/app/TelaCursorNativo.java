@@ -47,7 +47,7 @@ public class TelaCursorNativo extends ComponentActivity {
     private ExoPlayer tocador;
     private Uri audioUri;
     private long duracaoMs = 0;
-    private long passoMs = 1000; // fino (1s) por padrão; alterna pra 5000 (grande)
+    private long passoMs = 1000; // 1 s por padrão; veja PASSOS
     private boolean tocando = false;
     private boolean ouvirAoMover = true;
     private boolean cortando = false;
@@ -171,6 +171,8 @@ public class TelaCursorNativo extends ComponentActivity {
                 if (ESTADO_FALADO && Build.VERSION.SDK_INT >= 30 && barra.isEnabled()) info.setStateDescription(falarTempo(barra.getProgress()));
                 java.util.List<Object[]> as = acoes();
                 info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACAO_PASSO_MAIS, "Aumentar o passo, agora " + nomePasso(passoMs)));
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACAO_PASSO_MENOS, "Diminuir o passo"));
                 for (int k = 0; k < as.size(); k++)
                     info.addAction(new AccessibilityNodeInfo.AccessibilityAction(BASE_ACAO + k, (String) as.get(k)[0]));
             }
@@ -178,6 +180,8 @@ public class TelaCursorNativo extends ComponentActivity {
                 java.util.List<Object[]> as = acoes();
                 int k = acao - BASE_ACAO;
                 if (k >= 0 && k < as.size()) { ((Runnable) as.get(k)[1]).run(); return true; }
+                if (acao == ACAO_PASSO_MAIS) { mudarPasso(1); return true; }
+                if (acao == ACAO_PASSO_MENOS) { mudarPasso(-1); return true; }
                 if (acao == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) { irPara(barra.getProgress() + passoMs, true); return true; }
                 if (acao == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) { irPara(barra.getProgress() - passoMs, true); return true; }
                 // Alguns caminhos do TalkBack mandam a posição pronta em vez de "um passo pra lá".
@@ -478,14 +482,32 @@ public class TelaCursorNativo extends ComponentActivity {
 
     // ---------- controles ----------
 
-    private void alternarPasso() {
-        passoMs = passoMs == 1000 ? 5000 : 1000;
-        atualizarRotulos();
-        btPasso.announceForAccessibility("Passo de " + (passoMs == 1000 ? "1 segundo" : "5 segundos") + ".");
+    /** Escada de passos do cursor: do ajuste fino depois de dividir (100 milésimos) até pular 1 minuto. */
+    private static final long[] PASSOS = {100, 1000, 10000, 30000, 60000};
+    private static final int ACAO_PASSO_MAIS = BASE_ACAO + 0x80, ACAO_PASSO_MENOS = BASE_ACAO + 0x81;
+
+    private static String nomePasso(long ms) {
+        if (ms < 1000) return ms + " milésimos";
+        if (ms == 60000) return "1 minuto";
+        long s = ms / 1000;
+        return s + (s == 1 ? " segundo" : " segundos");
     }
 
+    /** dir +1 aumenta, -1 diminui, 0 volta ao fim da escada (botão Passo: dá a volta). */
+    private void mudarPasso(int dir) {
+        int i = 0;
+        for (int k = 0; k < PASSOS.length; k++) if (PASSOS[k] == passoMs) i = k;
+        int n = dir == 0 ? (i + 1) % PASSOS.length : Math.max(0, Math.min(PASSOS.length - 1, i + dir));
+        if (n == i) { barra.announceForAccessibility(dir > 0 ? "Já é o maior passo, " + nomePasso(passoMs) + "." : "Já é o menor passo, " + nomePasso(passoMs) + "."); return; }
+        passoMs = PASSOS[n];
+        atualizarRotulos();
+        barra.announceForAccessibility("Passo de " + nomePasso(passoMs) + ".");
+    }
+
+    private void alternarPasso() { mudarPasso(0); }
+
     private void atualizarRotulos() {
-        String s = passoMs == 1000 ? "1 segundo" : "5 segundos";
+        String s = nomePasso(passoMs);
         btVoltar.setText("Voltar " + s);
         btAvancar.setText("Avançar " + s);
         btPasso.setText("Passo: " + s + " (trocar)");
@@ -574,12 +596,15 @@ public class TelaCursorNativo extends ComponentActivity {
 
     /** "1 minuto e 5 segundos", pro TalkBack falar — não o "1:05" que só quem enxerga lê. */
     private String falarTempo(long ms) {
-        long s = Math.max(0, ms) / 1000;
-        long m = s / 60, r = s % 60;
-        String seg = r + (r == 1 ? " segundo" : " segundos");
-        if (m == 0) return seg;
+        double s = Math.max(0, ms) / 1000.0;
+        if (s < 59.95) {
+            String n = String.format(java.util.Locale.US, "%.1f", s).replace(".0", "").replace('.', ',');
+            return n + (n.equals("1") || n.startsWith("0,") ? " segundo" : " segundos");
+        }
+        long m = (long) (s / 60), r = Math.round(s - m * 60);
+        if (r == 60) { m++; r = 0; }
         String min = m + (m == 1 ? " minuto" : " minutos");
-        return r == 0 ? min : min + " e " + seg;
+        return r == 0 ? min : min + " e " + r + (r == 1 ? " segundo" : " segundos");
     }
 
     private long duracao(Uri uri) {

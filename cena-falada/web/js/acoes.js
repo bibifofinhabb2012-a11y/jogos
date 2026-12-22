@@ -42,6 +42,8 @@ function acoesDaCena(id) {
     ['Mover para antes' + (i === 0 ? ' (já é a primeira)' : ''), () => moverCena(id, -1)],
     ['Mover para depois' + (i === n - 1 ? ' (já é a última)' : ''), () => moverCena(id, 1)],
     ['Duplicar a cena', () => duplicarCena(id)],
+    ['Juntar com a cena anterior', () => juntarPelaLista(id, -1)],
+    ['Juntar com a próxima cena', () => juntarPelaLista(id, 1)],
     ['Selecionar várias cenas', () => navCenas.selecionar(id)],
     ['Apagar a cena (o botão Desfazer traz de volta)', () => apagarCena(id), true]
   ], volta);
@@ -55,6 +57,15 @@ function moverCena(id, d) {
   P.clipes[i].transicao = ti; P.clipes[j].transicao = tj;
   salvar(); desenharProjeto(); focarId('clipe-' + id);
   anunciarDepois('Cena movida: agora é a cena ' + (j + 1) + ' de ' + P.clipes.length + '.', 500);
+}
+function juntarPelaLista(id, d) {
+  const i = P.clipes.findIndex(c => c.id === id); if (i < 0) return;
+  const frase = juntarCenas(i, d);
+  if (!frase) { focarId('clipe-' + id); return; }
+  const ficou = P.clipes[Math.min(i, i + d)];
+  navCenas.atual(ficou.id); navFotos.atual(ficou.id);
+  desenharProjeto(); focarId('clipe-' + ficou.id);
+  anunciarDepois(frase, 500);
 }
 function duplicarCena(id) {
   const i = P.clipes.findIndex(c => c.id === id); if (i < 0) return;
@@ -84,6 +95,8 @@ function acoesDoTrecho(f, id) {
     ['Abrir os controles do trecho', () => { if (trechoAberto !== id) abrirTrecho(id); else focarId('h-trecho'); }],
     ['Ouvir o trecho', () => { if (trechoAberto !== id) abrirTrecho(id); setTimeout(() => $('b-tr-ouvir').click(), 150); }],
     ['Copiar o trecho', () => { if (fo) { copiarTrecho(fo, t.ini || 0, t.fim || 0); desenharFaixa(); } focarId('trecho-' + id); }],
+    ['Dividir o trecho em dois', () => { if (trechoAberto !== id) abrirTrecho(id); setTimeout(() => $('b-tr-dividir').click(), 150); }],
+    ['Duplicar o trecho, logo depois dele', () => { if (trechoAberto !== id) abrirTrecho(id); setTimeout(() => $('b-tr-duplicar').click(), 150); }],
     ['Entrar 1 segundo antes', () => moverTrecho(f, t, -1000)],
     ['Entrar 1 segundo depois', () => moverTrecho(f, t, 1000)],
     [t.repetir ? 'Parar de repetir' : 'Repetir até o próximo trecho ou o fim do vídeo', () => {

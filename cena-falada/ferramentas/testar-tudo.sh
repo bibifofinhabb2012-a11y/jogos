@@ -28,6 +28,7 @@ rodar() {
 
 rodar "funções puras (módulos)"    node "$AQUI/testar-modulos.js"
 rodar "ações por item"             node "$AQUI/testar-acoes.js"
+rodar "partes (cenas, fotos, trechos)" node "$AQUI/testar-partes.js"
 rodar "faixas"                     node "$AQUI/testar-faixas.js"
 rodar "apagar e desfazer"          node "$AQUI/testar-apagar-desfazer.js"
 rodar "lista de projetos"          node "$AQUI/testar-lista-projetos.js"

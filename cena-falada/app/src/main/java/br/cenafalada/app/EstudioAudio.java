@@ -71,6 +71,16 @@ final class EstudioAudio {
         // 1) cortar por tempo (ini/fim em ms): a decodificação já pula para o começo e para no fim, sem ler o resto
         long iniMs = Math.max(0, op.optLong("ini", 0)), fimMs = op.optLong("fim", 0);
         if (fimMs <= iniMs) fimMs = 0;                       // fim em zero (ou antes do começo) = até o final
+        final boolean previa = op.optBoolean("previa", false);   // 5.0: só 8 s a partir do começo, sem guardar na Música
+        if (previa && (fimMs == 0 || fimMs > iniMs + 8000)) fimMs = iniMs + 8000;
+        // 5.0: perfil de ruído (um pedaço só de ruído do mesmo arquivo), decodificado à parte
+        float[] perfilRuido = null;
+        long pIni = Math.max(0, op.optLong("ruidoPerfilIni", 0)), pFim = op.optLong("ruidoPerfilFim", 0);
+        if (pFim > pIni) {
+            Decodificado r = decodificar(uri, pIni * 1000L, pFim * 1000L);
+            perfilRuido = Dsp.perfilDeRuido(r.amostras, Math.max(1, r.canais));
+            if (perfilRuido == null) throw new Exception("O pedaço de ruído é curto demais para servir de exemplo. Marque pelo menos meio segundo em que só se ouve o ruído.");
+        }
         Decodificado d = decodificar(uri, iniMs * 1000L, fimMs * 1000L);
         int sr = d.sampleRate, ch = Math.max(1, d.canais);
         float[] x = d.amostras;        // intercalado: [c0,c1,c0,c1,...]
@@ -78,6 +88,8 @@ final class EstudioAudio {
         if (ch > 2) { x = Dsp.paraEstereo(x, ch); ch = 2; Dsp.limitarSuave(x); }   // o AAC do celular recusa 5.1 e afins
         cb.progresso(38);
 
+        // 2a) 5.0: ruído pelo perfil copiado do pedaço só de ruído (subtração espectral)
+        if (perfilRuido != null) Dsp.reduzirRuidoPerfil(x, ch, sr, perfilRuido, "forte".equals(op.optString("ruidoNivel", "medio")) ? 2.4 : "leve".equals(op.optString("ruidoNivel", "medio")) ? 1.0 : 1.6);
         // 2) reduzir ruído (expansor suave abaixo do piso estimado)
         if (op.optBoolean("ruido", false)) Dsp.reduzirRuido(x, ch, sr, op.optString("ruidoNivel", "medio"));
         cb.progresso(52);
@@ -119,9 +131,10 @@ final class EstudioAudio {
         String base = (nome == null || nome.isEmpty() ? "audio" : nome.replaceAll("\\.[^.]+$", ""))
                 .replaceAll("[\\\\/:*?\"<>|]", "-").trim();
         if (base.isEmpty()) base = "audio";
-        File pasta = new File(ctx.getExternalFilesDir(null), "audios");
+        File pasta = previa ? new File(ctx.getCacheDir(), "previas") : new File(ctx.getExternalFilesDir(null), "audios");
         pasta.mkdirs();
-        File saida = new File(pasta, base + " (estúdio) " + (System.currentTimeMillis() % 100000) + ".m4a");
+        File saida = previa ? new File(pasta, "previa-" + (System.currentTimeMillis() % 100000) + ".m4a")
+                : new File(pasta, base + " (estúdio) " + (System.currentTimeMillis() % 100000) + ".m4a");
 
         codificar(x, sr, ch, saida, cb);
         cb.progresso(96);
@@ -132,7 +145,8 @@ final class EstudioAudio {
                 .put("caminho", saida.getAbsolutePath())
                 .put("nome", saida.getName())
                 .put("duracao", (long) (x.length / (float) ch / sr * 1000));
-        try { o.put("galeria", naPastaMusica(saida).toString()); }
+        if (previa) o.put("previa", true);
+        else try { o.put("galeria", naPastaMusica(saida).toString()); }
         catch (Exception e) { o.put("avisoGaleria", String.valueOf(e.getMessage())); }
         cb.progresso(100);
         cb.pronto(o.toString(), "");
@@ -325,7 +339,7 @@ final class EstudioAudio {
         boolean fechou = true;
         try { mux.stop(); } catch (Exception e) { fechou = false; }
         mux.release();
-        if (!fechou || !mux0) { saida.delete(); throw new Exception("Não consegui gravar o arquivo de áudio."); }
+        if (!fechou || !mux0) { saida.delete(); throw new Exception("Não consegui gravar o arquivo de áudio. O celular pode estar sem espaço ou não aceitar este formato: libere espaço, ou corte um trecho menor, e tente de novo."); }
     }
 
     // ---------------------------------------------------------------- util

@@ -200,6 +200,98 @@ final class Dsp {
         }
     }
 
+
+    // ---------------------------------------------------------------- ruído por perfil (5.0)
+
+    /** FFT in-place (radix-2). re e im com tamanho potência de 2. */
+    private static void fft(double[] re, double[] im, boolean inversa) {
+        int n = re.length;
+        for (int i = 1, j = 0; i < n; i++) {
+            int bit = n >> 1;
+            for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+            j ^= bit;
+            if (i < j) { double a = re[i]; re[i] = re[j]; re[j] = a; a = im[i]; im[i] = im[j]; im[j] = a; }
+        }
+        for (int len = 2; len <= n; len <<= 1) {
+            double ang = 2 * Math.PI / len * (inversa ? 1 : -1);
+            double wr = Math.cos(ang), wi = Math.sin(ang);
+            for (int i = 0; i < n; i += len) {
+                double cr = 1, ci = 0;
+                for (int k = 0; k < len / 2; k++) {
+                    int a = i + k, b = i + k + len / 2;
+                    double xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+                    re[b] = re[a] - xr; im[b] = im[a] - xi;
+                    re[a] += xr; im[a] += xi;
+                    double nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+                }
+            }
+        }
+        if (inversa) for (int i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+
+    private static final int FFT_N = 1024, FFT_PASSO = 256;
+
+    /** Espectro médio (magnitude por faixa de frequência) de um trecho só de ruído, já em mono. null se curto demais. */
+    static float[] perfilDeRuido(float[] ruido, int ch) {
+        int quadros = ruido.length / ch;
+        if (quadros < FFT_N * 2) return null;
+        double[] mono = new double[quadros];
+        for (int q = 0; q < quadros; q++) { double s = 0; for (int c = 0; c < ch; c++) s += ruido[q * ch + c]; mono[q] = s / ch; }
+        double[] jan = new double[FFT_N];
+        for (int i = 0; i < FFT_N; i++) jan[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / FFT_N);
+        float[] media = new float[FFT_N / 2 + 1];
+        double[] re = new double[FFT_N], im = new double[FFT_N];
+        int n = 0;
+        for (int ini = 0; ini + FFT_N <= quadros; ini += FFT_PASSO) {
+            for (int i = 0; i < FFT_N; i++) { re[i] = mono[ini + i] * jan[i]; im[i] = 0; }
+            fft(re, im, false);
+            for (int k = 0; k <= FFT_N / 2; k++) media[k] += (float) Math.hypot(re[k], im[k]);
+            n++;
+        }
+        for (int k = 0; k < media.length; k++) media[k] /= n;
+        return media;
+    }
+
+    /**
+     * Subtração espectral: em cada faixa de frequência o ruído do perfil é tirado, e o que sobra abaixo de um piso
+     * (uns 20 dB) fica baixinho em vez de zero, para não gerar chiado metálico. forca: 1 leve, 1,6 médio, 2,4 forte.
+     * Mexe no próprio vetor, canal por canal. Vale na janela de 1024 com passo de 256 (Hann, soma 1,5).
+     */
+    static void reduzirRuidoPerfil(float[] x, int ch, int sr, float[] perfil, double forca) {
+        if (perfil == null) return;
+        int quadros = x.length / ch;
+        if (quadros < FFT_N) return;
+        double[] jan = new double[FFT_N];
+        for (int i = 0; i < FFT_N; i++) jan[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / FFT_N);
+        final double piso = 0.1;
+        for (int c = 0; c < ch; c++) {
+            double[] saida = new double[quadros];
+            double[] re = new double[FFT_N], im = new double[FFT_N];
+            float[] ganhoAnt = null;
+            for (int ini = 0; ini < quadros; ini += FFT_PASSO) {
+                for (int i = 0; i < FFT_N; i++) { int q = ini + i; re[i] = q < quadros ? x[q * ch + c] * jan[i] : 0; im[i] = 0; }
+                fft(re, im, false);
+                float[] g = new float[FFT_N / 2 + 1];
+                for (int k = 0; k <= FFT_N / 2; k++) {
+                    double mag = Math.hypot(re[k], im[k]) + 1e-12;
+                    g[k] = (float) Math.max(piso, 1 - forca * perfil[k] / mag);
+                }
+                // alisa entre faixas vizinhas e entre janelas: tira o "ruído musical" (bolhinhas)
+                for (int k = 1; k < g.length - 1; k++) g[k] = 0.25f * g[k - 1] + 0.5f * g[k] + 0.25f * g[k + 1];
+                if (ganhoAnt != null) for (int k = 0; k < g.length; k++) g[k] = 0.6f * g[k] + 0.4f * ganhoAnt[k];
+                ganhoAnt = g;
+                for (int k = 0; k <= FFT_N / 2; k++) {
+                    re[k] *= g[k]; im[k] *= g[k];
+                    if (k > 0 && k < FFT_N / 2) { re[FFT_N - k] = re[k]; im[FFT_N - k] = -im[k]; }
+                }
+                fft(re, im, true);
+                for (int i = 0; i < FFT_N; i++) { int q = ini + i; if (q < quadros) saida[q] += re[i] * jan[i]; }
+            }
+            // janela de análise e de síntese (Hann ao quadrado) com passo N/4 soma 1,5
+            for (int q = 0; q < quadros; q++) x[q * ch + c] = (float) (saida[q] / 1.5);
+        }
+    }
+
     /**
      * Tira trechos silenciosos longos (acima de ~330 ms), deixando ~160 ms de respiro dos dois lados.
      * Compacta no próprio vetor e, em cada emenda, faz 8 ms de descida e de subida para não dar estalo.

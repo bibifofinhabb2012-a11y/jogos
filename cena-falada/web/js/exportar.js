@@ -22,6 +22,8 @@ function clipesParaMontar(p) {
       imagem: !!c.imagem, movimento: c.movimento || 'aproximar', transicao: i > 0 && c.transicao ? c.transicao : null };
   });
 }
+function P_abaixarSuave(p) { return Math.max(0, Math.min(10000, +p.abaixarSuave || 350)); }
+function P_abaixarNivel(p) { return Math.max(5, Math.min(100, +p.abaixarNivel || 25)); }
 /** A música com o começo escolhido, os trechos em que ela abaixa e o fim suave. */
 /** 4.1: a música é a faixa de fundo; vai por aqui só enquanto está como veio (senão vai em faixasParaMontar, sem abaixar). */
 function musicaParaMontar(p) {
@@ -40,7 +42,7 @@ function musicaParaMontar(p) {
   abaixar.sort((x, y) => x[0] - y[0]);
   const juntos = [];
   for (const a of abaixar) { const u = juntos[juntos.length - 1]; if (u && a[0] <= u[1] + 800) u[1] = Math.max(u[1], a[1]); else juntos.push([a[0], a[1]]); }
-  if (juntos.length) m.abaixar = juntos.map(a => [Math.round(a[0]), Math.round(a[1])]);
+  if (juntos.length) { m.abaixar = juntos.map(a => [Math.round(a[0]), Math.round(a[1])]); m.rampa = P_abaixarSuave(p); m.nivelAbaixado = P_abaixarNivel(p) / 100; }
   if (mu.sumir !== 0) { m.fim = Math.round(t); m.sumir = Math.min(mu.sumir || 2000, Math.round(t / 3)); }
   return m;
 }

@@ -87,3 +87,9 @@ Testar a 3.5 no Poco X7 Pro (diagnóstico 3.5, com os itens da emenda, da revis�
 ## Arquivado do CONTEXTO.md em 2026-12-22
 
 **5.1 no estúdio de áudio (21/12/2026, compila com android.jar, sem Poco):** `Dsp.paraEstereo` mistura 3, 4, 5, 6 e 8 canais em estéreo (centro e trás a 0,707, LFE fora, escala 0,55, limitador suave depois) logo após decodificar em `EstudioAudio.rodar`; o resultado traz `canaisOriginais` e a tela avisa que o áudio foi misturado. Testado em JVM (cada canal cai do lado certo, LFE fica de fora). Falta no Poco: um vídeo com som 5.1 de verdade (a ordem dos canais do decodificador do aparelho).
+
+## Arquivado do CONTEXTO.md em 2026-12-22
+
+**Passos do cursor (22/12/2026, ideia do Editor de áudio e vídeo do Coisas de Cego, compila só até onde o javac enxerga sem androidx, sem Poco):** `TelaCursorNativo` e `TelaCursorProjeto` ganharam a escada de passos 100 milésimos, 1, 10, 30 segundos e 1 minuto (antes só 1 e 5 s). O botão Passo dá a volta na escada; a barra ganhou as ações do TalkBack "Aumentar o passo, agora X" e "Diminuir o passo" (ids `BASE_ACAO + 0x80/0x81`), com fala do passo novo e aviso de maior/menor passo. `falarTempo` do cursor nativo agora fala décimos ("0,1 segundo"), como o do projeto. Falta no Poco: as duas ações aparecem no menu de ações do TalkBack e o passo de 100 ms soa bem com "Ouvir ao mover". Ideias restantes da análise do APK, nada feito: ouvir antes e depois do efeito, ouvir só uma pista, dica de gesto falada só na primeira vez, desfazer de 20 s com o foco no botão.
+
+**4.6 (versionCode 32) mandada compilar em 21/12/2026, sem teste no Poco:** estúdio de áudio com efeitos e correções (detalhes nas entradas abaixo e em `novidades.txt`) e cursor com fala e volume. Tudo compilou com `android.jar` e o `Dsp` passou em JVM; nada rodou no aparelho.

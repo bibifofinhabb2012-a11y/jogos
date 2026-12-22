@@ -165,7 +165,7 @@ final class Biblioteca {
         fila.execute(() -> {
             try {
                 File pasta = new File(tela.getFilesDir(), "fundos");
-                if (!pasta.exists() && !pasta.mkdirs()) throw new Exception("Não consegui criar a pasta de fundos.");
+                if (!pasta.exists() && !pasta.mkdirs()) throw new Exception("Não consegui criar a pasta de fundos. Confira se o celular tem espaço livre e tente de novo.");
                 String ext = "video".equals(tipo) ? ".mp4" : ".jpg";
                 File f = new File(pasta, "fundo-" + Integer.toHexString(url.hashCode()) + ext);
                 if (!f.exists() || f.length() == 0) {
@@ -185,7 +185,7 @@ final class Biblioteca {
                         }
                     }
                     c.disconnect();
-                    if (!tmp.renameTo(f)) throw new Exception("Não consegui guardar o arquivo.");
+                    if (!tmp.renameTo(f)) throw new Exception("Não consegui guardar o arquivo. Pode faltar espaço no celular: libere espaço e tente de novo.");
                 }
                 baixado(tela, id, f.getAbsolutePath(), "");
             } catch (java.net.UnknownHostException e) {

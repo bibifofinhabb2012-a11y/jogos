@@ -109,7 +109,7 @@ final class AoVivo implements SensorEventListener {
                     throw new Exception("Este celular não aceitou gravar vídeo nesse tamanho. Tente uma qualidade menor.");
                 if (emPe) tela.palco.tamanhoLive(hh, w); else tela.palco.tamanhoLive(w, hh);
                 if (!s.prepareAudio(44100, true, 128_000))
-                    throw new Exception("Não consegui abrir o microfone.");
+                    throw new Exception("Não consegui abrir o microfone. Outro app deve estar usando: feche e tente de novo, ou confira a permissão do microfone nas configurações.");
                 taxaAtual = taxaMax;
                 adaptador = new BitrateAdapter(b -> {
                     taxaAtual = b;

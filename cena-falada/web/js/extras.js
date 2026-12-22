@@ -179,7 +179,8 @@ function opcoesEstudio() {
     eqGraves: parseFloat($('au-eq-graves').value) || 0, eqMedios: parseFloat($('au-eq-medios').value) || 0, eqAgudos: parseFloat($('au-eq-agudos').value) || 0,
     efeito: $('au-efeito').value,
     volume: Math.max(0, Math.min(300, parseInt($('au-volume').value, 10) || 100)),
-    aparecer: seg('au-aparecer'), sumir: seg('au-sumir')
+    aparecer: seg('au-aparecer'), sumir: seg('au-sumir'),
+    ruidoPerfilIni: $('au-ruido-perfil').checked ? seg('au-perfil-ini') : 0, ruidoPerfilFim: $('au-ruido-perfil').checked ? seg('au-perfil-fim') : 0
   };
 }
 
@@ -202,6 +203,8 @@ $('b-au-tratar').onclick = () => {
     $('au-fim').focus();
     return;
   }
+  const ep = typeof erroPerfilRuido === 'function' ? erroPerfilRuido(op) : '';
+  if (ep) { anunciar(ep); $('au-situacao').textContent = ep; $('au-perfil-fim').focus(); return; }
   pararAudioEstudio();
   const id = 'es' + (++estudioPedido);
   esperandoEstudio[id] = true;

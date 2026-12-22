@@ -149,7 +149,9 @@ function tirarFaixa(k, dentro) {
 $('b-pr-acoes').onclick = () => janelaAcoes('Ações do projeto ' + P.nome, [
   ['Tocar o projeto inteiro, com música, fundo e efeitos', () => { if (projetoTocandoAgora) anunciar('Já está tocando.'); else $('b-mini-tocar').click(); }],
   ['Exportar o vídeo', () => $('b-pr-exportar').click()],
+  ['Onde estou? (projeto, aba, quanto dá para desfazer)', () => ondeEstou()],
   ['Abrir o cursor do projeto, com som', () => $('b-cursor-projeto').click()],
+  ['Marcar várias cenas e mexer nelas de uma vez', () => $('b-multi-cenas').click()],
   ['Ler a linha do tempo inteira', () => { selecionarAba('linha', false); setTimeout(() => $('b-lista-falada').click(), 100); }],
   ['Renomear o projeto', () => renomearProjeto(P)],
   ['Duplicar o projeto', () => duplicarProjeto(P)],

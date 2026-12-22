@@ -154,9 +154,9 @@ function fimDaFaixa(f, total) {
   return vaosFaixa(f, total).reduce((m, v) => Math.max(m, (v.t.entra || 0) + v.ocupa), 0);
 }
 /** As faixas como o Android monta: cada uma com os trechos que tocam, em ordem e sem sobrepor. */
-function faixasParaMontar(p) {
+function faixasParaMontar(p, soId) {
   const total = Math.round(duracaoProjeto(p));
-  return faixasDe(p).filter(f => !legadoSimples(p, f)).map(f => ({
+  return faixasDe(p).filter(f => !legadoSimples(p, f) && (!soId || f.id === soId)).map(f => ({
     volume: f.volume === undefined ? 100 : f.volume, ate: total,
     trechos: vaosFaixa(f, total).filter(v => v.ocupa > 20 && fonteDe(p, v.t.fonte)).map(v => ({
       uri: fonteDe(p, v.t.fonte).uri, ini: v.t.ini || 0, fim: v.t.fim || 0, entra: Math.round(v.t.entra || 0), ocupa: Math.round(v.ocupa)
@@ -388,6 +388,8 @@ function desenharFaixa() {
   $('fx-abaixar').value = f.abaixar ? 'sim' : 'nao';
   // a faixa de fundo não abaixa a si mesma
   $('fx-abaixar').hidden = document.querySelector('label[for=fx-abaixar]').hidden = f.origemLegado === 'musica';
+  $('fx-suave').value = String(P.abaixarSuave || 350); $('fx-nivel').value = String(P.abaixarNivel || 25);
+  for (const id of ['fx-suave', 'fx-nivel']) $(id).hidden = document.querySelector('label[for=' + id + ']').hidden = f.origemLegado === 'musica' || !f.abaixar;
   voltaFoco();
 }
 function mudouFaixa(frase, foco) {
@@ -575,7 +577,7 @@ $('fx-volume').onchange = () => {
   if (ouvindoTrecho && A) A.volumeTocador(Math.min(1, f.volume / 100));
   mudouFaixa('Faixa em ' + f.volume + ' por cento.');
 };
-$('fx-abaixar').onchange = () => { const f = faixaAberta(); if (!f) return; lembrar(); f.abaixar = $('fx-abaixar').value === 'sim'; mudouFaixa(f.abaixar ? 'A faixa de fundo abaixa enquanto esta toca.' : 'A faixa de fundo fica no mesmo volume.'); };
+$('fx-abaixar').onchange = () => { const f = faixaAberta(); if (!f) return; lembrar(); f.abaixar = $('fx-abaixar').value === 'sim'; mudouFaixa(f.abaixar ? 'Música abaixando sob esta faixa: ela leva ' + nomeSuave(P.abaixarSuave || 350) + ' para abaixar e voltar, e fica em ' + (P.abaixarNivel || 25) + ' por cento. Dá para mudar nos dois campos abaixo.' : 'A faixa de fundo fica no mesmo volume.'); desenharFaixa(); };
 /** 4.1: nome por botão e janela. Vazio volta a ser só "Faixa N". */
 async function renomearFaixa(k, foco) {
   const f = P && faixasDe(P)[k]; if (!f) return;

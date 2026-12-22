@@ -116,7 +116,7 @@ public class Ponte {
     public String gravar() {
         FutureTask<String> f = new FutureTask<>(tela.gravador::gravar);
         tela.runOnUiThread(f);
-        try { return f.get(5, TimeUnit.SECONDS); } catch (Exception e) { return "Não consegui começar a gravar."; }
+        try { return f.get(5, TimeUnit.SECONDS); } catch (Exception e) { return "Não consegui começar a gravar: o celular demorou mais de 5 segundos para responder. Feche os outros apps que usam o microfone ou a câmera e tente de novo."; }
     }
 
     @JavascriptInterface public void pausarGravacao() { tela.runOnUiThread(tela.gravador::pausar); }
@@ -353,7 +353,7 @@ public class Ponte {
     @JavascriptInterface public String tocarAudio(String uri, long desdeMs, float volume) {
         FutureTask<String> f = new FutureTask<>(() -> tela.audio.tocar(uri, desdeMs, volume));
         tela.runOnUiThread(f);
-        try { return f.get(8, TimeUnit.SECONDS); } catch (Exception e) { return "Não consegui tocar."; }
+        try { return f.get(8, TimeUnit.SECONDS); } catch (Exception e) { return "Não consegui tocar: o celular demorou mais de 8 segundos para abrir o áudio. Tente de novo; se repetir, escolha o áudio outra vez."; }
     }
     @JavascriptInterface public long posicaoAudio() { return tela.audio.posicao(); }
     @JavascriptInterface public boolean tocandoAudio() { return tela.audio.tocando(); }

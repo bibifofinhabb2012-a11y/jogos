@@ -95,7 +95,7 @@ final class Foto {
         o.inSampleSize = amostra;
         Bitmap b;
         try (InputStream in = ctx.getContentResolver().openInputStream(Midia.uri(caminho))) { b = BitmapFactory.decodeStream(in, null, o); }
-        if (b == null) throw new Exception("Não consegui abrir a foto.");
+        if (b == null) throw new Exception("Não consegui abrir a foto. Ela pode ter sido apagada ou movida da galeria: escolha a foto de novo.");
         Matrix m = new Matrix();
         if (espelhoExif(ctx, caminho)) m.postScale(-1, 1);
         int giro = giroExif(ctx, caminho);

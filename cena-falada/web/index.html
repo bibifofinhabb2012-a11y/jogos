@@ -127,6 +127,25 @@
   <button id="ap-cancelar" type="button">Cancelar</button>
 </dialog>
 
+<!-- ============ VÁRIAS CENAS DE UMA VEZ (5.0) ============ -->
+<dialog id="multi" aria-labelledby="mu-titulo">
+  <h2 id="mu-titulo" tabindex="-1">Mexer em várias cenas</h2>
+  <p id="mu-resumo" class="caixa" tabindex="-1">Nenhuma cena marcada.</p>
+  <fieldset id="mu-lista"><legend>Cenas, na ordem do vídeo</legend></fieldset>
+  <button id="mu-todas" type="button">Marcar todas</button>
+  <button id="mu-nenhuma" type="button">Desmarcar todas</button>
+  <button id="mu-fotos" type="button">Marcar só as fotos</button>
+  <button id="mu-videos" type="button">Marcar só os vídeos</button>
+  <h3>O que fazer com as marcadas</h3>
+  <button id="mu-volume" type="button">Mudar o volume</button>
+  <button id="mu-velocidade" type="button">Mudar a velocidade (só vídeos)</button>
+  <button id="mu-tempo" type="button">Mudar o tempo na tela (só fotos)</button>
+  <button id="mu-duplicar" type="button">Duplicar, cada uma logo depois dela</button>
+  <button id="mu-apagar" type="button" class="vermelho">Apagar as marcadas</button>
+  <button id="mu-desfazer" type="button">Desfazer a última mudança</button>
+  <button id="mu-fechar" type="button">Fechar</button>
+</dialog>
+
 <!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->
 <dialog id="pergunta" aria-labelledby="pg-titulo">
   <form method="dialog" id="pg-form">
@@ -384,6 +403,7 @@
     <p id="pr-resultado"></p>
     <p id="pr-montagem" class="caixa" hidden tabindex="-1"></p>
     <button id="b-cursor-projeto" class="grande">Cursor do projeto, com som</button>
+    <button id="b-multi-cenas">Marcar várias cenas e mexer nelas de uma vez</button>
     <h3>Cenas, na ordem do vídeo</h3>
     <div id="lista-clipes"></div>
     <h3 id="h-marcadores" tabindex="-1">Marcadores</h3>
@@ -491,6 +511,11 @@
     <select id="fx-volume"></select>
     <label for="fx-abaixar">A faixa de fundo (a música) enquanto esta toca</label>
     <select id="fx-abaixar"><option value="nao">Continua no mesmo volume</option><option value="sim">Abaixa</option></select>
+    <label for="fx-suave">Tempo para a música abaixar e voltar</label>
+    <select id="fx-suave"><option value="350">Rápido, 0,35 segundo</option><option value="1000">1 segundo</option><option value="2000">2 segundos</option><option value="5000">5 segundos</option><option value="10000">10 segundos</option></select>
+    <label for="fx-nivel">Até onde a música abaixa</label>
+    <select id="fx-nivel"><option value="10">Quase some, 10 por cento</option><option value="25">25 por cento</option><option value="40">40 por cento</option><option value="60">60 por cento</option></select>
+    <button id="b-fx-solo">Ouvir só esta faixa, o resto fica mudo</button>
     <button class="alternar" data-alvo="ft-faixa" aria-expanded="false">Mais ferramentas da faixa: nome e tirar</button>
     <div id="ft-faixa" hidden>
       <button id="b-fx-renomear">Dar um nome à faixa</button>
@@ -973,6 +998,11 @@
     <button id="b-au-audio">Escolher um áudio da galeria</button>
   </div>
   <div id="au-controles" hidden>
+    <h2>Pontos marcados</h2>
+    <p class="ajuda">Ouça o original e toque em Marcar quando passar por um ponto importante. Cada ponto tem ações: ouvir dali, cortar ali, usar como ruído.</p>
+    <button id="b-au-marcar">Marcar o ponto que está tocando</button>
+    <p id="au-marcas-vazio" class="ajuda">Nenhum ponto marcado.</p>
+    <div id="au-marcas"></div>
     <h2>Cortar por tempo</h2>
     <p class="ajuda">Em segundos. Deixe o fim em zero para ir até o final.</p>
     <label for="au-ini">Começar em (segundos)</label>
@@ -988,6 +1018,12 @@
       <option value="medio" selected>médio</option>
       <option value="forte">forte</option>
     </select>
+    <label><input type="checkbox" id="au-ruido-perfil"> Tirar o ruído copiando de um pedaço só de ruído (mais limpo)</label>
+    <p class="ajuda">Escolha um pedaço do áudio em que só se ouve o ruído, sem voz, de meio segundo a 10 segundos. Dá para usar os pontos marcados.</p>
+    <label for="au-perfil-ini">Ruído começa em (segundos)</label>
+    <input id="au-perfil-ini" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+    <label for="au-perfil-fim">Ruído termina em (segundos)</label>
+    <input id="au-perfil-fim" type="number" min="0" step="0.1" value="0" inputmode="decimal">
     <label><input type="checkbox" id="au-silencio"> Tirar os silêncios longos</label>
     <label for="au-silencio-nivel">Sensibilidade</label>
     <select id="au-silencio-nivel">
@@ -1034,6 +1070,9 @@
 
     <h2>Pronto</h2>
     <button id="b-au-ouvir-orig">Ouvir o original</button>
+    <button id="b-au-previa">Testar em 8 segundos, sem guardar</button>
+    <button id="b-au-previa-antes" hidden>Ouvir o teste, antes (sem os efeitos)</button>
+    <button id="b-au-previa-depois" hidden>Ouvir o teste, depois (com os efeitos)</button>
     <button id="b-au-tratar">Tratar e guardar em Música</button>
     <button id="b-au-ouvir" hidden>Ouvir o resultado</button>
     <button id="b-au-mandar" hidden>Mandar o áudio tratado</button>
@@ -1361,6 +1400,7 @@
 <script src="js/extras.js"></script>
 <script src="js/abas.js"></script>
 <script src="js/partes.js"></script>
+<script src="js/melhorias.js"></script>
 <script src="js/adicionar.js"></script>
 <script src="js/escolher-fotos.js"></script>
 <script src="js/navegador.js"></script>

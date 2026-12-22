@@ -395,7 +395,7 @@ final class Exportador {
         long fim = m.optLong("fim", 0), sumir = m.optLong("sumir", 0);
         if ((ab == null || ab.length() == 0) && (fim <= 0 || sumir <= 0)) return null;
         final float baixo = (float) Math.max(0.05, Math.min(1, m.optDouble("nivelAbaixado", 0.25)));
-        final long rampa = 350_000; // µs para descer e para subir
+        final long rampa = Math.max(1_000L, Math.min(10_000L, m.optLong("rampa", 350))) * 1000L; // µs para descer e para subir (0,001 a 10 s)
         DefaultGainProvider.Builder g = new DefaultGainProvider.Builder(1f);
         if (ab != null) for (int i = 0; i < ab.length(); i++) {
             JSONArray par = ab.optJSONArray(i);

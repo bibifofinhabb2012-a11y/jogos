@@ -40,7 +40,7 @@ final class Descritor {
             try {
                 r = Midia.abrir(tela, Midia.uri(uri));
                 Bitmap b = Midia.quadro(r, ms, 1024);
-                if (b == null) throw new Exception("Não consegui tirar a imagem deste ponto do vídeo.");
+                if (b == null) throw new Exception("Não consegui tirar a imagem deste ponto do vídeo. O arquivo pode ter sido apagado ou estar corrompido: tente outro ponto ou abra a cena para conferir se ela toca.");
                 String texto;
                 if ("ia".equals(modo)) {
                     List<Object> partes = new ArrayList<>();
@@ -67,7 +67,7 @@ final class Descritor {
                 try (InputStream in = tela.getContentResolver().openInputStream(Midia.uri(caminho))) {
                     b = android.graphics.BitmapFactory.decodeStream(in);
                 }
-                if (b == null) throw new Exception("Não consegui abrir a imagem.");
+                if (b == null) throw new Exception("Não consegui abrir a imagem. Ela pode ter sido apagada ou movida da galeria: escolha a foto de novo.");
                 b = Midia.reduzir(b, 1024);
                 String texto;
                 if ("ia".equals(modo)) {
@@ -183,7 +183,7 @@ final class Descritor {
             }
             if (i % 5 == 4) progresso(tela, id, "Olhando a cena: " + (i + 1) + " de " + n + " imagens.");
         }
-        if (sb.length() == 0) return "Não consegui tirar imagens desta cena.";
+        if (sb.length() == 0) return "Não consegui tirar imagens desta cena. O vídeo pode ter sido apagado ou estar corrompido: abra a cena e confira se ela toca.";
         return sb.toString().trim();
     }
 

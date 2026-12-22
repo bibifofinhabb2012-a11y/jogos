@@ -136,7 +136,7 @@ final class VideoIA {
                 r.setDataSource(tela, Midia.uri(c.getString("uri")));
                 b = r.getFrameAtTime(Math.max(0, c.optLong("ms") - 80) * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
             } finally { try { r.release(); } catch (Exception e) { /* nada */ } }
-            if (b == null) throw new Exception("Não consegui tirar a imagem do fim da cena.");
+            if (b == null) throw new Exception("Não consegui tirar a imagem do fim da cena. O vídeo pode ter sido apagado ou estar corrompido: abra a cena e confira se ela toca.");
         } else if ("foto".equals(tipo)) {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inJustDecodeBounds = true;

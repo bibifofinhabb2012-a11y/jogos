@@ -173,7 +173,7 @@ async function escolherNovaSenha(modo) {
     const b = await pedirSenha('Digite a mesma senha de novo.', 'Repita a senha', 'Confirmar');
     if (b === null) return false;
     if (a !== b) { aviso = 'As duas senhas não são iguais.'; falar(aviso, true); continue; }
-    if (!A.cofreDefinir(perfilId, a, modo)) { falar('Não consegui guardar a senha.', true); return false; }
+    if (!A.cofreDefinir(perfilId, a, modo)) { falar(window.labMotivo ? window.labMotivo('Não consegui guardar a senha.', 'Motivo provável: o cofre do Android não abriu, ou falta espaço. Tente de novo; se repetir, reinicie o app.') : 'Não consegui guardar a senha.', true); return false; }
     return true;
   }
 }

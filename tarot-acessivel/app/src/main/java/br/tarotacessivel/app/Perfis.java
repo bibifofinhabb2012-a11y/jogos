@@ -216,7 +216,7 @@ class Perfis {
                 r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
                 r.setAudioEncodingBitRate(128000);
                 r.setAudioSamplingRate(44100);
-                r.setMaxDuration(10000);
+                r.setMaxDuration(arq.startsWith("som-leitura") ? 600000 : 10000);
                 r.setOutputFile(gravando.getAbsolutePath());
                 r.setOnInfoListener((mr, que, extra) -> { if (que == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) tela.runOnUiThread(this::gravarParar); });
                 r.prepare();

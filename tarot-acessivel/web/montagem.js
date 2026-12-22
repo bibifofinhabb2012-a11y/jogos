@@ -135,7 +135,7 @@
     img.onerror = () => {
       if (!tentouPronta) { tentouPronta = true; img.src = 'meus/' + b.id + '/' + c.id + '.jpg?v=' + v; return; }
       $('mt-sobre-foto').textContent = 'Não consegui abrir a foto.';
-      falar('Não consegui abrir a foto. Tente tirar de novo.', true);
+      falar(window.labMotivo ? window.labMotivo('Não consegui abrir a foto.', 'Motivo provável: o arquivo da foto sumiu ou está corrompido. Tire a foto de novo.') : 'Não consegui abrir a foto. Tente tirar de novo.', true);
     };
     img.src = 'meus/' + b.id + '/' + c.id + '-orig.jpg?v=' + v;
   }

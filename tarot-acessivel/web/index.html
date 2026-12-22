@@ -1053,6 +1053,7 @@
     <li><button data-ir="aj-copia">Cópia de segurança</button></li>
     <li><button data-ir="aj-diario">Diário: bloqueio e cópia</button></li>
     <li><button data-ir="aj-sistema">Bateria e atualização</button></li>
+    <li><button data-ir="aj-lab">Experimentos</button></li>
   </ul>
   <button class="voltar">Voltar</button>
 </section>
@@ -1366,6 +1367,13 @@
   <button id="at-procurar">Procurar atualização</button>
   <button id="at-baixar" class="principal" data-icone="seta" hidden>Baixar e instalar</button>
   <label class="marca"><input type="checkbox" id="at-avisar"> Avisar ao abrir o app quando houver versão nova (procura uma vez por dia)</label>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-lab" hidden>
+  <h2 tabindex="-1" id="aj-lab-titulo">Experimentos</h2>
+  <p class="ajuda">Novidades para testar. Todas começam desligadas: ligue uma de cada vez e diga o que achou.</p>
+  <div id="lab-lista"></div>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1862,6 +1870,7 @@
 <script src="mesa-ajustes.js"></script>
 <script src="diario-juntar.js"></script>
 <script src="diario-bloqueio.js"></script>
+<script src="laboratorio.js"></script>
 <script src="pc.js"></script>
 </body>
 </html>

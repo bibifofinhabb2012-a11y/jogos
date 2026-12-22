@@ -76,7 +76,7 @@ const perfilAtual = () => perfis.find((p) => p.id === perfilId);
 
 // ---------------------------------------------------------------- Guardados
 const guardado = (chave, padrao) => { try { const v = JSON.parse(localStorage.getItem(chaveReal(chave))); return v == null ? padrao : v; } catch (e) { return padrao; } };
-const guardar = (chave, v) => localStorage.setItem(chaveReal(chave), JSON.stringify(v));
+const guardar = (chave, v) => { if (window.labAntes) window.labAntes(chave); localStorage.setItem(chaveReal(chave), JSON.stringify(v)); };
 
 const CFG = Object.assign({
   fundo: 'escuro', nomes: true, numeros: true, titulo: true, data: true, assinatura: '', marcaDagua: 'discreta', tamanho: '320',
@@ -270,7 +270,7 @@ function salvarBaralho(b) {
   if (b.embutido) return true;
   const dados = { nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao || undefined, ajuste: c.ajuste, ajusteTirada: c.ajusteTirada, edicao: c.edicao, tamanhoFoto: c.tamanhoFoto })) };
   const ok = A.salvarBaralho(b.id, JSON.stringify(dados));
-  if (!ok) falar('Não consegui guardar o baralho.', true);
+  if (!ok) falar(window.labMotivo ? window.labMotivo('Não consegui guardar o baralho.', 'Motivo provável: falta espaço no celular ou o Android recusou gravar na pasta do app. Libere espaço e tente de novo.') : 'Não consegui guardar o baralho.', true);
   return ok;
 }
 
@@ -996,6 +996,7 @@ function prefixoPosicao(l, i) {
 /** A descrição que a pessoa escreveu para a carta (só baralhos próprios), se a leitura dela estiver ligada. */
 function descricaoDaCarta(l, c) {
   if (!c || CFG.descricaoCartas === false) return '';
+  if (window.labTemVoz && window.labTemVoz(l, c)) return ''; // a voz gravada pela pessoa toma o lugar do texto
   const b = acharBaralho(c.b || l.baralhoId), k = b && acharCarta(b, c.id);
   return k && k.descricao ? k.descricao.replace(/[.\s]+$/, '') : '';
 }
@@ -1148,6 +1149,7 @@ $('m-proxima').onclick = () => {
   somTirar();
   atualizarMesa();
   falar(textoPosicao(leituraNaMesa, pos) + '.' + fimDaTiragem());
+  if (window.labVozCarta) window.labVozCarta(leituraNaMesa, pos);
 };
 $('m-pelo-numero').onclick = () => {
   const n = Math.round(Number($('m-numero').value));
@@ -1159,6 +1161,7 @@ $('m-pelo-numero').onclick = () => {
   $('m-numero').value = '';
   atualizarMesa();
   falar('Carta número ' + n + '. ' + textoPosicao(leituraNaMesa, pos) + '.' + fimDaTiragem());
+  if (window.labVozCarta) window.labVozCarta(leituraNaMesa, pos);
 };
 $('m-numero').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('m-pelo-numero').click(); });
 $('m-todas').onclick = () => {
@@ -1185,6 +1188,7 @@ $('m-extra').onclick = () => {
   somTirar();
   atualizarMesa();
   falar(textoPosicao(l, pos) + '.');
+  if (window.labVozCarta) window.labVozCarta(l, pos);
 };
 $('m-desfazer').onclick = () => {
   const l = leituraNaMesa;
@@ -1336,6 +1340,7 @@ function tirarClar(id) {
   somTirar();
   atualizarMesa();
   falar(textoPosicao(l, l.cartas.length - 1) + '.');
+  if (window.labVozCarta) window.labVozCarta(l, l.cartas.length - 1);
   return l.cartas.length - 1;
 }
 /** De onde o gesto de tirar (e o botão do celular remoto) tira agora: 'principal', o id de um baralho de clarificação, ou ''. */

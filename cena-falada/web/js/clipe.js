@@ -58,6 +58,7 @@ function desenharClipe() {
   $('tela-clipe').classList.toggle('e-foto', !!c.imagem);
   if (c.imagem) { $('cl-foto-dur').value = String(duracaoClipe(c)); $('cl-movimento').value = c.movimento || 'aproximar'; previaFotoClipe(); }
   else { enviarPrevia(); desenharLinha(); }
+  if (typeof atualizarPartes === 'function') atualizarPartes();
 }
 function pos() { if (P && iClipe >= 0 && C() && C().imagem) return 0; return A ? Math.min(Math.max(0, A.posicao()), duracaoClipe(C())) : 0; }
 function andar(ms) {
@@ -82,20 +83,20 @@ function moverTextos(c, desloc, limite) {
 function comecarAqui(p = pos()) {
   const c = C();
   if (p < 100) { anunciar('Você está no começo da cena. Avance até o ponto onde ela deve começar.'); return; }
-  lembrar();
+  lembrar('começar a cena ' + (iClipe + 1) + ' em ' + falarTempo(p));
   c.ini += p; moverTextos(c, p, duracaoClipe(c));
   salvar(); recarregarTocador(0); desenharClipe();
-  anunciar('Cortado. Tirei ' + falarTempo(p) + ' do começo. A cena agora tem ' + falarTempo(duracaoClipe(c)) + '.');
+  anunciar('Cortado. Tirei ' + falarTempo(p) + ' do começo. A cena agora tem ' + falarTempo(duracaoClipe(c)) + '. Nada foi apagado do arquivo original, e Desfazer volta.');
 }
 function terminarAqui(p = pos()) {
   const c = C();
   if (duracaoClipe(c) - p < 100) { anunciar('Você está no fim da cena. Volte até o ponto onde ela deve terminar.'); return; }
   if (p < 100) { anunciar('Você está no começo: a cena ficaria vazia. Para tirar a cena toda, use Apagar esta cena.'); return; }
-  lembrar();
+  lembrar('terminar a cena ' + (iClipe + 1) + ' em ' + falarTempo(p));
   const tirado = duracaoClipe(c) - p;
   c.fim = c.ini + p; moverTextos(c, 0, p);
   salvar(); recarregarTocador(Math.max(0, p - 3000)); desenharClipe();
-  anunciar('Cortado. Tirei ' + falarTempo(tirado) + ' do fim. A cena agora tem ' + falarTempo(duracaoClipe(c)) + '.');
+  anunciar('Cortado. Tirei ' + falarTempo(tirado) + ' do fim. A cena agora tem ' + falarTempo(duracaoClipe(c)) + '. Nada foi apagado do arquivo original, e Desfazer volta.');
 }
 function dividirEm(c, p) {
   const b = Object.assign({}, c, { id: novoId(), ini: c.ini + p, textos: c.textos.map(t => Object.assign({}, t)), desc: '' });
@@ -111,7 +112,7 @@ function dividirEm(c, p) {
 function dividir(p = pos()) {
   const c = C();
   if (p < 100 || duracaoClipe(c) - p < 100) { anunciar('Pare num ponto do meio da cena para dividir.'); return; }
-  lembrar();
+  lembrar('dividir a cena ' + (iClipe + 1) + ' em ' + falarTempo(p));
   const b = dividirEm(c, p);
   P.clipes.splice(iClipe + 1, 0, b);
   salvar(); recarregarTocador(0); desenharClipe();
@@ -122,7 +123,7 @@ function tirarTrecho() {
   let a = Math.min(marcaA, marcaB), b = Math.max(marcaA, marcaB);
   const c = C(), d = duracaoClipe(c);
   if (b - a < 100) { anunciar('O trecho marcado é curto demais.'); return; }
-  lembrar();
+  lembrar('tirar o trecho marcado da cena ' + (iClipe + 1));
   const tirado = b - a;
   if (a < 100 && d - b < 100) { anunciar('O trecho é a cena inteira. Use Apagar esta cena.'); descartarUltimoLembrete(); return; }
   if (a < 100) { c.ini += b; moverTextos(c, b, duracaoClipe(c)); }

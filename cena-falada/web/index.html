@@ -462,11 +462,18 @@
       <button id="b-tr-entra">Momento em que entra no vídeo</button>
       <button id="b-tr-ini">Onde o trecho começa no áudio</button>
       <button id="b-tr-fim">Onde o trecho termina no áudio</button>
+      <button id="b-tr-passo">Passo do corte: 1 segundo (trocar)</button>
+      <button id="b-tr-ini-menos">Começo do trecho: 1 segundo mais cedo</button>
+      <button id="b-tr-ini-mais">Começo do trecho: 1 segundo mais tarde</button>
+      <button id="b-tr-fim-menos">Fim do trecho: 1 segundo mais cedo</button>
+      <button id="b-tr-fim-mais">Fim do trecho: 1 segundo mais tarde</button>
       <label for="tr-repetir">Quando o trecho acaba</label>
       <select id="tr-repetir"><option value="nao">Para, não repete</option><option value="sim">Repete até o próximo trecho ou o fim do vídeo</option></select>
       <button class="alternar" data-alvo="ft-trecho" aria-expanded="false">Mais ferramentas do trecho: copiar e tirar</button>
       <div id="ft-trecho" hidden>
-        <button id="b-tr-copiar">Copiar este trecho, para colar em outro lugar</button>
+        <button id="b-tr-dividir">Dividir este trecho em dois</button>
+      <button id="b-tr-duplicar">Duplicar este trecho, logo depois dele</button>
+      <button id="b-tr-copiar">Copiar este trecho, para colar em outro lugar</button>
         <button id="b-tr-tirar" class="vermelho">Tirar este trecho</button>
       </div>
       <button id="b-tr-fechar">Fechar o trecho</button>
@@ -561,6 +568,27 @@
   <button id="b-emenda-ant" hidden>Ouvir a emenda com a cena anterior</button>
   <button id="b-emenda-prox" hidden>Ouvir a emenda com a próxima cena</button>
   <button id="b-inicio-clipe" class="so-video">Ir para o começo</button>
+  <h2>Partes do vídeo</h2>
+  <p id="cl-partes" class="ajuda"></p>
+  <button id="b-cena-ant">Ir para a cena anterior</button>
+  <button id="b-cena-prox">Ir para a próxima cena</button>
+  <button id="b-juntar-ant">Juntar com a cena anterior</button>
+  <button id="b-juntar-prox">Juntar com a próxima cena</button>
+  <button id="b-duplicar-cena">Duplicar esta cena</button>
+  <div class="so-video">
+    <h2>Ajustar o corte, ouvindo</h2>
+    <p class="ajuda">Cada toque mexe no corte pelo passo escolhido, fala o que mudou e toca o pedaço novo. Se a cena vizinha vem do mesmo vídeo e encosta nesta, o corte dela anda junto: nada se perde.</p>
+    <button id="b-passo-corte">Passo do corte: 1 segundo (trocar)</button>
+    <button id="b-ini-menos">Começo da cena: 1 segundo mais cedo</button>
+    <button id="b-ini-mais">Começo da cena: 1 segundo mais tarde</button>
+    <button id="b-fim-menos">Fim da cena: 1 segundo mais cedo</button>
+    <button id="b-fim-mais">Fim da cena: 1 segundo mais tarde</button>
+  </div>
+  <div class="so-foto">
+    <h2>Tempo da foto</h2>
+    <button id="b-foto-menos">Menos tempo na tela</button>
+    <button id="b-foto-mais">Mais tempo na tela</button>
+  </div>
   <h2>Ver</h2>
   <button id="b-desc-momento" class="so-video">Descrever este momento</button>
   <button id="b-desc-clipe">Descrever a cena inteira</button>
@@ -1332,6 +1360,7 @@
 <script src="js/slides.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/abas.js"></script>
+<script src="js/partes.js"></script>
 <script src="js/adicionar.js"></script>
 <script src="js/escolher-fotos.js"></script>
 <script src="js/navegador.js"></script>

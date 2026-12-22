@@ -9,7 +9,8 @@ const { chromium } = require('playwright');
 const { servir } = require('../../_padroes/a11y/auditar.js');
 const WEB = path.join(__dirname, '..', 'web');
 let feitos = 0;
-const ok = (nome, fn) => Promise.resolve().then(fn).then(() => { feitos++; }).catch((e) => { console.log('FALHOU: ' + nome + '\n  ' + (e && e.message)); process.exitCode = 1; });
+const TEMPO = !!process.env.TEMPO; // TEMPO=1 mostra quanto cada caso levou
+const ok = (nome, fn) => { const t0 = Date.now(); return Promise.resolve().then(fn).then(() => { feitos++; if (TEMPO) console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s  ' + nome); }).catch((e) => { console.log('FALHOU: ' + nome + '\n  ' + (e && e.message)); process.exitCode = 1; }); };
 
 (async () => {
   const srv = await servir(WEB);

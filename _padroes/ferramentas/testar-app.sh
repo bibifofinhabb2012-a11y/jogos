@@ -8,6 +8,9 @@ export NODE_PATH="$(npm root -g 2>/dev/null)${NODE_PATH:+:$NODE_PATH}"
 falhou=0
 if [ "$app" = "tarot-acessivel" ] && command -v node >/dev/null; then
   saida=$(timeout 120 node tarot-acessivel/ferramentas/testar_acessibilidade.js 2>&1) || { echo "== $app: acessibilidade falhou"; printf '%s\n' "$saida" | head -30; falhou=1; }
+  for t in roda combo; do
+    saida=$(timeout 90 node "tarot-acessivel/ferramentas/testar_$t.js" 2>&1) || { echo "== $app: teste $t falhou"; printf '%s\n' "$saida" | grep -a -A3 'FALHOU' | cut -c1-200 | head -20; falhou=1; }
+  done
 elif grep -q "'$app'" _padroes/a11y/apps.js 2>/dev/null && command -v node >/dev/null; then
   saida=$(timeout 120 node _padroes/a11y/rodar.js "$app" 2>&1) || { echo "== $app: acessibilidade falhou"; printf '%s\n' "$saida" | head -30; falhou=1; }
 fi

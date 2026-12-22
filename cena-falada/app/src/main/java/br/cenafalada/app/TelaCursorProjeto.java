@@ -151,6 +151,8 @@ public class TelaCursorProjeto extends ComponentActivity {
                 if (ESTADO_FALADO && Build.VERSION.SDK_INT >= 30 && !cenas.isEmpty()) info.setStateDescription(falarTempo(barra.getProgress()));
                 List<Object[]> as = acoes();
                 info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "ver todas as ações"));
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACAO_PASSO_MAIS, "Aumentar o passo, agora " + nomePasso(passoMs)));
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACAO_PASSO_MENOS, "Diminuir o passo"));
                 for (int k = 0; k < as.size(); k++)
                     info.addAction(new AccessibilityNodeInfo.AccessibilityAction(BASE_ACAO + k, (String) as.get(k)[0]));
             }
@@ -158,6 +160,8 @@ public class TelaCursorProjeto extends ComponentActivity {
                 List<Object[]> as = acoes();
                 int k = acao - BASE_ACAO;
                 if (k >= 0 && k < as.size()) { ((Runnable) as.get(k)[1]).run(); return true; }
+                if (acao == ACAO_PASSO_MAIS) { mudarPasso(1); return true; }
+                if (acao == ACAO_PASSO_MENOS) { mudarPasso(-1); return true; }
                 if (acao == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) { irPara(barra.getProgress() + passoMs, ""); return true; }
                 if (acao == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) { irPara(barra.getProgress() - passoMs, ""); return true; }
                 if (Build.VERSION.SDK_INT >= 24 && acao == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId() && args != null) {
@@ -185,11 +189,7 @@ public class TelaCursorProjeto extends ComponentActivity {
         botao(raiz, "Próximo quadro preto", v -> saltar(pretos, 1, "preto"));
         botao(raiz, "Próximo marcador", v -> marcador(1));
         botao(raiz, "Marcador anterior", v -> marcador(-1));
-        btPasso = botao(raiz, "", v -> {
-            passoMs = passoMs == 1000 ? 5000 : 1000;
-            atualizarRotulos();
-            btPasso.announceForAccessibility("Passo de " + (passoMs == 1000 ? "1 segundo" : "5 segundos") + ".");
-        });
+        btPasso = botao(raiz, "", v -> mudarPasso(0));
         btOuvir = botao(raiz, "", v -> {
             ouvirAoMover = !ouvirAoMover;
             atualizarRotulos();
@@ -606,8 +606,30 @@ public class TelaCursorProjeto extends ComponentActivity {
         return falarTempo(p) + " de " + falarTempo(total) + ". Cena " + (i + 1) + " de " + cenas.size() + nomeCena(i) + ", " + falarTempo(p - c.comeco) + " dentro dela, que tem " + falarTempo(c.dur) + ".";
     }
 
+    /** Escada de passos do cursor: do ajuste fino depois de dividir (100 milésimos) até pular 1 minuto. */
+    private static final long[] PASSOS = {100, 1000, 10000, 30000, 60000};
+    private static final int ACAO_PASSO_MAIS = BASE_ACAO + 0x80, ACAO_PASSO_MENOS = BASE_ACAO + 0x81;
+
+    private static String nomePasso(long ms) {
+        if (ms < 1000) return ms + " milésimos";
+        if (ms == 60000) return "1 minuto";
+        long s = ms / 1000;
+        return s + (s == 1 ? " segundo" : " segundos");
+    }
+
+    /** dir +1 aumenta, -1 diminui, 0 volta ao fim da escada (botão Passo: dá a volta). */
+    private void mudarPasso(int dir) {
+        int i = 0;
+        for (int k = 0; k < PASSOS.length; k++) if (PASSOS[k] == passoMs) i = k;
+        int n = dir == 0 ? (i + 1) % PASSOS.length : Math.max(0, Math.min(PASSOS.length - 1, i + dir));
+        if (n == i) { barra.announceForAccessibility(dir > 0 ? "Já é o maior passo, " + nomePasso(passoMs) + "." : "Já é o menor passo, " + nomePasso(passoMs) + "."); return; }
+        passoMs = PASSOS[n];
+        atualizarRotulos();
+        barra.announceForAccessibility("Passo de " + nomePasso(passoMs) + ".");
+    }
+
     private void atualizarRotulos() {
-        String s = passoMs == 1000 ? "1 segundo" : "5 segundos";
+        String s = nomePasso(passoMs);
         btVoltar.setText("Voltar " + s);
         btAvancar.setText("Avançar " + s);
         btPasso.setText("Passo: " + s + " (trocar)");
@@ -630,7 +652,7 @@ public class TelaCursorProjeto extends ComponentActivity {
         double s = Math.max(0, ms) / 1000.0;
         if (s < 59.95) {
             String n = String.format(java.util.Locale.US, "%.1f", s).replace(".0", "").replace('.', ',');
-            return n + (n.equals("1") ? " segundo" : " segundos");
+            return n + (n.equals("1") || n.startsWith("0,") ? " segundo" : " segundos");
         }
         long m = (long) (s / 60), r = Math.round(s - m * 60);
         if (r == 60) { m++; r = 0; }

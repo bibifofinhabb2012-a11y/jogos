@@ -67,6 +67,7 @@
   // ------------------------------------------------------------ o que cada tela oferece
   // Botões que já existem na página e viram ação. esconde: some da página quando "Esconder botões que já estão na roda" está ligado.
   const TABELA = [
+    { tela: 'inicio', id: 'b-combo', ic: 'estrela' },
     { tela: 'mesa', id: 'm-proxima', ic: 'carta' },
     { tela: 'mesa', id: 'm-todas', ic: 'cartas' },
     { tela: 'mesa', id: 'm-trocar', ic: 'troca', esconde: true },

@@ -188,6 +188,7 @@
   </div>
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
   <button class="principal" id="b-consultar" data-icone="mesa">Consultar</button>
+  <button id="b-combo" data-icone="cartas" hidden>Combo completo</button>
   <button id="b-repetir" data-icone="cartas" hidden>Repetir</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar ao oráculo em andamento</button>
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
@@ -434,6 +435,91 @@
     <button id="emb-cortar">Cortar o monte</button>
     <button id="emb-de-novo">Destravar e embaralhar de novo</button>
   </div>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Combo completo ===================== -->
+<section class="tela" id="tela-combo" hidden>
+  <h2 tabindex="-1" id="combo-titulo">Combo completo</h2>
+  <p class="ajuda explica">Joga em todos os oráculos do Ânima de uma vez para um consulente, com os dados da ficha e até 5 perguntas. Tudo fica guardado numa consulta, e o arquivo do consulente sai dela.</p>
+  <div id="combo-retomar" class="caixa" hidden>
+    <p id="combo-retomar-txt"></p>
+    <button class="principal" id="combo-continuar">Continuar o combo</button>
+    <button class="perigo" id="combo-descartar">Descartar o combo parado</button>
+  </div>
+  <div id="combo-form">
+    <label for="combo-consulente">Consulente</label>
+    <select id="combo-consulente"></select>
+    <label for="combo-nome">Nome</label>
+    <input type="text" id="combo-nome" autocomplete="off">
+    <label for="combo-nasc">Data de nascimento, dia, mês e ano, como 25/03/1990</label>
+    <input type="text" id="combo-nasc" autocomplete="off" inputmode="numeric">
+    <label for="combo-hora">Hora de nascimento, como 14:30 (vazio se não souber)</label>
+    <input type="text" id="combo-hora" autocomplete="off">
+    <label for="combo-lugar">Cidade de nascimento, como Campinas SP</label>
+    <input type="text" id="combo-lugar" autocomplete="off">
+    <fieldset>
+      <legend>Perguntas, até 5 (pode deixar vazio)</legend>
+      <label for="combo-p1">Pergunta 1</label><input type="text" id="combo-p1" autocomplete="off">
+      <label for="combo-p2">Pergunta 2</label><input type="text" id="combo-p2" autocomplete="off">
+      <label for="combo-p3">Pergunta 3</label><input type="text" id="combo-p3" autocomplete="off">
+      <label for="combo-p4">Pergunta 4</label><input type="text" id="combo-p4" autocomplete="off">
+      <label for="combo-p5">Pergunta 5</label><input type="text" id="combo-p5" autocomplete="off">
+    </fieldset>
+    <label for="combo-baralho">Baralho para as cartas</label>
+    <select id="combo-baralho"></select>
+    <label for="combo-tiragem">Tiragem das cartas, uma para cada pergunta</label>
+    <select id="combo-tiragem"></select>
+    <label class="marca"><input type="checkbox" id="combo-inv"> Cartas invertidas</label>
+    <label for="combo-modo">Quantos oráculos para cada pergunta</label>
+    <select id="combo-modo">
+      <option value="equilibrado">Equilibrado: cartas, I Ching e mais um oráculo</option>
+      <option value="completo">Completo: todos os que respondem pergunta</option>
+    </select>
+    <p id="combo-conta" class="ajuda"></p>
+    <button class="principal" id="combo-iniciar">Começar o combo</button>
+    <button id="combo-divulgar-form">Divulgar o combo</button>
+  </div>
+  <div id="combo-andamento" hidden>
+    <p id="combo-status" tabindex="-1"></p>
+    <button id="combo-cancelar">Cancelar depois do passo de agora</button>
+  </div>
+  <div id="combo-fim" hidden>
+    <h3 tabindex="-1" id="combo-fim-titulo">Combo pronto</h3>
+    <p id="combo-fim-txt"></p>
+    <h3 id="combo-pulos-titulo" hidden>O que foi pulado e por quê</h3>
+    <ul id="combo-pulos" class="lista"></ul>
+    <button class="principal" id="combo-abrir">Abrir a consulta</button>
+    <button id="combo-divulgar">Divulgar o combo</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Divulgar o combo ===================== -->
+<section class="tela" id="tela-combo-divulga" hidden>
+  <h2 tabindex="-1" id="cd-titulo">Divulgar o combo</h2>
+  <p class="ajuda explica">Textos prontos para WhatsApp, status, Instagram e Facebook, e um cartão de imagem. Edite o que quiser antes de copiar ou mandar. Nada é enviado sozinho. Linha sem dado fica de fora do texto.</p>
+  <label for="cd-nomeCombo">Nome do combo</label>
+  <input type="text" id="cd-nomeCombo" autocomplete="off">
+  <label for="cd-preco">Preço, como você quer que apareça</label>
+  <input type="text" id="cd-preco" autocomplete="off">
+  <label for="cd-prazo">Prazo de entrega, como 3 dias</label>
+  <input type="text" id="cd-prazo" autocomplete="off">
+  <label for="cd-pagar">Como pagar, como Pix e a chave</label>
+  <input type="text" id="cd-pagar" autocomplete="off">
+  <label for="cd-contato">Contato ou link</label>
+  <input type="text" id="cd-contato" autocomplete="off">
+  <label for="cd-validade">Oferta válida até</label>
+  <input type="text" id="cd-validade" autocomplete="off">
+  <label for="cd-tom">Tom dos textos</label>
+  <select id="cd-tom"><option value="acolhedor">Acolhedor</option><option value="direto">Direto</option><option value="misterioso">Misterioso</option></select>
+  <label class="marca"><input type="checkbox" id="cd-emojis"> Usar emoji nos textos</label>
+  <p id="cd-faltam" class="ajuda"></p>
+  <div id="cd-saidas"></div>
+  <h3>Mandar para quem já consultou</h3>
+  <p class="ajuda explica">Só aparecem as pessoas marcadas na ficha como "Aceita receber mensagens de divulgação". Você manda uma por vez, escolhendo o app. Não faço envio em massa: o WhatsApp pode bloquear o número, e a pessoa precisa ter aceitado.</p>
+  <p id="cd-lista-vazio" class="ajuda">Ninguém marcado ainda. Abra a ficha de um consulente e marque a caixa.</p>
+  <ul class="lista" id="cd-lista"></ul>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1872,6 +1958,8 @@
 <script src="diario-bloqueio.js"></script>
 <script src="laboratorio.js"></script>
 <script src="roda.js"></script>
+<script src="combo.js"></script>
+<script src="combo-divulga.js"></script>
 <script src="pc.js"></script>
 </body>
 </html>

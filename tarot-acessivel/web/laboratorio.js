@@ -15,6 +15,7 @@
     { k: 'roda', nome: 'Roda de ações', ajuda: 'Um botão Ações em toda tela. Quem enxerga toca e vê a roda; no TalkBack, o botão Ações tem um menu de ações (passe o dedo para cima ou para baixo nele) com o que a tela faz. Nas barras: Avançar, Voltar, passo maior e menor, ir ao fim, e os botões de volume andam a barra enquanto ela tem o foco. O passo de cada barra fica guardado.' },
     { k: 'rodaEsconde', nome: 'Esconder os botões que já estão na roda', ajuda: 'Só vale com a Roda de ações ligada. Tira da tela os botões repetidos (desfazer, trocar o baralho do gesto, recomeçar a tiragem); eles continuam nas ações.' },
     { k: 'rodaEsquerda', nome: 'Botão Ações no lado esquerdo', ajuda: 'Só vale com a Roda de ações ligada. Troca o lado do botão Ações, para quem usa o celular com a mão esquerda.' },
+    { k: 'combo', nome: 'Combo completo e divulgação', ajuda: 'Aparece o botão Combo completo na tela inicial: joga em todos os oráculos de uma vez para um consulente, com a ficha e até 5 perguntas, e guarda numa consulta. Também liga a tela Divulgar o combo (textos para WhatsApp e redes) e a caixa Aceita receber mensagens de divulgação na ficha do consulente.' },
     { k: 'atualiza', nome: 'Falar o que mudou depois de atualizar', ajuda: 'Na primeira abertura depois de atualizar, fala a versão nova e tenta ler as novidades. O aviso de versão nova também lê as novidades, quando o site as traz.' }
   ];
   const lab = (k) => !!(CFG.lab && CFG.lab[k]);

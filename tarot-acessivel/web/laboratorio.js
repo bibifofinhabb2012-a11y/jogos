@@ -3,7 +3,7 @@
 // que também escuta a gravação). Ideias vindas do estudo de um editor de áudio e vídeo acessível.
 (() => {
   const ITENS = [
-    { k: 'passo', nome: 'Falar o valor a cada passo das barras', ajuda: 'Ao mexer numa barra de volume, força ou tempo, o app fala o valor novo a cada passo, sem esperar soltar.' },
+    { k: 'passo', nome: 'Falar o valor a cada passo das barras', ajuda: 'Ao mexer numa barra de volume, força ou tempo, o app fala o valor novo a cada passo, sem esperar soltar. Se a Roda de ações estiver ligada, ela fala no lugar desta.' },
     { k: 'desfazer', nome: 'Desfazer a última ação no diário', ajuda: 'Guarda o que havia antes de cada mudança no diário, nas fichas e nos mapas. Aparece o botão Desfazer última ação nessas telas, e ele diz o que voltou. Vale até fechar o app.' },
     { k: 'rascunho', nome: 'Guardar rascunho da nova tiragem', ajuda: 'Se você sair da tela Nova tiragem com o nome do consulente preenchido, o app guarda e pergunta se quer continuar quando voltar.' },
     { k: 'dica', nome: 'Dica falada ao abrir cada tela', ajuda: 'Uma frase curta, uma vez por tela em cada vez que o app abre. Desligue quando já souber o caminho.' },
@@ -12,6 +12,9 @@
     { k: 'gravarLeitura', nome: 'Gravar a leitura em áudio, com contagem', ajuda: 'Na mesa aparece Gravar a leitura em áudio: contagem de 3 até 1 que dá para cancelar, depois grava até você parar (no máximo 10 minutos). Ouvir e Apagar ficam ao lado.' },
     { k: 'erroMotivo', nome: 'Avisos de erro com o motivo provável', ajuda: 'Troca os avisos curtos de erro (guardar baralho, abrir foto, guardar senha) por versões que dizem a causa mais provável e o que fazer.' },
     { k: 'falaCarta', nome: 'Minha voz em cada carta do baralho próprio', ajuda: 'Na tela da carta aparece Gravar minha voz (até 10 segundos). Na tiragem, a gravação toca logo depois da fala do nome e a descrição escrita deixa de ser lida.' },
+    { k: 'roda', nome: 'Roda de ações', ajuda: 'Um botão Ações em toda tela. Quem enxerga toca e vê a roda; no TalkBack, o botão Ações tem um menu de ações (passe o dedo para cima ou para baixo nele) com o que a tela faz. Nas barras: Avançar, Voltar, passo maior e menor, ir ao fim, e os botões de volume andam a barra enquanto ela tem o foco. O passo de cada barra fica guardado.' },
+    { k: 'rodaEsconde', nome: 'Esconder os botões que já estão na roda', ajuda: 'Só vale com a Roda de ações ligada. Tira da tela os botões repetidos (desfazer, trocar o baralho do gesto, recomeçar a tiragem); eles continuam nas ações.' },
+    { k: 'rodaEsquerda', nome: 'Botão Ações no lado esquerdo', ajuda: 'Só vale com a Roda de ações ligada. Troca o lado do botão Ações, para quem usa o celular com a mão esquerda.' },
     { k: 'atualiza', nome: 'Falar o que mudou depois de atualizar', ajuda: 'Na primeira abertura depois de atualizar, fala a versão nova e tenta ler as novidades. O aviso de versão nova também lê as novidades, quando o site as traz.' }
   ];
   const lab = (k) => !!(CFG.lab && CFG.lab[k]);
@@ -49,7 +52,7 @@
   let passoRelogio = 0;
   document.addEventListener('input', (e) => {
     const el = e.target;
-    if (!lab('passo') || !el || el.type !== 'range') return;
+    if (!lab('passo') || lab('roda') || !el || el.type !== 'range') return;
     clearTimeout(passoRelogio);
     passoRelogio = setTimeout(() => falar(el.getAttribute('aria-valuetext') || (el.value + '')), 160);
   });

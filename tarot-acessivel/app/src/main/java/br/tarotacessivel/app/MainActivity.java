@@ -48,6 +48,7 @@ public class MainActivity extends ComponentActivity {
     /** Imagem da câmera por baixo da página, só no fotografar com a câmera na tela. */
     PreviewView previa;
     FrameLayout raiz;
+    RodaAcoes roda;
     Sacudir sacudir;
     Baralhos baralhos;
     Sozinha sozinha;
@@ -173,6 +174,7 @@ public class MainActivity extends ComponentActivity {
         raiz.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(raiz);
         this.raiz = raiz;
+        roda = new RodaAcoes(this, raiz);
         // Android 15 ou mais novo desenha atrás da barra de status e da de gestos (o Poco X7 Pro tem o furo da câmera
         // no topo): a página e a câmera ficam na área livre, e as faixas ficam com a cor do tema (barras()).
         // Antes do 15 (Moto G84, Android 14) o próprio Android já faz isso.

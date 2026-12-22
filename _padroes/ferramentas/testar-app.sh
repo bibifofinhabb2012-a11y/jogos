@@ -14,7 +14,9 @@ fi
 J=$(ls "${ANDROID_HOME:-/opt/android-sdk}"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)
 src="$app/app/src/main/java"
 if [ -d "$src" ] && [ -n "$J" ] && command -v javac >/dev/null && ! grep -q "'$app'" _padroes/a11y/apps.js 2>/dev/null; then
-  chaves() { awk '/error:/{e=$0; sub(/:[0-9]+:/,":",e); getline a; getline b; getline c; if (c ~ /symbol:/) e=e " " c; print e}' | sort -u; }
+  X=$(bash _padroes/ferramentas/androidx-jars.sh 2>/dev/null); [ -n "$X" ] && J="$J:$X"
+  # "R" é gerado pelo Gradle e não existe aqui: erro só por causa dele não conta
+  chaves() { grep -v 'package R does not exist\|symbol: *variable R$' | awk '/error:/{e=$0; sub(/:[0-9]+:/,":",e); getline a; getline b; getline c; if (c ~ /symbol:/) e=e " " c; print e}' | sort -u; }
   tmp=$(mktemp -d); git fetch -q origin main 2>/dev/null
   novos=$(timeout 90 javac -proc:none -nowarn -Xmaxerrs 2000 -cp "$J" -d "$tmp/a" $(find "$src" -name '*.java') 2>&1 | grep -v '^Picked up' | chaves)
   if [ -n "$novos" ] && git worktree add -q --detach "$tmp/b" origin/main 2>/dev/null; then

@@ -85,8 +85,6 @@
     const hAt = Array.from(document.querySelectorAll('#tela-aj-sistema h3')).find((h) => /Atualização/.test(h.textContent));
     if (hAt) hAt.hidden = true;
   }
-  const sozinha = document.getElementById('nb-jeito-sozinha');
-  if (sozinha && sozinha.closest('label')) sozinha.closest('label').hidden = true;
   const bdVis = document.getElementById('bd-visivel');
   if (bdVis) {
     const p = document.createElement('p');

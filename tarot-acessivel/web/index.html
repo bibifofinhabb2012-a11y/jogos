@@ -731,22 +731,6 @@
 
 <section class="tela" id="tela-novo-baralho" hidden>
   <h2 tabindex="-1">Adicionar um baralho</h2>
-  <fieldset>
-    <legend>Como montar o baralho</legend>
-    <label class="marca"><input type="radio" name="nb-jeito" value="ia" id="nb-jeito-ia" aria-describedby="nb-jeito-ia-exp"> Sem ajuda visual</label>
-    <p class="ajuda" id="nb-jeito-ia-exp">O app guia por som, tira a foto sozinho e a IA reconhece cada carta.</p>
-    <label class="marca"><input type="radio" name="nb-jeito" value="visivel" id="nb-jeito-visivel" aria-describedby="nb-jeito-visivel-exp"> Com ajuda visual: montagem do baralho</label>
-    <p class="ajuda" id="nb-jeito-visivel-exp">Quem enxerga tira a foto de cada carta com a câmera do celular, edita (recorta, gira, embeleza), põe o nome e passa para a próxima.</p>
-    <label class="marca"><input type="radio" name="nb-jeito" value="pdf" id="nb-jeito-pdf" aria-describedby="nb-jeito-pdf-exp"> De um arquivo PDF</label>
-    <p class="ajuda" id="nb-jeito-pdf-exp">As cartas saem das páginas do PDF (baralho para imprimir, ou cartas escaneadas).</p>
-    <label class="marca"><input type="radio" name="nb-jeito" value="vazio" id="nb-jeito-vazio" aria-describedby="nb-jeito-vazio-exp"> Baralho vazio</label>
-    <p class="ajuda" id="nb-jeito-vazio-exp">Você cria só com o nome e vai adicionando carta por carta, com a câmera na tela, sem ajuda visual com a IA, ou com foto da galeria.</p>
-  </fieldset>
-  <p class="ajuda explica" id="nb-explica"></p>
-  <div id="nb-sem-chave" hidden>
-    <p class="ajuda explica">Sem a chave da IA, você escolhe cada carta na lista ou escreve o nome. Ela é grátis.</p>
-    <button id="nb-chave">Inserir a chave da IA (Ajustes, IA)</button>
-  </div>
   <label for="nb-nome">Nome do baralho</label>
   <input type="text" id="nb-nome" autocomplete="off">
   <div id="nb-modelo-caixa">
@@ -1623,8 +1607,9 @@
   <div id="mp-c-hora"><label for="mp-hora">Hora de nascimento, de 0 a 23 horas (por exemplo 14:30)</label><input type="text" inputmode="numeric" id="mp-hora" autocomplete="off" placeholder="14:30"></div>
   <label class="marca"><input type="checkbox" id="mp-semhora"> Não sei a hora de nascimento</label>
   <div id="mp-c-lugar"><label for="mp-lugar">Lugar de nascimento</label><select id="mp-lugar"></select></div>
-  <div id="mp-c-lat" hidden><label for="mp-lat">Latitude em graus decimais. Sul tem sinal de menos (por exemplo -23.55)</label><input type="text" inputmode="text" id="mp-lat" autocomplete="off"></div>
-  <div id="mp-c-lon" hidden><label for="mp-lon">Longitude em graus decimais. Oeste tem sinal de menos (por exemplo -46.63)</label><input type="text" inputmode="text" id="mp-lon" autocomplete="off"></div>
+  <div id="mp-c-busca"><label for="mp-busca">Outra cidade do Brasil: escreva o nome</label><p class="ajuda" id="mp-busca-exp">Todas as cidades do país. Pode escrever sem acento e com a sigla do estado, por exemplo Campinas SP. A escolhida vira o lugar de nascimento.</p><input type="text" id="mp-busca" autocomplete="off" aria-describedby="mp-busca-exp"><button id="mp-buscar">Buscar a cidade</button><p class="ajuda" id="mp-busca-estado" aria-live="polite"></p><ul id="mp-achadas"></ul></div>
+  <div id="mp-c-lat" hidden><label for="mp-lat">Latitude, em graus decimais</label><p class="ajuda" id="mp-lat-exp">Sul tem sinal de menos. Por exemplo -23.55.</p><input type="text" inputmode="text" id="mp-lat" autocomplete="off" aria-describedby="mp-lat-exp"></div>
+  <div id="mp-c-lon" hidden><label for="mp-lon">Longitude, em graus decimais</label><p class="ajuda" id="mp-lon-exp">Oeste tem sinal de menos. Por exemplo -46.63.</p><input type="text" inputmode="text" id="mp-lon" autocomplete="off" aria-describedby="mp-lon-exp"></div>
   <div id="mp-c-fusoauto"><label for="mp-fusoauto">Fuso horário</label><select id="mp-fusoauto"><option value="auto">Automático pelo lugar, com o horário de verão da época</option><option value="manual">Digitar o fuso</option></select></div>
   <div id="mp-c-fuso" hidden><label for="mp-fuso">Fuso em horas em relação a Greenwich</label><p class="ajuda" id="mp-fuso-exp">Já com horário de verão, se valia. Por exemplo -3.</p><input type="text" inputmode="text" id="mp-fuso" aria-describedby="mp-fuso-exp" autocomplete="off" value="-3"></div>
   <div id="mp-c-casas"><label for="mp-casas">Sistema de casas</label><select id="mp-casas"><option value="placidus">Placidus (o mais usado)</option><option value="iguais">Casas iguais, a partir do Ascendente</option><option value="inteiras">Signo inteiro</option><option value="porfirio">Porfírio</option></select></div>
@@ -1832,6 +1817,7 @@
 <script src="mapa-motor.js"></script>
 <script src="mapa-dados.js"></script>
 <script src="mapa-roda.js"></script>
+<script src="mapa-cidades.js"></script>
 <script src="mapa.js"></script>
 <script src="sinastria-motor.js"></script>
 <script src="sinastria-dados.js"></script>

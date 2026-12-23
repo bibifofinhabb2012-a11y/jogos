@@ -27,9 +27,10 @@ def medir(caminho):
 	som = call(som, "Resample", TAXA, 50)
 	tom = som.to_pitch(time_step=PASSO, pitch_floor=60, pitch_ceiling=450)
 	meio = np.median([v for v in tom.selected_array["frequency"] if v > 0] or [120])
-	# vozes graves têm os formantes mais baixos que as agudas
+	# faixa onde procurar os formantes: os valores que um reconhecedor de fala entendeu melhor
+	teto = 5000 if meio < 165 else 4800
 	formantes = som.to_formant_burg(time_step=PASSO, max_number_of_formants=5,
-		maximum_formant=5000 if meio < 165 else 5500, window_length=0.025)
+		maximum_formant=teto, window_length=0.035)
 	x = som.values[0]
 	n = int(som.duration / PASSO)
 	tempos = (np.arange(n) + 0.5) * PASSO
@@ -44,9 +45,9 @@ def medir(caminho):
 		f = np.array([formantes.get_value_at_time(i, t) for t in tempos])
 		b = np.array([formantes.get_bandwidth_at_time(i, t) for t in tempos])
 		f = np.where(np.isfinite(f), f, reserva)
-		b = np.clip(np.where(np.isfinite(b), b, 200), 60, 400)
+		b = np.clip(np.where(np.isfinite(b), b, 200), 60, 700)
 		for v in (f, b):
-			v[:] = [np.median(v[max(0, k - 3):k + 4]) for k in range(n)]  # tira os pulos
+			v[:] = [np.median(v[max(0, k - 1):k + 2]) for k in range(n)]  # tira os pulos
 		trilhas.append((f, b))
 	chiado = []  # energia por região dos agudos, para os sons sem voz
 	for p in pedacos:
@@ -77,12 +78,12 @@ def refazer(sp, entrada):
 			q.parallelBypass = float(partes[3])
 		for i, (f, b) in enumerate(trilhas, 1):
 			setattr(q, "cf%d" % i, f[k]); setattr(q, "pf%d" % i, f[k])
-			setattr(q, "cb%d" % i, b[k]); setattr(q, "pb%d" % i, b[k])
+			setattr(q, "cb%d" % i, b[k] * 1.8); setattr(q, "pb%d" % i, b[k] * 1.8)
 		q.cf6 = q.pf6 = 7500; q.cb6 = q.pb6 = 600
 		q.cfNP = q.cfN0 = 250; q.cbNP = q.cbN0 = 100
 		q.glottalOpenQuotient = 0.3
 		q.preFormantGain = 1.0
-		q.outputGain = 1.0
+		q.outputGain = 0.3  # baixo para não estourar; o volume é acertado no fim
 		fala.queueFrame(q, PASSO * 1000, PASSO * 1000)
 	fala.queueFrame(None, 50, 10)
 	som = []

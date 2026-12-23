@@ -193,16 +193,23 @@ public class Gravar extends Activity {
     private void tocar(byte[] som8) {
         if (som8 == null || som8.length == 0) return;
         if (tocando != null) tocando.release();
-        // meio segundo de folga para não se misturar com o leitor de tela
-        byte[] pcm = new byte[Montador.TAXA + som8.length * 2];
+        tocando = null;
+        // meio segundo de folga para não se misturar com o leitor de tela;
+        // em 16 bits o tamanho e o começo têm de ser pares, senão o AudioTrack estoura
+        int folga = Montador.TAXA / 2 * 2;
         byte[] meio = Som.para16bits(Som.de8bits(som8), 1f);
-        System.arraycopy(meio, 0, pcm, Montador.TAXA, meio.length);
-        tocando = new AudioTrack(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build(),
-                new AudioFormat.Builder().setSampleRate(Montador.TAXA).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
-                pcm.length, AudioTrack.MODE_STATIC, AudioManager.AUDIO_SESSION_ID_GENERATE);
-        tocando.write(pcm, 0, pcm.length);
-        tocando.play();
+        byte[] pcm = new byte[folga + meio.length];
+        System.arraycopy(meio, 0, pcm, folga, meio.length);
+        try {
+            tocando = new AudioTrack(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build(),
+                    new AudioFormat.Builder().setSampleRate(Montador.TAXA).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
+                    pcm.length, AudioTrack.MODE_STATIC, AudioManager.AUDIO_SESSION_ID_GENERATE);
+            tocando.write(pcm, 0, pcm.length);
+            tocando.play();
+        } catch (RuntimeException e) {
+            avisar("Não consegui tocar: " + e.getMessage() + ".");
+        }
     }
 
     @Override

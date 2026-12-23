@@ -10,6 +10,7 @@ Montar o pacote: `bash voz-formantes/ferramentas/montar.sh <pasta>` (precisa de 
 - Versão 0.6.0 (só a Klatt): nh virou "i" nasal deslizante; vogais nasais com 1º formante largo e coda nasal (sem polo/zero); melodia em curva contínua; última sílaba alongada. Estudo em `COMO-FUNCIONA.md`.
 - A distância MFCC quase não mudou (frases cerca de 80); o julgamento é de ouvido.
 - Como se mede: Eloquence `ECI` 6.1 em Wine com tela virtual (xvfb) e sem rede; decompilação com Ghidra, só na área temporária. Nada dele entra no repositório. Ao varrer parâmetros, usar PYTHONDONTWRITEBYTECODE=1.
+- De ouvido, as regras de pronúncia do DOSVOX (tradutor fonético) agradaram mais que o eSpeak, mas o timbre segue muito estranho. Teste feito fora do repositório (conversão fonema DOSVOX para IPA); próximo passo: trazer as regras para a Faísca.
 - Não testado: instalação e uso no NVDA de verdade (Windows).
 - Teste cruzado: de ouvido, "quadros do Eloquence no motor Faísca" foi o mais parecido, então o motor serve e falta nas regras. Fixar um valor medido por som (cópia de teste fora do repositório) não ajudou: cada som muda conforme os vizinhos.
 - Ferramenta `ferramentas/copia_voz.py` (+ `COPIAR.cmd`, zip `copia-voz.zip`): cópia-síntese de uma gravação WAV no motor Faísca. Testada no Linux (motor sem equalizador) com eSpeak e com um áudio de 10 s; o `.cmd` não foi testado no Windows.

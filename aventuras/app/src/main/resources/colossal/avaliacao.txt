@@ -1,0 +1,9 @@
+35     Sua pontuação ainda é de nível amador. Melhor sorte da próxima vez.
+100    Sua pontuação coloca você na classe iniciante da aventura.
+130    Você alcançou a classe júnior da aventura.
+200    Você alcançou a classe sênior da aventura.
+250    Você alcançou o estado de aspirante à maestria da aventura.
+300    Sua pontuação coloca você na maestria da aventura, classe C.
+330    Sua pontuação coloca você na maestria da aventura, classe B.
+349    Sua pontuação coloca você na maestria da aventura, classe A.
+9999   Toda a gente da aventura rende tributo a você, lenda da Caverna Colossal!

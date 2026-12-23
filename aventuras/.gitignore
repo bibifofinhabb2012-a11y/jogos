@@ -1,0 +1,8 @@
+.gradle/
+build/
+app/build/
+chave.txt
+*.apk
+app/src/main/assets/
+*.pro
+*.zip

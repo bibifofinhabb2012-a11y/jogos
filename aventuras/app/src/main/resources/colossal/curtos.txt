@@ -1,0 +1,320 @@
+#1
+Você está de novo no fim da estrada.
+#2
+Você está na colina da estrada.
+#3
+Você está dentro da casa.
+#4
+Você está no vale.
+#5
+Você está na floresta.
+#6
+Você está na floresta.
+#7
+Você está numa racha no leito do rio.
+#8
+Você está do lado de fora da grade.
+#9
+Você está abaixo da grade.
+#10
+Você está no conduto de macadame.
+#11
+Você está na sala de escombros.
+#12
+Você está em um lugar horrível, um despenhadeiro que se projeta leste/oeste.
+#13
+Você está na recâmara de pássaro.
+#14
+Você está no topo de uma cova pequena.
+#15
+Você está no corredor enevoado.
+#16
+A rachadura é pequena demais para você prosseguir.
+#17
+Você está no banco leste da fissura.
+#18
+Você está no quarto do brilho de ouro.
+#19
+Você está no corredor do rei da montanha.
+#20
+Você está na parte inferior da cova com um pescoço quebrado.
+#21
+Você não fez isto.
+#22
+A cúpula é impossível de subir.
+#23
+Você está na borda oeste da sala de duas covas.
+#24
+Você está na cova do leste.
+#25
+Você está na cova do oeste.
+#26
+Você trepa na planta e corre através do buraco no topo.
+#27
+Você está no lado oeste da fissura no corredor enevoado.
+#28
+Você está em uma passagem baixa norte/sul num buraco no chão.
+O buraco afunda para uma passagem de leste para oeste.
+#29
+Você está na câmara lateral sul.
+#30
+Você está na câmara do lado oeste do corredor do rei da montanha.
+Uma passagem continua aqui para oeste e para cima.
+#31
+>$<
+#32
+Você não pode conseguir por causa da serpente.
+#33
+Você está em "Y2".
+#34
+Você está em um amontoado de rochas, com rachaduras em todos lugares.
+#35
+Você está na janela da cova.
+#36
+Você está na passagem suja.
+#37
+Você está na beira de uma cova pequena e limpa que dá para subir.
+Rastejar conduziria a oeste.
+#38
+Você está na parte inferior de uma cova pequena com um pequeno fluxo d'água,
+que entra e sai através de rachas minúsculas.
+#39
+Você está no quarto de pedra poeirento.
+#40
+Você rastejou através de uma passagem muito baixa larga,
+paralela e ao norte do corredor enevoado.
+#41
+Você está no final oeste do corredor enevoado.
+#42
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#43
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#44
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#45
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#46
+Sem saída.
+#47
+Sem saída.
+#48
+Sem saída.
+#49
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#50
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#51
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#52
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#53
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#54
+Sem saída.
+#55
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#56
+Sem saída.
+#57
+Você está na beira da cova.
+#58
+Sem saída.
+#59
+Você rastejou através de uma passagem muito baixa e larga
+paralela e ao norte do corredor enevoado.
+#60
+Você está no final leste do corredor longo.
+#61
+Você está no final oeste do corredor longo.
+#62
+Você está no cruzamento entre uma passagem alta de norte/sul
+e uma baixa leste/oeste.
+#63
+Sem saída.
+#64
+Você está na junção complexa.
+#65
+Você está na coberta, uma longa passagem leste/oeste com buracos
+em todos lugares.
+Para explorar ao acaso selecione norte, sul, para cima ou abaixo.
+#66
+Você está no quarto de queijo suíço.
+#67
+Você está na extremidade leste da sala de duas covas.
+#68
+Você está no quarto de laje.
+#69
+Você está num despenhadeiro secreto norte/sul, acima de um quarto grande.
+#70
+Você está num despenhadeiro secreto norte/sul, acima de uma passagem
+consideravelmente ampla.
+#71
+Você está na junção de três despenhadeiros secretos.
+#72
+Você está num grande quarto baixo.
+Rastejar conduz para norte, sudeste, e sudoeste.
+#73
+Não há como sair rastejando.
+#74
+Você está em um despenhadeiro leste/oeste secreto, acima do despenhadeiro
+apertado.
+#75
+Você está em um lugar amplo num despenhadeiro muito apertado norte/sul.
+#76
+O despenhadeiro aqui se torna muito apertado para ir mais para o Sul.
+#77
+Você está em um despenhadeiro leste/oeste alto.
+Um conduto baixo e apertado vai 3 pés ao norte e parece se abrir.
+#78
+O despenhadeiro vai dar numa massa de pedregulhos -- beco sem saída.
+#79
+O fluxo d'água vai para fora através de um par de tubos de escoamento
+com um pé de diâmetro.  Seria aconselhável usar a saída.
+#80
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#81
+Sem saída.
+#82
+Sem saída.
+#83
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#84
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#85
+Sem saída.
+#86
+Sem saída.
+#87
+Você está num labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#88
+Você está num corredor estreito.
+#89
+Não existe nada aqui para subir.
+Escolha "cima" ou "fora" para sair da cova.
+#90
+Você subiu pela planta e está fora da cova.
+#91
+Você está num declive íngreme acima do quarto grande.
+#92
+Você está no quarto gigantesco.
+#93
+A passagem aqui está bloqueada por um recente desmoronamento.
+#94
+Você está em uma extremidade de uma imensa passagem norte/sul.
+#95
+Você está na gruta com a cachoeira.
+#96
+Você está no quarto aconchegante.
+#97
+Você está no quarto oriental.
+#98
+Você está na gruta da neblina.
+#99
+Você está na alcova.
+#100
+Você está no quarto da codorniz.
+#101
+Você está no quarto escuro.
+#102
+Você está no corredor arqueado.
+#103
+Você está no quarto da concha.
+#104
+Você está num longo corredor inclinado com paredes desgastadas.
+#105
+Você está num cul-de-sac de mais ou menos oito pés.
+#106
+Você está na sala de espera.
+#107
+Você está num labirinto de serpenteantes pequenas passagens,
+todas diferentes.
+#108
+Você está na saída da Companhia Witt.
+#109
+Você está no despenhadeiro do espelho.
+#110
+Você está na janela da cova.
+#111
+Você está no topo da estalactite.
+#112
+Você está num pequeno labirinto de passagens serpenteantes,
+todas diferentes.
+#113
+Você está no reservatório.
+#114
+Sem saída.
+#115
+Você está na extremidade nordeste do depósito.
+#116
+Você está na extremidade sudoeste do depósito.
+#117
+Você está no lado sudoeste da brecha.
+#118
+Você está no corredor inclinado.
+#119
+Você está em um despenhadeiro secreto com saídas para o norte e leste.
+#120
+Você está em um despenhadeiro secreto com saídas para o norte e leste.
+#121
+Você está em um despenhadeiro secreto com saídas para o norte e leste.
+#122
+Você está no lado nordeste da brecha.
+#123
+Você está no corredor.
+#124
+Você está na bifurcação do caminho.
+#125
+Você está na junção com paredes mornas.
+#126
+Você está no mirante com a vista de tirar o fôlego.
+#127
+Você está na recâmara de pedregulhos.
+#128
+Você está na passagem de pedra pomes.
+#129
+Você está na frente do quarto desmobiliado.
+#130
+Você está num quarto desmobiliado.
+#131
+Você está num labirinto de pequenas passagens serpenteantes,
+todas diferentes.
+#132
+Você está num pequeno labirinto serpenteante de passagens,
+todas diferentes.
+#133
+Você está num serpenteante labirinto de pequenas passagens,
+todas diferentes.
+#134
+Você está num pequeno labirinto de passagens serpenteantes,
+todas diferentes.
+#135
+Você está num labirinto serpenteante de passagens pequenas,
+todas diferentes.
+#136
+Você está num labirinto serpenteante de pequenas passagens,
+todas diferentes.
+#137
+Você está num serpenteante labirinto pequeno de passagens,
+todas diferentes.
+#138
+Você está num labirinto pequeno de serpenteantes passagens,
+todas diferentes.
+#139
+Você está num pequeno labirinto de serpenteantes passagens,
+todas diferentes.
+#140
+Sem saída.

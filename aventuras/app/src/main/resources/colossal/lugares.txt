@@ -1,0 +1,496 @@
+#1
+Você está em pé no fim de uma estrada perto de uma pequena casa de tijolos.
+Ao redor de você existe uma floresta.
+Um pequeno riacho corre para fora da construção e se projeta num barranco.
+#2
+Você subiu uma colina, ainda na floresta.
+A estrada vai descendo até o outro lado da colina. Há uma casa ao longe.
+#3
+Você está dentro da casa, um excelente lugar para passar a primavera.
+#4
+Você está em um vale na floresta ao lado de um córrego descendo ao
+longo de um leito rochoso.
+#5
+Você está na floresta aberta, com um vale profundo de um lado.
+#6
+Você está na floresta aberta próxima a um vale e uma estrada.
+#7
+Em seus pés toda a água do córrego espirra em uma rachadura de duas
+polegadas na pedra.  A jusante o leito é feito de pedra nua.
+#8
+Você está em uma depressão de 20 pés forrada com muito lixo.
+No meio da sujeira está uma grade de aço forte montada em concreto.
+Um leito de córrego seco conduz a esta depressão.
+#9
+Você está em uma câmara pequena em baixo de uma grade de aço de 3x3,
+próximo à superfície. Um conduto baixo de macadame permite
+rastejar para dentro em direção a oeste.
+#10
+Você está rastejando sobre macadame em um conduto baixo. Existe
+uma luz difusa na extremidade leste do túnel.
+#11
+Você está em um quarto de escombros cheio com material lavado
+proveniente da superfície.
+Um amplo túnel baixo com macadame se encontra aqui
+tapado com lama e escombros, mas um horrível despenhadeiro
+conduz para cima e para oeste. Uma nota na parede diz:
+       Palavra mágica "XYZZY"
+#12
+Você está num horrível despenhadeiro inclinado leste/oeste.
+#13
+Você está em uma câmara esplêndida com trinta pés de altura.
+As paredes são rios congelados de pedra laranja.
+Um horrível despenhadeiro e um túnel são as saídas
+nos lados leste e oeste da câmara.
+#14
+A seus pés está uma cova pequena emanando rastros de névoa branca.
+Um túnel do leste termina aqui com exceção de uma pequena rachadura
+que se sobressai.
+#15
+Você está em uma extremidade de um corredor vasto que se estreita
+para a frente e para a frente e se perde de vista para o oeste.
+Existem aberturas em ambos os lados.
+Perto, uma escadaria de pedra larga conduz para baixo.
+O corredor está cheio com fumarolas de névoa branca
+balançando para lá e para cá quase como se estivesse viva.
+Um vento frio invade a escadaria.
+Existe um túnel no topo de uma cúpula atrás de você.
+#16
+A rachadura é extremamente estreita para você seguir por ela.
+#17
+Você está no banco a leste de uma fissura que se estende pelo corredor.
+A névoa é bastante espessa aqui, e a fissura é muito larga para saltar.
+#18
+Este é um quarto baixo com uma crua nota na parede. A nota diz:
+       "Não pode subir."
+#19
+Você está no corredor do rei da montanha, com passagens para fora
+em todas as direções.
+#20
+Você está na parte inferior da cova com um pescoço quebrado.
+#21
+Você não fez isto!
+#22
+A cúpula não pode ser escalada.
+#23
+Você está na extremidade oeste do quarto com duas covas. Existe um
+buraco grande na parede acima da cova nesta extremidade do quarto.
+#24
+Você está na parte inferior da cova do leste no quarto com duas
+covas. Existe uma poça pequena de óleo em um canto da cova.
+#25
+Você está na parte inferior da cova a oeste no quarto com duas covas.
+Existe um buraco grande na parede mais ou menos 25 pés acima de você.
+#26
+Você trepa por cima da planta e sai através do buraco no topo.
+#27
+Você está no lado oeste da fissura no corredor de névoas.
+#28
+Você está em um túnel baixo norte/sul no buraco do chão.
+O buraco afunda para um túnel leste/oeste.
+#29
+Você está no lado sul da câmara.
+#30
+Você está no lado oeste da câmara no corredor do rei da montanha.
+Um túnel continua aqui para oeste e para cima.
+#31
+>$<
+#32
+Você não vai conseguir passar pela serpente.
+#33
+Você está em um quarto grande, com um túnel para o Sul, uma
+passagem para o oeste, e uma parede de pedra quebrada para o leste.
+Existe um grande "Y2" em uma pedra no centro do quarto.
+#34
+Você está em um amontoado de rochas, com rachaduras em todos lugares.
+#35
+Você está em uma janela baixa que dá para uma cova enorme,
+que se estende para cima longe do campo de visão.
+O chão é indistintamente visível mais de 50 pés abaixo.
+Os rastros de névoa branca cobrem o chão da cova, tornando-se
+mais espessos à direita. Marcas no pó em torno da janela
+parecem indicar que alguém esteve aqui recentemente.
+Diretamente através da cova de você e 25 pés longe existe
+uma janela semelhante virada para um quarto iluminado.
+Uma figura escura pode ser vista ali perscrutando em sua direção.
+#36
+Você está em um conduto sujo e semi-destruído.
+Para o leste é possível rastejar. Para o oeste há uma grande passagem.
+Acima de você há outra passagem.
+#37
+Você está na beira de uma pequena cova limpa que pode ser escalada.
+Um conduto conduz para oeste.
+#38
+Você está na parte inferior de uma cova pequena com um pequeno riacho,
+que entra e sai através de rachas minúsculas.
+#39
+Você está em um quarto grande completo de pedras empoeiradas.
+Existe um grande buraco no chão. Existem rachaduras em todos lugares,
+e um túnel conduzindo para leste.
+#40
+Você rastejou através de um conduto largo e muito baixo paralelo
+e ao norte do corredor de névoas.
+#41
+Você está na extremidade oeste de corredor de névoas.
+Um conduto baixo e largo continua para oeste e outro vai para norte.
+Para o Sul existe uma pequena passagem seis pés acima do chão.
+#42
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#43
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#44
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#45
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#46
+Sem saída.
+#47
+Sem saída.
+#48
+Sem saída.
+#49
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#50
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#51
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#52
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#53
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#54
+Sem saída.
+#55
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#56
+Sem saída.
+#57
+Você está na beira de uma cova com trinta pés com uma coluna laranja
+maciça abaixo de uma parede. Você pode descer aqui mas você não poderá
+voltar para cima. O labirinto continua neste nível.
+#58
+Sem saída.
+#59
+Você rastejou através de uma passagem muito larga e baixa paralela
+e ao norte do corredor de névoas.
+#60
+Você está na extremidade leste de um corredor muito longo aparentemente
+sem câmaras laterais. Para o leste um conduto baixo e largo se inclina
+para cima. Para o norte um buraco redondo de dois pés se inclina para baixo.
+#61
+Você está na extremidade oeste de um corredor muito longo sem
+traços característicos. O corredor se junta com um túnel estreito
+norte/sul.
+#62
+Você está em um cruzamento de uma passagem alta norte/sul
+e uma baixa leste/oeste.
+#63
+Sem saída.
+#64
+Você está em uma junção complexa. Um conduto baixo para engatinhar,
+vindo do norte, se une a uma passagem mais alta vindo do leste
+para criar um túnel que permite caminhar indo para oeste. Existe
+também um quarto grande acima. O ar é úmido aqui.
+#65
+Você está numa coberta, uma longa passagem leste/oeste com buracos
+em todos lugares. Para explorar ao acaso escolha norte, sul,
+para cima ou para baixo.
+#66
+Você está em um quarto cujas paredes se assemelham a um queijo suíço.
+As passagens óbvias vão para oeste, leste, nordeste, e noroeste.
+Parte do quarto é ocupada por um grande bloco de granito.
+#67
+Você está na extremidade leste do quarto de duas covas. O chão aqui
+é ladrilhado com lajes de pedra estreitas, que tornam fácil descer
+para as covas. Existe um caminho aqui passando para além das covas,
+indo conectar passagens a leste e oeste. Existem buracos por toda parte,
+mas o único grande está na parede diretamente acima da cova do oeste onde você
+não pode alcançar.
+#68
+Você está em uma câmara circular baixa e grande cujo chão é uma
+laje imensa caída do teto (quarto da laje). A leste e oeste em algum
+momento existiram passagens grandes, mas eles estão agora cheios com
+pedregulhos. Passagens pequenas baixas vão norte e sul, e a do sul logo
+se curva para oeste em torno dos pedregulhos.
+#69
+Você está em um despenhadeiro norte/sul secreto acima de um quarto grande.
+#70
+Você está em um despenhadeiro norte/sul secreto acima de uma
+passagem consideravelmente ampla.
+#71
+Você está em um despenhadeiro secreto em uma junção de três
+despenhadeiros, em direção a norte, sul e sudeste. O que está ao norte é
+tão alto quanto os outros dois combinados.
+#72
+Você está em um grande quarto baixo.
+Condutos levam para norte, sudeste, e sudoeste.
+#73
+Conduto sem saída.
+#74
+Você está em um despenhadeiro secreto que aqui se dirige
+leste/oeste. Cruza acima de um despenhadeiro muito estreito quinze pés
+abaixo. Se você descer, pode não ser capaz de voltar para cima.
+#75
+Você está em um lugar largo em um despenhadeiro norte/sul muito apertado.
+#76
+O despenhadeiro aqui se torna muito apertado para ir mais para o sul.
+#77
+Você está em um alto despenhadeiro leste/oeste. Um conduto baixo e apertado
+vai três pés para o norte e parece se abrir.
+#78
+O despenhadeiro vai dar numa massa de pedregulhos -- beco sem saída.
+#79
+O fluxo d'água vai para fora através de um par de tubos de
+escoamento com um pé de diâmetro. Seria aconselhável usar a saída.
+#80
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#81
+Sem saída.
+#82
+Sem saída.
+#83
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#84
+Você está em um labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#85
+Sem saída.
+#86
+Sem saída.
+#87
+Você está num labirinto de pequenas passagens serpenteantes,
+todas semelhantes.
+#88
+Você está em um longo corredor estreito estreitando-se para longe
+do campo de visão para o oeste. Na extremidade leste há um buraco
+através do qual você pode ver uma profusão de folhas.
+#89
+Não existe nada aqui para subir. Escolha "cima" ou "fora" para sair da cova.
+#90
+Você subiu pela planta e está fora da cova.
+#91
+Você está no topo de um declive íngreme acima de um quarto grande.
+Você pode descer aqui, mas você não poderá subir. Existe um túnel
+conduzindo de volta para o norte.
+#92
+Você está num quarto gigantesco. O teto é alto demais para
+que sua lâmpada consiga mostrar.
+Passagens na caverna conduzem para leste, norte, e sul.
+Na parede do oeste está rabiscada a inscrição:
+              "Fra Fru Fri Fro"
+#93
+A passagem aqui está bloqueada por um recente desmoronamento.
+#94
+Você está em uma extremidade de uma imensa passagem norte/sul.
+#95
+Você está em uma gruta magnífica com um rio em torrente, que despenca
+em uma cachoeira cintilante num remoinho de água que ruge e desaparece
+através de um buraco no chão. Passagens saem para o Sul e oeste.
+#96
+Você está num quarto aconchegante. As paredes são cobertas com
+cortinas pesadas, e o chão com um tapete de pele espessa.
+O musgo cobre o teto.
+#97
+Este é o quarto oriental. Desenhos de caverna orientais antigos
+cobrem as paredes. Uma passagem suavemente inclinada conduz para cima
+para o norte, outra passagem conduz para sudeste, e um conduto que
+permite engatinhar conduz para oeste.
+#98
+Você está seguindo por um caminho largo em torno da extremidade exterior
+de uma imensa gruta. Longe e abaixo, através de uma neblina branca pesada,
+estranhos ruídos que se espalham podem ser ouvidos. A neblina vai
+subindo e sai por uma fissura no teto. O caminho sai para o sul e oeste.
+#99
+Você está numa alcova. Um pequeno caminho para noroeste parece se
+alargar depois de uma pequena distância. Um túnel extremamente apertado
+conduz para leste. Para passar por ele quase é necessário espremer-se.
+Uma luz tímida pode ser vista na outra extremidade.
+#100
+Você está em uma câmara pequena iluminada por uma luz verde tímida.
+Um túnel extremamente estreito sai para o oeste. Um corredor escuro
+conduz para nordeste.
+#101
+Você está no quarto escuro. O corredor principal sul é a única saída.
+#102
+Você está no corredor arqueado. Um túnel de coral algum dia
+continuava para cima e leste daqui, mas está agora bloqueado por
+escombros. O ar cheira a água do mar.
+#103
+Você está em um quarto grande esculpido com rocha sedimentar. O
+chão e paredes são ladrilhadas com pedacinhos de conchas embutidas na
+pedra.
+Um túnel raso prossegue descendente, e um outro um pouco mais
+íngreme conduz para cima. Um túnel para engatinhar entra a
+partir do Sul.
+#104
+Você está em um longo corredor inclinado com paredes afiadas e
+rompidas.
+#105
+Você está em um cul-de-sac de mais ou menos oito pés.
+#106
+Você está em uma ante-sala conduzindo para um túnel grande
+para o leste. Passagens pequenas vão oeste e para cima. As sobras de
+recentes escavações são evidentes. Um aviso pendurado aqui diz:
+       "Caverna em obras além deste ponto."
+         "Prossiga por seu próprio risco."
+          "Companhia de construção Witt"
+#107
+Você está num labirinto de serpenteantes pequenas passagens, todas diferentes.
+#108
+Você está na saída da Companhia Witt. Passagens conduzem para fora
+em TODAS AS direções.
+#109
+Você está em um despenhadeiro norte/sul de mais ou menos 25 pés. O
+chão é coberto por névoa branca que vaza a partir do norte. As paredes
+se estendem para cima bem mais de 100 pés. Suspenso de algum ponto não
+visto longe acima de você, um enorme espelho de dois lados está
+pendurado paralelo e a meio caminho entre as paredes do despenhadeiro.
+(O espelho está obviamente colocado para o uso dos anões, que como
+você sabe, são extremamente vaidosos.) Uma janela pequena pode ser vista
+em ambas as paredes, uns cinquenta pés para cima.
+#110
+Você está em uma janela baixa que mostra uma cova enorme, que se
+estende para cima longe do campo de visão. O chão é indistintamente
+visível mais de 50 pés abaixo. Os rastros de névoa branca cobrem o chão
+da cova, tornando-se mais espessos à esquerda. Marcas no pó em torno da
+janela parecem indicar que alguém esteve aqui recentemente. Diretamente
+através da cova de você e 25 pés ao longe existe uma janela semelhante
+voltada para um quarto iluminado.
+Uma figura sombria pode ser vista lá perscrutando você.
+#111
+Uma estalactite grande se estende pelo teto e quase alcança o chão
+abaixo. Você podia descer por ela, e saltar dela para o chão, mas tendo
+feito assim você estaria impossibilitado de alcançar e subir de volta.
+#112
+Você está num pequeno labirinto de passagens serpenteantes, todas
+diferentes.
+#113
+Você está na extremidade de um reservatório subterrâneo grande.
+Uma nuvem opaca de névoa branca enche o quarto e sobe rapidamente. O
+lago é alimentado por um rio que tomba de um buraco na parede mais ou
+menos 10 pés em cima e espirra ruidosamente em algum lugar dentro da
+névoa. A única passagem volta em direção ao Sul.
+#114
+Sem saída.
+#115
+Você está na extremidade nordeste de um quarto imenso, muito maior
+que o quarto gigantesco. Parece ser um depósito para o "programa de
+aventura". Tochas volumosas muito lá em cima banham o quarto com uma luz
+amarela esfumaçada. Desorganizadas acima de você pode ser vista uma
+pilha de garrafas (todas elas vazias), um canteiro de pés de feijão
+ainda pequenos, uma cama de ostras, um pacote de varinhas pretas com
+estrelas incrustadas em suas pontas, e uma coleção de lanternas de
+metal. Voltados para um lado uma grande quantidade de anões estão
+dormindo no chão, roncando ruidosamente. Uma placa por aqui indica:
+        "Não perturbe os anões!"
+Um espelho imenso está pendurado contra uma parede, e mostra até a
+outra extremidade do quarto, onde vários outros objetos podem ser
+distinguidos vagamente ao longe.
+#116
+Você está na extremidade sudoeste do depósito. Num lado há uma cova
+cheia de serpentes verdes ferozes. No outro lado há uma fila de
+gaiolas de vime pequenas, cada uma contém um pequeno pássaro amuado.
+Num canto há um pacote de varinhas pretas com marcas incrustadas em suas
+pontas. Um número grande de travesseiros aveludados estão espalhados
+sobre o chão. Um espelho vasto se estende para fora em direção ao
+nordeste. A seus pés está uma grade de aço grande, próxima à qual
+uma placa indica:
+     "Vala do Tesouro. Chaves no escritório central."
+#117
+Você está em um apoio de uma brecha grande e funda. Uma névoa branca
+pesada deslocando-se desde baixo obscurece toda visão ao longe.
+Um caminho sudoeste conduz para longe da brecha em um corredor sinuoso.
+#118
+Você está em um longo corredor sinuoso inclinando-se para longe do
+campo de visão em ambas as direções.
+#119
+Você está em um despenhadeiro secreto com saídas para o norte e leste.
+#120
+Você está em um despenhadeiro secreto com saídas para o norte e leste.
+#121
+Você está em um despenhadeiro secreto com saídas para o norte e leste.
+#122
+Você está no lado nordeste da brecha. Um caminho para nordeste conduz
+para longe da brecha neste lado.
+#123
+Você está em um longo corredor leste/oeste. Um lânguido barulho
+retumba e pode ser ouvido ao longe.
+#124
+O caminho se bifurca aqui. O caminho da esquerda conduz para nordeste.
+O barulho parece ficar mais alto naquela direção.
+A bifurcação direita conduz para sudeste para baixo numa inclinação suave.
+Entra-se no corredor principal a partir do oeste.
+#125
+As paredes são bastante mornas aqui.  Do norte pode ser ouvido um rugido fixo,
+tão alto que a caverna inteira parece tremer.
+Outra passagem conduz para Sul, e um conduto baixo conduz para leste.
+#126
+Você está num mirante com uma vista de tirar o fôlego. Longe
+abaixo de você está um vulcão ativo, do qual grande quantidade de lava
+derretida escorre, descendo em cascata para as profundezas. A pedra
+ardente enche os pontos mais longínquos da gruta com um brilho de
+vermelho-sangue, dando a tudo uma tímida aparência macabra. O ar está
+cheio com chamejantes faíscas de cinza e um cheiro pesado de pedra
+fundida. As paredes estão quentes para o toque, e o trovejar do vulcão
+afoga todos os outros sons.  Embutidas no teto denteado muito acima
+estão miríades de formações compostas de puro alabastro branco, que
+difundem a luz escura em aparições sinistras nas paredes. Para um lado
+existe um desfiladeiro fundo, cheio com uma mistura estranha de pedra
+triturada que parece ter sido feita artesanalmente pelos próprios demônios.
+Um rio imenso de fogo é vomitado das profundezas do vulcão, queimando tudo em
+sua passagem pelo desfiladeiro, e submerge em uma cova sem fundo ao
+longe à sua esquerda. À direita, um gêiser imenso com um vapor devastador
+estoura continuamente de uma ilha sem vegetação no centro de um lago
+sulfuroso, que borbulha ominosamente. A parede ao longe flameja com sua
+própria incandescência, e empresta um esplendor infernal adicional
+para a cena já infernal.
+Um túnel escuro sai para o Sul.
+#127
+Você está em uma câmara pequena cheia com pedregulhos grandes.
+As paredes são muito mornas, fazendo o ar no quarto ser
+quase sufocante de calor. A única saída é um conduto em direção a oeste,
+do qual está vindo um ruído surdo.
+#128
+Você está caminhando ao longo de um túnel com suave inclinação norte/sul
+forrado com esquisitas formações de pedra pomes.
+#129
+Você está de pé na entrada para um quarto grande, totalmente vazio.
+Um cartaz colocado acima da entrada indica:
+       "Cuidado! Urso no quarto!"
+#130
+Você está dentro do quarto desmobiliado.
+O centro do quarto está completamente vazio com exceção de algum pó.
+Marcas no pó conduzem para longe em direção ao outro extremo do quarto.
+A única saída é o caminho pelo qual você entrou.
+#131
+Você está num labirinto de pequenas passagens serpenteantes, todas diferentes.
+#132
+Você está num pequeno labirinto serpenteante de passagens, todas diferentes.
+#133
+Você está num serpenteante labirinto de pequenas passagens, todas diferentes.
+#134
+Você está num pequeno labirinto de passagens serpenteantes, todas diferentes.
+#135
+Você está num labirinto serpenteante de passagens pequenas, todas diferentes.
+#136
+Você está num labirinto serpenteante de pequenas passagens, todas diferentes.
+#137
+Você está num serpenteante labirinto pequeno de passagens, todas diferentes.
+#138
+Você está num labirinto pequeno de serpenteantes passagens, todas diferentes.
+#139
+Você está num pequeno labirinto de serpenteantes passagens, todas diferentes.
+#140
+Sem saída.

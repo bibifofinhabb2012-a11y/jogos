@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".Aplicativo"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- em pé sempre: inclinar o celular é um dos controles -->
+        <activity
+            android:name=".JogoActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:label="Jogo"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity android:name=".TabuleiroActivity" android:exported="false" android:label="Tabuleiro" android:screenOrientation="portrait" />
+        <activity android:name=".DiarioActivity" android:exported="false" android:label="Diário" />
+        <activity android:name=".SalvosActivity" android:exported="false" android:label="Pontos salvos" />
+        <activity android:name=".AjustesActivity" android:exported="false" android:label="Ajustes" />
+        <activity android:name=".AjudaActivity" android:exported="false" android:label="Ajuda" />
+    </application>
+</manifest>

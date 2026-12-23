@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uma rosa dos ventos sobre as ondas -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFD166" android:pathData="M54,24l6,22l-6,6l-6,-6z" />
+    <path android:fillColor="#F4F1E4" android:pathData="M54,72l6,-14l-6,-6l-6,6z" />
+    <path android:fillColor="#F4F1E4" android:pathData="M76,52l-16,-6l-6,6l6,6z" />
+    <path android:fillColor="#F4F1E4" android:pathData="M32,52l16,-6l6,6l-6,6z" />
+    <path android:strokeColor="#4FB3D9" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M30,78q6,-7 12,0t12,0t12,0t12,0" />
+</vector>

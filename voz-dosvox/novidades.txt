@@ -1,1 +1,1 @@
-Ajuste de velocidade dentro do app. Quem montar o APK com a voz embutida não precisa carregar o zip.
+Ajuste de timbre e gravação de uma voz própria, pedaço por pedaço.

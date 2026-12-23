@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -27,6 +28,7 @@ public class MainActivity extends Activity {
     private LinearLayout tela;
     private TextView estado;
     private TextView velocidade;
+    private TextView timbre;
     private EditText frase;
     private TextToSpeech teste;
     private boolean testePronto;
@@ -71,6 +73,25 @@ public class MainActivity extends Activity {
         escolha(new String[]{"3, a padrão", "2, média", "1, a mais lenta"},
                 3 - Dados.ajustes(this).getInt("faixa", 3),
                 i -> Dados.ajustes(this).edit().putInt("faixa", 3 - i).apply());
+        titulo("Timbre", 20);
+        timbre = texto("");
+        timbre.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        botao("Mais grosso", v -> mudarTimbre(-5));
+        botao("Mais fino", v -> mudarTimbre(5));
+        botao("Timbre original", v -> mudarTimbre(0));
+        mudarTimbre(null);
+
+        titulo("Voz própria", 20);
+        CheckBox minha = new CheckBox(this);
+        minha.setText("Usar os pedaços que eu gravei");
+        minha.setChecked(Dados.ajustes(this).getBoolean("minhaVoz", false));
+        minha.setOnCheckedChangeListener((b2, sim) -> {
+            Dados.ajustes(this).edit().putBoolean("minhaVoz", sim).apply();
+            Dados.mudou(this);
+        });
+        adicionar(minha);
+        botao("Gravar uma voz", v -> startActivity(new Intent(this, Gravar.class)));
+
         titulo("Velocidade", 20);
         velocidade = texto("");
         velocidade.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -106,6 +127,16 @@ public class MainActivity extends Activity {
             Dados.garantir(this);
             runOnUiThread(this::mostrarEstado);
         }).start();
+    }
+
+    private void mudarTimbre(Integer passo) {
+        int v = Dados.ajustes(this).getInt("timbre", 100);
+        if (passo != null) {
+            v = passo == 0 ? 100 : Math.max(70, Math.min(140, v + passo));
+            Dados.ajustes(this).edit().putInt("timbre", v).apply();
+            Dados.mudou(this);
+        }
+        timbre.setText("Timbre: " + v + " por cento.");
     }
 
     /** passo em pontos percentuais; 0 volta ao normal; null só mostra. */

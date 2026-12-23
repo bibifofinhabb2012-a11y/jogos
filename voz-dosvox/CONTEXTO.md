@@ -11,6 +11,7 @@ Fluxo: a pessoa carrega um zip com `difones2.dif/.ind` (e opcionais `difones`, `
 ## Estado Atual
 - 0.1: motor conferido contra o protótipo em Python (mesmos bytes em 4498 palavras). APK montado na sessão. Nada testado em aparelho.
 - 0.2: ajuste de velocidade no app; APK pessoal com voz embutida, assinado com chave de depuração (desinstalar o 0.1 antes). Na main/downloads segue o 0.1.
+- 0.3: timbre (70 a 140%) e gravação de voz própria (`Gravar`, `Aparar`; pedaços da faixa 3 em `minha/`). Só APK pessoal.
 - Sem atualização automática.
 
 ## Próximo Passo

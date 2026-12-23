@@ -22,6 +22,8 @@ final class Montador {
     private final int corta, minimo, intervalo;
     private final byte[] sons;
     private final Map<String, int[]> indice = new HashMap<>();
+    /** Pedaços gravados pela pessoa, que entram no lugar dos originais. */
+    final Map<String, byte[]> meus = new HashMap<>();
     private ByteArrayOutputStream saida;
     private List<Integer> emendas;
     private int forte;
@@ -41,6 +43,18 @@ final class Montador {
             indice.put(nome.toString(), new int[]{pos, tam});
         }
         if (indice.isEmpty()) throw new IOException("índice vazio: " + indiceArq.getName());
+    }
+
+    /** Nomes dos pedaços do banco, em ordem. */
+    List<String> nomes() {
+        List<String> n = new ArrayList<>(indice.keySet());
+        java.util.Collections.sort(n);
+        return n;
+    }
+
+    byte[] original(String nome) {
+        int[] d = indice.get(nome);
+        return d == null ? new byte[0] : java.util.Arrays.copyOfRange(sons, d[0], Math.min(sons.length, d[0] + d[1]));
     }
 
     /** Som de uma palavra já em fonemas. Em cortes entram as posições onde um difone começa. */
@@ -82,14 +96,18 @@ final class Montador {
         nome = maiusculas(nome);
         int[] d = indice.get(nome);
         if (d == null) return false;
-        int tam = d[1];
+        byte[] meu = meus.get(nome);
+        byte[] fonte = meu != null ? meu : sons;
+        int pos = meu != null ? 0 : d[0];
+        int inteiro = meu != null ? meu.length : d[1];
+        int tam = inteiro;
         if (forte < 2 && nome.length() > 2) {
-            tam = d[1] - corta;
-            if (tam < minimo) tam = d[1] < minimo ? d[1] : minimo;
+            tam = inteiro - corta;
+            if (tam < minimo) tam = inteiro < minimo ? inteiro : minimo;
         }
-        int quanto = Math.max(0, Math.min((int) (tam * perc), sons.length - d[0]));
+        int quanto = Math.max(0, Math.min((int) (tam * perc), fonte.length - pos));
         emendas.add(saida.size());
-        saida.write(sons, d[0], quanto);
+        saida.write(fonte, pos, quanto);
         return true;
     }
 

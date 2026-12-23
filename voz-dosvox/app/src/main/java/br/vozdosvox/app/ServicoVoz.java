@@ -45,7 +45,7 @@ public class ServicoVoz extends TextToSpeechService {
             }
             long atual = Dados.ajustes(this).getLong("carregada", 0);
             if (fala == null || atual != versao) {
-                fala = new Fala(Dados.pasta(this));
+                fala = Dados.abrir(this);
                 versao = atual;
             }
             boolean limpo = Dados.ajustes(this).getBoolean("limpo", false);

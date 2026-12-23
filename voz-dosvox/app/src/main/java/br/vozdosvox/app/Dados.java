@@ -39,6 +39,22 @@ final class Dados {
         return new File(protegido(c).getFilesDir(), "voz");
     }
 
+    static File gravacoes(Context c) {
+        return new File(protegido(c).getFilesDir(), "minha");
+    }
+
+    /** Avisa o mecanismo de voz de que algo mudou e ele deve recarregar. */
+    static void mudou(Context c) {
+        ajustes(c).edit().putLong("carregada", System.currentTimeMillis()).apply();
+    }
+
+    static Fala abrir(Context c) throws IOException {
+        Fala f = new Fala(pasta(c));
+        f.ajustar(ajustes(c).getInt("timbre", 100) / 100f,
+                ajustes(c).getBoolean("minhaVoz", false) ? gravacoes(c) : null);
+        return f;
+    }
+
     static boolean tem(Context c) {
         for (String n : NECESSARIOS) if (!new File(pasta(c), n).isFile()) return false;
         return true;

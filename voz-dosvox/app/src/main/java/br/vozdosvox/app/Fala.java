@@ -20,11 +20,33 @@ final class Fala {
     private final File pasta;
     private final Tradutor tradutor;
     private final Montador[] montadores = new Montador[3];
+    private File gravacoes;
+    private float timbre = 1f;
 
     Fala(File pasta) throws IOException {
         this.pasta = pasta;
         tradutor = new Tradutor(new File(pasta, "regras.rgr"), new File(pasta, "portug.exc"));
         montador(3); // a faixa padrão já fica pronta
+    }
+
+    /** Timbre: 1 é o original, menor engrossa, maior afina. Gravações: pasta da voz própria, ou null. */
+    void ajustar(float timbre, File gravacoes) {
+        this.timbre = timbre;
+        this.gravacoes = gravacoes;
+        for (Montador m : montadores) if (m != null) usarGravacoes(m);
+    }
+
+    private void usarGravacoes(Montador m) {
+        m.meus.clear();
+        File[] arquivos = gravacoes == null ? null : gravacoes.listFiles();
+        if (arquivos == null) return;
+        for (File f : arquivos) {
+            try {
+                m.meus.put(f.getName(), java.nio.file.Files.readAllBytes(f.toPath()));
+            } catch (IOException ignorado) {
+                // um pedaço que não abre só volta a ser o original
+            }
+        }
     }
 
     static int taxa(boolean limpo) {
@@ -40,6 +62,7 @@ final class Fala {
             int[] p = PARAMETROS[i];
             montadores[i] = new Montador(new File(pasta, BANCOS[i] + ".ind"), new File(pasta, BANCOS[i] + ".dif"),
                     p[0], p[1], p[2]);
+            usarGravacoes(montadores[i]);
         }
         return montadores[i];
     }
@@ -48,7 +71,7 @@ final class Fala {
         Montador m = montador(faixa);
         int[] p = PARAMETROS[faixa >= 1 && faixa <= 3 ? faixa - 1 : 2];
         rapidez = Math.max(0.4f, Math.min(4f, rapidez));
-        tom = Math.max(0.6f, Math.min(1.7f, tom));
+        tom = Math.max(0.5f, Math.min(2f, tom * timbre));
         int taxa = taxa(limpo);
         for (Texto.Pedaco t : Texto.preparar(texto)) {
             if (t.palavra == null) {

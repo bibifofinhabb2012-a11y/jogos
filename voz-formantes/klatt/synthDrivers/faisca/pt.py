@@ -50,6 +50,14 @@ RE_PAUSA = re.compile(r"(?<=[.?!,:;])[\s|]+|\|")
 PAUSAS = {".": 350, "!": 350, "?": 350, ":": 300, ";": 220, ",": 100, None: 40}
 
 
+# Vogal nasal: primeiro formante bem largo e, no fim, um zumbido curto de boca fechada.
+NASAL_B1 = 190  # a voz ainda multiplica por 1.4
+CODA = {"cf1": 300, "cf2": 1330, "cb1": 140, "cb2": 180, "voiceAmplitude_mul": 0.55, "duracao": 45}
+# nh: um "i" nasal que desliza, sem fechar a boca.
+NH = {"cf1": 300, "cf2": 2100, "cf3": 2850, "cb1": 75, "voiceAmplitude": 0.75}
+JANELA_FORMANTES, JANELA_SUAVE = 110.0, 180.0
+
+
 def preparar(data):
 	"""Acrescenta a data os sons que faltam: vogais nasais, nh e lh."""
 	for i, vogal in enumerate("ɐaæeɛioɔuʊɪ"):
@@ -57,7 +65,7 @@ def preparar(data):
 		if not base:
 			continue
 		novo = dict(base)
-		novo.update(caNP=0.6, cfN0=450, cbN0=100, cbNP=100, _isNasal=True)
+		novo.update(caNP=0, cb1=NASAL_B1, _isNasal=True)
 		chave = chr(0xE000 + i)
 		data[chave] = novo
 		_NASAIS[vogal] = chave
@@ -75,6 +83,24 @@ def preparar(data):
 			data[som] = dict(data[som], **ajustes)
 	for som, valores in data.items():
 		valores["_som"] = som
+	i = data[_NASAIS["i"]]
+	data["ɲ"] = dict(i, _som="ɲ", _isVowel=False, _isSemivowel=True, _suave=True, **NH)
+	data["ɲ"].update(pf1=NH["cf1"], pf2=NH["cf2"], pf3=NH["cf3"])
+
+
+def _codas(lista):
+	"""Põe o zumbido nasal depois de cada vogal nasal."""
+	nova = []
+	for k, f in enumerate(lista):
+		nova.append(f)
+		seguinte = lista[k + 1] if k + 1 < len(lista) else None
+		if f.get("_isNasal") and f.get("_isVowel") and not (seguinte and seguinte.get("_isNasal")):
+			coda = dict(f, _isVowel=False, _tonica=False, _coda=True, _suave=True, _som="coda")
+			for nome in ("cf1", "cf2", "cb1", "cb2"):
+				coda[nome] = coda["p" + nome[1:]] = CODA[nome]
+			coda["voiceAmplitude"] = f.get("voiceAmplitude", 1.0) * CODA["voiceAmplitude_mul"]
+			nova.append(coda)
+	return nova
 
 _TROCAS = str.maketrans({"x": "h", "χ": "h", "ʁ": "h", "y": "ɪ", "r": "ɾ", "æ": "ɐ", "g": "ɡ"})
 
@@ -125,46 +151,61 @@ def _duracoes(sons):
 			duracao = 85
 		if f.get("_isNasal") and f.get("_isVowel"):
 			duracao *= 1.15
+		if f.get("_coda"):
+			duracao = CODA["duracao"]
 		f["_tonica"] = tonica
 		duracao *= DURACAO.get(f.get("_som"), 1.0)
 		yield duracao * RITMO, transicao * TRANSICAO
 
 
 def _melodia(sons, duracoes, tom, entonacao, tipo):
-	"""Tom (Hz) no começo e no fim de cada som: cai ao longo da frase, sobe nas tônicas."""
+	"""Alvos de tom (instante ms, Hz): cai ao longo da frase, sobe nas tônicas, fecha conforme a pontuação."""
 	total = sum(d for d, _t in duracoes) or 1
 	forca = entonacao / 0.6
 	tonicas = [i for i, f in enumerate(sons) if f.get("_tonica") and f.get("_isVowel")]
 	nucleo = tonicas[-1] if tonicas else len(sons) - 1
 	inicioNucleo = sum(d for d, _t in duracoes[:nucleo])
+	exclama = 1.5 if tipo == "!" else 1.0
+
+	def alvo(t, v):
+		return (t, tom * (1 + v * forca * exclama))
+
+	alvos = [alvo(0, 0.04)]
 	passado = 0
 	for i, (f, (duracao, _t)) in enumerate(zip(sons, duracoes)):
-		valores = []
-		for ponto in (passado, passado + duracao):
-			queda = -0.14 * ponto / total
-			acento = 0.13 if f.get("_tonica") else 0.0
-			if ponto >= inicioNucleo and tonicas:
-				resto = (ponto - inicioNucleo) / max(1, total - inicioNucleo)
-				if tipo == "?":
-					queda, acento = -0.10 + 0.42 * resto, 0.0
-				elif tipo == ",":
-					queda, acento = -0.08 + 0.12 * resto, 0.0
-				else:
-					queda, acento = 0.06 - 0.47 * resto, 0.0
-			if tipo == "!":
-				queda, acento = queda * 1.3, acento * 1.6
-			valores.append(tom * (1 + (queda + acento) * forca))
-		f["voicePitch"], f["endVoicePitch"] = valores
+		if i in tonicas and i != nucleo:
+			base = -0.12 * passado / total
+			alvos.append(alvo(passado, base))
+			alvos.append(alvo(passado + duracao * 0.7, base + 0.11))
 		passado += duracao
+	base = -0.12 * inicioNucleo / total
+	resto = total - inicioNucleo
+	if tipo == "?":
+		forma = ((0.0, base - 0.06), (0.35, base - 0.12), (1.0, 0.22))
+	elif tipo == ",":
+		forma = ((0.0, base), (0.4, base - 0.06), (1.0, 0.04))
+	else:
+		forma = ((0.0, base + 0.02), (0.25, base + 0.08), (1.0, -0.45))
+	alvos += [alvo(inicioNucleo + resto * p, v) for p, v in forma]
+	return sorted(alvos)
+
+
+def _tomEm(alvos, t):
+	if t <= alvos[0][0]:
+		return alvos[0][1]
+	for (t0, v0), (t1, v1) in zip(alvos, alvos[1:]):
+		if t <= t1:
+			return v0 + (v1 - v0) * (t - t0) / max(1e-6, t1 - t0)
+	return alvos[-1][1]
 
 
 PASSO = 5.0  # ms entre um quadro e outro
 
 # Quanto tempo (ms) cada tipo de parâmetro leva para passar de um som ao seguinte:
 # a boca (formantes) se move devagar; o volume liga e desliga depressa.
-def _janela(nome):
+def _janela(nome, suave=False):
 	if nome[:2] in ("cf", "pf"):
-		return 90.0
+		return JANELA_SUAVE if suave else JANELA_FORMANTES
 	if nome[:2] in ("cb", "pb", "ca"):
 		return 55.0
 	return 18.0
@@ -175,28 +216,29 @@ def _segmentos(lista, duracoes, velocidade):
 	segmentos = []
 	for f, (duracao, transicao) in zip(lista, duracoes):
 		valores = {k: v for k, v in f.items() if not k.startswith("_") and not isinstance(v, bool)}
-		segmentos.append([duracao / velocidade, valores, f.get("_silence", False), f.get("_isStop", False)])
+		segmentos.append([duracao / velocidade, valores, f.get("_silence", False), f.get("_isStop", False), f.get("_suave", False)])
 	for i, seg in enumerate(segmentos):
 		if seg[2] and i + 1 < len(segmentos):
 			boca = {k: v for k, v in segmentos[i + 1][1].items() if k[:2] in ("cf", "cb", "pf", "pb")}
-			boca["voicePitch"] = seg[1].get("voicePitch", 0)
-			boca["endVoicePitch"] = seg[1].get("endVoicePitch", 0)
 			seg[1] = boca
 	return segmentos
 
 
 def _valor(segmentos, inicios, i, nome, t):
 	"""Valor do parâmetro no instante t, dentro do som i, suavizado nas bordas."""
-	duracao, valores, _silencio, oclusiva = segmentos[i]
+	duracao, valores, _silencio, oclusiva, suave = segmentos[i]
 	amplitude = nome[:2] not in ("cf", "cb", "pf", "pb")
 	aqui = valores.get(nome, 0.0)
 	for j, borda in ((i - 1, inicios[i]), (i + 1, inicios[i] + duracao)):
 		if not 0 <= j < len(segmentos):
 			continue
-		outra, vizinhos, _s, vizinhaOclusiva = segmentos[j]
+		outra, vizinhos, _s, vizinhaOclusiva, vizinhaSuave = segmentos[j]
 		if amplitude and (oclusiva or vizinhaOclusiva):
 			continue  # o estouro de p, t, k é instantâneo
-		meia = min(_janela(nome), duracao, outra) / 2.0
+		if (suave or vizinhaSuave) and nome[:2] in ("cf", "pf"):
+			meia = min(JANELA_SUAVE / 2.0, duracao * 0.9, outra * 0.9)  # deslize longo
+		else:
+			meia = min(_janela(nome), duracao, outra) / 2.0
 		distancia = abs(t - borda)
 		if distancia < meia:
 			la = vizinhos.get(nome, 0.0 if amplitude else aqui)
@@ -205,20 +247,29 @@ def _valor(segmentos, inicios, i, nome, t):
 	return aqui
 
 
+# A última vogal antes da pausa é esticada (quanto, por tipo de frase).
+ALONGA_FIM = 1.25
+
+
 def quadros(sons, velocidade, tom, entonacao, tipo):
 	"""Transforma os fonemas em quadros do motor: (quadro, duração ms, transição ms)."""
 	lista = [f for f in ipa.IPAToPhonemes(sons) if not f.get("_postStopAspiration")]
 	if not lista:
 		return
 	ipa.correctHPhonemes(lista)
+	lista = _codas(lista)
 	duracoes = list(_duracoes(lista))
-	_melodia(lista, duracoes, tom, entonacao, tipo)
+	finais = [k for k, f in enumerate(lista) if f.get("_isVowel")]
+	if finais and tipo:
+		for k in range(finais[-1], len(lista)):
+			duracoes[k] = (duracoes[k][0] * ALONGA_FIM, duracoes[k][1])
+	alvos = _melodia(lista, duracoes, tom, entonacao, tipo)
 	segmentos = _segmentos(lista, duracoes, velocidade)
 	inicios, total = [], 0.0
 	for seg in segmentos:
 		inicios.append(total)
 		total += seg[0]
-	nomes = {k for seg in segmentos for k in seg[1]} - {"voicePitch", "endVoicePitch"}
+	nomes = {k for seg in segmentos for k in seg[1]}
 	i, t = 0, 0.0
 	while t < total:
 		while i + 1 < len(segmentos) and t >= inicios[i + 1]:
@@ -227,9 +278,7 @@ def quadros(sons, velocidade, tom, entonacao, tipo):
 		quadro = speechPlayer.Frame()
 		for nome in nomes:
 			setattr(quadro, nome, _valor(segmentos, inicios, i, nome, t))
-		avanco = (t - inicios[i]) / duracao
-		inicio, fim = valores.get("voicePitch", tom), valores.get("endVoicePitch", tom)
-		quadro.voicePitch = quadro.endVoicePitch = inicio + (fim - inicio) * avanco
+		quadro.voicePitch = quadro.endVoicePitch = _tomEm(alvos, t * velocidade)
 		quadro.preFormantGain = min(1.0, (t + PASSO) / 15.0, (total - t) / 20.0)
 		quadro.outputGain = 2.0
 		quadro.vibratoPitchOffset, quadro.vibratoSpeed = 0.12, 5.5  # tremor leve, menos máquina

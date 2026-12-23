@@ -1,8 +1,8 @@
 ---
 name: consultor
-description: Consultor (Opus) só de leitura para uma segunda opinião antes de decisão difícil de projeto: arquitetura, modelo de dados, escolha entre abordagens, bug que já falhou duas vezes. Devolve um parecer curto e não edita nada. Use quando a pessoa disser "consulte o consultor" ou pedir segunda opinião.
+description: Consultor (Opus 5.6) só de leitura para uma segunda opinião antes de decisão difícil de projeto: arquitetura, modelo de dados, escolha entre abordagens, bug que já falhou duas vezes. Devolve um parecer curto e não edita nada. Use quando a pessoa disser "consulte o consultor" ou pedir segunda opinião.
 context: fork
-model: opus
+model: claude-opus-5-6
 allowed-tools: Read, Grep, Glob
 ---
 

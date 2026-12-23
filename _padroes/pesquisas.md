@@ -13,3 +13,9 @@ Antes de pesquisar, rode: bash _padroes/ferramentas/pesquisa.sh buscar <termo>. 
 - Tipo: fato
 - Resposta: Ambos usam síntese por formantes (gera o som por regras, sem carregar gravações): latência baixa e pronúncia constante em velocidade alta. Não há medição publicada de Eloquence x eSpeak x RHVoice/Phonon; é relato de usuário.
 - Fonte: https://news.ycombinator.com/item?id=28652095 https://github.com/nvaccess/nvda/wiki/ExtraVoices
+
+## Gradium Phonon (TTS local) e como criar voz por formantes
+- Data: 2026-12-23
+- Tipo: versao
+- Resposta: Phonon é TTS neural que roda em CPU (6x tempo real num núcleo de MacBook, segundo a própria Gradium), por isso responde mais devagar que formantes. Voz por formantes: variante do eSpeak NG (arquivo de texto) ou motor Klatt como o NV Speech Player.
+- Fonte: https://gradium.ai/blog/gradium-releases-phonon https://github.com/nvaccess/NVSpeechPlayer

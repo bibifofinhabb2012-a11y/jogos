@@ -185,3 +185,23 @@ const SONHOS = [
   [['vomitar', 'vomito'], 'Vomitar', 'Expulsar algo que não cai bem: uma situação, uma fala, uma culpa.'],
   [['sombra', 'monstro', 'demonio', 'fantasma', 'pesadelo'], 'Monstro, fantasma ou pesadelo', 'Medo ainda sem nome. Perguntar o que ele quer pode ser mais útil do que fugir dele.']
 ];
+
+// Dados da sua vida: o VIDAVOX, de Airton Simille Marques (Curitiba, 1997), convertido para Pascal por José Antonio
+// Borges (projeto DOSVOX, 1998). Cada linha: mês e dia em que o signo começa, e os dados do signo (Almanaque de Dirce Alves).
+const VIDA_ROTULOS = ['Seu signo', 'Planeta regente', 'Seu anjo protetor', 'Sua cor mais favorável', 'Seu metal protetor', 'Sua pedra protetora',
+  'Perfume que deve usar', 'Seu dia mais favorável', 'Sua maior virtude', 'Seu vício', 'Sentido mais aguçado', 'Seu tipo de inteligência',
+  'Sua maneira de amar', 'Seu caráter', 'Sua planta símbolo', 'O seu número da sorte', 'Deve repetir sempre'];
+const VIDA_SIGNOS = [
+  [1, 21, ["Aquário", "Urano", "Uriel", "verde", "chumbo", "opala", "alfazema ou verbena", "sábado", "temperança", "inveja", "tato", "progressista", "liberto de preconceitos", "excêntrico", "orquídea", "8", "Eu sei"]],
+  [2, 20, ["Peixes", "Netuno", "Asariel", "azul", "estanho", "ametista", "sândalo ou lírio", "quinta", "justiça", "gula", "supraconsciência", "arrojado", "sentimental", "sensível e melancólico", "aquática", "7", "Eu creio"]],
+  [3, 21, ["Áries", "Marte", "Samuel", "vermelho", "ferro", "rubi", "hortelã ou alfazema", "terça", "fortaleza", "violência", "visão", "dinâmica", "conquistador", "colérico", "espada de São Jorge", "9", "Eu quero"]],
+  [4, 21, ["Touro", "Vênus", "Anael", "anil", "cobre", "ágata", "rosa ou sândalo", "sexta", "perseverança no amor", "luxúria", "audição", "lenta", "sensual", "fleumático", "macieira", "6", "Eu tenho"]],
+  [5, 21, ["Gêmeos", "Mercúrio", "Rafael", "amarelo", "mercúrio", "água marinha", "verbena ou narciso", "quarta", "temperança", "inveja", "intuição", "rápida", "inconstante", "nervoso", "acácia", "5", "Eu vou"]],
+  [6, 21, ["Câncer", "Lua", "Gabriel", "violeta", "prata", "esmeralda", "lírio ou rosa", "segunda", "esperança", "avareza", "gustação", "sensitiva", "familiar", "melancólico e emotivo", "hortência", "2", "Eu sinto"]],
+  [7, 22, ["Leão", "Sol", "Miguel", "alaranjado", "ouro", "diamante", "heliotrópio ou hortelã", "domingo", "fé", "vaidade", "olfação", "rápida plena", "demonstrativo", "apaixonado e colérico", "loureiro", "1", "Eu sou"]],
+  [8, 23, ["Virgem", "Mercúrio", "Rafael", "amarelo", "mercúrio", "jaspe", "verbena ou pinho", "quarta", "temperança", "inveja", "intuição", "analítica", "inconstante", "fleumático moderado", "angélica e trevo", "5", "Eu analiso"]],
+  [9, 23, ["Libra", "Vênus", "Anael", "anil", "cobre", "safira", "rosa ou sândalo", "sexta", "amor", "luxúria", "audição", "comparativo", "conjugal", "dialético", "roseira", "6", "Eu amo"]],
+  [10, 23, ["Escorpião", "Plutão", "Azrael", "vermelho", "ferro", "topázio", "hortelã ou pinho", "terça", "fortaleza", "intransigência", "gustação", "profundo", "misterioso e absorvente", "reservado", "espada de São Jorge", "9", "Eu domino"]],
+  [11, 22, ["Sagitário", "Júpiter", "Saquiel", "azul", "estanho", "turquesa azul", "sândalo ou lírio", "quinta", "justiça", "gula", "supraconsciência", "filosófica", "arrojado", "colérico e expansivo", "cedro", "3", "Eu vejo"]],
+  [12, 22, ["Capricórnio", "Saturno", "Cassiel", "verde", "chumbo", "ônix", "alfazema ou pinho", "sábado", "prudência", "egoísmo", "tato", "racionalista", "racional", "disciplinado", "cacto", "8", "Eu posso"]],
+];

@@ -210,8 +210,34 @@ function clSonhos(v) {
   return { titulo: 'Sonhos: ' + lista.map((s) => s[1]).join(', '), partes };
 }
 
+// ---------------------------------------------------------------- dados da sua vida (VIDAVOX)
+const CL_SEMANA = ['um domingo', 'uma segunda-feira', 'uma terça-feira', 'uma quarta-feira', 'uma quinta-feira', 'uma sexta-feira', 'um sábado'];
+function clSignoVida(m, d) {
+  const passados = VIDA_SIGNOS.filter((s) => m > s[0] || (m === s[0] && d >= s[1]));
+  return (passados.length ? passados[passados.length - 1] : VIDA_SIGNOS[VIDA_SIGNOS.length - 1])[2];
+}
+function clVida(v) {
+  if (!v.nasc) return { erro: 'Falta a data de nascimento.', campo: 'cl-nasc' };
+  const n = v.nasc, h = clHoje(), dias = clJdn(h) - clJdn(n);
+  if (dias < 0) return { erro: 'Essa data ainda não chegou. Confira o dia, o mês e o ano.', campo: 'cl-nasc' };
+  const idade = h.y - n.y - (h.m < n.m || (h.m === n.m && h.d < n.d) ? 1 : 0);
+  const num = (x) => x.toLocaleString('pt-BR');
+  const partes = [
+    'Você nasceu em ' + CL_SEMANA[new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay()] + ', ' + clFala(n) + '.',
+    'Sua idade: ' + idade + (idade === 1 ? ' ano.' : ' anos.'),
+    'Você já viveu ' + num(dias) + ' dias.',
+    'Já dormiu em média ' + num(Math.floor(dias / 3)) + ' dias.',
+    'Seu coração já bateu em média ' + num(dias * 80 * 24 * 60) + ' vezes.'
+  ];
+  clSignoVida(n.m, n.d).forEach((x, i) => partes.push(VIDA_ROTULOS[i] + ': ' + x + '.'));
+  partes.push('Dados astrológicos retirados do Almanaque de Dirce Alves. Do programa Vidavox, de Airton Simille Marques, convertido por José Antonio Borges, projeto DOSVOX.');
+  return { titulo: 'Dados da sua vida', partes };
+}
+
 // ---------------------------------------------------------------- a tela
 const CL_MODOS = [
+  { id: 'vida', nome: 'Dados da sua vida (Vidavox)', desc: 'Pela data de nascimento: dia da semana, idade, dias vividos, sono, batidas do coração e o que o almanaque diz do seu signo. Do programa Vidavox, do DOSVOX.',
+    campos: ['nasc'], botao: 'Calcular', calc: clVida },
   { id: 'numerologia', nome: 'Numerologia', desc: 'Caminho de vida, expressão, alma, personalidade e ano pessoal, pelo nome e pela data de nascimento. Dá para preencher só um dos dois.',
     campos: ['nome', 'nasc', 'ref'], rotulos: { nome: 'Nome completo, como no registro', ref: 'Data de referência para o ano pessoal (vazio = hoje)' }, botao: 'Calcular', calc: clNumerologia },
   { id: 'tzolkin', nome: 'Tzolkin maia', desc: 'O dia no calendário sagrado maia de 260 dias: número de 1 a 13 e um dos 20 sinais. Mostra o dia de nascimento, se preenchido, e o dia de referência.',

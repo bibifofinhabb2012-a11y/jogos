@@ -1,0 +1,6 @@
+arsenal;assalto_ao_mestre_arsenal.pro;Assalto ao Mestre Arsenal
+xcom;aventura_x-com.pro;Aventura X-Com
+labirinto;labirinto_aleat_rio_-_a_fuga__rdua.pro;Labirinto, a fuga árdua
+cdz;cdz.pro;Combate CDZ
+pedrapapel;pedra_papel_tesoura.pro;Pedra, papel ou tesoura
+raciomat;raciomat.pro;Raciocínio matemático

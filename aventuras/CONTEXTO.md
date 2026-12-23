@@ -9,14 +9,16 @@ Tecnologia: Java nativo, sem bibliotecas. Minha área: `app/src/main/java/br/ave
 
 Fluxo: comando (digitado, voz, menu do TalkBack, bússola, inclinar, fone) vai para `Partida.comando`, que devolve texto e sons; salva sozinho a cada comando.
 
-NUNCA pôr no repositório os roteiros .pro e os textos deles: têm autoria de outras pessoas e o repositório é público. Eles entram só no APK montado na sessão, em `app/src/main/assets/roteiros/` (fora do git), com `python3 -I aventuras/ferramentas/roteiros.py <pasta dos arquivos> aventuras/app/src/main/assets/roteiros`. O fluxo do GitHub monta sem eles.
+Os roteiros .pro e textos deles estão no repositório, em `app/src/main/assets/roteiros/`, por ordem direta de publicar com tudo (têm autoria de outras pessoas; créditos na Ajuda). Para refazer: `python3 -I aventuras/ferramentas/roteiros.py <pasta dos arquivos> aventuras/app/src/main/assets/roteiros`.
 
 Testes: `bash aventuras/testes/testar.sh` (motores, sons, roteiros se estiverem na pasta local).
 
 ## Estado Atual
 - 0.1 rodou tudo certo no Poco. 0.2 acrescenta a Fuga de San Quentin (`motor/SanQuentin`), não testada em aparelho.
+- 0.2 compilada na `main`.
 - 0.1: tudo escrito e o APK montado na sessão, assinado com chave de depuração. Testes dos motores passam. 
 
 ## Próximo Passo
-- Teste do San Quentin no Poco. Depois, decidir se compila na `main` (sairia sem os roteiros embutidos).
+- Teste no Poco da versão publicada (assinatura fixa: desinstalar antes a montada na sessão).
+- Decidir: pôr `aventuras` no mapa do `CLAUDE.md`; tirar ou não os textos da Ilha do Pirata; ideia do SITIOVOX.
 - Fora daqui faltam: `aventuras` na lista de Java do hook `testar-apps.sh` e no mapa do `CLAUDE.md`.

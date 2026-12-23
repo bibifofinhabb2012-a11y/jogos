@@ -1,6 +1,8 @@
 package br.pokemonacessivel;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.AssetManager;
 import android.os.Bundle;
@@ -52,6 +54,17 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Visual.dp(this, 72));
             p.topMargin = m / 2;
             tela.addView(bt, p);
+        }
+        String relatorio = Relatorio.pegar(this);
+        if (relatorio != null) {
+            Button copiar = Visual.botao(this, "Copiar relatório do último erro", Visual.VERMELHO);
+            copiar.setOnClickListener(v -> {
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("erro", relatorio));
+                copiar.setText("Relatório copiado. Cole na conversa.");
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Visual.dp(this, 72));
+            p.topMargin = m;
+            tela.addView(copiar, p);
         }
         ScrollView r = new ScrollView(this);
         r.setBackgroundColor(Visual.FUNDO);

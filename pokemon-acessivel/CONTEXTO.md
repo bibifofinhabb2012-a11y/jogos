@@ -9,5 +9,7 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 ## Estado Atual
 - 0.1: no computador, os quatro jogos do pacote (Cristal, Amarelo, Fire Red, Esmeralda, todos em espanhol) falam diálogos, menus, mapa, objetos, caminho e sons; salvar e voltar ponto funciona. App montado, nada testado em aparelho.
 
+- 0.2: o 0.1 fechava ao abrir jogo no Poco (buffer do AudioTrack não era múltiplo de 4). Corrigido; app agora guarda o motivo e oferece copiar o relatório. Parte nativa conferida em ARM64 no qemu.
+
 ## Próximo Passo
 - Teste no Poco com TalkBack: botões, andar, comandos do leitor, voz em espanhol, som.

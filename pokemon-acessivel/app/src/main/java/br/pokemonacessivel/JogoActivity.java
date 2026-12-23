@@ -52,6 +52,7 @@ public class JogoActivity extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setTitle(getIntent().getStringExtra("nome"));
+        Relatorio.etapa(this, "abrindo " + getIntent().getStringExtra("rom"));
         base = new File(getFilesDir(), "p");
         rom = new File(base, "jogos/" + getIntent().getStringExtra("rom"));
         boolean gba = rom.getName().endsWith(".gba");
@@ -250,6 +251,17 @@ public class JogoActivity extends Activity {
     // ---- a linha do jogo: só ela mexe no núcleo
 
     private void rodar() {
+        synchronized (Nucleo.class) { // o núcleo é um só: nunca duas linhas ao mesmo tempo
+            try {
+                jogar();
+            } catch (Throwable e) {
+                Relatorio.anotar(this, e);
+                runOnUiThread(() -> mostrar("O jogo parou: " + e + ". Volte à tela inicial para copiar o relatório."));
+            }
+        }
+    }
+
+    private void jogar() {
         File saves = new File(getFilesDir(), "saves"), dados = new File(getFilesDir(), "dados");
         saves.mkdirs();
         dados.mkdirs();
@@ -261,6 +273,7 @@ public class JogoActivity extends Activity {
             Nucleo.fechar();
             return;
         }
+        Relatorio.etapa(this, "núcleo aberto, " + rom.getName());
         // volta de onde parou
         File auto = new File(getFilesDir(), rom.getName() + ".auto");
         if (auto.isFile()) Nucleo.estado(auto.getAbsolutePath(), false);
@@ -268,9 +281,12 @@ public class JogoActivity extends Activity {
         AudioTrack som = new AudioTrack(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build(),
                 new AudioFormat.Builder().setSampleRate(taxa).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build(),
-                taxa / 2, AudioTrack.MODE_STREAM, 0);
+                // o tamanho tem de ser múltiplo de 4 (estéreo de 16 bits), senão o AudioTrack estoura
+                Math.max(AudioTrack.getMinBufferSize(taxa, AudioFormat.CHANNEL_OUT_STEREO,
+                        AudioFormat.ENCODING_PCM_16BIT), taxa / 5 * 4), AudioTrack.MODE_STREAM, 0);
         som.setVolume(0.5f);
         som.play();
+        Relatorio.etapa(this, "som criado, rodando " + rom.getName());
         short[] amostras = new short[8192];
         String erroVisto = "";
         final long passo = 16_742_706L; // 59,73 quadros por segundo

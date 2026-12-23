@@ -1,0 +1,16 @@
+language variant
+name Faisca
+gender female
+
+pitch 115 190
+
+formant 0 105 90 110
+formant 1 108 100 90
+formant 2 112 100 80
+formant 3 108 100 90
+formant 4 108 95 100
+formant 5 108 95 100
+
+voicing 105
+consonants 100 95
+flutter 3

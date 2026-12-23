@@ -21,6 +21,13 @@ Motores reescritos em Java a partir de PIRATVOX.DPR, COLCAVE.PAS com ADVPOR1 a 7
 - Descrição curta não impede mais de vencer. O alho só mata no cozinheiro. Coordenadas também por extenso. Insultos e categorias sem gênero.
 - Mantido do original: depois das coordenadas certas o alho sai de graça; oeste da sala 14 vai à 20 e oeste da 20 vai à 14.
 
+## San Quentin: defeitos corrigidos
+- Lanterna, chave, canivete e guarda podiam ser sorteados nas salas 22 e 23, sem entrada.
+- "Pegar" palavra desconhecida respondia como se fosse o guarda.
+- A moeda achada no rio não contava no limite de objetos nem era descontada ao perder.
+- Com a grade serrada e a serra largada, a cela ainda dizia "Está preso".
+- A descrição da sala só se repete ao mudar de sala ou em "olhar"; olhar, inventário, pontos e ajuda não dão a vez ao guarda.
+
 ## Roteiros: decisões
 - Segue o dvscript 5.7 e aceita o que os roteiros mais novos usam: `função` com parâmetro, `ou` e `e` no `se`, `:=`, `//`, aspas sem fechar.
 - "Escreve mudo" não aparece: no DOSVOX ele é só visual. "Tela", "cor", "fundo", "cursor" e "espera" não fazem nada.

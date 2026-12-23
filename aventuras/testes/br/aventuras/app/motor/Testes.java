@@ -21,6 +21,7 @@ public final class Testes {
         colossalTextos();
         colossalRegras();
         colossalMaximo(a.length > 1 ? Integer.parseInt(a[1]) : 60);
+        sanQuentin();
         partida();
         sons();
         roteiroProprio();
@@ -28,6 +29,7 @@ public final class Testes {
         tabuleiros();
         aleatorio("pirata");
         aleatorio("colossal");
+        aleatorio("sanquentin");
         System.out.println(feitos + " conferências, " + falhas + " falhas.");
         System.exit(falhas == 0 ? 0 : 1);
     }
@@ -453,6 +455,81 @@ public final class Testes {
             diz("sudoeste");
             diz("explodir");
         }
+    }
+
+    // ---------------------------------------------------------------- San Quentin
+
+    /** Anda pelo caminho mais curto; o guarda pode atrapalhar, e aí a volta recalcula. */
+    private static boolean vai(SanQuentin j, int destino) {
+        for (int n = 0; n < 60 && !j.acabou(); n++) {
+            if (j.lugar == destino) return true;
+            int[] de = new int[25];
+            char[] por = new char[25];
+            List<Integer> fila = new ArrayList<>(Arrays.asList(j.lugar));
+            for (int i = 0; i < fila.size() && por[destino] == 0; i++) {
+                int l = fila.get(i), antes = j.lugar;
+                j.lugar = l;
+                String s = l == 12 && !j.lanternaAcesa ? "NSO" : j.saidas();
+                j.lugar = antes;
+                for (char d : s.toCharArray()) {
+                    int v = l + (d == 'N' ? -6 : d == 'S' ? 6 : d == 'L' ? 1 : -1);
+                    if (v == antes || por[v] != 0 || (v == 15 && j.lanternaAcesa)) continue;
+                    por[v] = d;
+                    de[v] = l;
+                    fila.add(v);
+                }
+            }
+            if (por[destino] == 0) return false;
+            int v = destino;
+            while (de[v] != j.lugar) v = de[v];
+            j.comando(String.valueOf(por[v]));
+        }
+        return j.lugar == destino;
+    }
+
+    private static boolean busca(SanQuentin j, int o, String nome) {
+        for (int n = 0; n < 6 && !j.acabou() && j.onde[o] != SanQuentin.COM_VOCE; n++) {
+            if (j.onde[o] <= 0 || !vai(j, j.onde[o])) return false;
+            j.comando("pegar " + nome);
+        }
+        return j.onde[o] == SanQuentin.COM_VOCE;
+    }
+
+    private static boolean foge(SanQuentin j) {
+        if (!busca(j, SanQuentin.SERRA, "serra")) return false;
+        j.comando("serrar");
+        j.comando("largar serra");
+        if (!j.celaAberta) return false;
+        if (!busca(j, SanQuentin.UNIFORME, "uniforme") || !busca(j, SanQuentin.LANTERNA, "lanterna")) return false;
+        if (!busca(j, SanQuentin.CHAVE, "a chave")) return false;
+        if (j.lugar == 15) j.comando("n");
+        j.comando("acender lanterna");
+        if (j.lugar != 12 && !vai(j, 12)) return false;
+        j.comando("s");
+        if (j.lugar == 18) j.comando("s");
+        if (j.lugar != 24 || j.onde[SanQuentin.CHAVE] != SanQuentin.COM_VOCE) return false;
+        j.comando("abrir");
+        return j.acabou();
+    }
+
+    private static void sanQuentin() {
+        int livres = 0;
+        for (int s = 1; s <= 100; s++) {
+            SanQuentin j = new SanQuentin();
+            j.inicia(s);
+            if (foge(j) && j.comando("olhar").texto.contains("acabou") && !j.lugar().isEmpty()) livres++;
+        }
+        confere(livres > 20, "San Quentin: o robô só fugiu em " + livres + " de 100 partidas");
+        System.out.println("San Quentin: " + livres + " fugas em 100 partidas do robô.");
+        SanQuentin j = new SanQuentin();
+        j.inicia(3);
+        contem(j, "leste", "cabeçadas");
+        contem(j, "pegar serra", "você pegou a serra");
+        contem(j, "serrar", "A cela está aberta");
+        contem(j, "i", "serra");
+        contem(j, "pegar banana", "Não sei o que é banana");
+        contem(j, "ir para o leste", "Corredor".toLowerCase());
+        copia(j);
     }
 
     private static final Map<Integer, String> NOMES = new HashMap<>();

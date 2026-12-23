@@ -35,6 +35,8 @@ public class AjudaActivity extends TelaBase {
                 + "com contribuições de Paulo Santos Ramos, 2006. Projeto DOSVOX, UFRJ.");
         texto("Caverna Colossal: original de Will Crowther e Don Woods. Versão em C de J. R. Jaeger e Jerry D. Pohl. "
                 + "Versão em português e em Pascal de Antonio Borges, 2001. Projeto DOSVOX, UFRJ.");
+        texto("Fuga de San Quentin: programa de Yuri Melo, reescrito e adaptado por Antonio Borges. Sonorização e ajustes originais de "
+                + "Leondeniz Freitas, Débora e Glauco Férius. Projeto DOSVOX, UFRJ.");
         texto("Leitor de roteiros feito a partir do comportamento do ScriptVox do Projeto DOSVOX. Assalto ao Mestre Arsenal: roteiro de Tiago Melo Casal, "
                 + "aventura da revista Dragão Brasil 11. Aventura X-Com: Anderson Alves da Fonseca. Combate CDZ e a ideia do Resta 1: Léo Augusto Tarilonte Junior. "
                 + "Pedra, papel ou tesoura: Olivia Jogavox.");

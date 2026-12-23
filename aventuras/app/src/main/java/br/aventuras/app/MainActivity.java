@@ -25,6 +25,7 @@ public class MainActivity extends TelaBase {
         texto("Jogos do DOSVOX para explorar, com sons, voz e bússola.");
         jogo("pirata", "Ilha do Pirata", "mar", "Ache a ilha, encontre a moeda de ouro e volte ao navio. 200 pontos.");
         jogo("colossal", "Caverna Colossal", "caverna", "Entre na caverna, junte os tesouros e saia com vida. 350 pontos.");
+        jogo("sanquentin", "Fuga de San Quentin", "casa", "Serre a cela, engane os guardas e chegue vivo ao portão do presídio.");
         roteiros();
         secao("Tabuleiros");
         linha(botaoSolto("Resta 1", () -> tabuleiro("resta1")), botaoSolto("Soma 15", () -> tabuleiro("soma15")));

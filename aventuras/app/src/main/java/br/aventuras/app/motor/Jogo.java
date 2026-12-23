@@ -20,6 +20,7 @@ public abstract class Jogo {
     public static Jogo novo(String id) {
         if ("pirata".equals(id)) return new Pirata();
         if ("colossal".equals(id)) return new Colossal();
+        if ("sanquentin".equals(id)) return new SanQuentin();
         if (id.startsWith("roteiro-") && Roteiro.biblioteca != null) return Roteiro.biblioteca.abre(id);
         throw new IllegalArgumentException("Jogo desconhecido: " + id);
     }

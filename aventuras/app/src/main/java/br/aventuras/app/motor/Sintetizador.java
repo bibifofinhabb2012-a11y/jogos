@@ -7,9 +7,9 @@ public final class Sintetizador {
     public static final int TAXA = 22050;
 
     public static final String[] EFEITOS = {"agua", "anao", "ancora", "areia", "batida", "batida_seca", "bau", "bipe", "cavar", "chave", "comer",
-            "dragao", "explosao", "faca", "ferro", "fim", "gaveta", "gigante", "lanterna", "lanterna_fraca", "largar", "magia", "mar", "moeda",
+            "dragao", "explosao", "faca", "ferro", "fim", "gaveta", "gigante", "lanterna", "lanterna_fraca", "largar", "latido", "magia", "mar", "moeda",
             "morcegos", "morte", "navio", "papel", "passaro", "passos", "passos_atras", "pegar", "pirata", "planta", "porta_abre", "porta_fecha",
-            "queda", "serpente", "sino", "tesouro", "urso", "varinha", "vidro", "vitoria", "voz"};
+            "queda", "serpente", "serrote", "sino", "sirene", "tesouro", "urso", "varinha", "vidro", "vitoria", "voz"};
 
     public static final String[] AMBIENTES = {"cachoeira", "casa", "caverna", "floresta", "mar", "morcegos", "navio", "pantano", "riacho",
             "silencio", "submerso", "vento", "vulcao"};
@@ -394,6 +394,26 @@ public final class Sintetizador {
                 s.tom(0, 1.7, 120, 520, 0.9);
                 s.ruido(0.2, 1.4, 900, 5000, 0.5, 1);
                 return s.pronto(0.5);
+            case "serrote":
+                s = new Sintetizador(1.9, nome);
+                for (int i = 0; i < 6; i++) s.ruido(i * 0.3, 0.24, i % 2 == 0 ? 1200 : 800, i % 2 == 0 ? 5000 : 3500, 1, 1);
+                s.sininho(1.75, 1800, 0.12, 0.6);
+                return s.pronto(0.45);
+            case "sirene":
+                s = new Sintetizador(2.4, nome);
+                for (int i = 0; i < 3; i++) {
+                    s.tom(i * 0.8, 0.45, 500, 950, 0.8);
+                    s.tom(i * 0.8 + 0.4, 0.45, 950, 500, 0.8);
+                }
+                return s.pronto(0.4);
+            case "latido":
+                s = new Sintetizador(1.5, nome);
+                for (int i = 0; i < 4; i++) {
+                    double t = i * 0.3 + (i % 2) * 0.05;
+                    s.tom(t, 0.14, 520, 260, 0.9);
+                    s.ruido(t, 0.12, 300, 1800, 0.8, 0);
+                }
+                return s.pronto(0.55);
             default:
                 throw new IllegalArgumentException("Som desconhecido: " + nome);
         }

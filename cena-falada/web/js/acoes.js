@@ -147,7 +147,7 @@ function tirarFaixa(k, dentro) {
 
 // ---------- o projeto, da barra de baixo ----------
 $('b-pr-acoes').onclick = () => janelaAcoes('Ações do projeto ' + P.nome, [
-  ['Tocar o projeto inteiro, com música, fundo e efeitos', () => { if (projetoTocandoAgora) anunciar('Já está tocando.'); else $('b-mini-tocar').click(); }],
+  ['Tocar o projeto inteiro, com música, fundo e efeitos', () => { if (projetoTocandoAgora) anunciar('Já está tocando.'); else { if (window.Visual && Visual.ligado()) Visual.ir(0); $('b-mini-tocar').click(); } }],
   ['Exportar o vídeo', () => $('b-pr-exportar').click()],
   ['Onde estou? (projeto, aba, quanto dá para desfazer)', () => ondeEstou()],
   ['Abrir o cursor do projeto, com som', () => $('b-cursor-projeto').click()],

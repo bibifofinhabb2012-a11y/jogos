@@ -405,6 +405,8 @@ public class Ponte {
 
     /** 4.0: cursor do projeto inteiro (json: nome, pos, cenas [id, uri, nome, ini, fim, vel, volume, foto, temAudio], marcadores [nome, pos]). */
     @JavascriptInterface public void rodaAtualizar(String json) { tela.runOnUiThread(() -> { if (tela.roda != null) tela.roda.atualizar(json); }); }
+    /** Prévia e linha do tempo do projeto para o TalkBack (PecasVisuais): {previa, linha} ou vazio. */
+    @JavascriptInterface public void pecasAtualizar(String json) { tela.runOnUiThread(() -> { if (tela.pecas != null) tela.pecas.atualizar(json); }); }
     @JavascriptInterface public void rodaVolume(boolean sim) { tela.volumeDaRoda = sim; }
 
     @JavascriptInterface public void abrirCursorProjeto(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorProjeto.class).putExtra("projeto", json)); }
@@ -484,6 +486,10 @@ public class Ponte {
 
     @JavascriptInterface public void tocarProjeto(String pedido) { tela.tocador.tocarProjeto(pedido); }
 
+    /** Pula para um ponto do projeto que está tocando. */
+    @JavascriptInterface public void projetoIrPara(double ms) { tela.tocador.projetoIrPara((long) ms); }
+    /** Prévia parada: a cena no ponto da agulha e, se pedido, um pedacinho de tudo que soa ali. */
+    @JavascriptInterface public void cenaPrevia(String json) { tela.tocador.cenaPrevia(json); }
     @JavascriptInterface public void pausarProjeto(boolean pausa) { tela.tocador.pausarProjeto(pausa); }
 
     @JavascriptInterface public void pararProjeto() { tela.runOnUiThread(tela.tocador::pararProjeto); }

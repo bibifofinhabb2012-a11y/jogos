@@ -124,6 +124,7 @@ function ligarProjeto(v) {
   v.addEventListener('play', () => chamar('projetoTocando', true));
   v.addEventListener('pause', () => chamar('projetoTocando', false));
   v.addEventListener('ended', () => chamar('projetoAcabou'));
+  v.addEventListener('timeupdate', () => { if (!v.paused) chamar('projetoPosicao', v.currentTime * 1000); });
   v.addEventListener('error', () => { if (v.getAttribute('src')) chamar('projetoErro', 'o computador não tocou a prévia'); });
 }
 async function tocarProjeto(pedido) {
@@ -145,6 +146,7 @@ async function tocarProjeto(pedido) {
   if (previa !== exp) { try { fs.unlinkSync(arq); } catch (x) { /* nada */ } return; }
   previaArq = arq;
   v.src = pathToFileURL(arq).href;
+  if (p.inicio > 0) v.currentTime = p.inicio / 1000;   // tocar a partir da agulha
   v.play().catch(e => chamar('projetoErro', msg(e)));
 }
 function pararProjeto() {
@@ -673,6 +675,7 @@ const Android = {
   tocarProjeto: pedido => { tocarProjeto(pedido); },
   pausarProjeto: pausa => { const v = el.projeto; if (v && v.getAttribute('src')) { if (pausa) v.pause(); else v.play().catch(nada); } },
   pararProjeto: () => pararProjeto(),
+  projetoIrPara: ms => { const v = el.projeto; if (v && v.getAttribute('src')) v.currentTime = Math.max(0, ms) / 1000; },
   miniaturas(id, uri, ini, fim, n) {
     (async () => {
       const lista = [], q = Math.max(1, Math.min(12, n)), dur = Math.max(1, fim - ini);

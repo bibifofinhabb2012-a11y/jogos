@@ -404,6 +404,9 @@ public class Ponte {
     @JavascriptInterface public void youtubeCancelar(String id) { BaixarYoutube.cancelar(id); }
 
     /** 4.0: cursor do projeto inteiro (json: nome, pos, cenas [id, uri, nome, ini, fim, vel, volume, foto, temAudio], marcadores [nome, pos]). */
+    @JavascriptInterface public void rodaAtualizar(String json) { tela.runOnUiThread(() -> { if (tela.roda != null) tela.roda.atualizar(json); }); }
+    @JavascriptInterface public void rodaVolume(boolean sim) { tela.volumeDaRoda = sim; }
+
     @JavascriptInterface public void abrirCursorProjeto(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorProjeto.class).putExtra("projeto", json)); }
 
     /** A página aplicou a ação do cursor do projeto: linha do tempo como ficou (ou {fechar:true}) e o que ela falaria. */

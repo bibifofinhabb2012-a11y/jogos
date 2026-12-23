@@ -1,0 +1,269 @@
+#1
+/Molho de chaves.
+/Existem algumas chaves aqui no chão.
+/
+#2
+/Lanterna de metal
+/Há uma lanterna de metal brilhante perto.
+/Há uma lanterna brilhando perto.
+/
+#3
+/*Grade
+/A grade está trancada.
+/A grade está aberta.
+/
+#4
+/Gaiola de vime
+/Há uma gaiola de vime pequena jogada por aqui.
+/
+#5
+/Vara preta
+/Uma vara preta com três pés de comprimento com uma estrela incrustada
+numa ponta repousa aqui perto.
+/
+#6
+/Vara preta
+/Uma vara preta com uma estrela incrustada numa ponta repousa aqui perto.
+/
+#7
+/*Degraus
+/Rústicos degraus de pedra conduzem para baixo da cova.
+/Rústicos degraus de pedra conduzem para cima da cúpula.
+/
+#8
+/Pássaro na gaiola
+/Um alegre passarinho está sentado aqui cantando.
+/Há um passarinho na gaiola.
+/
+#9
+/*Porta rústica
+/O caminho norte é barrado por uma pesada e rústica porta de ferro.
+/O caminho norte conduz a uma pesada e rústica porta de ferro.
+/
+#10
+/Travesseiro de veludo
+/Um travesseiro de veludo pequeno está caído no chão.
+/
+#11
+/*Serpente
+/Uma serpente feroz verde enorme bloqueia o caminho!
+/
+/
+#12
+/*Fissura
+/
+/Uma ponte de cristal agora atravessa a fissura.
+/A ponte de cristal desapareceu!
+/
+#13
+/*Tabuleta de pedra
+/Numa enorme tabuleta de pedra embutida na parede está escrito:
+ "Parabéns por clarear o quarto escuro!"
+/
+#14
+/Molusco gigantesco >Grunhe!<
+/Há um molusco enorme aqui com sua concha firmemente fechada.
+/
+#15
+/Ostra gigantesca >Geme!<
+/Há uma ostra enorme aqui com sua concha firmemente fechada.
+/Interessante.  Parece haver algo escrito no lado inferior da ostra.
+/
+#16
+/"Espeleologista Hoje"
+/Existem alguns números recentes da revista "Espeleologista Hoje" aqui.
+/
+#17
+#18
+#19
+/Comida gostosa
+/Há comida gostosa aqui.
+/
+#20
+/Pequena garrafa
+/Há uma garrafa de água aqui.
+/Há uma garrafa vazia aqui.
+/Há uma garrafa de óleo aqui.
+/
+#21
+/Água na garrafa
+/
+#22
+/Óleo na garrafa
+/
+#23
+/*Espelho
+/
+/
+#24
+/*Planta
+/Há uma minúscula pequena planta na cova, murmurando "Água, Água, ..."
+/A planta irrompe em crescimento furioso por alguns segundos.
+/Há um pé de feijão de 12 pés de altura que se estira para cima
+ e para fora da cova, berrando "Água!! Água!!"
+/A planta cresce de modo explosivo, quase enchendo a parte inferior da cova.
+/Há um gigantesco pé de feijão estirado em todo o caminho até o buraco.
+/Você super-regou a planta!  Ela está se retorcendo! Está, está...
+/
+#25
+/*Planta falsa
+/
+/O topo de um pé de feijão de 12 pés de altura está se estendendo para cima e
+ para fora da cova oeste.
+/Há um enorme pé de feijão crescendo fora da cova oeste até o buraco.
+/
+#26
+/*Estalactite
+/
+/
+#27
+/*Figura sombria
+/A figura sombria parece estar tentando atrair sua atenção.
+/
+#28
+/Machado do anão
+/Há um pequeno machado aqui.
+/Há um pequeno machado jogado ao lado do urso.
+/
+#29
+/*Desenhos da caverna
+/
+/
+#30
+/*Pirata
+/
+/
+#31
+/*Dragão
+/Um dragão verde, feroz e enorme barra o caminho!
+/Parabéns!  Você acabou de derrotar um dragão com suas mãos nuas!
+ (Incrível, não é mesmo?)
+/O corpo morto de um dragão verde enorme jaz em um lado.
+/
+#32
+/*Brecha
+/Uma ponte de madeira raquítica se estende através da brecha,
+ desaparecendo na névoa.
+ Uma placa fixada na ponte adverte:
+          "Pare!  Pague ao Gigante!"
+/Os destroços de uma ponte (e um urso morto) podem ser vistos
+ na parte inferior da brecha.
+/
+#33
+/*Gigante
+/Um forte gigante guarda a ponte e insiste em que você jogue para ele
+ algum tesouro antes de poder cruzá-la.
+/O gigante sai de debaixo da ponte e bloqueia seu caminho.
+/
+/
+#34
+/*Gigante falso
+/O gigante não está em nenhum lugar em que se possa vê-lo.
+/
+#35
+/Urso
+/Há um urso de caverna feroz mirando você da outra extremidade do aposento!
+/Há um gentil urso de caverna sentado placidamente num canto.
+/Há um urso com olhar satisfeito, errante aqui por perto.
+/
+/
+#36
+/*Mensagem no segundo labirinto
+/Há uma mensagem rabiscada na poeira em uma escrita floreada, com os dizeres:
+           "Este não é o labirinto onde o pirata deixou seu baú de tesouro"
+/
+#37
+/*Vulcão e/ou Gêiser
+/
+/
+#38
+/*Máquina de venda automática
+/Há uma máquina de venda automática imensa aqui.  As instruções nela indicam:
+     "Coloque moedas aqui para receber pilhas frescas."
+/
+#39
+/Pilhas
+/Existem pilhas frescas aqui.
+/Algumas pilhas descarregadas foram descartadas aqui perto.
+/
+#40
+/*Tapete e/ou musgo
+/
+/
+#41
+#42
+#43
+#44
+#45
+#46
+#47
+#48
+#49
+#50
+/Intenso brilho de ouro
+/Há um intenso e cintilante brilho de ouro aqui!
+/
+#51
+/Vários diamantes
+/Há diamantes aqui!
+/
+#52
+/Barras de prata
+/Há barras de prata aqui!
+/
+#53
+/Jóias preciosas
+/Há jóias preciosas aqui!
+/
+#54
+/Moedas raras
+/Existem muitas moedas aqui!
+/
+#55
+/Baú do tesouro
+/O baú do tesouro do pirata está aqui!
+/
+#56
+/Ovos de ouro
+/Há um ninho grande aqui, cheio de ovos de ouro!
+/O ninho de ovos de ouro desapareceu!
+/Feito!
+/
+#57
+/Tridente incrustado
+/Há um tridente incrustado com jóias aqui!
+/
+#58
+/Vaso Ming
+/Há um vaso Ming, delicado e precioso, aqui!
+/O vaso está agora repousado delicadamente em um travesseiro aveludado.
+/O chão fica coberto com fragmentos desprezíveis de cerâmica.
+/O vaso Ming cai quebrando-se delicadamente.
+/
+#59
+/Esmeralda do tamanho de um ovo
+/Há uma esmeralda aqui do tamanho de um ovo de codorniz!
+/
+#60
+/Pirâmide de platina
+/Há uma pirâmide de platina aqui, com 8 polegadas de lado!
+/
+#61
+/Pérola brilhante
+/Atirada para um lado jaz uma pérola brilhante!
+/
+#62
+/Tapete persa
+/Há um tapete persa estendido no chão!
+/O dragão está esparramado sobre um tapete persa!!
+/
+#63
+/Especiarias raras
+/Há especiarias raras aqui!
+/
+#64
+/Corrente dourada
+/Há uma corrente dourada amontoada no chão!
+/O urso está preso à parede com uma corrente dourada!
+/Há uma corrente dourada presa à parede!
+/

@@ -1,0 +1,596 @@
+#1
+
+
+Em algum lugar perto daqui está a Caverna Colossal, onde segundo dizem,
+algumas pessoas encontraram uma fortuna em tesouros e ouro.  Entretanto
+também se diz que alguns dos que ali entraram nunca mais foram vistos.
+Dizem também que se pode fazer uso de magia dentro da caverna.
+
+Eu serei seus olhos e mãos.  Me dirija comandos usando poucas palavras.
+Você pode informar as direções a serem seguidas usando os pontos cardeais,
+mas lembre-se de que existem lugares localizados acima ou abaixo do lugar
+onde você está.
+
+Se você se sentir atrapalhado, digite ajuda para algumas dicas gerais.
+
+Então boas-vindas à Aventura.
+
+#2
+Um pequeno anão com uma grande faca bloqueia seu caminho.
+#3
+Um pequeno anão apareceu vindo de um canto, viu você,
+lançou um pequeno machado em você, errou o alvo, amaldiçoou, e foi embora.
+#4
+Existe um anão pequeno e ameaçador no quarto com você!
+#5
+Uma faca afiada, sorrateiramente é lançada contra você!
+#6
+Nenhuma delas atingiu você!
+#7
+Uma delas atingiu você!
+#8
+Uma voz rouca diz "Pluft".
+#9
+Não existe nenhuma forma de ir naquela direção.
+#10
+Eu estou inseguro sobre para que lado você está virado.
+Use os pontos cardeais ou mencione objetos próximos.
+#11
+Eu não sei sair aqui.
+Use os pontos cardeais ou mencione algo na direção geral que você quer ir.
+#12
+Eu não sei como aplicar esta palavra aqui.
+#13
+Eu não entendi!
+#14
+Eu sou um jogo.  Você se importaria de explicar como?
+#15
+Desculpe, mas não me é permitido dar mais detalhes.
+Eu repetirei a descrição detalhada de sua localização.
+#16
+Você está agora num escuro absoluto.
+Se você prosseguir, você provavelmente cairá em uma cova.
+#17
+Se você preferir, simplesmente tecle W em lugar de Oeste.
+#18
+Você está tentando pegar o pássaro?
+#19
+O pássaro está assustado agora e você não o pode pegar
+não importa quanto você tente.
+Talvez você possa tentar mais tarde.
+#20
+Você está tentando de alguma maneira lidar com a serpente?
+#21
+Você não pode matar a serpente, ou vá para longe dela, ou evite-a,
+ou qualquer coisa desse tipo.
+Existe uma forma de conseguir, mas você não tem os recursos necessários
+neste momento.
+#22
+Você realmente quer abandonar agora?
+#23
+Você caiu em uma cova e quebrou todos os ossos em seu corpo!
+#24
+Você já está levando isto!
+#25
+Você não pode estar falando sério!
+#26
+O pássaro parecia sem medo quando você entrou, mas quando você se aproxima
+ele se assusta e você não pode pegá-lo.
+#27
+Você pode pegar o pássaro, mas você não pode levá-lo.
+#28
+Não existe nada aqui com uma fechadura!
+#29
+Você não está levando isto!
+#30
+O pequeno pássaro ataca a serpente verde, e numa espantosa fúria
+joga a serpente longe.
+#31
+Você não tem nenhuma chave!
+#32
+Não tem nenhuma fechadura.
+#33
+Eu não sei como trancar ou destrancar tal coisa.
+#34
+Já estava trancada.
+#35
+A grade está agora trancada.
+#36
+A grelha está agora destrancada.
+#37
+Já estava destrancada.
+#38
+Você não tem nenhuma fonte de luz.
+#39
+Sua lanterna está agora acesa.
+#40
+Sua lanterna está agora desligada.
+#41
+Não existe nenhum modo de passar pelo urso para destrancar a corrente,
+que é provavelmente o que você deveria fazer.
+#42
+Nada acontece.
+#43
+Onde?
+#44
+Não existe nada aqui para atacar.
+#45
+O pequeno pássaro está agora morto.  Seu corpo desaparece.
+#46
+Atacar a serpente não funciona e, além disso, é muito perigoso.
+#47
+Você matou um pequeno anão.
+#48
+Você ataca o anão, mas ele sai fora do caminho.
+#49
+Com o quê? Suas mãos nuas?
+#50
+Boa tentativa, mas esta é uma palavra mágica estropiada e antiga.
+#51
+Eu entendo de lugares, ações, e coisas.
+A maioria de meu vocabulário descreve lugares e é usado para mover
+você para lá.  Para mover-se, tente palavras como floresta, casa,
+entrar, leste, oeste, norte, sul, para cima, para baixo, a jusante,
+e assim por diante.
+
+Eu sei de alguns objetos especiais, como por exemplo, a varinha
+preta escondida na caverna.  Estes objetos podem ser manipulados
+usando algumas das palavras que eu conheço.
+
+Normalmente você precisará informar duas palavras: o verbo e o objeto
+(em qualquer ordem), mas às vezes eu posso deduzir o objeto a partir do
+verbo só. Sempre que for razoável, o simples mencionar de um objeto
+implica também em alguma ação óbvia.
+
+Os objetos têm efeitos colaterais; por exemplo, a vara assusta o pássaro.
+Normalmente pessoas que têm dificuldade para se mover, só precisam
+tentar algumas outras palavras alternativas.  As pessoas que tentam
+sem êxito manipular um objeto, devem provavelmente estar tentando
+algo além de suas (ou minhas!) capacidades, e deveriam experimentar
+uma estratégia completamente diferente.
+
+Para acelerar o jogo, você pode às vezes mover longas distâncias
+com uma única palavra. Por exemplo, "casa" normalmente leva você para a
+casa se estiver em qualquer lugar acima do chão, exceto quando estiver perdido
+na floresta.
+
+Também, note que passagens de caverna não são exatamente ortogonais, e que
+sair de um quarto em direção ao norte não garante entrar em direção ao sul.
+Boa sorte!
+#52
+Errou!
+#53
+Atingiu você!
+#54
+OK
+#55
+Você não pode destrancar.
+#56
+Você rastejou ao redor de alguns pequenos buracos e acabou
+de volta na passagem principal.
+#57
+Eu não sei onde a caverna é, mas por essas bandas nenhum riacho
+pode correr na superfície por muito tempo.  Eu tentaria seguir o riacho.
+#58
+Eu preciso de instruções mais detalhadas para fazer isto.
+#59
+Eu posso só dizer você o que você vê à medida que você se move e
+manipula coisas. Eu não posso dizer a você onde coisas distantes estão.
+#60
+Eu não sei usar esta palavra.
+#61
+O quê?
+#62
+Você está tentando entrar na caverna?
+#63
+A grade é muito sólida e tem uma fechadura de aço endurecido.
+Você não pode entrar sem uma chave, e não existe nenhuma chave perto.
+Eu recomendaria olhar em outro lugar para as chaves.
+#64
+As árvores da floresta são imensos carvalhos e bordos,
+com uns poucos pinheiros ou abeto vermelho.  Existe bastante
+vegetação rasteira, na maioria rebentos de vidoeiro e alguma
+cinza, além de arbustos de várias classificações indefinidas.
+
+Nesta época do ano, a visibilidade é bastante restrita por
+causa de todas as folhas, mas a viagem é bastante fácil se você se
+desviar dos arbustos de abeto vermelho.
+#65
+
+Boas-vindas à Aventura!
+
+*        Desenvolvimento original por Willie Crowther.
+*        Características importantes adicionadas por Don Woods.
+*        Conversão para BDS C por J. R. Jaeger.
+*        Padronização de Unix por Jerry D. Pohl.
+*        Conversão para Pascal por Antonio Borges.
+
+Você deseja instruções?
+
+#66
+Cavar sem uma pá é impraticável. Até com uma pá, o progresso seria improvável.
+#67
+Explodir exige dinamite.
+#68
+Eu estou tão confuso quanto você está.
+#69
+A névoa é um vapor branco, normalmente água, vista de vez em quando em
+cavernas. Pode ser achada em qualquer lugar mas é freqüentemente um sinal
+de uma cova profunda para a onde a água se dirige.
+#70
+Seus pés estão agora molhados.
+#71
+Eu acho que eu acabei de perder meu apetite.
+#72
+Obrigado.  Estava delicioso!
+#73
+Você tomou uma bebida do riacho.
+A água sabe fortemente a minerais, mas não é desagradável.
+Está extremamente fria.
+#74
+A garrafa da água está agora vazia.
+#75
+Esfregar a lanterna elétrica não é particularmente recompensador.
+De qualquer maneira, nada excitante acontece.
+#76
+Peculiar.  Nada inesperado acontece.
+#77
+Sua garrafa está vazia e o chão está molhado.
+#78
+Você não pode despejar isto.
+#79
+Ei! Vamos parar com isso!  Você me respeita, e eu te respeito.
+Não admito esse palavrório comigo!
+#80
+De que modo?
+#81
+Puxa vida, você parece ter conseguido morrer.
+Eu posso ser capaz de ajudar você, mas eu nunca realmente fiz isso antes.
+Você quer que eu tente reencarnar você?
+#82
+Certo.  Mas não me culpe se algo der errado.....
+                    --- PUF !! ---
+Você é engolfado em uma nuvem laranja de fumaça.
+Tossindo e ofegante, você emerge da fumaça e acha...
+#83
+Sua anta desajeitada, você fez isto novamente!
+Eu não sei quanto tempo eu posso continuar com isso.
+Você quer que eu tente reencarnar você novamente?
+#84
+Certo, agora onde foi que eu pus minha fumaça laranja?
+                    --- PUF !! ---
+Tudo desaparece em uma nuvem densa de fumaça laranja.
+#85
+Agora você realmente se estrepou!  Acabou minha fumaça laranja!
+Você não espera que eu faça uma reencarnação decente sem fumaça laranja,
+ou espera?
+#86
+Certo, se você é tão esperto, então faça você mesmo!  Eu estou indo embora!
+#87
+Reservado
+#88
+Reservado
+#89
+Reservado
+#90
+Reservado
+#91
+Desculpe, mas eu não lembro mais como você chegou aqui.
+#92
+Você não pode levar nada mais.  Você terá que largar algo primeiro.
+#93
+Você não pode passar através de uma grade de aço trancada!
+#94
+Eu acredito que o que você quer está aqui mesmo com você.
+#95
+Você não consegue passar através de uma rachadura com duas polegadas!
+#96
+Eu sugiro respeitosamente que você atravesse a ponte em vez de saltar.
+#97
+Não existe nenhum caminho através da fissura.
+#98
+Você não está levando nada.
+#99
+Você está levando agora o seguinte:
+#100
+Não está com fome (está ciscando somente para aguçar o bico).
+Além disso, você não tem nenhuma comida de pássaro.
+#101
+A serpente agora devorou seu pássaro.
+#102
+Não existe nada aqui que ela quer comer (Exceto talvez você).
+#103
+Que bobagem, anões comem só carvão!
+Agora você o deixou REALMENTE louco !!
+#104
+Você não tem nada em que levar.
+#105
+Sua garrafa já está cheia.
+#106
+Não existe nada aqui com que encher a garrafa.
+#107
+Sua garrafa está agora cheia de água.
+#108
+Sua garrafa está agora cheia de óleo.
+#109
+Você não pode encher isto.
+#110
+Não seja ridículo!
+#111
+A porta é extremamente rústica e recusa-se a ser aberta.
+#112
+A planta indignada sacode o óleo de suas folhas e pergunta: "Água?".
+#113
+As dobradiças estão completamente enferrujadas agora e não se moverão.
+#114
+O óleo lubrificou as dobradiças de forma que a porta agora se moverá,
+embora isso exija algum esforço.
+#115
+A planta tem raízes excepcionalmente fundas e não pode ser puxada livremente.
+#116
+As facas do anão desaparecem quando golpeiam as paredes da caverna.
+#117
+Algo que você está levando não passará no túnel com você.
+Seria melhor solicitar um inventário e deixar algo.
+#118
+Você não pode passar com este molusco de cinco pés
+através daquela pequena passagem!
+#119
+Você não pode passar com esta ostra de cinco pés através
+daquela pequena passagem!
+#120
+Eu aconselho você a deixar cair o molusco antes de abrir isto.
+                 --- FORÇA! ---
+#121
+Eu aconselho você a deixar cair a ostra antes de abrir isto.
+                 --- TRANCO! ---
+#122
+Você não tem nada forte o suficiente para abrir o molusco.
+#123
+Você não tem nada suficientemente forte para abrir a ostra.
+#124
+Uma pérola brilhante cai do molusco e rola para longe.
+Caramba, isto deve realmente ser uma ostra.
+(Eu nunca fui muito bom em identificar bivalves.)
+Seja lá o que for, agora estalou e fechou novamente.
+#125
+A ostra se abre rangendo, não revelando nada além de ostra do lado de dentro.
+Ela prontamente estala e fecha novamente.
+#126
+Você rastejou ao redor em alguns pequenos buracos
+e achou seu caminho bloqueado por um recente desmoronamento.
+Você está agora de volta à passagem principal.
+#127
+Existem lânguidos barulhos enferrujados na escuridão atrás de você.
+#128
+Vindo das sombras atrás de você se lança um pirata barbudo!
+"Har, har" ele ri, "eu vou tomar tudo isso como saque e
+esconderei isto longe no meu baú no fundo no labirinto!".
+Ele pega seu tesouro e desaparece na escuridão.
+#129
+Uma voz sepulcral reverberando através da caverna diz:
+"A caverna vai fechar logo.
+Todos os aventureiros devem sair imediatamente pelo escritório central."
+#130
+Uma voz gravada misteriosa toma vida e anuncia:
+"Esta saída está fechada.  Por favor saia pelo escritório central."
+#131
+Parece-se como se você estivesse morto.
+Bem, vendo como está tão próxima a hora de fechamento
+de qualquer maneira, eu só quero dizer que terei prazer em voltar
+aqui numa outra hora.
+#132
+A voz sepulcral entoa, "A caverna está agora fechada."
+Quando os ecos enfraquecem, ocorre um brilho ofuscante de luz
+(e uma explosão de fumaça laranja). . . .
+À medida que seus olhos voltam a se focalizar você procura ao redor e acha...
+#133
+Ocorre uma imensa explosão, e um buraco de vinte pés se forma na parede distante,
+enterrando os anões entre as pedras.
+Você passa através do buraco e se acha no escritório central,
+onde um grupo animado de anões amigáveis levam você em triunfo
+para fora a tempo de apreciar um lindo por-do-sol.
+#134
+Ocorre uma imensa explosão, e um buraco de vinte pés aparece
+na parede distante, enterrando as serpentes entre as pedras.
+Um rio de lava derretida escorre através do buraco,
+destruindo tudo em seu caminho, inclusive você!!
+#135
+Ocorre uma imensa explosão, e você é de repente espirrado
+através das paredes do quarto.
+#136
+O distúrbio resultante acordou os anões.
+Existem agora vários pequenos anões ameaçadores no quarto com você!
+Quase todos deles lançam facas!  Todas elas atingem você!
+#137
+Oh, deixe o pobre pássaro infeliz sozinho.
+#138
+Eu ouso dizer que o que você quer está por aqui perto em algum lugar.
+#139
+Eu não sei a palavra "parar".   Use "abandonar" se você quiser desistir.
+#140
+Você não pode chegar lá a partir daqui.
+#141
+Você está sendo seguido por um urso muito grande, manso.
+#142
+Se você quiser pôr fim à sua aventura mais cedo, diga "abandonar".
+Para interromper a aventura de tal modo que você pode continuar mais tarde
+diga "suspender" (ou "pausar" ou "salvar").
+Para ver quão bem você está indo, diga "pontuação".
+
+Para obter os créditos completos para um tesouro, você deve deixá-lo
+seguramente no prédio, entretanto você obtém crédito parcial só
+por localizá-lo.  Você perde pontos por ser morto, ou por abandonar,
+apesar de morrer custar mais.  Existem também pontos baseados em quanto
+(se chegar lá) da caverna você conseguiu explorar.
+
+Em particular, existe uma gratificação grande só de se chegar lá
+(para distinguir os novatos do resto), e existem outras formas para
+determinar se você passou por alguma das seções mais horripilantes.
+
+Se você pensar que achou todos os tesouros, mantenha-se ainda explorando
+durante algum tempo. Se nada interessante acontece, você não achou
+todos eles ainda.  Se algo interessante acontecer, quer dizer que você
+conseguiu uma bonificação e terá então uma oportunidade para conseguir
+muitos mais pontos na seção dos mestres.
+
+Eu posso oferecer ocasionalmente sugestões quando você parecer estar
+tendo dificuldades.  Se eu fizer, eu advertirei você com antecedência
+quanto afetará sua pontuação aceitar as sugestões.
+
+Finalmente, para diminuir a verborragia, você pode especificar "sumário",
+que diz para que eu nunca exiba a descrição completa de um lugar
+a menos que você explicitamente pergunte para mim.
+#143
+Você deseja mesmo abandonar agora?
+#144
+Não existe nada aqui com que encher o vaso.
+#145
+A mudança súbita de temperatura quebrou delicadamente o vaso.
+#146
+Está além de seu poder fazer isto.
+#147
+Eu não sei como.
+#148
+Está muito alto para você alcançar.
+#149
+Você matou um pequeno anão.
+O corpo desaparece em uma nuvem de fumaça preta gordurosa.
+#150
+A concha é muito forte e impérvia para atacar.
+#151
+Qual é, você não sabe ler?  Acho que seria melhor você começar de novo.
+#152
+O machado ricocheteia sem nenhum dano ao imenso dragão.
+#153
+O dragão parece bastante sórdido.  Seria melhor nem tentar.
+#154
+O pequeno pássaro ataca o dragão verde,
+mas numa rajada de fogo é transformado em cinzas.
+As cinzas desaparecem.
+#155
+Em que?
+#156
+Certo, de agora em diante eu só descreverei um lugar
+por completo na primeira vez que você entrar nele.
+Para conseguir a descrição completa dizer "olhar" ou "descrever".
+#157
+Gigantes são parentes próximos das pedras e tem a pele tão dura
+quanto a de um rinoceronte.
+O gigante sente sua investida como se fosse um soprinho de leve.
+#158
+O gigante, delicadamente, pega o machado, examina-o cuidadosamente,
+e o joga fora, declarando, "Bonito artesanato, mas não é valioso o suficiente".
+#159
+O gigante pega seu tesouro e corre para muito longe do seu campo de visão.
+#160
+O gigante se recusa a deixar você passar.
+#161
+Não há mais nenhuma forma de atravessar a brecha.
+#162
+Enquanto você tenta alcançar o outro lado, as amarras da ponte
+cedem ao peso do urso, que estava ainda seguindo você.
+Você busca desesperadamente um apoio, mas a ponte desmorona,
+você tropeça e cai na brecha.
+#163
+O urso segue em direção ao gigante, que dá um grito agudo de surpresa
+e corre para longe.  O urso logo desiste da perseguição e volta.
+#164
+O machado erra o alvo e cai perto do urso onde você não vai conseguir pegá-lo.
+#165
+Com que? Suas mãos nuas? Contra suas mãos de urso?
+#166
+O urso está confuso;  ele só quer ser seu amigo.
+#167
+Por que gritar tão alto, a pobre coisa já está morta!
+#168
+O urso avidamente devora sua comida,
+depois do que parece acalmar-se consideravelmente,
+e até se torna bastante amigável.
+#169
+O urso está ainda acorrentado na parede.
+#170
+A corrente está ainda trancada.
+#171
+A corrente está agora destrancada.
+#172
+A corrente está agora trancada.
+#173
+Não existe nada aqui com o que a corrente possa ser trancada.
+#174
+Não existe nada aqui para comer.
+#175
+Você quer uma sugestão?
+#176
+Precisa de alguma ajuda para sair do labirinto?
+#177
+Você pode fazer as passagens parecerem menos semelhantes deixando cair coisas.
+#178
+Você está tentando explorar além do quarto da codorniz?
+#179
+Existe uma forma de explorar aquela região sem ter que se preocupar
+em cair em uma cova.
+Nenhum dos objetos disponíveis é imediatamente útil para descobrir o segredo.
+#180
+Você precisa de ajuda para sair daqui?
+#181
+Não vá para oeste.
+#182
+A gula não é um dos vícios do gigante.  Avareza, porém, é.
+#183
+Sua lanterna está começando a ficar com a luz fraca...
+Seria melhor se você começasse a sair, a menos que você possa achar
+algumas pilhas novas.
+Eu me lembro que existe uma máquina de venda automática no labirinto.
+Traga algumas moedas com você.
+#184
+Sua lanterna ficou sem energia.
+#185
+Você não vai ganhar muitos pontos em ficar andando errante por aqui,
+e você não pode explorar a caverna sem uma lanterna.
+Então vamos deixar isso para outro dia.
+#186
+Ouvem-se lânguidos barulhos enferrujados na escuridão atrás de você.
+Quando você gira em direção a eles,
+a luz de sua lanterna cai em um pirata barbudo.
+Ele está levando um grande baú.
+"Pelas barbas do pirata!"  ele chora, "Fui encontrado!
+Tenho que me esconder e ao meu baú no labirinto!".
+Com isto, ele desaparece na escuridão.
+#187
+Sua lanterna está ficando fraca. É melhor ir buscar aquelas pilhas.
+#188
+Sua lanterna está ficando fraca.
+Eu estou tomando a liberdade de substituir as pilhas.
+#189
+Sua lanterna está ficando fraca, e você não tem pilhas sobressalentes.
+É melhor deixar isso pra lá.
+#190
+Sinto dizer que a revista está escrita na língua dos anões.
+#191
+"Este não é o labirinto onde o pirata guarda seu baú de tesouros."
+#192
+Hmm, isto parece uma pista, o que significa que custará você
+10 pontos para ler.
+Deseja prosseguir e ler mesmo assim?
+#193
+Diz, "Existe algo estranho neste lugar, porque uma das palavras que eu
+sempre costumava usar, agora tem um novo efeito."
+#194
+Fala a mesma coisa que tinha dito antes.
+#195
+Sinto dizer que eu não estou entendendo.
+#196
+"Parabéns em clarear o quarto escuro!"
+#197
+Você golpeia o espelho com um soco muito forte, e ele se quebra
+em miríades de fragmentos minúsculos.
+#198
+Você tomou o vaso e pousou-o delicadamente no chão.
+#199
+Você espeta o anão mais próximo, que acorda com raiva,
+lança um olhar para você, o amaldiçoa, e agarra o seu machado.
+#200
+Isto é aceitável?
+#201
+Não há pontos por suspender um jogo de demonstração.

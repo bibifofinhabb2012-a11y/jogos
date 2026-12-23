@@ -15,11 +15,26 @@ function cenaNoTempo(p, pos) {
   }
   return null;
 }
+/** Tudo que soa além das cenas (música, narração e faixas), no tempo do vídeo, para o cursor tocar junto. */
+function sonsDoCursor(p) {
+  const total = Math.round(duracaoProjeto(p));
+  const sons = faixasParaMontar(p).map(f => ({ volume: f.volume, trechos: f.trechos.map(t => Object.assign({}, t)) }));
+  const mu = musicaParaMontar(p);
+  if (mu) sons.push({ volume: mu.volume === undefined ? 30 : mu.volume, abaixar: mu.abaixar || [], nivel: mu.nivelAbaixado || 0.25,
+    trechos: [{ uri: mu.uri, ini: mu.ini || 0, fim: musicaDe(p).duracao || 0, entra: 0, ocupa: total }] });
+  const na = narracaoParaMontar(p);
+  if (na) {
+    const ini = na.ini || 0, fim = na.fim > ini ? na.fim : (narracaoDe(p).duracao || 0);
+    sons.push({ volume: na.volume === undefined ? 100 : na.volume, trechos: [{ uri: na.uri, ini, fim, entra: 0, ocupa: Math.min(total, fim > ini ? fim - ini : total) }] });
+  }
+  return sons;
+}
 function estadoCursorProjeto(pos) {
   const total = Math.round(duracaoProjeto(P));
   return {
     nome: P.nome, pos: Math.max(0, Math.min(Math.round(pos), total)),
     cenas: P.clipes.map(c => ({ id: c.id, uri: c.uri || '', nome: c.nome || '', ini: c.ini, fim: c.fim, vel: vel(c), volume: c.volume === undefined ? 100 : c.volume, foto: !!ehFotoClipe(c), temAudio: c.temAudio !== false })),
+    sons: sonsDoCursor(P),
     marcadores: marcadoresDe(P).map(m => ({ nome: m.nome, pos: m.pos }))
   };
 }

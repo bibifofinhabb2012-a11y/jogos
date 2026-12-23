@@ -7,3 +7,9 @@ Antes de pesquisar, rode: bash _padroes/ferramentas/pesquisa.sh buscar <termo>. 
 - Tipo: versao
 - Resposta: 1.11.1 (10/09/2026); anterior 1.11.0 (05/08/2026). Dado do buscador, não conferido por mim.
 - Fonte: https://developer.android.com/jetpack/androidx/releases/media3
+
+## Eloquence x eSpeak NG: por que respondem rápido (NVDA)
+- Data: 2026-12-23
+- Tipo: fato
+- Resposta: Ambos usam síntese por formantes (gera o som por regras, sem carregar gravações): latência baixa e pronúncia constante em velocidade alta. Não há medição publicada de Eloquence x eSpeak x RHVoice/Phonon; é relato de usuário.
+- Fonte: https://news.ycombinator.com/item?id=28652095 https://github.com/nvaccess/nvda/wiki/ExtraVoices

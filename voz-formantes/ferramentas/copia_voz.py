@@ -78,7 +78,8 @@ def refazer(sp, entrada):
 			q.parallelBypass = float(partes[3])
 		for i, (f, b) in enumerate(trilhas, 1):
 			setattr(q, "cf%d" % i, f[k]); setattr(q, "pf%d" % i, f[k])
-			setattr(q, "cb%d" % i, b[k] * 1.8); setattr(q, "pb%d" % i, b[k] * 1.8)
+			largura = b[k] * (1.1 if i == 1 else 1.2)  # o 1º formante largo soa fanho
+			setattr(q, "cb%d" % i, largura); setattr(q, "pb%d" % i, largura)
 		q.cf6 = q.pf6 = 7500; q.cb6 = q.pb6 = 600
 		q.cfNP = q.cfN0 = 250; q.cbNP = q.cbN0 = 100
 		q.glottalOpenQuotient = 0.3

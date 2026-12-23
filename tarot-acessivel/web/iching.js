@@ -21,6 +21,14 @@ function icAcharHexagrama(bits) {
 }
 const icLista = (nums) => nums.length === 1 ? String(nums[0]) : nums.slice(0, -1).join(', ') + ' e ' + nums[nums.length - 1];
 
+// Modo experimental "leitura em partes" (ideia do I Ching-VOX, do DOSVOX). Desligado, nada muda.
+const icEmPartes = () => CFG.icPartes === true;
+// Texto próprio para quando as seis linhas mudam nos hexagramas 1 e 2 (só no modo experimental).
+const IC_TODAS = {
+  1: 'As seis linhas mudam: toda a força vira acolhimento. Há muita capacidade junta e ninguém precisa mandar. Vai bem quem é forte sem querer ser o primeiro.',
+  2: 'As seis linhas mudam: quem acolhia ganha força para conduzir. O que dá certo é a constância: mantenha a mesma lealdade agora que pode liderar.'
+};
+
 /** Tudo o que a consulta diz, pronto para falar e para mostrar. */
 function icResultado(linhas) {
   const bits = linhas.map((l) => (icYang(l.soma) ? 1 : 0));
@@ -36,9 +44,27 @@ function icResultado(linhas) {
     r.novo = novo;
     r.partes.push((mudam.length === 1 ? 'A linha que muda é a ' : 'As linhas que mudam são a ') + icLista(mudam) + ', contando de baixo para cima.');
     mudam.forEach((n) => r.partes.push('Linha ' + n + ': ' + IC_LINHAS[h[0] - 1][n - 1]));
+    if (icEmPartes() && mudam.length === 6 && IC_TODAS[h[0]]) r.partes.push(IC_TODAS[h[0]]);
     r.partes.push('Ele muda para o hexagrama ' + novo[0] + ', ' + novo[3] + '. ' + icTrig(novo[2]).nome + ' sobre ' + icTrig(novo[1]).nome + '. ' + novo[4]);
   }
+  // o último item de partes, quando há mudança, é o segundo hexagrama
+  r.sit = r.partes.slice(0, 2);
+  r.cons = mudam.length ? r.partes.slice(2, -1) : ['Nenhuma linha muda: a situação fala por si.'];
+  r.rumo = mudam.length ? r.partes.slice(-1) : ['Sem linha que muda, não há segundo hexagrama: o caminho é o da própria situação.'];
   return r;
+}
+/** O que se fala ao abrir o resultado: tudo, ou só o nome do hexagrama no modo em partes. */
+const icFalaResultado = (r) => (icEmPartes() ? r.partes[0] + ' Escolha: Situação, Conselhos ou Para onde vai.' : r.partes.join(' '));
+function icParagrafos(box, textos) {
+  box.innerHTML = '';
+  textos.forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
+}
+function icParte(qual) {
+  const linhas = icSoLeitura ? icSoLeitura.linhas : icLinhas;
+  if (linhas.length < 6) return;
+  const r = icResultado(linhas), textos = qual === 'tudo' ? r.partes : r[qual];
+  icParagrafos($('ic-parte-texto'), textos);
+  falar(textos.join(' '));
 }
 
 function icFalaLinha(l, n) { return 'Linha ' + n + ': ' + icMoedas(l.caras) + ', soma ' + l.soma + ', ' + icNomeLinha(l.soma) + '.'; }
@@ -82,8 +108,10 @@ function icAtualizar() {
   if (completa) {
     const r = icResultado(linhas);
     $('ic-res-titulo').textContent = 'Hexagrama ' + r.h[0] + ', ' + r.h[3];
-    const box = $('ic-res-texto'); box.innerHTML = '';
-    r.partes.slice(1).forEach((p) => { const el = document.createElement('p'); el.textContent = p; box.appendChild(el); });
+    icParagrafos($('ic-res-texto'), r.partes.slice(1));
+    $('ic-res-texto').hidden = icEmPartes();
+    $('ic-partes').hidden = !icEmPartes();
+    $('ic-parte-texto').innerHTML = '';
     const q = icSoLeitura ? icSoLeitura.pergunta : $('ic-pergunta').value.trim();
     $('ic-res-pergunta').textContent = q ? 'Pergunta: ' + q : '';
     $('ic-res-pergunta').hidden = !q;
@@ -93,6 +121,7 @@ function icAtualizar() {
 
 PREPARAR.iching = () => {
   $('ic-sacudir').checked = CFG.icSacudir !== false;
+  $('ic-modo-partes').checked = icEmPartes();
   icSoLeitura = null;
   $('ic-anteriores-lista').hidden = true; $('ic-anteriores').textContent = 'Resultados antigos (' + icConsultas().length + ')';
   $('ic-anteriores').hidden = !icConsultas().length;
@@ -115,7 +144,7 @@ function icJogar() {
   if (icLinhas.length < 6) { falar(icFalaLinha(l, icLinhas.length)); return; }
   guardarConsulta();
   const r = icResultado(icLinhas);
-  falar(icFalaLinha(l, 6) + ' ' + r.partes.join(' '));
+  falar(icFalaLinha(l, 6) + ' ' + icFalaResultado(r));
   setTimeout(() => $('ic-res-titulo').focus(), 120);
 }
 function guardarConsulta() {
@@ -136,6 +165,15 @@ $('ic-sacudir').onchange = () => {
   CFG.icSacudir = $('ic-sacudir').checked; salvarCfg();
   if ($('ic-sacudir').checked) { icLigarSensor(); falar('Sacudir o celular joga as moedas.'); } else { pararSensor(); falar('Sacudir desligado: use o botão.'); }
 };
+$('ic-modo-partes').onchange = () => {
+  CFG.icPartes = $('ic-modo-partes').checked; salvarCfg();
+  icAtualizar();
+  falar(CFG.icPartes ? 'Leitura em partes ligada. É experimental.' : 'Leitura em partes desligada.');
+};
+$('ic-p-sit').onclick = () => icParte('sit');
+$('ic-p-cons').onclick = () => icParte('cons');
+$('ic-p-rumo').onclick = () => icParte('rumo');
+$('ic-p-tudo').onclick = () => icParte('tudo');
 $('ic-nova').onclick = () => {
   icLinhas = []; icSoLeitura = null; $('ic-pergunta').value = '';
   icAtualizar(); icLigarSensor();
@@ -152,7 +190,7 @@ $('ic-anteriores').onclick = () => {
     b.textContent = d.toLocaleDateString('pt-BR') + ', ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ': hexagrama ' + r.h[0] + ', ' + r.h[3] + (r.novo ? ', muda para ' + r.novo[0] : '') + (c.pergunta ? '. ' + c.pergunta : '');
     b.onclick = () => {
       pararSensor(); icSoLeitura = c; icAtualizar(); lista.hidden = true;
-      falar(r.partes.join(' '));
+      falar(icFalaResultado(r));
       setTimeout(() => $('ic-res-titulo').focus(), 120);
     };
     li.appendChild(b); lista.appendChild(li);

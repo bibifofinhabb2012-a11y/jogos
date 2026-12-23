@@ -210,8 +210,56 @@ function clSonhos(v) {
   return { titulo: 'Sonhos: ' + lista.map((s) => s[1]).join(', '), partes };
 }
 
+// ---------------------------------------------------------------- dados da sua vida (VIDAVOX)
+const CL_SEMANA = ['um domingo', 'uma segunda-feira', 'uma terça-feira', 'uma quarta-feira', 'uma quinta-feira', 'uma sexta-feira', 'um sábado'];
+function clSignoVida(m, d) {
+  const passados = VIDA_SIGNOS.filter((s) => m > s[0] || (m === s[0] && d >= s[1]));
+  return (passados.length ? passados[passados.length - 1] : VIDA_SIGNOS[VIDA_SIGNOS.length - 1])[2];
+}
+function clVida(v) {
+  if (!v.nasc) return { erro: 'Falta a data de nascimento.', campo: 'cl-nasc' };
+  const n = v.nasc, h = clHoje(), dias = clJdn(h) - clJdn(n);
+  if (dias < 0) return { erro: 'Essa data ainda não chegou. Confira o dia, o mês e o ano.', campo: 'cl-nasc' };
+  const idade = h.y - n.y - (h.m < n.m || (h.m === n.m && h.d < n.d) ? 1 : 0);
+  const num = (x) => x.toLocaleString('pt-BR');
+  const partes = [
+    'Você nasceu em ' + CL_SEMANA[new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay()] + ', ' + clFala(n) + '.',
+    'Sua idade: ' + idade + (idade === 1 ? ' ano.' : ' anos.'),
+    'Você já viveu ' + num(dias) + ' dias.',
+    'Já dormiu em média ' + num(Math.floor(dias / 3)) + ' dias.',
+    'Seu coração já bateu em média ' + num(dias * 80 * 24 * 60) + ' vezes.'
+  ];
+  clSignoVida(n.m, n.d).forEach((x, i) => partes.push(VIDA_ROTULOS[i] + ': ' + x + '.'));
+  return { titulo: 'Dados da sua vida', partes };
+}
+
+// ---------------------------------------------------------------- assim falou o Profeta
+/** Junta três previsões sem repetir pedaço. Depois de três encaixes, não puxa mais previsão que puxe outra. */
+function clProfecias(sorteio, quantas) {
+  const usados = new Set();
+  const tirar = (lista, serve) => {
+    const livres = lista.filter((t) => !usados.has(t) && (!serve || serve(t)));
+    const t = livres[sorteio(livres.length)];
+    usados.add(t);
+    return t;
+  };
+  const abrir = (t, fundo) => t.replace(/~([EQP])/g, (_, c) => {
+    if (c === 'E') return abrir(tirar(PROF_EMOCAO), fundo);
+    if (c === 'Q') return abrir(tirar(PROF_QUEM), fundo);
+    return abrir(tirar(PROF_PREVISAO, fundo >= 3 ? (p) => !p.includes('~P') : null), fundo + 1);
+  });
+  const arrumar = (t) => t.replace(/\baa(?=\s|quele)/g, 'à').replace(/\baaquele/g, 'àquele').replace(/\.{2,}/g, '.').replace(/\."/g, '"')
+    .replace(/(^"?|[.!?] "?|: ")([a-zà-ú])/g, (_, antes, letra) => antes + letra.toUpperCase());
+  return Array.from({ length: quantas }, () => arrumar(abrir(tirar(PROF_PREVISAO), 0)));
+}
+function clProfeta() { return { titulo: 'Assim falou o Profeta', partes: clProfecias(aleatorio, 3) }; }
+
 // ---------------------------------------------------------------- a tela
 const CL_MODOS = [
+  { id: 'vida', nome: 'Dados da sua vida (Vidavox)', desc: 'Pela data de nascimento: dia da semana, idade, dias vividos, sono, batidas do coração e o que o almanaque diz do seu signo.',
+    campos: ['nasc'], botao: 'Calcular', calc: clVida },
+  { id: 'profeta', nome: 'Assim falou o Profeta', desc: 'Três profecias montadas ao acaso, para ouvir e rir ou refletir.',
+    campos: [], botao: 'Ouvir o Profeta', calc: clProfeta },
   { id: 'numerologia', nome: 'Numerologia', desc: 'Caminho de vida, expressão, alma, personalidade e ano pessoal, pelo nome e pela data de nascimento. Dá para preencher só um dos dois.',
     campos: ['nome', 'nasc', 'ref'], rotulos: { nome: 'Nome completo, como no registro', ref: 'Data de referência para o ano pessoal (vazio = hoje)' }, botao: 'Calcular', calc: clNumerologia },
   { id: 'tzolkin', nome: 'Tzolkin maia', desc: 'O dia no calendário sagrado maia de 260 dias: número de 1 a 13 e um dos 20 sinais. Mostra o dia de nascimento, se preenchido, e o dia de referência.',

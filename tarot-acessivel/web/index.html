@@ -211,7 +211,7 @@
   <button id="b-sinastria" data-icone="livro">Sinastria</button>
   <h3>Números e datas</h3>
   <button id="b-calculos" data-icone="livro">Cálculos</button>
-  <p class="ajuda">Numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos.</p>
+  <p class="ajuda">Dados da sua vida, o Profeta, numerologia, Tzolkin, signo chinês, biorritmo, lua e sonhos.</p>
   <h3>Tradições e outros oráculos</h3>
   <button id="b-cabala" data-icone="livro">Cabala</button>
   <button id="b-mais" data-icone="cartas">Mais oráculos</button>
@@ -1665,6 +1665,8 @@
   <p>Sons da abertura: "Singing bowl from Nepal - Key A", de sonocrea, licença Creative Commons Atribuição 4.0 (freesound.org/people/sonocrea/sounds/848194). "Tingsha Cymbal", de steffcaffrey, domínio público (CC0) (freesound.org/people/steffcaffrey/sounds/435074). As duas tigelas eletrônicas são feitas pelo próprio app.</p>
   <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido em Ajustes, Sons e vibração, é criado na hora.</p>
   <p>Sons dos oráculos: dados, "Rolling Dice_ wooden surface", de ARodLRU2018 (freesound.org/people/ARodLRU2018/sounds/662320), e "Dice 5", de CAT-FOX_ALEX (freesound.org/people/CAT-FOX_ALEX/sounds/869921). Ossos, "Wood_Bones_Break_Quick_Dry - 01", de LamaMakesMusic (freesound.org/people/LamaMakesMusic/sounds/403645), e "Cracking bone while sleeping", de Sadiquecat (freesound.org/people/Sadiquecat/sounds/774962). Todos domínio público (CC0), cortados e com o volume ajustado. Moedas, varetas, pedras, páginas e os ambientes são feitos pelo app.</p>
+  <p>Dados da sua vida: programa Vidavox, de Airton Simille Marques (Curitiba, 1997), convertido para Pascal por José Antonio Borges, projeto DOSVOX. Dados astrológicos do Almanaque de Dirce Alves.</p>
+  <p>Assim falou o Profeta: programa Profeta, de Kelly (1994), projeto DOSVOX.</p>
   <div id="como-creditos-artes"></div>
   <p id="como-versao" class="ajuda"></p>
   <button class="voltar">Voltar</button>
@@ -1697,6 +1699,13 @@
     <input type="text" id="ic-pergunta" autocomplete="off">
   </div>
   <label class="marca" id="ic-sacudir-caixa"><input type="checkbox" id="ic-sacudir"> Sacudir o celular joga as moedas</label>
+  <label class="marca"><input type="checkbox" id="ic-modo-partes"> Leitura em partes (experimental)</label>
+  <div id="ic-livro-caixa" hidden>
+    <p class="ajuda">Se você tem o I Ching-VOX, do DOSVOX, pode carregar o zip dele. Os textos ficam só neste aparelho.</p>
+    <button id="ic-livro-escolher">Carregar o zip do meu I Ching-VOX</button>
+    <button id="ic-livro-apagar" hidden>Apagar os textos deste aparelho</button>
+    <input type="file" id="ic-livro-arquivo" accept=".zip,application/zip" hidden>
+  </div>
   <button class="principal" id="ic-jogar">Jogar as moedas: linha 1 de 6</button>
   <h3 id="ic-linhas-titulo" hidden>Linhas jogadas, de baixo para cima</h3>
   <ol id="ic-linhas" class="lista"></ol>
@@ -1704,6 +1713,21 @@
     <h3 id="ic-res-titulo" tabindex="-1"></h3>
     <p id="ic-res-pergunta" class="ajuda" hidden></p>
     <div id="ic-res-texto"></div>
+    <div id="ic-partes" hidden>
+      <p class="ajuda">Como ler: a Situação é o agora, os Conselhos são as linhas que mudam, e Para onde vai é o segundo hexagrama.</p>
+      <button id="ic-p-sit">Situação</button>
+      <button id="ic-p-cons">Conselhos</button>
+      <button id="ic-p-rumo">Para onde vai</button>
+      <button id="ic-p-tudo">Ouvir tudo</button>
+      <div id="ic-livro-botoes" hidden>
+        <h4>Do meu livro</h4>
+        <label class="marca"><input type="checkbox" id="ic-livro-explica"> Com a explicação</label>
+        <button id="ic-l-sit">Julgamento e Imagem</button>
+        <button id="ic-l-cons">Linhas do livro</button>
+        <button id="ic-l-rumo">Para onde vai, no livro</button>
+      </div>
+      <div id="ic-parte-texto"></div>
+    </div>
     <button id="ic-mandar">Mandar a imagem e o texto</button>
     <button id="ic-guardar">Guardar a imagem na galeria</button>
     <canvas id="ic-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>
@@ -1947,6 +1971,7 @@
 <script src="iching-dados.js"></script>
 <script src="iching-linhas.js"></script>
 <script src="iching.js"></script>
+<script src="iching-livro.js"></script>
 <script src="calculos-dados.js"></script>
 <script src="calculos.js"></script>
 <script src="vendor/astronomy.browser.min.js"></script>

@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+chave.txt
+*.apk
+*.dif
+*.ind
+*.rgr
+*.exc

@@ -44,7 +44,7 @@ for app in cena-falada orfeu figurinhas; do
 done
 
 if [ -n "$J" ] && command -v javac >/dev/null; then
-  for app in lancador dobi atendente; do
+  for app in lancador dobi atendente voz-dosvox; do
     src="$app/app/src/main/java"; [ -d "$src" ] && mudou "java-$app" "$src" || continue
     base=$(cat "$marcas/java-$app"); tmp=$(mktemp -d)
     novos=$(timeout 60 javac -proc:none -nowarn -Xmaxerrs 2000 -cp "$J" -d "$tmp/a" $(find "$src" -name '*.java') 2>&1 | grep -v '^Picked up' | chaves)

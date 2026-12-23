@@ -19,6 +19,7 @@ on:
       - "Buscar imagens no Wikimedia Commons"
       - "Copiar do repositório original"
       - "Gerar APK do Dobi"
+      - "Gerar APK da Voz do DOSVOX"
       - "Gerar APK do Estúdio Subliminal"
       - "Gerar APK do Figurinhas Acessíveis"
       - "Buscar sons no Freesound"

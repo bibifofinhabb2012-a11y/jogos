@@ -1,8 +1,24 @@
 # Ajustes do português do Brasil sobre os fonemas do NV Speech Player (que são do inglês).
 import unicodedata
 
+from . import ipa, speechPlayer
+
 NASAL = "\u0303"
 _NASAIS = {}
+
+# F1, F2 e F3 (Hz) de cada som em português do Brasil, medidos de ouvido eletrônico
+# numa voz de referência masculina. As chaves que terminam em "~" são vogais nasais.
+FORMANTES = {
+	"a": (650, 1230, 2320), "ɐ": (560, 1350, 2400), "ɛ": (510, 1540, 2360), "e": (345, 1880, 2560),
+	"i": (260, 2160, 2760), "ɔ": (540, 950, 2360), "o": (425, 800, 2500), "u": (250, 800, 2270),
+	"ɪ": (300, 2000, 2650), "ʊ": (310, 850, 2300), "j": (260, 2160, 2900), "w": (270, 700, 2250),
+	"ɐ~": (550, 1170, 2360), "a~": (550, 1170, 2360), "e~": (370, 2050, 2520), "i~": (235, 2080, 2430),
+	"o~": (380, 820, 2510), "u~": (280, 980, 2580),
+	"m": (325, 1080, 2290), "n": (340, 1500, 2580), "ɲ": (205, 2000, 2900), "ʎ": (270, 1740, 2560),
+	"l": (330, 1100, 2650),
+}
+_NASAIS_SONS = {s: s[0] for s in FORMANTES if s.endswith("~")}
+
 
 def preparar(data):
 	"""Acrescenta a data os sons que faltam: vogais nasais, nh e lh."""
@@ -15,12 +31,16 @@ def preparar(data):
 		chave = chr(0xE000 + i)
 		data[chave] = novo
 		_NASAIS[vogal] = chave
-	nh = dict(data["n"])
-	nh.update(cf1=280, cf2=2100, cf3=2900, pf2=2100, pf3=2900)
-	data["ɲ"] = nh
-	lh = dict(data["l"])
-	lh.update(cf1=280, cf2=1900, cf3=2900, pf2=1900, pf3=2900)
-	data["ʎ"] = lh
+	data["ɲ"] = dict(data["n"])
+	data["ʎ"] = dict(data["l"])
+	for som, (f1, f2, f3) in FORMANTES.items():
+		if som in _NASAIS_SONS:
+			chave = _NASAIS[_NASAIS_SONS[som]]
+		else:
+			chave = som
+		if chave in data:
+			data[chave] = dict(data[chave], cf1=f1, cf2=f2, cf3=f3, pf1=f1, pf2=f2, pf3=f3)
+	# u e i átonos do eSpeak e o "æ" final seguem a vogal nasal ou oral mais próxima.
 
 _TROCAS = str.maketrans({"x": "h", "χ": "h", "ʁ": "h", "y": "ɪ", "r": "ɾ", "æ": "ɐ", "g": "ɡ"})
 
@@ -30,3 +50,88 @@ def ajustar(ipa):
 	for vogal, chave in _NASAIS.items():
 		texto = texto.replace(vogal + NASAL, chave)
 	return texto.replace(NASAL, "").translate(_TROCAS)
+
+
+RITMO, TRANSICAO = 0.78, 1.4
+
+
+def _duracoes(sons):
+	"""Duração e transição (ms, velocidade normal) de cada som, no ritmo do português."""
+	tonica = False
+	ultimaVogal = max((i for i, f in enumerate(sons) if f.get("_isVowel")), default=-1)
+	for i, f in enumerate(sons):
+		if f.get("_syllableStart"):
+			tonica = f.get("_stress") == 1
+		transicao = 35
+		if f.get("_preStopGap"):
+			duracao, transicao = 75, 8
+		elif f.get("_isStop"):
+			duracao, transicao = 8, 1
+		elif f.get("_isAfricate"):
+			duracao, transicao = 80, 5
+		elif f.get("_isVowel"):
+			duracao = 150 if tonica else 90
+			if i == ultimaVogal and not tonica:
+				duracao = 105
+			if f.get("_tiedFrom"):
+				duracao, transicao = 65, 55
+		elif f.get("_isSemivowel") or f.get("_char") in ("j", "w"):
+			duracao = 60
+		elif f.get("_char") == "ɾ":
+			duracao, transicao = 28, 14
+		elif f.get("_isNasal") or f.get("_isLiquid"):
+			duracao = 80
+		elif not f.get("_isVoiced"):
+			duracao, transicao = 115, 30
+		else:
+			duracao = 85
+		f["_tonica"] = tonica
+		yield duracao * RITMO, transicao * TRANSICAO
+
+
+def _melodia(sons, duracoes, tom, entonacao, tipo):
+	"""Tom (Hz) no começo e no fim de cada som: cai ao longo da frase, sobe nas tônicas."""
+	total = sum(d for d, _t in duracoes) or 1
+	forca = entonacao / 0.6
+	tonicas = [i for i, f in enumerate(sons) if f.get("_tonica") and f.get("_isVowel")]
+	nucleo = tonicas[-1] if tonicas else len(sons) - 1
+	inicioNucleo = sum(d for d, _t in duracoes[:nucleo])
+	passado = 0
+	for i, (f, (duracao, _t)) in enumerate(zip(sons, duracoes)):
+		valores = []
+		for ponto in (passado, passado + duracao):
+			queda = -0.14 * ponto / total
+			acento = 0.13 if f.get("_tonica") else 0.0
+			if ponto >= inicioNucleo and tonicas:
+				resto = (ponto - inicioNucleo) / max(1, total - inicioNucleo)
+				if tipo == "?":
+					queda, acento = -0.10 + 0.42 * resto, 0.0
+				elif tipo == ",":
+					queda, acento = -0.08 + 0.12 * resto, 0.0
+				else:
+					queda, acento = 0.06 - 0.47 * resto, 0.0
+			if tipo == "!":
+				queda, acento = queda * 1.3, acento * 1.6
+			valores.append(tom * (1 + (queda + acento) * forca))
+		f["voicePitch"], f["endVoicePitch"] = valores
+		passado += duracao
+
+
+def quadros(sons, velocidade, tom, entonacao, tipo):
+	"""Transforma os fonemas em quadros do motor: (quadro, duração ms, transição ms)."""
+	lista = [f for f in ipa.IPAToPhonemes(sons) if not f.get("_postStopAspiration")]
+	if not lista:
+		return
+	ipa.correctHPhonemes(lista)
+	duracoes = list(_duracoes(lista))
+	_melodia(lista, duracoes, tom, entonacao, tipo)
+	for f, (duracao, transicao) in zip(lista, duracoes):
+		duracao, transicao = duracao / velocidade, max(1, transicao / velocidade)
+		if f.get("_silence"):
+			yield None, duracao, transicao
+			continue
+		quadro = speechPlayer.Frame()
+		quadro.preFormantGain = 1.0
+		quadro.outputGain = 2.0
+		ipa.applyPhonemeToFrame(quadro, f)
+		yield quadro, duracao, transicao

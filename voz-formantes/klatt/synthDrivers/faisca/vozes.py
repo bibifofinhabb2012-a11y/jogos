@@ -1,9 +1,9 @@
 # Vozes: multiplicadores aplicados sobre cada quadro do motor Klatt.
-BASE = {"cb1_mul": 1.2, "pa6_mul": 1.3, "fricationAmplitude_mul": 0.8}
+BASE = {"cb1_mul": 1.4, "cb2_mul": 1.2, "cb3_mul": 1.2, "cf4": 3600, "cf5": 4100, "glottalOpenQuotient": 0.3, "pa6_mul": 1.3, "fricationAmplitude_mul": 0.65}
 
 VOZES = {
 	"faisca": ("Faísca", BASE),
-	"grave": ("Faísca grave", dict(BASE, voicePitch_mul=0.75, endVoicePitch_mul=0.75, cf1_mul=0.9, cf2_mul=0.92, cf3_mul=0.92)),
+	"grave": ("Faísca grave", dict(BASE, voicePitch_mul=0.75, endVoicePitch_mul=0.75, cf1_mul=0.9, cf2_mul=0.92, cf3_mul=0.92, cf4=3400, cf5=3850)),
 	"aguda": ("Faísca aguda", dict(BASE, voicePitch_mul=1.7, endVoicePitch_mul=1.7, cf1_mul=1.15, cf2_mul=1.15, cf3_mul=1.12, cf4=3900, cf5=4500)),
 }
 

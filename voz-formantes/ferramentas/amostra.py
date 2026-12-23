@@ -29,7 +29,7 @@ def falar(texto, voz, velocidade=1.0):
 	motor = sp.SpeechPlayer(16000)
 	for trecho in texto.split("|"):
 		tipo = trecho[-1] if trecho[-1] in ".!?," else None
-		for q, dur, fade in ipa.generateFramesAndTiming(fonemas(trecho), speed=velocidade, basePitch=110, inflection=0.6, clauseType=tipo):
+		for q, dur, fade in pt.quadros(fonemas(trecho), velocidade, 120, 0.6, tipo):
 			if q:
 				vozes.aplicar(q, voz)
 			motor.queueFrame(q, dur, fade)

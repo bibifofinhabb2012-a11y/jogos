@@ -120,7 +120,7 @@ class SynthDriver(SynthDriver):
 			synthDoneSpeaking.notify(synth=self)
 
 	def _falarTexto(self, geracao, texto, ajuste):
-		tomBase = 25 + 1.7 * (self._tom + ajuste)
+		tomBase = 30 + 1.8 * (self._tom + ajuste)
 		for trecho in RE_PAUSA.split(texto):
 			trecho = trecho.strip()
 			if not trecho or geracao != self._geracao:
@@ -129,9 +129,7 @@ class SynthDriver(SynthDriver):
 			sons = fonemas(trecho)
 			if not sons:
 				continue
-			for quadro, duracao, transicao in ipa.generateFramesAndTiming(
-				sons, speed=self._velocidade, basePitch=tomBase, inflection=self._entonacao, clauseType=tipo,
-			):
+			for quadro, duracao, transicao in pt.quadros(sons, self._velocidade, tomBase, self._entonacao, tipo):
 				if quadro:
 					vozes.aplicar(quadro, self._voz)
 					quadro.preFormantGain *= self._volume

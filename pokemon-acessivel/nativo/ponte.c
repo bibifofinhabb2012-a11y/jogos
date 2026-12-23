@@ -36,6 +36,7 @@ static char erro[1024];
 static struct Gancho { uint32_t endereco; int ref; bool escrita; } ganchos[MAX_GANCHOS];
 static int n_ganchos;
 static uint8_t mapa[8192]; /* filtro rápido: 65536 bits */
+static uint32_t auto_teclas;
 static int extra_pc;       /* ajuste do r15 durante um gancho de execução (o VBA mostra instrução + 4) */
 
 static void juntar(struct Texto* t, const char* s) {
@@ -223,6 +224,11 @@ static int l_som(lua_State* S) {
 	return 0;
 }
 
+static int l_teclas(lua_State* S) {
+	auto_teclas = luaL_checkinteger(S, 1);
+	return 0;
+}
+
 static const luaL_Reg memoria[] = {
 	{ "readbyte", l_readbyte }, { "readbyteunsigned", l_readbyte }, { "readbytesigned", l_readbytesigned },
 	{ "readword", l_readword }, { "readdword", l_readdword }, { "readdwordsigned", l_readdwordsigned },
@@ -275,7 +281,7 @@ static void um_quadro(void) {
 
 void ponte_quadro(uint32_t teclas) {
 	if (!core) return;
-	core->setKeys(core, teclas);
+	core->setKeys(core, teclas | auto_teclas);
 	um_quadro();
 	if (co) retomar(0);
 }
@@ -323,6 +329,7 @@ bool ponte_abrir(const char* rom, const char* save, const char* dir, const char*
 	luaL_register(L, "memory", memoria);
 	lua_pushcfunction(L, l_falar); lua_setglobal(L, "ponte_falar");
 	lua_pushcfunction(L, l_som); lua_setglobal(L, "ponte_som");
+	lua_pushcfunction(L, l_teclas); lua_setglobal(L, "ponte_teclas");
 	lua_pushinteger(L, gba ? 0 : 1); lua_setglobal(L, "PONTE_PLATAFORMA");
 	lua_pushstring(L, dir); lua_setglobal(L, "PONTE_PASTA");
 	if (luaL_dofile(L, shim)) { anotar_erro("vba.lua", lua_tostring(L, -1)); return false; }
@@ -338,6 +345,7 @@ bool ponte_abrir(const char* rom, const char* save, const char* dir, const char*
 void ponte_fechar(void) {
 	if (L) { lua_close(L); L = NULL; co = NULL; }
 	n_ganchos = 0;
+	auto_teclas = 0;
 	marcar();
 	if (core) {
 		mCoreConfigDeinit(&core->config);

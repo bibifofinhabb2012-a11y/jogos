@@ -11,5 +11,7 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 
 - 0.2: o 0.1 fechava ao abrir jogo no Poco (buffer do AudioTrack não era múltiplo de 4). Corrigido; app agora guarda o motivo e oferece copiar o relatório. Parte nativa conferida em ARM64 no qemu.
 
+- 0.3: andar sozinho até o item (lógica em `vba.lua`), modo de gestos (`Gestos.java`), casas por toque, ações do TalkBack, vida na batalha, vibração, pausar e acelerar, voz do app, pontos com nome, mapear controle, ajuda, aparência. No computador: andar e renomear testados; batalha não. Interface não testada em aparelho.
+
 ## Próximo Passo
-- Teste no Poco com TalkBack: botões, andar, comandos do leitor, voz em espanhol, som.
+- Teste no Poco da 0.3. Depois: tradução em português, se a ROM aparecer (Cristal tem dados pt-br).

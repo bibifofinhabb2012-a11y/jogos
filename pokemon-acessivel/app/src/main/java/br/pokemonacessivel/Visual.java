@@ -18,6 +18,8 @@ final class Visual {
         return Math.round(v * a.getResources().getDisplayMetrics().density);
     }
 
+    static boolean contraste; // fundo preto com borda amarela
+
     static Button botao(Activity a, String texto, int cor) {
         Button b = new Button(a);
         b.setText(texto);
@@ -28,7 +30,8 @@ final class Visual {
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         GradientDrawable d = new GradientDrawable();
-        d.setColor(cor);
+        d.setColor(contraste ? 0xff000000 : cor);
+        if (contraste) d.setStroke(dp(a, 2), AMARELO);
         d.setCornerRadius(dp(a, 14));
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55ffffff), d, null));
         b.setStateListAnimator(null);

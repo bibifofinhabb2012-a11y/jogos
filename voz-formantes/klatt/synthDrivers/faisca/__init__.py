@@ -1,7 +1,6 @@
 # Faísca: sintetizador de formantes em português, sobre o NV Speech Player (NV Access, GPL 2).
 import ctypes
 import queue
-import re
 import threading
 from collections import OrderedDict
 
@@ -15,7 +14,6 @@ from synthDriverHandler import SynthDriver, VoiceInfo, synthIndexReached, synthD
 from . import ipa, pt, speechPlayer, vozes
 
 TAXA = 16000
-RE_PAUSA = re.compile(r"(?<=[.?!,:;])\s")
 pt.preparar(ipa.data)
 
 
@@ -121,11 +119,12 @@ class SynthDriver(SynthDriver):
 
 	def _falarTexto(self, geracao, texto, ajuste):
 		tomBase = 30 + 1.8 * (self._tom + ajuste)
-		for trecho in RE_PAUSA.split(texto):
+		for trecho in pt.RE_PAUSA.split(texto):
 			trecho = trecho.strip()
 			if not trecho or geracao != self._geracao:
 				continue
-			tipo = trecho[-1] if trecho[-1] in ".!?," else None
+			sinal = trecho[-1] if trecho[-1] in pt.PAUSAS else None
+			tipo = "," if sinal in (",", ":", ";") else sinal
 			sons = fonemas(trecho)
 			if not sons:
 				continue
@@ -134,7 +133,7 @@ class SynthDriver(SynthDriver):
 					vozes.aplicar(quadro, self._voz)
 					quadro.preFormantGain *= self._volume
 				self._enfileirar(geracao, quadro, duracao, transicao)
-			pausa = {".": 150, "!": 150, "?": 150, ",": 120}.get(tipo, 40) / self._velocidade
+			pausa = pt.PAUSAS[sinal] / self._velocidade
 			self._enfileirar(geracao, None, pausa, max(10.0, 10.0 / self._velocidade))
 			self._tocar(geracao)
 

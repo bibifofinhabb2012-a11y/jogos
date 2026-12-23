@@ -1,4 +1,5 @@
 # Ajustes do português do Brasil sobre os fonemas do NV Speech Player (que são do inglês).
+import re
 import unicodedata
 
 from . import ipa, speechPlayer
@@ -22,26 +23,31 @@ _NASAIS_SONS = {s: s[0] for s in FORMANTES if s.endswith("~")}
 
 # Ajustes de cada consoante, achados por busca automática comparando o som de palavras curtas.
 CONSOANTES = {
-	"s": {"fricationAmplitude": 0.3, "pa2": 0, "pa4": 0, "parallelBypass": 0.25},
-	"z": {"fricationAmplitude": 1.0},
-	"ʃ": {"pa3": 0.15, "pa6": 0},
-	"ʒ": {"pa3": 1.0, "pa4": 1.0, "pa5": 0.35, "pa6": 0.65, "voiceAmplitude": 0.3, "cf1": 250, "cf2": 1600, "cf3": 2700, "fricationAmplitude": 0.5, "pa2": 0},
-	"f": {"fricationAmplitude": 0.3, "pa3": 0},
-	"v": {"parallelBypass": 0.6, "voiceAmplitude": 0.55, "cf2": 900},
-	"h": {"fricationAmplitude": 0.15, "pa2": 0.65, "pa5": 0.65},
+	"s": {"fricationAmplitude": 0.3, "pa2": 0, "pa4": 0, "parallelBypass": 0.25, "pa6": 1.0},
+	"z": {"fricationAmplitude": 1.0, "parallelBypass": 0},
+	"ʃ": {"pa3": 0.65, "pa6": 0, "fricationAmplitude": 0.5, "pa4": 0.35},
+	"ʒ": {"pa3": 0.65, "pa4": 1.0, "pa5": 0.35, "pa6": 0.65, "voiceAmplitude": 0.3, "cf1": 250, "cf2": 1600, "cf3": 2700, "fricationAmplitude": 0.5, "pa2": 0.15},
+	"f": {"fricationAmplitude": 0.3, "pa3": 0, "pa6": 0.65},
+	"v": {"parallelBypass": 0.6, "voiceAmplitude": 0.55, "cf2": 900, "fricationAmplitude": 0.75, "pa4": 0},
+	"h": {"fricationAmplitude": 0.15, "pa2": 1.0, "pa5": 0.65, "pa6": 1.0, "parallelBypass": 0},
 	"ɾ": {"cf1": 450, "cf3": 2300},
 	"l": {"cf1": 250, "cf2": 1200, "cf3": 3000},
 	"m": {"cf1": 450, "cf2": 900},
-	"n": {"cf1": 450},
+	"n": {"cf1": 450, "voiceAmplitude": 0.55},
 	"ɲ": {"voiceAmplitude": 0.8, "cf1": 350, "cf3": 2700},
-	"p": {"fricationAmplitude": 0.05, "pa2": 0.15, "parallelBypass": 1.0},
+	"p": {"fricationAmplitude": 0.15, "pa2": 0.15, "parallelBypass": 1.0},
 	"b": {"cf3": 2300},
-	"t": {"fricationAmplitude": 0.15},
+	"t": {"fricationAmplitude": 0.15, "pa5": 0.15},
 	"k": {"fricationAmplitude": 0.3, "pa2": 1.0, "parallelBypass": 1.0, "pa4": 0},
 	"ɡ": {"cf1": 250, "cf2": 1600, "cf3": 2300},
-	"t͡ʃ": {"pa6": 0.65},
+	"t͡ʃ": {"pa6": 0.65, "fricationAmplitude": 0.75, "pa3": 0.15},
 	"d͡ʒ": {"fricationAmplitude": 0.05},
 }
+
+
+RE_PAUSA = re.compile(r"(?<=[.?!,:;])[\s|]+|\|")
+# Silêncio (ms, velocidade normal) depois de cada pontuação.
+PAUSAS = {".": 350, "!": 350, "?": 350, ":": 300, ";": 220, ",": 100, None: 40}
 
 
 def preparar(data):
@@ -84,7 +90,7 @@ RITMO, TRANSICAO = 0.78, 1.4
 
 
 # Quanto esticar ou encurtar cada consoante.
-DURACAO = {"z": 0.85, "ʃ": 0.7, "ʒ": 0.85, "f": 0.7, "h": 0.7, "ɾ": 0.7, "l": 0.7, "ɲ": 1.45, "p": 0.85, "b": 0.7, "t": 1.2, "d": 0.7, "k": 0.85, "ɡ": 0.7, "t͡ʃ": 0.7, "d͡ʒ": 1.45}
+DURACAO = {"z": 0.85, "ʃ": 0.7, "ʒ": 0.85, "f": 0.85, "h": 0.7, "ɾ": 0.7, "l": 0.7, "ɲ": 1.45, "p": 0.85, "b": 0.7, "t": 1.2, "d": 0.7, "k": 0.85, "ɡ": 0.7, "t͡ʃ": 0.7, "d͡ʒ": 1.45, "s": 1.2, "m": 1.2, "n": 1.2}
 
 
 def _duracoes(sons):
@@ -117,6 +123,8 @@ def _duracoes(sons):
 			duracao, transicao = 115, 30
 		else:
 			duracao = 85
+		if f.get("_isNasal") and f.get("_isVowel"):
+			duracao *= 1.15
 		f["_tonica"] = tonica
 		duracao *= DURACAO.get(f.get("_som"), 1.0)
 		yield duracao * RITMO, transicao * TRANSICAO

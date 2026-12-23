@@ -23,11 +23,16 @@ Based on klsyn-88, found at http://linguistics.berkeley.edu/phonlab/resources/
 #include <cstdlib>
 #include "debug.h"
 #include "utils.h"
+#include "eq.h"
 #include "speechWaveGenerator.h"
 
 using namespace std;
 
 const double PITWO=M_PI*2;
+
+#ifndef CORTE_FONTE
+#define CORTE_FONTE 3500.0
+#endif
 
 class NoiseGenerator {
 	private:
@@ -86,7 +91,7 @@ class VoiceGenerator {
 		} else {
 			turbulence*=0.01;
 		}
-		double k=exp(-PITWO*3500.0/sampleRate);
+		double k=exp(-PITWO*CORTE_FONTE/sampleRate);
 		inclinacao=(1.0-k)*voice+k*inclinacao;
 		voice=(inclinacao*2.2)+turbulence;
 		voice*=frame->voiceAmplitude;
@@ -192,6 +197,8 @@ class ParallelFormantGenerator {
 
 class SpeechWaveGeneratorImpl: public SpeechWaveGenerator {
 	private:
+	double memoria[EQ_TAPS];
+	int pos;
 	int sampleRate;
 	VoiceGenerator voiceGenerator;
 	NoiseGenerator fricGenerator;
@@ -200,7 +207,7 @@ class SpeechWaveGeneratorImpl: public SpeechWaveGenerator {
 	FrameManager* frameManager;
 
 	public:
-	SpeechWaveGeneratorImpl(int sr): sampleRate(sr), voiceGenerator(sr), fricGenerator(), cascade(sr), parallel(sr), frameManager(NULL) {
+	SpeechWaveGeneratorImpl(int sr): memoria(), pos(0), sampleRate(sr), voiceGenerator(sr), fricGenerator(), cascade(sr), parallel(sr), frameManager(NULL) {
 	}
 
 	unsigned int generate(const unsigned int sampleCount, sample* sampleBuf) {
@@ -214,6 +221,11 @@ class SpeechWaveGeneratorImpl: public SpeechWaveGenerator {
 				double fric=fricGenerator.getNext()*0.3*frame->fricationAmplitude;
 				double parallelOut=parallel.getNext(frame,fric*frame->preFormantGain);
 				double out=(cascadeOut+parallelOut)*frame->outputGain;
+				// equalizador de timbre
+				memoria[pos]=out;
+				out=0;
+				for(int n=0;n<EQ_TAPS;++n) out+=EQ[n]*memoria[(pos+EQ_TAPS-n)%EQ_TAPS];
+				pos=(pos+1)%EQ_TAPS;
 				sampleBuf[i].value=(int)std::max(std::min(out*4000,32000.0),-32000.0);
 			} else {
 				return i;

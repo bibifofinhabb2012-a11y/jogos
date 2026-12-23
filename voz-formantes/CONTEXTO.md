@@ -7,8 +7,9 @@ Duas versões da mesma voz:
 Montar o pacote: `bash voz-formantes/ferramentas/montar.sh <pasta>` (precisa de mingw-w64 e zip). Áudio de amostra no Linux: `ferramentas/amostra.py` (precisa da biblioteca do motor compilada para Linux, com um `windows.h` de mentira).
 
 ## Estado Atual / Próximo Passo
-- Versão 0.4.0 (só a Klatt): fonte de voz trocada de dente de serra para pulso glotal (KLGLOTT88), quadros de 5 ms com cada parâmetro deslizando no seu ritmo (formantes devagar, volume depressa). Distância acústica ao Eloquence: 78 (0.1), 69 (0.2), cerca de 64 (0.3). Na 0.4, consoantes ajustadas uma a uma por busca automática (palavras tipo 'assa', 'ala'): média das palavras de 60 para 53. Piores ainda: d de 'dia' (dʒ), ɲ, d, b.
-- Ideias vindas do estudo do Eloquence (Wine + interceptação da função de síntese, `ECI` 6.1): quadros de 5 ms, F0 contínuo em declínio, formantes sempre em movimento, 5 formantes em cascata e outros fixos acima. Nenhum código, tabela ou arquivo dele entra no repositório.
+- Versão 0.5.0 (só a Klatt): equalizador de timbre (`ferramentas/equalizador.py` gera `klatt/src/eq.h`) que deixa o espectro médio a 1–2 dB do Eloquence até 4 kHz; pausas por pontuação, vogais nasais mais longas e segunda rodada de ajuste das consoantes.
+- A distância MFCC ignora timbre fixo (por isso o equalizador se mede pelo espectro médio). Frases: 95 (0.1), 79 (0.4), cerca de 80 (0.5).
+- Como se mede: Eloquence `ECI` 6.1 rodando em Wine com tela virtual (xvfb) e sem rede, como gabarito. Nada dele entra no repositório.
 - Áudios gerados no Linux; driver testado só com NVDA simulado.
 - Não testado: instalação e uso no NVDA de verdade (Windows).
-- Próximo: ouvir. Faltam inclinação espectral por som e um motor sem Python no laço se ficar lento.
+- Próximo: ouvir no NVDA. Falta melodia (entonação) e coarticulação das consoantes.

@@ -5,6 +5,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -38,8 +39,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Cursor do projeto inteiro (4.0): anda pela linha do tempo atravessando as emendas, só com o som das cenas
- * (música e faixas ficam de fora, para a pessoa ouvir a fala de cada cena). Fotos e cenas sem som viram silêncio
+ * Cursor do projeto inteiro (4.0): anda pela linha do tempo atravessando as emendas, com o som das cenas,
+ * a música, a narração e as faixas (um tocador para cada). Fotos e cenas sem som viram silêncio
  * do mesmo tamanho, então o tempo do cursor é o tempo do vídeo.
  *
  * Mesmo desenho do TelaCursorNativo, que foi confirmado no Poco com TalkBack (3.4): botões Voltar e Avançar como
@@ -69,13 +70,13 @@ public class TelaCursorProjeto extends ComponentActivity {
     /** Música, narração ou faixa: um tocador próprio, com silêncio nos vãos, na mesma linha do tempo das cenas. */
     private static class Trilha {
         ExoPlayer p; float vol = 1f, nivel = 1f; final List<Long> comecos = new ArrayList<>();
-        final List<long[]> sons = new ArrayList<>(), abaixar = new ArrayList<>();
+        final List<long[]> sons = new ArrayList<>(), abaixar = new ArrayList<>(); long acertada;
     }
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private ExoPlayer tocador;
     private final List<Trilha> trilhas = new ArrayList<>();
-    private boolean pedacinhoEsperando = false;
+    private boolean pedacinhoEsperando = false, arrastando = false;
     private final List<Cena> cenas = new ArrayList<>();
     private final List<Marca> marcas = new ArrayList<>();
     private final List<long[]> pausas = new ArrayList<>(), pretos = new ArrayList<>();
@@ -102,6 +103,7 @@ public class TelaCursorProjeto extends ComponentActivity {
         @Override public void run() {
             if (tocador == null || !tocando) return;
             long p = posTocador();
+            if (arrastando) { h.postDelayed(this, 250); return; }
             barra.setProgress((int) p);
             atualizarPosTexto(p);
             acertarTrilhas(p);
@@ -150,8 +152,8 @@ public class TelaCursorProjeto extends ComponentActivity {
                 atualizarPosTexto(p);
                 if (doUsuario) { h.removeCallbacks(pularDepois); h.postDelayed(pularDepois, 120); }
             }
-            @Override public void onStartTrackingTouch(SeekBar s) { /* nada */ }
-            @Override public void onStopTrackingTouch(SeekBar s) { porSom(s.getProgress(), true); }
+            @Override public void onStartTrackingTouch(SeekBar s) { arrastando = true; }
+            @Override public void onStopTrackingTouch(SeekBar s) { arrastando = false; porSom(s.getProgress(), true); }
         });
         barra.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
@@ -297,8 +299,8 @@ public class TelaCursorProjeto extends ComponentActivity {
                 @Override public void onMediaItemTransition(MediaItem item, int motivo) { ajustarCena(); }
                 @Override public void onPlaybackStateChanged(int estado) {
                     // o tempo do pedacinho só conta a partir de quando o som carregou
-                    if (estado == Player.STATE_READY && pedacinhoEsperando) { pedacinhoEsperando = false; h.removeCallbacks(pararPreview); h.postDelayed(pararPreview, PREVIEW_MS); }
-                    if (estado == Player.STATE_ENDED) { pausarTudo(); tocando = false; atualizarRotulos(); dizer("Fim do projeto.", "Fim do projeto."); }
+                    contarPedacinho();
+                    if (estado == Player.STATE_ENDED && tocando) { pausarTudo(); tocando = false; atualizarRotulos(); dizer("Fim do projeto.", "Fim do projeto."); }
                 }
             });
             novo.setMediaSources(fontes);
@@ -351,6 +353,7 @@ public class TelaCursorProjeto extends ComponentActivity {
                 t.p.setSeekParameters(SeekParameters.EXACT);
                 t.p.setTrackSelectionParameters(t.p.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
                 t.p.addListener(new Player.Listener() {
+                    @Override public void onPlaybackStateChanged(int estado) { contarPedacinho(); }
                     @Override public void onPlayerError(PlaybackException e) { dizer("Erro numa faixa de áudio: " + e.getErrorCodeName() + ", " + e.getMessage(), "Erro numa faixa: " + e.getErrorCodeName() + "."); }
                 });
                 t.p.setMediaSources(fontes);
@@ -362,10 +365,21 @@ public class TelaCursorProjeto extends ComponentActivity {
         }
     }
 
+    private static boolean carregado(ExoPlayer m) { return m == null || m.getPlaybackState() != Player.STATE_BUFFERING; }
+
+    private void contarPedacinho() {
+        if (!pedacinhoEsperando || !carregado(tocador)) return;
+        for (Trilha t : trilhas) if (!carregado(t.p)) return;
+        pedacinhoEsperando = false;
+        h.removeCallbacks(pararPreview);
+        h.postDelayed(pararPreview, PREVIEW_MS);
+    }
+
     private void pularTrilha(Trilha t, long p) {
         int i = t.comecos.size() - 1;
         while (i > 0 && t.comecos.get(i) > p) i--;
         t.p.seekTo(i, Math.max(0, p - t.comecos.get(i)));
+        if (t.p.getPlaybackState() == Player.STATE_IDLE) t.p.prepare(); // depois de um erro, o tocador só volta assim
     }
 
     private float volumeEm(Trilha t, long p) {
@@ -378,7 +392,10 @@ public class TelaCursorProjeto extends ComponentActivity {
         for (Trilha t : trilhas) {
             t.p.setVolume(volumeEm(t, p));
             int i = t.p.getCurrentMediaItemIndex();
-            if (i < t.comecos.size() && t.p.getPlaybackState() == Player.STATE_READY && Math.abs(t.comecos.get(i) + t.p.getCurrentPosition() - p) > 400) pularTrilha(t, p);
+            if (i < t.comecos.size() && t.p.getPlaybackState() == Player.STATE_READY && Math.abs(t.comecos.get(i) + t.p.getCurrentPosition() - p) > 400 && SystemClock.elapsedRealtime() - t.acertada > 3000) {
+                t.acertada = SystemClock.elapsedRealtime();
+                pularTrilha(t, p);
+            }
         }
     }
 
@@ -418,6 +435,7 @@ public class TelaCursorProjeto extends ComponentActivity {
         long dentro = Math.max(0, Math.min(c.dur - 1, p - c.comeco));
         long noArquivo = c.silencio() ? dentro : Math.round(dentro * (double) c.vel);
         tocador.seekTo(i, noArquivo);
+        if (tocador.getPlaybackState() == Player.STATE_IDLE) tocador.prepare(); // depois de um erro, só volta assim
         ajustarCena();
         for (Trilha t : trilhas) { pularTrilha(t, p); t.p.setVolume(volumeEm(t, p)); }
     }
@@ -471,14 +489,15 @@ public class TelaCursorProjeto extends ComponentActivity {
         h.removeCallbacks(pararPreview);
         pedacinhoEsperando = true;
         tocarTudo();
-        h.postDelayed(pararPreview, 2000); // reserva: o READY acima troca pelo tempo certo
+        h.postDelayed(pararPreview, 2000); // reserva
+        contarPedacinho(); // já carregado: conta agora
     }
 
     private void alternarTocar() {
         if (tocador == null) return;
         h.removeCallbacks(pararPreview);
         if (tocando) { pausarTudo(); tocando = false; long p = posTocador(); barra.setProgress((int) p); atualizarPosTexto(p); dizer("Parado em " + falarTempo(p) + ".", "Parado."); }
-        else { pedacinhoEsperando = false; pular(barra.getProgress()); tocarTudo(); tocando = true; cenaFalada = cenaEm(barra.getProgress()); h.post(acompanhar); }
+        else { pedacinhoEsperando = false; if (barra.getProgress() >= total - 50) barra.setProgress(0); pular(barra.getProgress()); tocarTudo(); tocando = true; h.removeCallbacks(acompanhar); cenaFalada = cenaEm(barra.getProgress()); h.post(acompanhar); }
         atualizarRotulos();
     }
 
@@ -486,7 +505,9 @@ public class TelaCursorProjeto extends ComponentActivity {
         if (tocador == null) return;
         h.removeCallbacks(pararPreview);
         pedacinhoEsperando = false;
+        if (barra.getProgress() >= total - 50) barra.setProgress(0);
         pular(barra.getProgress());
+        h.removeCallbacks(acompanhar);
         tocarTudo(); tocando = true; h.post(acompanhar);
         atualizarRotulos();
     }
@@ -512,7 +533,9 @@ public class TelaCursorProjeto extends ComponentActivity {
         for (int i = 1; i < cenas.size(); i++) if (Math.abs(cenas.get(i).comeco - p) < Math.abs(melhor - p)) melhor = cenas.get(i).comeco;
         final long emenda = melhor;
         h.removeCallbacks(pararPreview);
+        h.removeCallbacks(acompanhar);
         tocando = false;
+        atualizarRotulos();
         pedacinhoEsperando = false;
         pular(Math.max(0, emenda - 2000));
         tocarTudo();
@@ -789,7 +812,10 @@ public class TelaCursorProjeto extends ComponentActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (tocando && tocador != null) { pausarTudo(); tocando = false; atualizarRotulos(); }
+        h.removeCallbacks(pararPreview);
+        pedacinhoEsperando = false;
+        pausarTudo();
+        if (tocando) { tocando = false; atualizarRotulos(); }
     }
 
     @Override

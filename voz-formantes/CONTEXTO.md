@@ -15,5 +15,7 @@ Montar o pacote: `bash voz-formantes/ferramentas/montar.sh <pasta>` (precisa de 
 - Ferramenta `ferramentas/copia_voz.py` (+ `COPIAR.cmd`, zip `copia-voz.zip`): cópia-síntese de uma gravação WAV no motor Faísca. Testada no Linux (motor sem equalizador) com eSpeak e com um áudio de 10 s; o `.cmd` não foi testado no Windows.
 - Medida de inteligibilidade: transcrever com faster-whisper (modelo small). Cópia da gravação de teste subiu de 0,31 para cerca de 0,85 (original 0,99), sobretudo pela faixa de formantes; com voz do eSpeak fica bem pior (cerca de 0,5). Usar essa medida também nas regras da Faísca.
 - "Fanha": estreitadas as larguras dos formantes na cópia (1º em 1,1x, demais 1,2x). A nota do reconhecedor varia bastante entre rodadas, então o julgamento final é de ouvido.
+- A cópia agora corrige o relógio (quadro de 5 ms exatos) e acerta o timbre em traços largos a partir da própria gravação: nota do reconhecedor cerca de 0,9. Isso só vale para copiar gravações, não para as regras de texto.
+- Motor do Eloquence com as mesmas medidas: estoura, a Faísca foi melhor de ouvido.
 - Não recriar o Eloquence inteiro (motor e regras) nem montar voz com recortes dele; seguir com regras próprias.
 - Próximo: ouvir no NVDA; depois transições por par de sons e inclinação por som. Android (Poco) fica para depois: motor C++ como serviço de TTS.

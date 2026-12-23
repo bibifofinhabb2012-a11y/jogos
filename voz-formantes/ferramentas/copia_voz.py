@@ -85,7 +85,7 @@ def refazer(sp, entrada):
 		q.glottalOpenQuotient = 0.3
 		q.preFormantGain = 1.0
 		q.outputGain = 0.3  # baixo para não estourar; o volume é acertado no fim
-		fala.queueFrame(q, PASSO * 1000, PASSO * 1000)
+		fala.queueFrame(q, 4.875, 4.875)  # o motor soma 2 amostras por quadro: assim dura 5 ms certos
 	fala.queueFrame(None, 50, 10)
 	som = []
 	while True:
@@ -98,6 +98,35 @@ def refazer(sp, entrada):
 	return array.array("h", som.astype(np.int16).tobytes())
 
 
+def acertar_timbre(caminho, copia):
+	"""Aproxima o equilíbrio de graves e agudos da gravação, momento a momento, só em traços largos."""
+	original = call(parselmouth.Sound(caminho).convert_to_mono(), "Resample", TAXA, 50).values[0]
+	nova = np.asarray(copia, dtype=float) / 32768
+	n = min(len(original), len(nova))
+	janela, N, H = np.hanning(512), 512, 80
+
+	def espectros(y):
+		y = np.pad(y[:n], (N // 2, N))
+		return np.array([np.fft.rfft(y[i:i + N] * janela) for i in range(0, len(y) - N, H)])
+
+	def alisar(v, largura, eixo):
+		k = np.hanning(largura); k /= k.sum()
+		return np.apply_along_axis(lambda a: np.convolve(np.pad(a, largura // 2, mode="edge"), k, "valid")[:len(a)], eixo, v)
+
+	A, B = espectros(original), espectros(nova)
+	energia = lambda F: alisar(alisar(np.abs(F) ** 2, 33, 1), 21, 0)
+	F = B * np.clip(np.sqrt(energia(A) / (energia(B) + 1e-7)), 1 / 6, 6) ** 0.5
+	volume = lambda F: alisar(np.sqrt((np.abs(F) ** 2).sum(1)), 5, 0)
+	F *= np.clip(volume(A) / (volume(F) + 1e-6), 0, 6)[:, None]
+	y = np.zeros(len(F) * H + N); peso = y.copy()
+	for k, f in enumerate(F):
+		y[k * H:k * H + N] += np.fft.irfft(f) * janela
+		peso[k * H:k * H + N] += janela ** 2
+	y = (y / np.maximum(peso, 1e-3))[N // 2:N // 2 + n]
+	y *= 26000 / (np.abs(y).max() + 1e-9)
+	return array.array("h", y.astype(np.int16).tobytes())
+
+
 def principal():
 	if len(sys.argv) < 2:
 		raise SystemExit("Diga qual gravação copiar: copia_voz.py gravacao.wav")
@@ -105,7 +134,7 @@ def principal():
 	saida = sys.argv[2] if len(sys.argv) > 2 else os.path.splitext(entrada)[0] + "-faisca.wav"
 	sp = motor()
 	sp.dllPath = os.path.abspath(sys.argv[3] if len(sys.argv) > 3 else os.path.join(AQUI, "speechPlayer.dll"))
-	som = refazer(sp, entrada)
+	som = acertar_timbre(entrada, refazer(sp, entrada))
 	with wave.open(saida, "wb") as w:
 		w.setnchannels(1); w.setsampwidth(2); w.setframerate(TAXA); w.writeframes(som.tobytes())
 	print("Pronto:", saida)

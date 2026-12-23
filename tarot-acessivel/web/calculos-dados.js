@@ -197,7 +197,7 @@ const VIDA_SIGNOS = [
   [3, 21, ["Áries", "Marte", "Samuel", "vermelho", "ferro", "rubi", "hortelã ou alfazema", "terça", "fortaleza", "violência", "visão", "dinâmica", "conquistador", "colérico", "espada de São Jorge", "9", "Eu quero"]],
   [4, 21, ["Touro", "Vênus", "Anael", "anil", "cobre", "ágata", "rosa ou sândalo", "sexta", "perseverança no amor", "luxúria", "audição", "lenta", "sensual", "fleumático", "macieira", "6", "Eu tenho"]],
   [5, 21, ["Gêmeos", "Mercúrio", "Rafael", "amarelo", "mercúrio", "água marinha", "verbena ou narciso", "quarta", "temperança", "inveja", "intuição", "rápida", "inconstante", "nervoso", "acácia", "5", "Eu vou"]],
-  [6, 21, ["Câncer", "Lua", "Gabriel", "violeta", "prata", "esmeralda", "lírio ou rosa", "segunda", "esperança", "avareza", "gustação", "sensitiva", "familiar", "melancólico e emotivo", "hortência", "2", "Eu sinto"]],
+  [6, 21, ["Câncer", "Lua", "Gabriel", "violeta", "prata", "esmeralda", "lírio ou rosa", "segunda", "esperança", "avareza", "gustação", "sensitiva", "familiar", "melancólico e emotivo", "hortênsia", "2", "Eu sinto"]],
   [7, 22, ["Leão", "Sol", "Miguel", "alaranjado", "ouro", "diamante", "heliotrópio ou hortelã", "domingo", "fé", "vaidade", "olfação", "rápida plena", "demonstrativo", "apaixonado e colérico", "loureiro", "1", "Eu sou"]],
   [8, 23, ["Virgem", "Mercúrio", "Rafael", "amarelo", "mercúrio", "jaspe", "verbena ou pinho", "quarta", "temperança", "inveja", "intuição", "analítica", "inconstante", "fleumático moderado", "angélica e trevo", "5", "Eu analiso"]],
   [9, 23, ["Libra", "Vênus", "Anael", "anil", "cobre", "safira", "rosa ou sândalo", "sexta", "amor", "luxúria", "audição", "comparativo", "conjugal", "dialético", "roseira", "6", "Eu amo"]],

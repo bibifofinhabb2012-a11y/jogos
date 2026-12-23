@@ -1699,6 +1699,7 @@
     <input type="text" id="ic-pergunta" autocomplete="off">
   </div>
   <label class="marca" id="ic-sacudir-caixa"><input type="checkbox" id="ic-sacudir"> Sacudir o celular joga as moedas</label>
+  <label class="marca"><input type="checkbox" id="ic-modo-partes"> Leitura em partes (experimental)</label>
   <button class="principal" id="ic-jogar">Jogar as moedas: linha 1 de 6</button>
   <h3 id="ic-linhas-titulo" hidden>Linhas jogadas, de baixo para cima</h3>
   <ol id="ic-linhas" class="lista"></ol>
@@ -1706,6 +1707,14 @@
     <h3 id="ic-res-titulo" tabindex="-1"></h3>
     <p id="ic-res-pergunta" class="ajuda" hidden></p>
     <div id="ic-res-texto"></div>
+    <div id="ic-partes" hidden>
+      <p class="ajuda">Como ler: a Situação é o agora, os Conselhos são as linhas que mudam, e Para onde vai é o segundo hexagrama.</p>
+      <button id="ic-p-sit">Situação</button>
+      <button id="ic-p-cons">Conselhos</button>
+      <button id="ic-p-rumo">Para onde vai</button>
+      <button id="ic-p-tudo">Ouvir tudo</button>
+      <div id="ic-parte-texto"></div>
+    </div>
     <button id="ic-mandar">Mandar a imagem e o texto</button>
     <button id="ic-guardar">Guardar a imagem na galeria</button>
     <canvas id="ic-canvas" aria-hidden="true" style="max-width:100%;height:auto"></canvas>

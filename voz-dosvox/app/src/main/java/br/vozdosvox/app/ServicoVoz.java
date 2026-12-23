@@ -39,7 +39,7 @@ public class ServicoVoz extends TextToSpeechService {
     protected synchronized void onSynthesizeText(SynthesisRequest pedido, SynthesisCallback saida) {
         parar = false;
         try {
-            if (!Dados.tem(this)) {
+            if (!Dados.garantir(this)) {
                 saida.error(TextToSpeech.ERROR_NOT_INSTALLED_YET);
                 return;
             }
@@ -53,7 +53,7 @@ public class ServicoVoz extends TextToSpeechService {
             if (saida.start(Fala.taxa(limpo), AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS) return;
             CharSequence texto = pedido.getCharSequenceText();
             fala.falar(texto == null ? "" : texto.toString(), faixa, limpo,
-                    pedido.getSpeechRate() / 100f, pedido.getPitch() / 100f, som -> {
+                    pedido.getSpeechRate() / 100f * Dados.ajustes(this).getInt("velocidade", 100) / 100f, pedido.getPitch() / 100f, som -> {
                         int max = saida.getMaxBufferSize();
                         for (int i = 0; i < som.length && !parar; i += max) {
                             if (saida.audioAvailable(som, i, Math.min(max, som.length - i)) != TextToSpeech.SUCCESS) {

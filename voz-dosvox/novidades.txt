@@ -1,1 +1,1 @@
-Primeira versão: a voz do DOSVOX como voz do Android. Carregue o zip com os arquivos de voz, teste a frase e escolha o mecanismo nos ajustes. Som original ou limpo.
+Ajuste de velocidade dentro do app. Quem montar o APK com a voz embutida não precisa carregar o zip.

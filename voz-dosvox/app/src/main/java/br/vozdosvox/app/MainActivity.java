@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     private static final int ESCOLHER_ZIP = 1;
     private LinearLayout tela;
     private TextView estado;
+    private TextView velocidade;
     private EditText frase;
     private TextToSpeech teste;
     private boolean testePronto;
@@ -70,7 +71,14 @@ public class MainActivity extends Activity {
         escolha(new String[]{"3, a padrão", "2, média", "1, a mais lenta"},
                 3 - Dados.ajustes(this).getInt("faixa", 3),
                 i -> Dados.ajustes(this).edit().putInt("faixa", 3 - i).apply());
-        texto("A velocidade e o tom seguem o que estiver ajustado no Android ou no TalkBack.");
+        titulo("Velocidade", 20);
+        velocidade = texto("");
+        velocidade.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        botao("Mais rápido", v -> mudarVelocidade(10));
+        botao("Mais devagar", v -> mudarVelocidade(-10));
+        botao("Velocidade normal", v -> mudarVelocidade(0));
+        mudarVelocidade(null);
+        texto("A velocidade daqui se soma à ajustada no Android ou no TalkBack. O tom segue o ajuste do Android.");
 
         titulo("Testar", 20);
         frase = new EditText(this);
@@ -94,6 +102,20 @@ public class MainActivity extends Activity {
                 + "Tradutor fonético de Alexandre Plastino de Carvalho, Sylvia de Oliveira e Cruz e "
                 + "Verônica Lourenço de Herval Costa. Versão " + versao() + ".");
         mostrarEstado();
+        new Thread(() -> {
+            Dados.garantir(this);
+            runOnUiThread(this::mostrarEstado);
+        }).start();
+    }
+
+    /** passo em pontos percentuais; 0 volta ao normal; null só mostra. */
+    private void mudarVelocidade(Integer passo) {
+        int v = Dados.ajustes(this).getInt("velocidade", 100);
+        if (passo != null) {
+            v = passo == 0 ? 100 : Math.max(50, Math.min(300, v + passo));
+            Dados.ajustes(this).edit().putInt("velocidade", v).apply();
+        }
+        velocidade.setText("Velocidade: " + v + " por cento.");
     }
 
     @Override

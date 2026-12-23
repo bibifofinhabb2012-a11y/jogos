@@ -7,3 +7,5 @@ chave.txt
 *.ind
 *.rgr
 *.exc
+app/src/main/assets/
+*.zip

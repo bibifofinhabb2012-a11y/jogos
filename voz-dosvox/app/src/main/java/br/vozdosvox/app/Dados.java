@@ -50,8 +50,19 @@ final class Dados {
         d.delete();
     }
 
+    /** Se o APK veio com a voz dentro (assets/voz.zip) e ainda não há arquivos, instala. */
+    static synchronized boolean garantir(Context c) {
+        if (tem(c)) return true;
+        try (InputStream e = c.getAssets().open("voz.zip")) {
+            carregar(c, e);
+        } catch (IOException semVozEmbutida) {
+            return false;
+        }
+        return tem(c);
+    }
+
     /** Lê o zip, confere que a voz funciona e só então troca pela que estava. */
-    static void carregar(Context c, InputStream entrada) throws IOException {
+    static synchronized void carregar(Context c, InputStream entrada) throws IOException {
         File nova = new File(protegido(c).getFilesDir(), "voz.nova");
         apagar(nova);
         if (!nova.mkdirs()) throw new IOException("não consegui criar a pasta");

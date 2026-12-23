@@ -12,7 +12,7 @@ public class ConferirDados extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        boolean tem = Dados.tem(this);
+        boolean tem = Dados.garantir(this);
         ArrayList<String> sim = new ArrayList<>(), nao = new ArrayList<>();
         (tem ? sim : nao).add("por-BRA");
         Intent r = new Intent();

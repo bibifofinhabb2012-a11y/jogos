@@ -16,3 +16,9 @@ cp "$raiz"/instalador/* "$raiz/COPYING.txt" "$tmp/pacote/"
 rm -f "$saida/faisca-voz.zip"
 (cd "$tmp/pacote" && zip -qr "$saida/faisca-voz.zip" .)
 echo "$saida/faisca-voz.zip"
+mkdir "$tmp/copia"
+cp "$raiz/ferramentas/copia_voz.py" "$raiz/ferramentas/COPIAR.cmd" "$raiz/klatt/synthDrivers/faisca/speechPlayer.py" "$raiz/COPYING.txt" "$tmp/copia/"
+cp "$tmp/addon/synthDrivers/faisca/speechPlayer.dll" "$tmp/copia/"
+rm -f "$saida/copia-voz.zip"
+(cd "$tmp/copia" && zip -qr "$saida/copia-voz.zip" .)
+echo "$saida/copia-voz.zip"

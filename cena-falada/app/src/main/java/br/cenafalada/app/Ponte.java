@@ -407,6 +407,8 @@ public class Ponte {
     @JavascriptInterface public void rodaAtualizar(String json) { tela.runOnUiThread(() -> { if (tela.roda != null) tela.roda.atualizar(json); }); }
     /** Prévia e linha do tempo do projeto para o TalkBack (PecasVisuais): {previa, linha} ou vazio. */
     @JavascriptInterface public void pecasAtualizar(String json) { tela.runOnUiThread(() -> { if (tela.pecas != null) tela.pecas.atualizar(json); }); }
+    /** Leva o foco do leitor de tela para uma das peças: "titulo" ou "linha" (modo enxuto). */
+    @JavascriptInterface public void pecasFocar(String qual) { tela.runOnUiThread(() -> { if (tela.pecas != null) tela.pecas.focar(qual); }); }
     @JavascriptInterface public void rodaVolume(boolean sim) { tela.volumeDaRoda = sim; }
 
     @JavascriptInterface public void abrirCursorProjeto(String json) { tela.startActivity(new android.content.Intent(tela, TelaCursorProjeto.class).putExtra("projeto", json)); }

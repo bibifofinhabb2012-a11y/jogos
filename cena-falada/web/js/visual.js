@@ -14,6 +14,9 @@ window.Visual = (() => {
   let gesto = null, pintura = 0;
 
   const ligado = () => CFG.imagem === 'sim' && telaAtual === 'projeto' && !!P && P.clipes.length > 0;
+  // no modo enxuto (enxuto.js) a agulha, o pedacinho de som e os cortes valem mesmo com a Imagem na tela desligada, sem desenho
+  const enxuto = () => !!window.Enxuto && Enxuto.ligado();
+  const ativo = () => ligado() || (enxuto() && telaAtual === 'projeto' && !!P && P.clipes.length > 0);
   const total = () => Math.round(duracaoProjeto(P));
   const indice = id => P.clipes.findIndex(c => c.id === id);
   const iSel = () => Math.max(0, indice(selId));
@@ -63,7 +66,7 @@ window.Visual = (() => {
   const falaPosicao = () => falarTempo(agulha) + ', cena ' + (iSel() + 1) + ' de ' + P.clipes.length;
   /** No navegador quem fala o valor novo é a própria barra; no app, a peça nativa não fala sozinha. */
   function irFalando(ms) {
-    if (!ligado()) return;
+    if (!ativo()) return;
     const antes = selId, alvo = Math.max(0, Math.min(total(), Math.round(ms))), parada = alvo === agulha;
     ir(alvo, { som: true });
     if (nativa) anunciar(falarTempo(agulha) + (selId !== antes ? ', cena ' + (iSel() + 1) : '') + (parada || agulha === 0 || agulha === total() ? ', limite' : '') + '.');
@@ -98,16 +101,16 @@ window.Visual = (() => {
   }
   const fotosGrandes = {};
   function mostrarCena(som) {
-    if (!ligado() || projetoTocandoAgora) return;
+    if (!ativo() || projetoTocandoAgora || (!som && !ligado())) return;
     const c = cenaSel(), foto = !!c.imagem, caixa = $('vp-foto');
     caixa.hidden = !foto && !!A;
     caixa.lastChild.textContent = foto || !A ? (foto ? 'Foto, cena ' : 'Cena ') + (iSel() + 1) : '';
-    if (foto && A && A.miniaturaGaleria && fotosGrandes[c.uri] === undefined) fotosGrandes[c.uri] = A.miniaturaGaleria(c.uri, 640) || '';
+    if (foto && ligado() && A && A.miniaturaGaleria && fotosGrandes[c.uri] === undefined) fotosGrandes[c.uri] = A.miniaturaGaleria(c.uri, 640) || '';
     const src = foto ? fotosGrandes[c.uri] || '' : '';
     caixa.firstChild.hidden = !src; if (src && caixa.firstChild.src !== src) caixa.firstChild.src = src;
     if (src) caixa.lastChild.textContent = '';
     if (!A || ouvindoTrecho || !A.abrirTocador) return;   // o tocador está com um trecho de áudio: volta quando ele acabar
-    const q = Math.round(dentro * vel(c)), efeitos = foto || semEfeitos ? '' : pedidoEfeitos(c);
+    const q = Math.round(dentro * vel(c)), efeitos = foto || semEfeitos || !ligado() ? '' : pedidoEfeitos(c);
     const chave = [c.id, c.uri, c.ini, c.fim, c.volume, vel(c), q, efeitos].join('|');
     if (!som && chave === cenaMandada) return;
     const mesma = cenaMandada.startsWith([c.id, c.uri, c.ini, c.fim].join('|') + '|');
@@ -129,12 +132,12 @@ window.Visual = (() => {
 
   // ---------- ações ----------
   function tocar() {
-    if (!ligado()) return;
+    if (!ativo()) return;
     $('b-mini-tocar').onclick();
   }
   function parado() { if (projetoTocandoAgora) pararProjetoInteiro(); }
   function mexer(acao) {
-    if (!ligado()) return;
+    if (!ativo()) return;
     parado();
     const i = iSel(), n = P.clipes.length, r = mexerNoCursor(acao, agulha);
     desenharProjeto();
@@ -191,7 +194,7 @@ window.Visual = (() => {
     ['zoom-mais', 'Aproximar o desenho da linha', () => mudarZoom(1)], ['zoom-menos', 'Afastar o desenho da linha', () => mudarZoom(-1)]
   ];
   const fazer = id => {
-    if (!ligado()) return;
+    if (!ativo()) return;
     const a = [...ACOES_PREVIA(), ...ACOES_LINHA()].find(x => x[0] === id);
     if (a) a[2]();
   };
@@ -318,9 +321,12 @@ window.Visual = (() => {
   // ---------- peças nativas do TalkBack ----------
   let ultimasPecas = '', faladoEm = 0;
   function mandarPecas() {
+    const en = enxuto();
+    if (en) Enxuto.pintar();
     if (!nativa) return;
     let j = '';
-    if (ligado() && !document.querySelector('dialog[open]')) {   // janela aberta: as peças saem de cima dela
+    if (en) { if (!document.querySelector('dialog[open]')) j = Enxuto.pecas(); }
+    else if (ligado() && !document.querySelector('dialog[open]')) {   // janela aberta: as peças saem de cima dela
       // tocando, o texto só muda na troca de cena ou a cada 5 segundos, para o leitor não ficar relendo
       const chaveCena = selId + tocandoJa();
       if (tocandoJa() && ultimasPecas && mandarPecas.cena === chaveCena && Date.now() - faladoEm < 5000) return;
@@ -455,7 +461,7 @@ window.Visual = (() => {
     raiz.classList.toggle('com-linha', sim);
     raiz.classList.toggle('sem-app', !A);
     $('vp').hidden = !sim;
-    if (!sim) { $('vp-foto').hidden = true; largarTocador(); mandarPecas(); return; }
+    if (!sim) { $('vp-foto').hidden = true; if (!ativo()) largarTocador(); mandarPecas(); return; }
     if (projetoTocandoAgora) { $('vp-foto').hidden = !!A; cenaMandada = ''; }
     const { faixas, textos } = linhas();
     raiz.classList.toggle('faixas-finas', faixas.length > 3);
@@ -475,19 +481,19 @@ window.Visual = (() => {
     desenharAbas = function () { antes.apply(this, arguments); projetoMudou(); };
     desenharMarcadores = function () { marcasAntes.apply(this, arguments); pedirDesenho(); };
     const lista = navCenas.render;
-    navCenas.render = () => { lista(); if (!sincronizando && ligado() && navCenas.atualId !== ultimoNav && projId === P.id) { const era = selId; acertar(); if (selId !== era) { parado(); mostrarCena(false); } pedirDesenho(); } };
+    navCenas.render = () => { lista(); if (!sincronizando && ativo() && navCenas.atualId !== ultimoNav && projId === P.id) { const era = selId; acertar(); if (selId !== era) { parado(); mostrarCena(false); } pedirDesenho(); } };
     const posAntes = window.projetoPosicao;
-    window.projetoPosicao = ms => { posAntes(ms); if (tocandoJa() && ligado()) { porAgulha(ms); pintar(); } };
+    window.projetoPosicao = ms => { posAntes(ms); if (tocandoJa() && ativo()) { porAgulha(ms); pintar(); } };
     const fimAntes = window.projetoAcabou;
     window.projetoAcabou = () => { if (!emendaTocando && P) posProjeto = total(); fimAntes(); };
     const pararAntes = pararProjetoInteiro;
     pararProjetoInteiro = function () {
       const era = projetoTocandoAgora && !emendaTocando, p = posProjeto, r = pararAntes.apply(this, arguments);
-      if (era && P && P.clipes.length && CFG.imagem === 'sim') { porAgulha(p); if (ligado()) { mostrarNaLista(); mostrarCena(false); pintar(); } }
+      if (era && P && P.clipes.length && (CFG.imagem === 'sim' || enxuto())) { porAgulha(p); if (ativo()) { mostrarNaLista(); mostrarCena(false); pintar(); } }
       return r;
     };
     // a prévia parada usa o mesmo tocador da tela da cena: o fim e o erro dele não são falados como se fossem dela
-    const daPrevia = () => ligado() && abriuTocador && !ouvindoTrecho && !projetoTocandoAgora;
+    const daPrevia = () => ativo() && abriuTocador && !ouvindoTrecho && !projetoTocandoAgora;
     const acabouAntes = window.clipeAcabou, erroAntes = window.tocadorErro, falhouAntes = window.previaFalhou, trechoAntes = window.trechoAcabou;
     window.clipeAcabou = () => { if (!daPrevia()) acabouAntes(); };
     window.trechoAcabou = () => { if (!daPrevia()) trechoAntes(); };
@@ -505,17 +511,17 @@ window.Visual = (() => {
   // volta a imagem depois que um trecho de áudio usou o tocador
   let trechoTocava = false;
   setInterval(() => {
-    if (!ligado()) return;
+    if (!ativo()) { if (enxuto()) mandarPecas(); return; }
     if (ouvindoTrecho) { trechoTocava = true; return; }
     if (trechoTocava) { trechoTocava = false; cenaMandada = ''; mostrarCena(false); }
     mandarPecas();
   }, 500);
 
   return {
-    ligado, arrumar, pintar, ir, irFalando, passo, tocar, fazer,
+    ligado, ativo, arrumar, pintar, ir, irFalando, passo, tocar, fazer, mexer,
     posicao: () => agulha, inicioParaTocar: () => (agulha >= total() - 50 ? 0 : agulha),
-    acoesDaCena: () => { if (ligado()) acoesDaCena(selId); },
-    ferramentas: () => FERRAMENTAS.map(([id, nome, f]) => ({ id, nome, fazer: () => { if (ligado()) f(); } })),
+    acoesDaCena: () => { if (ativo()) acoesDaCena(selId); },
+    ferramentas: () => FERRAMENTAS.map(([id, nome, f]) => ({ id, nome, fazer: () => { if (ativo()) f(); } })),
     /** Para os testes. */
     estado: () => ({ agulha, cena: iSel(), zoom, passo: passoMs, pecas: ultimasPecas ? JSON.parse(ultimasPecas) : null })
   };

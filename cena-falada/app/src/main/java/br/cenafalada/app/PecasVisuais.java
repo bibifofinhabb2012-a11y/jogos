@@ -21,6 +21,8 @@ import java.util.List;
  * menu do TalkBack) e a linha do tempo (um controle ajustável: deslizar para cima ou para baixo move a agulha).
  * São transparentes e ficam exatamente sobre o desenho feito pela página (web/js/visual.js), que é escondido do leitor.
  * A página manda nome, estado, posição e ações (Ponte.pecasAtualizar) e recebe tudo de volta em window.Visual.
+ * No modo enxuto (web/js/enxuto.js) as peças são outras duas: o nome do projeto (um título) e a linha do tempo falante,
+ * que fica sobre a linha da página e existe mesmo com a imagem na tela desligada.
  * Na linha do tempo o toque passa direto para a página: quem enxerga arrasta e faz pinça lá.
  */
 final class PecasVisuais {
@@ -29,24 +31,24 @@ final class PecasVisuais {
     private static final class Acao { String id, nome; }
 
     private final MainActivity tela;
-    final Peca previa, linha;
+    final Peca previa, linha, titulo;
     private String ultimo = "";
 
     final class Peca extends View {
-        final boolean ajustavel;
+        final boolean ajustavel, ehTitulo;
         String nome = "", estado = "", clique = "";
         int max = 1, pos = 0;
         final List<Acao> acoes = new ArrayList<>();
         private String conteudo = "";
 
-        Peca(Context c, boolean ajustavel) {
+        Peca(Context c, boolean ajustavel, boolean ehTitulo) {
             super(c);
-            this.ajustavel = ajustavel;
+            this.ajustavel = ajustavel; this.ehTitulo = ehTitulo;
             setVisibility(GONE);
             setFocusable(true);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             // só a prévia recebe o toque; sem isto a linha do tempo tiraria o arrasto da página
-            if (!ajustavel) setOnClickListener(v -> tela.js("window.Visual && window.Visual.tocar()"));
+            if (!ajustavel && !ehTitulo) setOnClickListener(v -> tela.js("window.Visual && window.Visual.tocar()"));
         }
 
         /** Sem isto, explorar com o dedo cairia na página que está embaixo, onde o desenho é mudo. */
@@ -63,6 +65,11 @@ final class PecasVisuais {
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
             super.onInitializeAccessibilityNodeInfo(info);
             info.setContentDescription(nome);
+            if (ehTitulo) {
+                info.setClassName("android.widget.TextView");
+                if (Build.VERSION.SDK_INT >= 28) info.setHeading(true);
+                return;
+            }
             if (Build.VERSION.SDK_INT >= 30 && !estado.isEmpty()) info.setStateDescription(estado);
             info.setClickable(true);
             info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, clique));
@@ -126,24 +133,39 @@ final class PecasVisuais {
 
     PecasVisuais(MainActivity tela, FrameLayout raiz, View pagina) {
         this.tela = tela;
-        previa = new Peca(tela, false);
-        linha = new Peca(tela, true);
+        previa = new Peca(tela, false, false);
+        linha = new Peca(tela, true, false);
+        titulo = new Peca(tela, false, true);
         previa.setId(View.generateViewId());
         linha.setId(View.generateViewId());
+        titulo.setId(View.generateViewId());
         if (pagina.getId() == View.NO_ID) pagina.setId(View.generateViewId());
         raiz.addView(previa, new FrameLayout.LayoutParams(1, 1));
         raiz.addView(linha, new FrameLayout.LayoutParams(1, 1));
-        // ordem ao deslizar: prévia, linha do tempo, página
+        raiz.addView(titulo, new FrameLayout.LayoutParams(1, 1));
+        // ordem ao deslizar: prévia ou título (nunca as duas), linha do tempo, página
+        titulo.setAccessibilityTraversalBefore(linha.getId());
         previa.setAccessibilityTraversalBefore(linha.getId());
         linha.setAccessibilityTraversalBefore(pagina.getId());
     }
 
     void passo(int dir) { tela.js("window.Visual && window.Visual.passo(" + dir + ")"); }
 
+    /** Foco do leitor de tela numa peça. Ela pode ainda estar voltando de uma janela que fechou: tenta por meio segundo. */
+    void focar(String qual) { focar("titulo".equals(qual) ? titulo : linha, 4); }
+
+    private void focar(Peca x, int vezes) {
+        x.postDelayed(() -> {
+            if (x.getVisibility() != View.VISIBLE || x.getWidth() < 2) { if (vezes > 1) focar(x, vezes - 1); return; }
+            x.requestFocus();
+            x.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        }, 120);
+    }
+
     /** O foco do TalkBack ou do teclado está na linha do tempo (aí os botões de volume movem a agulha). */
     boolean linhaFocada() { return linha.getVisibility() == View.VISIBLE && (linha.isAccessibilityFocused() || linha.isFocused()); }
 
-    /** Na thread de interface, com {previa: {...}, linha: {...}} em pixels; vazio esconde as duas. */
+    /** Na thread de interface, com {previa: {...}, linha: {...}, titulo: {...}} em pixels; a que falta some. */
     void atualizar(String json) {
         if (json == null || json.equals(ultimo)) return;
         ultimo = json;
@@ -151,9 +173,11 @@ final class PecasVisuais {
             JSONObject o = json.isEmpty() ? new JSONObject() : new JSONObject(json);
             previa.aplicar(o.optJSONObject("previa"));
             linha.aplicar(o.optJSONObject("linha"));
+            titulo.aplicar(o.optJSONObject("titulo"));
         } catch (Exception e) {
             previa.setVisibility(View.GONE);
             linha.setVisibility(View.GONE);
+            titulo.setVisibility(View.GONE);
         }
     }
 }

@@ -12,6 +12,6 @@ Montar o pacote: `bash voz-formantes/ferramentas/montar.sh <pasta>` (precisa de 
 - Como se mede: Eloquence `ECI` 6.1 em Wine com tela virtual (xvfb) e sem rede; decompilação com Ghidra, só na área temporária. Nada dele entra no repositório. Ao varrer parâmetros, usar PYTHONDONTWRITEBYTECODE=1.
 - Não testado: instalação e uso no NVDA de verdade (Windows).
 - Teste cruzado: de ouvido, "quadros do Eloquence no motor Faísca" foi o mais parecido, então o motor serve e falta nas regras. Fixar um valor medido por som (cópia de teste fora do repositório) não ajudou: cada som muda conforme os vizinhos.
-- Ferramenta `ferramentas/copia_voz.py` (+ `COPIAR.cmd`, zip `copia-voz.zip`): cópia-síntese de uma gravação WAV no motor Faísca. Testada no Linux com gravação do eSpeak; o `.cmd` não foi testado no Windows.
+- Ferramenta `ferramentas/copia_voz.py` (+ `COPIAR.cmd`, zip `copia-voz.zip`): cópia-síntese de uma gravação WAV no motor Faísca. Testada no Linux (motor sem equalizador) com eSpeak e com um áudio de 10 s; o `.cmd` não foi testado no Windows.
 - Não recriar o Eloquence inteiro (motor e regras) nem montar voz com recortes dele; seguir com regras próprias.
 - Próximo: ouvir no NVDA; depois transições por par de sons e inclinação por som. Android (Poco) fica para depois: motor C++ como serviço de TTS.

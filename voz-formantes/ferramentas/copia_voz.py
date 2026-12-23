@@ -78,9 +78,9 @@ def refazer(sp, entrada):
 		for i, (f, b) in enumerate(trilhas, 1):
 			setattr(q, "cf%d" % i, f[k]); setattr(q, "pf%d" % i, f[k])
 			setattr(q, "cb%d" % i, b[k]); setattr(q, "pb%d" % i, b[k])
-		q.cf6 = q.pf6 = 6000; q.cb6 = q.pb6 = 600
+		q.cf6 = q.pf6 = 7500; q.cb6 = q.pb6 = 600
 		q.cfNP = q.cfN0 = 250; q.cbNP = q.cbN0 = 100
-		q.glottalOpenQuotient = 0.44
+		q.glottalOpenQuotient = 0.3
 		q.preFormantGain = 1.0
 		q.outputGain = 1.0
 		fala.queueFrame(q, PASSO * 1000, PASSO * 1000)

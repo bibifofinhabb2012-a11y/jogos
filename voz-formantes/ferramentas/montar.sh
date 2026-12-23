@@ -18,7 +18,12 @@ rm -f "$saida/faisca-voz.zip"
 echo "$saida/faisca-voz.zip"
 mkdir "$tmp/copia"
 cp "$raiz/ferramentas/copia_voz.py" "$raiz/ferramentas/COPIAR.cmd" "$raiz/klatt/synthDrivers/faisca/speechPlayer.py" "$raiz/COPYING.txt" "$tmp/copia/"
-cp "$tmp/addon/synthDrivers/faisca/speechPlayer.dll" "$tmp/copia/"
+# a cópia usa o motor sem o equalizador, para não mudar o timbre da gravação
+cp -r "$raiz/klatt/src" "$tmp/src-copia"
+printf '#define EQ_TAPS 1\nstatic const double EQ[EQ_TAPS]={1.0};\n' > "$tmp/src-copia/eq.h"
+(cd "$tmp/src-copia" && x86_64-w64-mingw32-g++ -std=gnu++14 -shared -O2 -static -s -w -fpermissive \
+	speechPlayer.cpp speechWaveGenerator.cpp frame.cpp speechPlayer.def -lwinmm \
+	-o "$tmp/copia/speechPlayer.dll")
 rm -f "$saida/copia-voz.zip"
 (cd "$tmp/copia" && zip -qr "$saida/copia-voz.zip" .)
 echo "$saida/copia-voz.zip"

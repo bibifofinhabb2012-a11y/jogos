@@ -16,6 +16,19 @@
   <div id="pl-play" hidden>▶</div>
   <div id="pl-foco"></div>
   <div id="pl-frase"></div>
+  <div id="vp-foto" hidden><img alt=""><span></span></div>
+</div>
+<!-- Prévia e linha do tempo do projeto (visual.js). O desenho é escondido do leitor de tela; quem ele encontra é a
+     prévia (botão) e a agulha (controle ajustável). No app, as peças nativas de PecasVisuais.java fazem esse papel. -->
+<div id="vp" role="group" aria-label="Prévia e linha do tempo" hidden>
+  <button id="vp-previa" type="button" aria-describedby="vp-dica"></button>
+  <div id="vp-tempo" aria-hidden="true"></div>
+  <div id="vp-faixa">
+    <input type="range" id="vp-agulha" data-propria="1" aria-label="Linha do tempo, agulha" aria-describedby="vp-dica" min="0" max="1" step="1" value="0">
+    <div id="vp-rolagem" aria-hidden="true"><div id="vp-conteudo"></div></div>
+    <div id="vp-zoom" aria-hidden="true"><span data-zoom="-1">−</span><span data-zoom="1">+</span></div>
+  </div>
+  <p id="vp-dica" hidden>Mais ações na tecla de menu.</p>
 </div>
 <main>
 
@@ -539,6 +552,14 @@
     <button id="b-erro-fechar">Fechar o aviso</button>
   </div>
   <div id="pr-barra" class="barra-projeto">
+    <div id="vp-ferramentas" class="ocasional" role="group" aria-label="Ferramentas da cena">
+      <button id="vp-cortar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.7 20 17M8.5 16.3 20 7"/></svg><span>Cortar</span></button>
+      <button id="vp-dividir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="6" height="12" rx="1.5"/><rect x="15" y="6" width="6" height="12" rx="1.5"/><path d="M12 3v18"/></svg><span>Dividir</span></button>
+      <button id="vp-volume"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg><span>Volume</span></button>
+      <button id="vp-velocidade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14" r="1.4"/></svg><span>Velocidade</span></button>
+      <button id="vp-texto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg><span>Texto</span></button>
+      <button id="vp-efeito"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 4 1.9 5.1L19 11l-5.1 1.9L12 18l-1.9-5.1L5 11l5.1-1.9zM19 3.5v3M17.5 5h3M5 17.5v3M3.5 19h3"/></svg><span>Efeito</span></button>
+    </div>
     <div class="mini" aria-hidden="true"><span id="mini-pos">0:00</span><span id="mini-barra"><span id="mini-feito"></span></span><span id="mini-total">0:00</span></div>
     <div class="linha">
       <button id="b-mini-tocar">Tocar</button>
@@ -1246,6 +1267,7 @@
   <h2>Roda de ações</h2>
   <label class="marcar"><input type="checkbox" id="cf-roda"> Botão Ações nas telas de projeto, cena e estúdio</label>
   <label class="marcar"><input type="checkbox" id="cf-roda-esq"> Botão Ações do lado esquerdo</label>
+  <label class="marcar"><input type="checkbox" id="cf-limpa"> Tela limpa: na tela fica só o que se usa toda hora; o resto vai para o botão Ações</label>
   <p class="ajuda">No TalkBack, as ações da tela ficam no menu de ações do botão. Tocando nele, abre a mesma lista em círculo. Com o foco numa barra, os botões de volume mudam o valor.</p>
   <h2>Gravação</h2>
   <label for="cf-qualidade">Qualidade da gravação</label>
@@ -1264,7 +1286,7 @@
   <h2>Aparência</h2>
   <label for="cf-imagem">Imagem da câmera e dos vídeos na tela</label>
   <select id="cf-imagem">
-    <option value="sim">Mostrar: câmera com moldura do guia, vídeo da cena e linha do tempo</option>
+    <option value="sim">Mostrar: câmera com moldura do guia, prévia e linha do tempo do projeto, vídeo da cena</option>
     <option value="nao">Não mostrar: só botões e texto (gasta menos bateria)</option>
   </select>
   <label for="cf-tema">Cores</label>
@@ -1413,5 +1435,6 @@
 <script src="js/guia.js"></script>
 <script src="js/comeco.js"></script>
 <script src="js/roda.js"></script>
+<script src="js/visual.js"></script>
 </body>
 </html>

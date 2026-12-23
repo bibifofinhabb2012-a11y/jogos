@@ -49,7 +49,7 @@ let cursorProjetoFoco = 'b-cursor-projeto';
 function abrirCursorProjeto(foco) {
   if (!A || !A.abrirCursorProjeto) { anunciar('O cursor do projeto só existe no app instalado.'); return; }
   if (!P || !P.clipes.length) { anunciar('O projeto ainda não tem cenas.'); return; }
-  const pos = projetoTocandoAgora ? posProjeto : 0;
+  const pos = projetoTocandoAgora ? posProjeto : window.Visual && Visual.ligado() ? Visual.posicao() : 0;
   if (projetoTocandoAgora) pararProjetoInteiro();
   pararFaixa(); pararMusica();
   cursorProjetoFoco = foco || 'b-cursor-projeto';
@@ -58,74 +58,82 @@ function abrirCursorProjeto(foco) {
 $('b-cursor-projeto').onclick = () => abrirCursorProjeto('b-cursor-projeto');
 $('b-mini-cursor').onclick = () => abrirCursorProjeto('b-mini-cursor');
 
+/**
+ * Uma ação no ponto p (ms do vídeo): dividir, comecar, terminar, marcar, tirarMarcador, abrirCena ou desfazer. Fala o que
+ * fez e devolve { pos, fechar }. Usada pelo cursor nativo e pela linha do tempo desenhada (visual.js).
+ */
+function mexerNoCursor(acao, p) {
+  p = Math.round(+p || 0);
+  let posNova = p, fechar = false;
+  const onde = cenaNoTempo(P, p), c = P.clipes[onde.i], n = onde.i + 1, falta = onde.dur - onde.dentro;
+  if (acao === 'dividir') {
+    if (onde.dentro < 100 || falta < 100) anunciar('Pare num ponto do meio da cena para dividir. Você está a ' + falarTempo(onde.dentro) + ' do começo da cena ' + n + '.');
+    else {
+      lembrar('dividir a cena ' + n);
+      const b = dividirEm(c, onde.q);
+      P.clipes.splice(onde.i + 1, 0, b);
+      salvar();
+      anunciar('Cena ' + n + ' dividida: ela ficou com ' + falarTempo(duracaoFinal(c)) + ' e a cena ' + (n + 1) + ' com ' + falarTempo(duracaoFinal(b)) + '.');
+    }
+  } else if (acao === 'comecar') {
+    if (onde.dentro < 100) anunciar('Você está no começo da cena ' + n + '. Avance até onde ela deve começar.');
+    else {
+      lembrar('cortar o começo da cena ' + n);
+      c.ini += onde.q; moverTextos(c, onde.q, duracaoClipe(c));
+      puxarMarcadores(onde.inicio, onde.dentro);
+      salvar(); posNova = onde.inicio;
+      anunciar('Tirei ' + falarTempo(onde.dentro) + ' do começo da cena ' + n + '. Ela agora tem ' + falarTempo(duracaoFinal(c)) + '.');
+    }
+  } else if (acao === 'terminar') {
+    if (falta < 100) anunciar('Você está no fim da cena ' + n + '. Volte até onde ela deve terminar.');
+    else if (onde.dentro < 100) anunciar('Você está no começo: a cena ' + n + ' ficaria vazia. Para tirar a cena toda, abra ela no editor.');
+    else {
+      lembrar('cortar o fim da cena ' + n);
+      c.fim = c.ini + onde.q; moverTextos(c, 0, onde.q);
+      puxarMarcadores(p, falta);
+      salvar();
+      anunciar('Tirei ' + falarTempo(falta) + ' do fim da cena ' + n + '. Ela agora tem ' + falarTempo(duracaoFinal(c)) + '.');
+    }
+  } else if (acao === 'marcar') {
+    const ms = marcadoresDe(P);
+    if (ms.some(m => Math.abs(m.pos - p) < 300)) anunciar('Já tem um marcador aqui.');
+    else {
+      lembrar('colocar o marcador');
+      const m = { id: novoId(), nome: 'Marcador ' + (ms.length + 1), pos: p };
+      ms.push(m); ms.sort((a, b) => a.pos - b.pos); salvar();
+      anunciar(m.nome + ' colocado aos ' + falarTempo(p) + ', na cena ' + n + '. Dá para dar um nome a ele na Linha do tempo.');
+    }
+  } else if (acao === 'tirarMarcador') {
+    const ms = marcadoresDe(P);
+    let perto = null;
+    for (const m of ms) if (Math.abs(m.pos - p) <= 5000 && (!perto || Math.abs(m.pos - p) < Math.abs(perto.pos - p))) perto = m;
+    if (!perto) anunciar('Nenhum marcador a menos de 5 segundos daqui.');
+    else { lembrar(); P.marcadores = ms.filter(m => m !== perto); salvar(); anunciar(perto.nome + ' tirado.'); }
+  } else if (acao === 'abrirCena') {
+    fechar = true;
+    const i = onde.i;
+    setTimeout(() => { abrirClipe(i); anunciar('Cena ' + (i + 1) + ' aberta no editor.'); }, 400);
+    anunciar('Abrindo a cena ' + n + ' no editor.');
+  } else if (acao === 'desfazer') {
+    desfazer();
+  } else anunciar('Ação desconhecida: ' + acao + '.');
+  return { pos: posNova, fechar };
+}
 window.cursorProjetoAcao = (acao, p) => {
   if (!A) return;
   if (!P || !P.clipes.length) { A.cursorProjetoAtualizar('', 'O projeto não está aberto no app. Feche o cursor e abra de novo pelo projeto.'); return; }
-  p = Math.round(+p || 0);
   capturaFala = [];
-  let posNova = p, fechar = false;
-  try {
-    const onde = cenaNoTempo(P, p), c = P.clipes[onde.i], n = onde.i + 1, falta = onde.dur - onde.dentro;
-    if (acao === 'dividir') {
-      if (onde.dentro < 100 || falta < 100) anunciar('Pare num ponto do meio da cena para dividir. Você está a ' + falarTempo(onde.dentro) + ' do começo da cena ' + n + '.');
-      else {
-        lembrar();
-        const b = dividirEm(c, onde.q);
-        P.clipes.splice(onde.i + 1, 0, b);
-        salvar();
-        anunciar('Cena ' + n + ' dividida: ela ficou com ' + falarTempo(duracaoFinal(c)) + ' e a cena ' + (n + 1) + ' com ' + falarTempo(duracaoFinal(b)) + '.');
-      }
-    } else if (acao === 'comecar') {
-      if (onde.dentro < 100) anunciar('Você está no começo da cena ' + n + '. Avance até onde ela deve começar.');
-      else {
-        lembrar();
-        c.ini += onde.q; moverTextos(c, onde.q, duracaoClipe(c));
-        puxarMarcadores(onde.inicio, onde.dentro);
-        salvar(); posNova = onde.inicio;
-        anunciar('Tirei ' + falarTempo(onde.dentro) + ' do começo da cena ' + n + '. Ela agora tem ' + falarTempo(duracaoFinal(c)) + '.');
-      }
-    } else if (acao === 'terminar') {
-      if (falta < 100) anunciar('Você está no fim da cena ' + n + '. Volte até onde ela deve terminar.');
-      else if (onde.dentro < 100) anunciar('Você está no começo: a cena ' + n + ' ficaria vazia. Para tirar a cena toda, abra ela no editor.');
-      else {
-        lembrar();
-        c.fim = c.ini + onde.q; moverTextos(c, 0, onde.q);
-        puxarMarcadores(p, falta);
-        salvar();
-        anunciar('Tirei ' + falarTempo(falta) + ' do fim da cena ' + n + '. Ela agora tem ' + falarTempo(duracaoFinal(c)) + '.');
-      }
-    } else if (acao === 'marcar') {
-      const ms = marcadoresDe(P);
-      if (ms.some(m => Math.abs(m.pos - p) < 300)) anunciar('Já tem um marcador aqui.');
-      else {
-        lembrar();
-        const m = { id: novoId(), nome: 'Marcador ' + (ms.length + 1), pos: p };
-        ms.push(m); ms.sort((a, b) => a.pos - b.pos); salvar();
-        anunciar(m.nome + ' colocado aos ' + falarTempo(p) + ', na cena ' + n + '. Dá para dar um nome a ele na Linha do tempo.');
-      }
-    } else if (acao === 'tirarMarcador') {
-      const ms = marcadoresDe(P);
-      let perto = null;
-      for (const m of ms) if (Math.abs(m.pos - p) <= 5000 && (!perto || Math.abs(m.pos - p) < Math.abs(perto.pos - p))) perto = m;
-      if (!perto) anunciar('Nenhum marcador a menos de 5 segundos daqui.');
-      else { lembrar(); P.marcadores = ms.filter(m => m !== perto); salvar(); anunciar(perto.nome + ' tirado.'); }
-    } else if (acao === 'abrirCena') {
-      fechar = true;
-      const i = onde.i;
-      setTimeout(() => { abrirClipe(i); anunciar('Cena ' + (i + 1) + ' aberta no editor.'); }, 400);
-      anunciar('Abrindo a cena ' + n + ' no editor.');
-    } else if (acao === 'desfazer') {
-      desfazer();
-    } else anunciar('Ação desconhecida: ' + acao + '.');
-  } catch (e) { anunciar('Erro ao aplicar ' + acao + ': ' + e.message); }
+  let feito = { pos: Math.round(+p || 0), fechar: false };
+  try { feito = mexerNoCursor(acao, p); } catch (e) { anunciar('Erro ao aplicar ' + acao + ': ' + e.message); }
   const fala = capturaFala.join(' ');
   capturaFala = null;
-  if (telaAtual === 'projeto' && !fechar) desenharProjeto();
-  A.cursorProjetoAtualizar(JSON.stringify(fechar ? { fechar: true } : estadoCursorProjeto(posNova)), fala);
+  if (telaAtual === 'projeto' && !feito.fechar) desenharProjeto();
+  A.cursorProjetoAtualizar(JSON.stringify(feito.fechar ? { fechar: true } : estadoCursorProjeto(feito.pos)), fala);
 };
 window.cursorProjetoFechou = pos => {
   if (telaAtual !== 'projeto' || !P) return;
   desenharProjeto();
+  if (window.Visual && Visual.ligado()) Visual.ir(+pos || 0);
   anunciar('De volta ao projeto. O cursor estava aos ' + falarTempo(+pos || 0) + '.');
   setTimeout(() => { const b = $(cursorProjetoFoco); if (b && !b.hidden) b.focus(); }, 350);
 };

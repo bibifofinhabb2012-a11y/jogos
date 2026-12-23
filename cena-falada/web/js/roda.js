@@ -21,12 +21,12 @@
   document.addEventListener('focusin', e => {
     const m = /^clipe-(.+?)(-acoes)?$/.exec(e.target.id || '');
     if (m) ultimaCena = m[1];
-    if (e.target.type === 'range') ultimaBarra = e.target;
+    if (e.target.type === 'range' && !e.target.dataset.propria) ultimaBarra = e.target;
     else if (!e.target.closest('#roda-dialogo, #roda-btn')) ultimaBarra = null;
     volume();
   });
   document.addEventListener('focusout', () => setTimeout(volume, 60));
-  const barraFocada = () => { const e = document.activeElement; return e && e.type === 'range' && visivel(e) ? e : null; };
+  const barraFocada = () => { const e = document.activeElement; return e && e.type === 'range' && !e.dataset.propria && visivel(e) ? e : null; };
   let volumeLigado = false;
   function volume() {
     const v = ligada() && !!barraFocada() && TELAS.includes(telaAtual);
@@ -56,6 +56,19 @@
   }
   window.rodaVolume = dir => { const b = barraFocada(); if (b) mudar(b, dir); };
 
+  // ---- Tela limpa: o que se usa de vez em quando sai da tela e entra aqui. Sem o botão Ações, tudo volta para a tela ----
+  const limpa = () => ligada() && !!CFG.limpa;
+  // cada botão ocasional e o título que recebe o foco no lugar dele quando está recolhido
+  const OCASIONAIS = { 'b-multi-cenas': 'h-linha', 'b-lista-falada': 'h-linha', 'b-aud-ferramentas': 'h-audio', 'b-emendas': 'h-video', 'b-emenda-ant': 't-clipe', 'b-emenda-prox': 't-clipe' };
+  for (const [id, titulo] of Object.entries(OCASIONAIS)) {
+    const b = $(id);
+    b.classList.add('ocasional');
+    b.focus = function (o) {
+      const alvo = visivel(b) ? b : [$(titulo), $('t-' + telaAtual)].find(visivel);
+      if (alvo) HTMLElement.prototype.focus.call(alvo, o);
+    };
+  }
+
   // ---- o que cada tela oferece ----
   function acoesAgora() {
     const l = [];
@@ -71,7 +84,9 @@
       por('barra-max', 'Barra no máximo', () => irAoFim(b, true), true);
       por('barra-min', 'Barra no mínimo', () => irAoFim(b, false), true);
     }
+    const recolhido = (id, nome) => { const x = $(id); if (limpa() && !x.hidden && !x.disabled) por('oc-' + id, nome || x.textContent.trim(), () => x.click()); };
     if (telaAtual === 'projeto' && P) {
+      if (limpa() && window.Visual && Visual.ligado()) Visual.ferramentas().forEach(a => por('fe-' + a.id, a.nome, a.fazer));
       const f = faixaAberta();
       if (f) {
         const k = idxFaixa(abaAtual);
@@ -83,9 +98,12 @@
         if (i >= 0 && abaAtual === 'linha') capturar(() => acoesDaCena(ultimaCena)).forEach((a, k) => por('cena-' + k, 'Cena ' + (i + 1) + ': ' + a[0], a[1]));
       }
       // apagar o projeto fica de fora: a um deslize de distância, é perigoso demais
-      capturar(() => $('b-pr-acoes').onclick()).forEach((a, i) => { if (!a[2]) por('pr-' + i, a[0], a[1]); });
+      capturar(() => $('b-pr-acoes').onclick()).forEach((a, i) => { if (!a[2] && !/^Onde estou/.test(a[0])) por('pr-' + i, a[0], a[1]); });   // Onde estou já está no fim da lista
+      if (P.clipes.length > 1) recolhido('b-emendas');
+      recolhido('b-aud-ferramentas');
     } else if (telaAtual === 'clipe') {
       ['b-tocar', 'b-cursor-clipe', 'b-dividir', 'b-comecar-aqui', 'b-terminar-aqui', 'b-cena-ant', 'b-cena-prox', 'b-juntar-ant', 'b-juntar-prox', 'b-duplicar-cena', 'b-desc-clipe'].forEach(id => botao(id));
+      recolhido('b-emenda-ant'); recolhido('b-emenda-prox');
       por('cl-desfazer', 'Desfazer a última mudança', () => { if (desfazer()) abrirClipe(iClipe); });
     } else if (telaAtual === 'audio') {
       document.querySelectorAll('#tela-audio button.principal, #tela-audio button.grande').forEach((el, i) => { if (i < 4 && el.id) botao(el.id); });
@@ -98,7 +116,7 @@
   // ---- a roda na página ----
   const css = document.createElement('style');
   css.textContent = [
-    '#roda-btn { position: fixed; right: 12px; bottom: 132px; z-index: 6; width: 58px; height: 58px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; display: none; align-items: center; justify-content: center; font-size: 1.6rem; color: var(--destaque); border: 2px solid var(--destaque); }',
+    '#roda-btn { position: fixed; right: 12px; bottom: var(--roda-baixo, 132px); z-index: 6; width: 58px; height: 58px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; display: none; align-items: center; justify-content: center; font-size: 1.6rem; color: var(--destaque); border: 2px solid var(--destaque); }',
     'body.roda-pagina #roda-btn { display: flex; }',
     'body.roda-esq #roda-btn { right: auto; left: 12px; }',
     '#roda-dialogo { width: min(96vw, 380px); padding: 10px 6px 16px; text-align: center; background: var(--fundo); color: var(--texto); border: 2px solid var(--borda); border-radius: 22px; }',
@@ -161,16 +179,27 @@
     const mostra = ligada() && TELAS.includes(telaAtual) && !document.querySelector('dialog[open]');
     document.body.classList.toggle('roda-pagina', mostra && !nativa);
     document.body.classList.toggle('roda-esq', !!CFG.rodaEsq);
+    document.body.classList.toggle('tela-limpa', limpa());
+    // logo acima da barra de baixo do projeto, que muda de altura com as ferramentas e o tamanho da letra
+    const baixo = Math.max(132, telaAtual === 'projeto' ? $('pr-barra').offsetHeight + 14 : 0);
+    document.body.style.setProperty('--roda-baixo', baixo + 'px');
     volume();
     if (!nativa) return;
     const cs = getComputedStyle(document.documentElement);
-    const j = JSON.stringify({ ligada: mostra, esq: !!CFG.rodaEsq, cor: cs.getPropertyValue('--botao'), borda: cs.getPropertyValue('--destaque'),
+    const j = JSON.stringify({ ligada: mostra, esq: !!CFG.rodaEsq, baixo, cor: cs.getPropertyValue('--botao'), borda: cs.getPropertyValue('--destaque'),
       acoes: mostra ? acoesAgora().map(a => ({ id: a.id, nome: a.nome })) : [] });
     if (j !== ultimoEnvio) { ultimoEnvio = j; A.rodaAtualizar(j); }
   }
+  if (CFG.limpa === undefined) CFG.limpa = leitorLigado;   // com leitor de tela, começa recolhida
+  $('cf-limpa').checked = !!CFG.limpa;
+  $('cf-limpa').onchange = () => {
+    CFG.limpa = $('cf-limpa').checked; salvar(); aplicar();
+    anunciar(!CFG.limpa ? 'Tela limpa desligada: os botões voltaram.' : ligada() ? 'Tela limpa ligada: o que se usa de vez em quando fica no botão Ações.' : 'Tela limpa só funciona com o botão Ações ligado, em Roda de ações.');
+  };
   $('cf-roda').checked = ligada(); $('cf-roda-esq').checked = !!CFG.rodaEsq;
   $('cf-roda').onchange = () => { CFG.roda = $('cf-roda').checked; salvar(); aplicar(); anunciar(CFG.roda ? 'Botão Ações ligado.' : 'Botão Ações desligado.'); };
   $('cf-roda-esq').onchange = () => { CFG.rodaEsq = $('cf-roda-esq').checked; salvar(); aplicar(); anunciar(CFG.rodaEsq ? 'Do lado esquerdo.' : 'Do lado direito.'); };
+  aplicar();
   setInterval(() => { try { aplicar(); } catch (e) { console.error(e); } }, 700);
 
   window.Roda = {

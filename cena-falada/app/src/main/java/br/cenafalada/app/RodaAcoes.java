@@ -38,15 +38,15 @@ class RodaAcoes {
         botao.setVisibility(View.GONE);
         botao.setElevation(dp(6));
         botao.setOnClickListener(v -> tela.js("window.Roda && window.Roda.abrir()"));
-        raiz.addView(botao, parametros(false));
+        raiz.addView(botao, parametros(false, 132));
     }
 
     private int dp(int v) { return Math.round(v * tela.getResources().getDisplayMetrics().density); }
 
-    private FrameLayout.LayoutParams parametros(boolean esquerda) {
+    private FrameLayout.LayoutParams parametros(boolean esquerda, int baixo) {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(58), dp(58),
                 Gravity.BOTTOM | (esquerda ? Gravity.START : Gravity.END));
-        lp.setMargins(dp(13), 0, dp(13), dp(132));
+        lp.setMargins(dp(13), 0, dp(13), dp(baixo));
         return lp;
     }
 
@@ -62,7 +62,7 @@ class RodaAcoes {
             JSONObject o = new JSONObject(json);
             boolean ligada = o.optBoolean("ligada");
             botao.setVisibility(ligada ? View.VISIBLE : View.GONE);
-            botao.setLayoutParams(parametros(o.optBoolean("esq")));
+            botao.setLayoutParams(parametros(o.optBoolean("esq"), o.optInt("baixo", 132)));
             GradientDrawable fundo = new GradientDrawable();
             fundo.setShape(GradientDrawable.OVAL);
             fundo.setColor(cor(o.optString("cor"), 0xFF24304D));
@@ -72,7 +72,7 @@ class RodaAcoes {
             acoes.clear();
             JSONArray lista = o.optJSONArray("acoes");
             if (!ligada || lista == null) return;
-            for (int i = 0; i < lista.length() && i < 28; i++) {
+            for (int i = 0; i < lista.length() && i < 32; i++) {
                 JSONObject a = lista.getJSONObject(i);
                 final String id = a.optString("id").replaceAll("[^A-Za-z0-9_-]", "");
                 String nome = a.optString("nome");

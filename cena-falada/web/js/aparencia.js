@@ -50,6 +50,7 @@ function aplicarAparencia() {
 // ---- o quadro ----
 let palcoAgora = '', imagemRecusada = false, projetoTocandoAgora = false; let emendaTocando = null;
 function qualPalco() {
+  if (window.Visual && Visual.ligado()) return projetoTocandoAgora ? 'projeto' : 'cena';   // prévia fixa na tela do projeto
   if (CFG.imagem !== 'sim' || !A || !A.palco) return '';
   if ((telaAtual === 'projeto' || (telaAtual === 'clipe' && emendaTocando)) && projetoTocandoAgora) return 'projeto';
   if (telaAtual === 'clipe') return (P && C() && C().imagem) ? '' : 'video';
@@ -62,17 +63,18 @@ function atualizarPalco() {
   const q = qualPalco();
   palcoAgora = q;
   document.documentElement.classList.toggle('com-palco', !!q);
+  if (window.Visual) Visual.arrumar();
   $('palco').hidden = !q;
-  if (!A || !A.palco) return;
+  if (!A || !A.palco) { if (q) montarQuadro(); return; }
   if (!q) { A.palco('', 0, 0, 0, 0); return; }
   const r = $('palco').getBoundingClientRect(), d = window.devicePixelRatio || 1;
-  A.palco(q, r.left * d, r.top * d, r.width * d, r.height * d);
+  A.palco(q === 'cena' ? 'video' : q, r.left * d, r.top * d, r.width * d, r.height * d);
   montarQuadro();
 }
 /** Moldura do guia com a proporção da imagem: câmera 3:4 (4:3 deitado), live 9:16 ou 16:9. */
 function montarQuadro() {
   const q = palcoAgora, quadro = $('pl-quadro');
-  $('pl-play').hidden = q !== 'video' || (A && A.tocando());
+  $('pl-play').hidden = q === 'cena' ? false : q === 'projeto' && window.Visual && Visual.ligado() ? !projetoPausado : q !== 'video' || (A && A.tocando());
   if (q !== 'camera' && q !== 'live') { quadro.hidden = true; $('pl-frase').textContent = ''; return; }
   const W = $('palco').clientWidth, H = $('palco').clientHeight;
   const emPe = innerWidth < innerHeight;
@@ -158,13 +160,16 @@ $('palco').addEventListener('pointercancel', e => { dedos.delete(e.pointerId); p
 
 // ---- efeitos do clipe na imagem do tocador ----
 let ultimaPrevia = null;
-function enviarPrevia(forcar) {
-  if (!A || !A.efeitosPrevia || !P || iClipe < 0 || !C()) return;
-  const c = C();
-  const pedido = CFG.imagem === 'sim' ? JSON.stringify({
+/** O pedido de efeitos de uma cena para o tocador da tela. */
+function pedidoEfeitos(c) {
+  return JSON.stringify({
     formato: P.formatoPrevia || 'original', altura: 720, fundo: P.fundo || null,
     clipe: { uri: c.uri, ini: c.ini, fim: c.fim, textos: c.textos, largura: c.largura, altura: c.altura, efeitos: c.efeitos || {}, fundo: c.fundo !== false }
-  }) : '';
+  });
+}
+function enviarPrevia(forcar) {
+  if (!A || !A.efeitosPrevia || !P || iClipe < 0 || !C()) return;
+  const pedido = CFG.imagem === 'sim' ? pedidoEfeitos(C()) : '';
   if (pedido === ultimaPrevia && !forcar) return;
   ultimaPrevia = pedido;
   A.efeitosPrevia(pedido);
@@ -203,16 +208,22 @@ window.miniaturas = (k, lista) => {
 };
 $('cl-posicao').addEventListener('input', () => { arrastando = true; if (A) A.irPara(+$('cl-posicao').value); });
 $('cl-posicao').addEventListener('change', () => { arrastando = false; if (A) A.irPara(+$('cl-posicao').value); });
-function cortarPelaLinha(qual) {
-  const c = C(), v = +$(qual === 'ini' ? 'cl-ini' : 'cl-fim').value;
+/** Leva o começo ("ini") ou o fim ("fim") da cena c para o ponto v da gravação. Devolve false se nada mudou. */
+function cortarBorda(c, qual, v) {
   const novoIni = qual === 'ini' ? Math.min(v, c.fim - 500) : c.ini;
   const novoFim = qual === 'fim' ? Math.max(v, c.ini + 500) : c.fim;
-  if (novoIni === c.ini && novoFim === c.fim) { desenharLinha(); return; }
-  lembrar();
+  if (novoIni === c.ini && novoFim === c.fim) return false;
+  lembrar('cortar a cena ' + (P.clipes.indexOf(c) + 1) + ' pela borda');
   if (qual === 'ini') { moverTextos(c, novoIni - c.ini, novoFim - novoIni); c.ini = Math.max(0, novoIni); }
   else { c.fim = novoFim; moverTextos(c, 0, novoFim - c.ini); }
   c.desc = '';
-  salvar(); recarregarTocador(0); desenharClipe();
+  salvar();
+  return true;
+}
+function cortarPelaLinha(qual) {
+  const c = C();
+  if (!cortarBorda(c, qual, +$(qual === 'ini' ? 'cl-ini' : 'cl-fim').value)) { desenharLinha(); return; }
+  recarregarTocador(0); desenharClipe();
   anunciar('Cena de ' + falarTempo(c.ini) + ' a ' + falarTempo(c.fim) + ' da gravação: ' + falarTempo(duracaoClipe(c)) + '.');
 }
 $('cl-ini').onchange = () => cortarPelaLinha('ini');
@@ -236,15 +247,16 @@ $('b-ver-projeto').onclick = () => {
   if (!A || !A.tocarProjeto || !P || !P.clipes.length) { anunciar('O projeto ainda não tem cenas.'); return; }
   if (projetoTocandoAgora) { pararProjetoInteiro('Parado.'); return; }
   pararMusica(); pararFaixa();
-  projetoTocandoAgora = true; projetoPausado = false; posProjeto = 0; atualizarMini();
+  const desde = tocarDesde; tocarDesde = 0;
+  projetoTocandoAgora = true; projetoPausado = false; posProjeto = desde; atualizarMini();
   $('b-ver-projeto').textContent = 'Parar o projeto';
   limparErroTocar();
   atualizarPalco();
   A.tocarProjeto(JSON.stringify({
-    formato: P.formato || 'original', altura: 720,
+    formato: P.formato || 'original', altura: 720, inicio: Math.round(desde),
     clipes: clipesParaMontar(P), musica: musicaParaMontar(P), narracao: narracaoParaMontar(P), faixas: faixasParaMontar(P), fundo: P.fundo || null
   }));
-  anunciar('Tocando o projeto inteiro, ' + falarTempo(duracaoProjeto(P)) + '.');
+  anunciar(desde ? 'Tocando a partir de ' + falarTempo(desde) + '.' : 'Tocando o projeto inteiro, ' + falarTempo(duracaoProjeto(P)) + '.');
 };
 window.projetoAcabou = () => pararProjetoInteiro(emendaTocando ? 'Fim da emenda.' : 'Fim do projeto.');
 /**

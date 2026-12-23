@@ -734,6 +734,7 @@ function desenharResultado() {
 
 // ---- mini tocador, embaixo, em todas as abas ----
 let projetoPausado = false, posProjeto = 0;
+let tocarDesde = 0;   // de onde o próximo Tocar começa: a agulha da linha do tempo desenhada (visual.js); sem ela, o começo
 function atualizarMini() {
   const total = P ? duracaoProjeto(P) : 0;
   $('b-mini-tocar').textContent = !projetoTocandoAgora ? 'Tocar' : projetoPausado ? 'Continuar' : 'Pausar';
@@ -745,10 +746,10 @@ function atualizarMini() {
   $('pr-barra').classList.toggle('tocando', projetoTocandoAgora && !projetoPausado);
 }
 $('b-mini-tocar').onclick = () => {
-  if (!projetoTocandoAgora) { pararFaixa(); posProjeto = 0; projetoPausado = false; $('b-ver-projeto').onclick(); atualizarMini(); return; }
+  if (!projetoTocandoAgora) { pararFaixa(); posProjeto = 0; projetoPausado = false; tocarDesde = window.Visual && Visual.ligado() ? Visual.inicioParaTocar() : 0; $('b-ver-projeto').onclick(); atualizarMini(); return; }
   projetoPausado = !projetoPausado;
   if (A && A.pausarProjeto) A.pausarProjeto(projetoPausado);
-  atualizarMini();
+  atualizarMini(); if (window.Visual) Visual.pintar();
   anunciar(projetoPausado ? 'Pausado em ' + falarTempo(posProjeto) + '.' : 'Continuando.');
 };
 $('b-mini-parar').onclick = () => { pararProjetoInteiro('Parado.'); setTimeout(() => $('b-mini-tocar').focus(), 60); };

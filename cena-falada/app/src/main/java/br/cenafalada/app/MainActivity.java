@@ -105,6 +105,7 @@ public class MainActivity extends ComponentActivity {
         ponte = new Ponte(this);
         web.addJavascriptInterface(ponte, "Android");
         palco.raiz.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        pecas = new PecasVisuais(this, palco.raiz, web);
         roda = new RodaAcoes(this, palco.raiz);
         setContentView(palco.raiz);
         // Android 15 desenha atrás da barra de status e da barra de gestos (o Poco X7 Pro tem o furo da câmera no topo):
@@ -417,6 +418,8 @@ public class MainActivity extends ComponentActivity {
     void aprenderBotao(boolean sim) { aprendendo = sim; }
 
     RodaAcoes roda;
+    /** Prévia e linha do tempo do projeto como peças do TalkBack. */
+    PecasVisuais pecas;
     /** Com o foco numa barra da página, os botões de volume andam a barra (roda de ações). */
     volatile boolean volumeDaRoda = false;
 
@@ -440,6 +443,10 @@ public class MainActivity extends ComponentActivity {
                     js("window.botaoControle && window.botaoControle(" + k + ")");
                 }
             }
+            return true;
+        }
+        if (pecas != null && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) && pecas.linhaFocada()) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) pecas.passo(k == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
             return true;
         }
         if (volumeDaRoda && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {

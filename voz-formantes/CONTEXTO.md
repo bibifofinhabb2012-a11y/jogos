@@ -17,5 +17,6 @@ Montar o pacote: `bash voz-formantes/ferramentas/montar.sh <pasta>` (precisa de 
 - "Fanha": estreitadas as larguras dos formantes na cópia (1º em 1,1x, demais 1,2x). A nota do reconhecedor varia bastante entre rodadas, então o julgamento final é de ouvido.
 - A cópia agora corrige o relógio (quadro de 5 ms exatos) e acerta o timbre em traços largos a partir da própria gravação: nota do reconhecedor cerca de 0,9. Isso só vale para copiar gravações, não para as regras de texto.
 - Motor do Eloquence com as mesmas medidas: estoura, a Faísca foi melhor de ouvido.
+- Em andamento: afinação automática das regras pela nota de um reconhecedor de fala (durações de p, t, k, vogais e surdas viraram constantes em pt.py, sem mudar o som ainda).
 - Não recriar o Eloquence inteiro (motor e regras) nem montar voz com recortes dele; seguir com regras próprias.
 - Próximo: ouvir no NVDA; depois transições por par de sons e inclinação por som. Android (Poco) fica para depois: motor C++ como serviço de TTS.

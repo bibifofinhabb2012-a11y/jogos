@@ -113,6 +113,8 @@ def ajustar(ipa):
 
 
 RITMO, TRANSICAO = 0.78, 1.4
+# Duração (ms, velocidade normal): silêncio e estouro de p, t, k; vogais; consoantes surdas.
+FECHO, ESTOURO, TONICA, ATONA, SURDA = 75, 8, 150, 90, 115
 
 
 # Quanto esticar ou encurtar cada consoante.
@@ -128,13 +130,13 @@ def _duracoes(sons):
 			tonica = f.get("_stress") == 1
 		transicao = 35
 		if f.get("_preStopGap"):
-			duracao, transicao = 75, 8
+			duracao, transicao = FECHO, 8
 		elif f.get("_isStop"):
-			duracao, transicao = 8, 1
+			duracao, transicao = ESTOURO, 1
 		elif f.get("_isAfricate"):
 			duracao, transicao = 80, 5
 		elif f.get("_isVowel"):
-			duracao = 150 if tonica else 90
+			duracao = TONICA if tonica else ATONA
 			if i == ultimaVogal and not tonica:
 				duracao = 105
 			if f.get("_tiedFrom"):
@@ -146,7 +148,7 @@ def _duracoes(sons):
 		elif f.get("_isNasal") or f.get("_isLiquid"):
 			duracao = 80
 		elif not f.get("_isVoiced"):
-			duracao, transicao = 115, 30
+			duracao, transicao = SURDA, 30
 		else:
 			duracao = 85
 		if f.get("_isNasal") and f.get("_isVowel"):

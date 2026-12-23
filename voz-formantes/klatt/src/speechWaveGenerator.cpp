@@ -37,7 +37,7 @@ class NoiseGenerator {
 	NoiseGenerator(): lastValue(0.0) {};
 
 	double getNext() {
-		lastValue=((double)rand()/RAND_MAX)+0.75*lastValue;
+		lastValue=((double)rand()/RAND_MAX-0.5)+0.75*lastValue;
 		return lastValue;
 	}
 
@@ -61,25 +61,34 @@ class FrequencyGenerator {
 
 class VoiceGenerator {
 	private:
+	int sampleRate;
 	FrequencyGenerator pitchGen;
 	FrequencyGenerator vibratoGen;
 	NoiseGenerator aspirationGen;
+	double inclinacao; // memória do filtro que tira o brilho áspero
 
 	public:
 	bool glottisOpen;
-	VoiceGenerator(int sr): pitchGen(sr), vibratoGen(sr), aspirationGen(), glottisOpen(false) {};
+	VoiceGenerator(int sr): sampleRate(sr), pitchGen(sr), vibratoGen(sr), aspirationGen(), inclinacao(0), glottisOpen(false) {};
 
 	double getNext(const speechPlayer_frame_t* frame) {
 		double vibrato=(sin(vibratoGen.getNext(frame->vibratoSpeed)*PITWO)*0.06*frame->vibratoPitchOffset)+1;
-		double voice=pitchGen.getNext(frame->voicePitch*vibrato);
+		double fase=pitchGen.getNext(frame->voicePitch*vibrato);
 		double aspiration=aspirationGen.getNext()*0.2;
 		double turbulence=aspiration*frame->voiceTurbulenceAmplitude;
-		glottisOpen=voice>=frame->glottalOpenQuotient;
-		if(!glottisOpen) {
+		// Pulso glotal (modelo KLGLOTT88): derivada do fluxo de ar. A glote fecha de repente e fica fechada.
+		double aberta=frame->glottalOpenQuotient>0?1.0-frame->glottalOpenQuotient:0.56;
+		glottisOpen=fase<aberta;
+		double voice=0;
+		if(glottisOpen) {
+			double x=fase/aberta;
+			voice=(2.0*x)-(3.0*x*x);
+		} else {
 			turbulence*=0.01;
 		}
-		voice=(voice*2)-1;
-		voice+=turbulence;
+		double k=exp(-PITWO*3500.0/sampleRate);
+		inclinacao=(1.0-k)*voice+k*inclinacao;
+		voice=(inclinacao*2.2)+turbulence;
 		voice*=frame->voiceAmplitude;
 		aspiration*=frame->aspirationAmplitude;
 		return aspiration+voice;

@@ -1,5 +1,5 @@
 # Vozes: multiplicadores aplicados sobre cada quadro do motor Klatt.
-BASE = {"cb1_mul": 1.4, "cb2_mul": 1.2, "cb3_mul": 1.2, "cf4": 3600, "cf5": 4100, "glottalOpenQuotient": 0.3, "pa6_mul": 1.3, "fricationAmplitude_mul": 0.65}
+BASE = {"cb1_mul": 1.4, "cb2_mul": 1.35, "cb3_mul": 1.35, "cf4": 3600, "cf5": 4100, "glottalOpenQuotient": 0.44, "pa6_mul": 1.3, "fricationAmplitude_mul": 0.8}
 
 VOZES = {
 	"faisca": ("Faísca", BASE),

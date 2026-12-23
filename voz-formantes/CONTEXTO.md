@@ -7,7 +7,8 @@ Duas versões da mesma voz:
 Montar o pacote: `bash voz-formantes/ferramentas/montar.sh <pasta>` (precisa de mingw-w64 e zip). Áudio de amostra no Linux: `ferramentas/amostra.py` (precisa da biblioteca do motor compilada para Linux, com um `windows.h` de mentira).
 
 ## Estado Atual / Próximo Passo
-- Versão 0.2.0 (só a Klatt): vogais, durações, melodia e timbre ajustados medindo o áudio do Eloquence pt-BR como referência. Nada do motor dele (código ou dados) entra no repositório. Distância acústica (MFCC) caiu de 78 para cerca de 72.
+- Versão 0.3.0 (só a Klatt): fonte de voz trocada de dente de serra para pulso glotal (KLGLOTT88), quadros de 5 ms com cada parâmetro deslizando no seu ritmo (formantes devagar, volume depressa). Distância acústica ao Eloquence: 78 (0.1), 69 (0.2), cerca de 64 (0.3).
+- Ideias vindas do estudo do Eloquence (Wine + interceptação da função de síntese, `ECI` 6.1): quadros de 5 ms, F0 contínuo em declínio, formantes sempre em movimento, 5 formantes em cascata e outros fixos acima. Nenhum código, tabela ou arquivo dele entra no repositório.
 - Áudios gerados no Linux; driver testado só com NVDA simulado.
 - Não testado: instalação e uso no NVDA de verdade (Windows).
-- Próximo: ouvir e apontar o que soa mal. Melhorias possíveis: fonte glotal melhor no motor C++, consoantes (s, x, r, l) e saída em 22 kHz.
+- Próximo: ouvir. Faltam consoantes (s, x, r, l), inclinação espectral por som e um motor sem Python no laço se ficar lento.

@@ -1,0 +1,101 @@
+package br.pokemonacessivel;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.res.AssetManager;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+/** Escolha do jogo. Na primeira vez copia os scripts, os sons e os jogos para a pasta do app. */
+public class MainActivity extends Activity {
+    private static final String[][] JOGOS = {
+            {"Cristal", "cristal.gbc"}, {"Amarelo", "amarelo.gbc"},
+            {"Fire Red (Rojo Fuego)", "rojo.gba"}, {"Esmeralda", "esmeralda.gba"}};
+    private boolean pronto;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        LinearLayout tela = new LinearLayout(this);
+        tela.setOrientation(LinearLayout.VERTICAL);
+        int m = Visual.dp(this, 20);
+        tela.setPadding(m, m, m, m);
+        TextView titulo = new TextView(this);
+        titulo.setText("Pokémon Acessível");
+        titulo.setTextSize(28);
+        titulo.setTextColor(Visual.AMARELO);
+        titulo.setAccessibilityHeading(true);
+        tela.addView(titulo);
+        TextView estado = new TextView(this);
+        estado.setTextColor(0xffffffff);
+        estado.setTextSize(16);
+        estado.setText("Preparando os jogos.");
+        estado.setPadding(0, m / 2, 0, m / 2);
+        estado.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        tela.addView(estado);
+        for (String[] j : JOGOS) {
+            Button bt = Visual.botao(this, j[0], Visual.AZUL);
+            bt.setTextSize(20);
+            bt.setOnClickListener(v -> {
+                if (pronto) startActivity(new Intent(this, JogoActivity.class).putExtra("rom", j[1]).putExtra("nome", j[0]));
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Visual.dp(this, 72));
+            p.topMargin = m / 2;
+            tela.addView(bt, p);
+        }
+        ScrollView r = new ScrollView(this);
+        r.setBackgroundColor(Visual.FUNDO);
+        r.addView(tela);
+        Visual.margens(r);
+        setContentView(r);
+        new Thread(() -> {
+            String s;
+            try {
+                instalar();
+                s = "Escolha o jogo. As falas do jogo são em espanhol.";
+            } catch (IOException e) {
+                s = "Não consegui preparar os arquivos: " + e.getMessage() + ".";
+            }
+            String fim = s;
+            runOnUiThread(() -> {
+                pronto = true;
+                estado.setText(fim);
+            });
+        }).start();
+    }
+
+    private void instalar() throws IOException {
+        String versao;
+        try {
+            versao = String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime);
+        } catch (Exception e) {
+            versao = "?";
+        }
+        if (versao.equals(getPreferences(MODE_PRIVATE).getString("instalado", ""))) return;
+        copiar(getAssets(), "p", new File(getFilesDir(), "p"));
+        getPreferences(MODE_PRIVATE).edit().putString("instalado", versao).apply();
+    }
+
+    private static void copiar(AssetManager a, String de, File para) throws IOException {
+        String[] filhos = a.list(de);
+        if (filhos != null && filhos.length > 0) {
+            para.mkdirs();
+            for (String f : filhos) copiar(a, de + "/" + f, new File(para, f));
+            return;
+        }
+        try (InputStream e = a.open(de); OutputStream s = new FileOutputStream(para)) {
+            byte[] b = new byte[65536];
+            for (int n = e.read(b); n > 0; n = e.read(b)) s.write(b, 0, n);
+        }
+    }
+}

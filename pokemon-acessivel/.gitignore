@@ -1,0 +1,6 @@
+# nada do pacote original nem jogos no repositório (é público)
+build/
+.gradle/
+app/build/
+app/src/main/assets/
+app/src/main/jniLibs/

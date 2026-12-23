@@ -11,4 +11,5 @@ Montar o pacote: `bash voz-formantes/ferramentas/montar.sh <pasta>` (precisa de 
 - A distância MFCC quase não mudou (frases cerca de 80); o julgamento é de ouvido.
 - Como se mede: Eloquence `ECI` 6.1 em Wine com tela virtual (xvfb) e sem rede; decompilação com Ghidra, só na área temporária. Nada dele entra no repositório. Ao varrer parâmetros, usar PYTHONDONTWRITEBYTECODE=1.
 - Não testado: instalação e uso no NVDA de verdade (Windows).
+- Teste cruzado feito (fora do repositório): quadros do Eloquence no motor Faísca e quadros da Faísca no sintetizador dele, via gancho no host Wine. Aguardando o ouvido para decidir se o próximo passo é o motor ou as regras.
 - Próximo: ouvir no NVDA; depois transições por par de sons e inclinação por som. Android (Poco) fica para depois: motor C++ como serviço de TTS.

@@ -1700,6 +1700,12 @@
   </div>
   <label class="marca" id="ic-sacudir-caixa"><input type="checkbox" id="ic-sacudir"> Sacudir o celular joga as moedas</label>
   <label class="marca"><input type="checkbox" id="ic-modo-partes"> Leitura em partes (experimental)</label>
+  <div id="ic-livro-caixa" hidden>
+    <p class="ajuda">Se você tem o I Ching-VOX, do DOSVOX, pode carregar o zip dele. Os textos ficam só neste aparelho.</p>
+    <button id="ic-livro-escolher">Carregar o zip do meu I Ching-VOX</button>
+    <button id="ic-livro-apagar" hidden>Apagar os textos deste aparelho</button>
+    <input type="file" id="ic-livro-arquivo" accept=".zip,application/zip" hidden>
+  </div>
   <button class="principal" id="ic-jogar">Jogar as moedas: linha 1 de 6</button>
   <h3 id="ic-linhas-titulo" hidden>Linhas jogadas, de baixo para cima</h3>
   <ol id="ic-linhas" class="lista"></ol>
@@ -1713,6 +1719,13 @@
       <button id="ic-p-cons">Conselhos</button>
       <button id="ic-p-rumo">Para onde vai</button>
       <button id="ic-p-tudo">Ouvir tudo</button>
+      <div id="ic-livro-botoes" hidden>
+        <h4>Do meu livro</h4>
+        <label class="marca"><input type="checkbox" id="ic-livro-explica"> Com a explicação</label>
+        <button id="ic-l-sit">Julgamento e Imagem</button>
+        <button id="ic-l-cons">Linhas do livro</button>
+        <button id="ic-l-rumo">Para onde vai, no livro</button>
+      </div>
       <div id="ic-parte-texto"></div>
     </div>
     <button id="ic-mandar">Mandar a imagem e o texto</button>
@@ -1958,6 +1971,7 @@
 <script src="iching-dados.js"></script>
 <script src="iching-linhas.js"></script>
 <script src="iching.js"></script>
+<script src="iching-livro.js"></script>
 <script src="calculos-dados.js"></script>
 <script src="calculos.js"></script>
 <script src="vendor/astronomy.browser.min.js"></script>

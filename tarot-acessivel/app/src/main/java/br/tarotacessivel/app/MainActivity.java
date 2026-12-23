@@ -41,7 +41,8 @@ import java.util.List;
  * As fotos dos baralhos feitos no app ficam em files/baralhos/ e são servidas em https://tarot.local/meus/.
  */
 public class MainActivity extends ComponentActivity {
-    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, ESCOLHER_ARTE = 4, ESCOLHER_SOM = 5, RESTAURAR = 6, ABRIR_PDF = 7, ABRIR_DIARIO = 8, PEDIDO_CAMERA = 20, PEDIDO_OUTRA = 21;
+    static final int FOTO_CAMERA = 1, FOTOS_GALERIA = 2, ABRIR_BARALHO = 3, ESCOLHER_ARTE = 4, ESCOLHER_SOM = 5, RESTAURAR = 6, ABRIR_PDF = 7, ABRIR_DIARIO = 8, ESCOLHER_DA_PAGINA = 9, PEDIDO_CAMERA = 20, PEDIDO_OUTRA = 21;
+    private android.webkit.ValueCallback<Uri[]> escolhaDaPagina;
     static final String AUTORIDADE = "br.tarotacessivel.app.arquivos";
 
     WebView web;
@@ -146,6 +147,17 @@ public class MainActivity extends ComponentActivity {
         });
         // microfone e câmera para a chamada com o consulente (WebRTC na página): pede ao Android e libera para a página
         web.setWebChromeClient(new WebChromeClient() {
+            // <input type="file"> da página (hoje: o zip do I Ching-VOX)
+            @Override
+            @SuppressWarnings("deprecation")
+            public boolean onShowFileChooser(WebView w, android.webkit.ValueCallback<Uri[]> resposta, FileChooserParams p) {
+                if (escolhaDaPagina != null) escolhaDaPagina.onReceiveValue(null);
+                escolhaDaPagina = resposta;
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try { startActivityForResult(i, ESCOLHER_DA_PAGINA); }
+                catch (Exception e) { escolhaDaPagina = null; return false; }
+                return true;
+            }
             @Override
             public void onPermissionRequest(PermissionRequest p) {
                 runOnUiThread(() -> {
@@ -427,7 +439,10 @@ public class MainActivity extends ComponentActivity {
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
-        if (pedido == FOTO_CAMERA) {
+        if (pedido == ESCOLHER_DA_PAGINA) {
+            if (escolhaDaPagina != null) escolhaDaPagina.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, dados));
+            escolhaDaPagina = null;
+        } else if (pedido == FOTO_CAMERA) {
             File f = arquivoCamera();
             if (resultado == RESULT_OK && f.exists() && f.length() > 0) {
                 Fotos.daCamera(this, fotoBaralho, fotoCarta, f);

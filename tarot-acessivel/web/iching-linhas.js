@@ -283,7 +283,7 @@ const IC_LINHAS = [
    "Persistir no combate aos problemas traz boa sorte.",
    "Carregar muito e ainda fazer pose atrai ladrões. Persistir assim humilha.",
    "Solte o que prende você. Os amigos chegam e confiam.",
-   "Quem tem estatura se solta: bom. Confie no pequeno.",
+   "Quem tem estatura se solta por inteiro: bom. Assim até quem duvidava vê que é para valer.",
    "Um tiro certeiro: você resolve o problema de vez. Tudo favorece."],
   // 41 A Diminuição
   ["Termine o trabalho com pressa: sem erro. Pense no quanto reduzir.",
@@ -291,7 +291,7 @@ const IC_LINHAS = [
    "Entre três, um sai; quem fica à parte acha companhia.",
    "Reduzir o que adoece traz logo alegria. Sem erro.",
    "Alguém lhe dá algo valioso e não se pode recusar. Muito bom.",
-   "Sem reduzir, aumenta: sem erro. Persistir é bom. Não avance mais."],
+   "Sem reduzir ninguém, você aumenta: sem erro. Persistir é bom, vale empreender, e aparece quem ajude."],
   // 42 O Aumento
   ["Boa hora para algo grande. Muito bom, sem erro.",
    "Alguém lhe dá algo valioso e não dá para recusar. Persistir é bom.",
@@ -428,7 +428,7 @@ const IC_LINHAS = [
   // 61 A Verdade Interior
   ["Chegar com preparo é bom. Se houver outra intenção, não há paz.",
    "Quem chama no escuro recebe resposta. Partilhe o que tem.",
-   "Você encontra quem se opõe a você e oscila entre cantar e chorar.",
+   "Você encontra alguém à sua altura, e o ânimo oscila: ora canta, ora chora.",
    "A lua quase cheia: você perde o par. Sem erro.",
    "Sinceridade que prende: sem erro.",
    "O canto sobe ao céu: persistir traz azar."],

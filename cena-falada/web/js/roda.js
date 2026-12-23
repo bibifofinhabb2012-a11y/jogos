@@ -57,7 +57,9 @@
   window.rodaVolume = dir => { const b = barraFocada(); if (b) mudar(b, dir); };
 
   // ---- Tela limpa: o que se usa de vez em quando sai da tela e entra aqui. Sem o botão Ações, tudo volta para a tela ----
-  const limpa = () => ligada() && !!CFG.limpa;
+  // no modo enxuto (enxuto.js), a tela do projeto tem o botão Ações dela: aqui a roda e o recolhimento não valem
+  const enxuta = () => telaAtual === 'projeto' && !!window.Enxuto && Enxuto.ligado();
+  const limpa = () => ligada() && !!CFG.limpa && !enxuta();
   // cada botão ocasional e o título que recebe o foco no lugar dele quando está recolhido
   const OCASIONAIS = { 'b-multi-cenas': 'h-linha', 'b-lista-falada': 'h-linha', 'b-aud-ferramentas': 'h-audio', 'b-emendas': 'h-video', 'b-emenda-ant': 't-clipe', 'b-emenda-prox': 't-clipe' };
   for (const [id, titulo] of Object.entries(OCASIONAIS)) {
@@ -176,7 +178,7 @@
   let ultimoEnvio = '';
   function aplicar() {
     // fora das telas da roda, ou com qualquer janela aberta, o botão some (não pode cobrir diálogo)
-    const mostra = ligada() && TELAS.includes(telaAtual) && !document.querySelector('dialog[open]');
+    const mostra = ligada() && TELAS.includes(telaAtual) && !enxuta() && !document.querySelector('dialog[open]');
     document.body.classList.toggle('roda-pagina', mostra && !nativa);
     document.body.classList.toggle('roda-esq', !!CFG.rodaEsq);
     document.body.classList.toggle('tela-limpa', limpa());
@@ -203,7 +205,7 @@
   setInterval(() => { try { aplicar(); } catch (e) { console.error(e); } }, 700);
 
   window.Roda = {
-    abrir,
+    abrir, aplicar,
     acoes: () => acoesAgora().map(a => ({ id: a.id, nome: a.nome })),
     /** Chamado pelo botão nativo (menu de ações do TalkBack). */
     fazer: id => { const a = acoesAgora().find(x => x.id === id); if (a) a.fazer(); else anunciar('Essa ação não está mais disponível aqui.'); }

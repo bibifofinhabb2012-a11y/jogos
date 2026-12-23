@@ -14,7 +14,8 @@ function janelaAcoes(titulo, acoes, aoFechar) {
   }
   const volta = fechar(() => { if (aoFechar) aoFechar(); });
   $('ap-cancelar').onclick = volta;
-  d.onclose = volta;
+  // o aviso de fechamento chega atrasado: se uma opção já abriu outra lista nesta janela, ele é da lista anterior
+  d.onclose = () => { if (!d.open) volta(); };
   if (!d.open) d.showModal();
   setTimeout(() => $('ap-titulo').focus(), 60);
 }
@@ -147,7 +148,7 @@ function tirarFaixa(k, dentro) {
 
 // ---------- o projeto, da barra de baixo ----------
 $('b-pr-acoes').onclick = () => janelaAcoes('Ações do projeto ' + P.nome, [
-  ['Tocar o projeto inteiro, com música, fundo e efeitos', () => { if (projetoTocandoAgora) anunciar('Já está tocando.'); else { if (window.Visual && Visual.ligado()) Visual.ir(0); $('b-mini-tocar').click(); } }],
+  ['Tocar o projeto inteiro, com música, fundo e efeitos', () => { if (projetoTocandoAgora) anunciar('Já está tocando.'); else { if (window.Visual && Visual.ativo()) Visual.ir(0); $('b-mini-tocar').click(); } }],
   ['Exportar o vídeo', () => $('b-pr-exportar').click()],
   ['Onde estou? (projeto, aba, quanto dá para desfazer)', () => ondeEstou()],
   ['Abrir o cursor do projeto, com som', () => $('b-cursor-projeto').click()],

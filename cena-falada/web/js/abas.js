@@ -746,7 +746,7 @@ function atualizarMini() {
   $('pr-barra').classList.toggle('tocando', projetoTocandoAgora && !projetoPausado);
 }
 $('b-mini-tocar').onclick = () => {
-  if (!projetoTocandoAgora) { pararFaixa(); posProjeto = 0; projetoPausado = false; tocarDesde = window.Visual && Visual.ligado() ? Visual.inicioParaTocar() : 0; $('b-ver-projeto').onclick(); atualizarMini(); return; }
+  if (!projetoTocandoAgora) { pararFaixa(); posProjeto = 0; projetoPausado = false; tocarDesde = window.Visual && Visual.ativo() ? Visual.inicioParaTocar() : 0; $('b-ver-projeto').onclick(); atualizarMini(); return; }
   projetoPausado = !projetoPausado;
   if (A && A.pausarProjeto) A.pausarProjeto(projetoPausado);
   atualizarMini(); if (window.Visual) Visual.pintar();

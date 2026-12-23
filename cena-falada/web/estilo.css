@@ -256,3 +256,35 @@ html.com-linha body.com-icones .abas [role=tab][data-icone]::before { font-size:
 html.com-linha #tela-projeto > p { margin: 4px 0; }
 @media (orientation: landscape) and (min-width: 600px) { html.com-linha #aviso-visivel { left: calc(52% + 12px); } }
 input[type=checkbox] { flex-shrink: 0; }
+
+/* ---------- modo enxuto (enxuto.js): tudo aqui só vale com body.enxuto ---------- */
+body.enxuto #pr-resumo, body.enxuto #pr-abas, body.enxuto #b-voltar-projeto, body.enxuto #pr-barra .mini, body.enxuto #pr-barra .linha { display: none; }
+body.enxuto:not(.enxuto-painel) #tela-projeto .painel, body.enxuto:not(.enxuto-painel) #en-fechar { display: none; }
+body.enxuto-painel #en, body.enxuto-painel #pr-barra { display: none; }
+body.enxuto #tela-projeto:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100vh - 12px); }
+html.com-linha body.enxuto #tela-projeto { min-height: 0; }
+body.enxuto main:has(#tela-projeto:not([hidden])) { padding-bottom: 0; }
+body.enxuto #tela-projeto > * { flex-shrink: 0; }
+body.enxuto #t-projeto { overflow-wrap: anywhere; }
+body.enxuto #pr-barra { margin-top: auto; }
+#en { display: grid; grid-template-columns: minmax(64px, 20%) minmax(0, 1fr) minmax(64px, 20%); grid-template-areas: "volta linha avanca" "item item item"; gap: 12px 8px; margin: 4px 0 16px; }
+#en-voltar { grid-area: volta; } #en-avancar { grid-area: avanca; } #en-item { grid-area: item; } #en-linha { grid-area: linha; }
+#en-voltar, #en-avancar { margin: 0; padding: 6px 2px; min-height: 96px; text-align: center; font-size: 0.95rem; font-weight: 600; }
+#en-linha { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 96px; padding: 8px 10px; border: 2px solid var(--destaque); border-radius: 14px; background: var(--campo); cursor: pointer; }
+#en-barra { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; pointer-events: none; }
+#en-linha:focus-within { outline: 3px solid var(--destaque); outline-offset: 3px; }
+#en-desenho { position: relative; display: flex; gap: 2px; height: 34px; }
+#en-desenho span { flex: 1 1 0; min-width: 3px; overflow: hidden; border-radius: 6px; padding-left: 5px; background: #34405f; color: #fff; font-size: 0.75rem; line-height: 34px; }
+#en-desenho span.foto { background: #2f5a4b; }
+#en-desenho span.sel { box-shadow: inset 0 0 0 2px var(--destaque); }
+#en-desenho i { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--texto); box-shadow: 0 0 0 1px var(--fundo); }
+#en-texto { font-size: 0.85rem; line-height: 1.25; color: var(--texto); font-variant-numeric: tabular-nums; }
+#en-item { margin: 0; min-height: 76px; border-left: 5px solid var(--destaque); font-size: 1.05rem; }
+#en-fixos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#en-fixos button { margin: 4px 0 2px; padding: 8px 1px; min-height: 68px; text-align: center; font-size: 0.85rem; font-weight: 600; }
+body.com-icones #en-fixos button[data-icone]::before { display: block; width: auto; margin: 0 0 2px; font-size: 1.25rem; line-height: 1.2; color: var(--destaque); }
+/* com o desenho grande da linha em cima, a daqui mostra só o texto */
+html.com-linha body.enxuto #en-desenho { display: none; }
+html.com-linha body.enxuto #en { margin: 0 0 8px; gap: 8px; }
+html.com-linha body.enxuto #en-linha, html.com-linha body.enxuto #en-voltar, html.com-linha body.enxuto #en-avancar { min-height: 72px; }
+:root[data-tema="contraste"] #en-desenho span { background: #000; border: 1px solid #fff; }

@@ -1269,6 +1269,9 @@
   <label class="marcar"><input type="checkbox" id="cf-roda-esq"> Botão Ações do lado esquerdo</label>
   <label class="marcar"><input type="checkbox" id="cf-limpa"> Tela limpa: na tela fica só o que se usa toda hora; o resto vai para o botão Ações</label>
   <p class="ajuda">No TalkBack, as ações da tela ficam no menu de ações do botão. Tocando nele, abre a mesma lista em círculo. Com o foco numa barra, os botões de volume mudam o valor.</p>
+  <h2>Modo enxuto</h2>
+  <label class="marcar"><input type="checkbox" id="cf-enxuto"> Modo enxuto na tela do projeto (experimental)</label>
+  <p class="ajuda">Troca as abas por uma linha do tempo falante e quatro botões: Tocar, Adicionar, Exportar e Ações. Os projetos são os mesmos, e dá para desligar quando quiser. Está explicado em Como usar.</p>
   <h2>Gravação</h2>
   <label for="cf-qualidade">Qualidade da gravação</label>
   <select id="cf-qualidade">
@@ -1351,6 +1354,10 @@
   <h1 id="t-ajuda" tabindex="-1">Como usar</h1>
   <h2>Para quem enxerga ou enxerga pouco</h2>
   <p>Em Configurações, Aparência: imagem da câmera e das cenas na tela, cores (escuro, claro ou alto contraste), tamanho da letra (soma com o do Android), explicações nas telas e desenhos nos botões. Com a imagem ligada, a câmera mostra uma moldura que fica verde com o enquadramento bom, amarela com o rosto fora do centro e vermelha sem rosto, escuro ou celular torto, e a frase do guia por cima. Tocar na imagem foca ali; dois dedos dão zoom. Na cena, aparecem fotos ao longo do vídeo e três barras: posição, começo e fim (arrastar corta). Os efeitos aparecem no vídeo enquanto toca, e "Tocar o projeto inteiro" mostra tudo junto, com música e fundo. Quando o celular tem leitor de tela ligado na primeira vez que o app abre, a imagem começa desligada; quando não tem, começa ligada e o guia passa a ser só na tela.</p>
+  <h2 id="h-enxuto" tabindex="-1">Modo enxuto (experimental)</h2>
+  <p>Ligue em Configurações, Modo enxuto. Só a tela do projeto muda. De cima para baixo: o nome do projeto, a linha do tempo, o item que está embaixo da agulha, Voltar e Avançar, e os botões Tocar, Adicionar, Exportar e Ações.</p>
+  <p>Linha do tempo: com o foco nela, os botões de volume andam um passo, e deslizar um dedo para cima ou para baixo também. Não precisa arrastar. O passo começa em "cena"; no menu de ações do TalkBack, Aumentar o passo e Diminuir o passo vão de 100 milésimos a 1 minuto, cena e marcador. Cada passo toca um pedacinho do som. Toque duas vezes na linha, ou no item, para ver o que dá para fazer com ele. No computador: setas andam, mais e menos mudam o passo, Enter abre as opções.</p>
+  <p>Adicionar coloca no ponto da agulha. Para pôr no fim, avance até ouvir "Fim do vídeo". Ações começa com Desfazer e Repetir, e guarda todo o resto em grupos. Lá também fica Sair do modo enxuto.</p>
   <h2>Fotos</h2>
   <p>"Tirar fotos", no início, abre a câmera em modo foto, com o mesmo guia de enquadramento, temporizador, lanterna (que vira flash: ligada, automática ou desligada) e controle Bluetooth. Na tela da câmera, "Mudar para vídeo" e "Mudar para fotos" trocam de modo. Cada foto vai direto para a galeria, na pasta Imagens, Linear Video, e o app pode descrever cada uma logo depois: quem aparece, se tem gente cortada ou de olhos fechados, se ficou tremida, a luz. Em "Minhas fotos" dá para editar: formato (quadrado, retrato do Instagram, stories, horizontal) com o rosto maior no centro, aproximar, girar, espelhar, filtro, brilho, contraste, nitidez e texto. A edição nunca muda a original: "Guardar uma cópia editada" coloca outra foto na galeria. Também dá para editar fotos que já estavam na galeria.</p>
   <h2>Foto no meio do vídeo</h2>
@@ -1436,5 +1443,6 @@
 <script src="js/comeco.js"></script>
 <script src="js/roda.js"></script>
 <script src="js/visual.js"></script>
+<script src="js/enxuto.js"></script>
 </body>
 </html>

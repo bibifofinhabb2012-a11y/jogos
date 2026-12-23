@@ -49,7 +49,7 @@ let cursorProjetoFoco = 'b-cursor-projeto';
 function abrirCursorProjeto(foco) {
   if (!A || !A.abrirCursorProjeto) { anunciar('O cursor do projeto só existe no app instalado.'); return; }
   if (!P || !P.clipes.length) { anunciar('O projeto ainda não tem cenas.'); return; }
-  const pos = projetoTocandoAgora ? posProjeto : window.Visual && Visual.ligado() ? Visual.posicao() : 0;
+  const pos = projetoTocandoAgora ? posProjeto : window.Visual && Visual.ativo() ? Visual.posicao() : 0;
   if (projetoTocandoAgora) pararProjetoInteiro();
   pararFaixa(); pararMusica();
   cursorProjetoFoco = foco || 'b-cursor-projeto';
@@ -133,7 +133,7 @@ window.cursorProjetoAcao = (acao, p) => {
 window.cursorProjetoFechou = pos => {
   if (telaAtual !== 'projeto' || !P) return;
   desenharProjeto();
-  if (window.Visual && Visual.ligado()) Visual.ir(+pos || 0);
+  if (window.Visual && Visual.ativo()) Visual.ir(+pos || 0);
   anunciar('De volta ao projeto. O cursor estava aos ' + falarTempo(+pos || 0) + '.');
   setTimeout(() => { const b = $(cursorProjetoFoco); if (b && !b.hidden) b.focus(); }, 350);
 };

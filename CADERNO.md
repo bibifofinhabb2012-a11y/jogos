@@ -207,6 +207,12 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - O celular fala na hora marcada.
 - **Caderno por voz** (anotada em 24/12/2026)
   - Manda uma ideia do PC ou do celular e ela entra na lista do projeto. Ideia favorita.
+- **Caderno com lembrete** (anotada em 24/12/2026)
+  - A ideia anotada volta a ser falada no dia marcado.
+- **Ouvir o caderno** (anotada em 24/12/2026)
+  - O NVDA lê as ideias por app, sem abrir arquivo.
+- **Marcar prioridade** (anotada em 24/12/2026)
+  - "Essa primeiro" sobe a ideia para o topo da fila de implementação.
 
 ### Argus
 

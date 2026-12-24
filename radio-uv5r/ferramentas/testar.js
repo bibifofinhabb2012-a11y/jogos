@@ -1,0 +1,91 @@
+// Testa a leitura, a edição e a gravação contra o rádio de mentira. Uso: node radio-uv5r/ferramentas/testar.js
+const assert = require('assert');
+const Radio = require('../web/radio.js');
+const { novoRadio, novaPorta } = require('./radio_falso.js');
+Radio.config.pausa = 0;
+
+const canal = (x) => Object.assign({ nome: 'Teste', rx: 145500000, modoTx: 'igual', desloc: 0, tomTx: 'nenhum', tomRx: 'nenhum', potencia: 0, estreito: false, varrer: true }, x);
+const CASOS = [
+  canal({}),
+  canal({ nome: 'RPT', rx: 439975000, modoTx: 'menos', desloc: 5000000, tomTx: '88.5', potencia: 1, estreito: true, varrer: false }),
+  canal({ nome: 'DCS', rx: 146520000, modoTx: 'mais', desloc: 600000, tomTx: 'D023N', tomRx: 'D754I' }),
+  canal({ nome: 'SPLIT', rx: 145000000, modoTx: 'outra', desloc: 435000000, tomRx: '254.1' }),
+  canal({ nome: 'ESCUTA', rx: 162550000, modoTx: 'bloqueada' }),
+];
+
+(async () => {
+  let feitos = 0;
+  for (const tipo of ['classico', 'rm', 'mini', 'plus']) {
+    const radio = novoRadio(tipo), porta = novaPorta(radio);
+    const lido = await Radio.ler(porta, tipo === 'plus' ? 'plus' : 'auto');
+    assert.strictEqual(lido.familia, tipo === 'classico' ? 'classico' : 'novo', tipo);
+    if (tipo === 'mini') assert.strictEqual(lido.modeloNovo, 'mini');
+
+    const editado = Radio.copia(lido);
+    CASOS.forEach((c, n) => { assert.strictEqual(Radio.conferir(editado, c), '', tipo + ' ' + c.nome); Radio.porCanal(editado, n + 1, c); });
+    CASOS.forEach((c, n) => {
+      const volta = Radio.lerCanal(editado, n + 1);
+      assert.deepStrictEqual(volta, Object.assign({}, c, { nome: tipo === 'classico' ? c.nome.toUpperCase() : c.nome }), tipo + ' ' + c.nome);
+    });
+
+    let copiaSalva = null;
+    const antes = radio.mem.slice();
+    const r = await Radio.gravar(porta, editado, null, (a) => { copiaSalva = a; assert.strictEqual(radio.gravacoes.length, 0, 'backup antes de gravar'); });
+    assert(r.mudou && copiaSalva, tipo);
+    assert.deepStrictEqual(Radio.lerCanal(r.lido, 2), Radio.lerCanal(editado, 2), tipo);
+    if (tipo === 'classico') {
+      // ajustes e calibração intocados
+      assert(radio.gravacoes.every((e) => e < 0x800 || (e >= 0x1000 && e < 0x1800) || (e >= 0x1FC0 && e < 0x1FD0)), 'gravou fora da área permitida');
+      assert.deepStrictEqual(radio.mem.slice(0x800, 0x1000), antes.slice(0x800, 0x1000));
+      assert.deepStrictEqual(Radio.limites(r.lido), { vhf: { de: 136, ate: 174, liga: true }, uhf: { de: 400, ate: 480, liga: true } });
+      const aberto = Radio.copia(r.lido);
+      Radio.porLimites(aberto, Radio.limitesAbertos(aberto));
+      await Radio.gravar(porta, aberto);
+      assert.deepStrictEqual(Array.from(radio.mem.slice(0x1FC0, 0x1FCA)), [1, 0x01, 0x30, 0x01, 0x76, 1, 0x04, 0x00, 0x05, 0x20]);
+      assert.throws(() => Radio.porLimites(aberto, { vhf: { de: 100, ate: 176, liga: true }, uhf: { de: 400, ate: 520, liga: true } }), /precisa ficar/);
+    }
+
+    // apagar e restaurar pelo backup
+    const apagado = Radio.copia(r.lido);
+    Radio.porCanal(apagado, 1, null);
+    assert.strictEqual(Radio.lerCanal(apagado, 1), null);
+    await Radio.gravar(porta, apagado);
+    await Radio.gravar(porta, Radio.abrirBackup(Radio.backup(r.lido)));
+    const fim = await Radio.ler(porta, tipo);
+    assert.deepStrictEqual(Radio.lerCanal(fim, 1), Radio.lerCanal(editado, 1), tipo + ' restaurar');
+    assert.strictEqual((await Radio.gravar(porta, fim)).mudou, false);
+    feitos++;
+    console.log('ok', tipo);
+  }
+
+  // ordem dos tons na memória (conferida com o CHIRP): ouvir primeiro, transmitir depois
+  const t = await Radio.ler(novaPorta(novoRadio('classico')), 'classico');
+  Radio.porCanal(t, 0, canal({ tomTx: '88.5', tomRx: '100.0' }));
+  assert.deepStrictEqual(Array.from(t.imagem.slice(16, 20)), [0xE8, 0x03, 0x75, 0x03]);
+
+  // avião: transmissão sempre bloqueada
+  const d = await Radio.ler(novaPorta(novoRadio('rm')), 'rm');
+  Radio.porCanal(d, 0, canal({ rx: 121500000 }));
+  assert.strictEqual(Radio.lerCanal(d, 0).modoTx, 'bloqueada');
+  assert.notStrictEqual(Radio.conferir(d, canal({ rx: 90000000 })), '');
+
+  // ajuste mudado no rádio depois da leitura não é desfeito pela gravação
+  const radio = novoRadio('rm'), porta = novaPorta(radio);
+  const velho = await Radio.ler(porta, 'rm');
+  radio.mem[0x9000] = 7;
+  Radio.porCanal(velho, 0, canal({}));
+  await Radio.gravar(porta, velho);
+  assert.strictEqual(radio.mem[0x9000], 7);
+
+  // modelo errado: canais embaralhados são recusados, não mostrados
+  const cheio = novoRadio('plus');
+  const bom = await Radio.ler(novaPorta(cheio), 'plus');
+  for (let n = 0; n < 8; n++) Radio.porCanal(bom, n, canal({ rx: 145500000 + n * 12500 }));
+  await Radio.gravar(novaPorta(cheio), bom);
+  await assert.rejects(Radio.ler(novaPorta(cheio), 'auto'), /embaralhados/);
+
+  // rádio desligado: erro que explica
+  const mudo = novaPorta({ reiniciar() {}, receber: () => [] });
+  await assert.rejects(Radio.ler(mudo, 'auto'), /Nenhum modelo conhecido.*desligado/);
+  console.log(`Tudo certo: ${feitos} famílias, leitura, edição, gravação, faixas e restauração.`);
+})().catch((e) => { console.error(e); process.exit(1); });

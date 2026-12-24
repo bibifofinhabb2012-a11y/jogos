@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<title>Rádio Acessível</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <section class="tela" id="tela-inicio">
+    <h1 tabindex="-1">Rádio Acessível</h1>
+    <p>Para rádios Baofeng ligados pelo cabo de programação.</p>
+    <p>Antes de ler: desligue o rádio, encaixe o plugue até o fim, ligue o rádio e aumente o volume.</p>
+    <label for="modelo">Modelo do rádio</label>
+    <select id="modelo">
+      <option value="auto">Descobrir sozinho</option>
+      <option value="classico">UV-5R clássico, F8HP ou UV-82</option>
+      <option value="rm">UV-5RM, UV-5RH ou UV-17Pro</option>
+      <option value="mini">UV-5R Mini</option>
+      <option value="plus">UV-5RM Plus</option>
+    </select>
+    <button type="button" id="bt-ler" class="principal">Ler o rádio</button>
+    <button type="button" id="bt-abrir">Abrir um backup</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    <div id="novidade" hidden>
+      <p id="novidade-texto"></p>
+      <button type="button" id="bt-atualizar">Baixar e instalar a atualização</button>
+    </div>
+    <label for="tema">Aparência</label>
+    <select id="tema">
+      <option value="escuro">Escura</option>
+      <option value="claro">Clara</option>
+      <option value="contraste">Alto contraste</option>
+    </select>
+  </section>
+
+  <section class="tela" id="tela-radio" hidden>
+    <h1 tabindex="-1">Meu rádio</h1>
+    <p id="resumo"></p>
+    <button type="button" id="bt-gravar" class="principal">Gravar no rádio</button>
+    <button type="button" id="bt-salvar">Salvar backup agora</button>
+    <button type="button" id="bt-novo">Criar canal no primeiro espaço vazio</button>
+    <button type="button" id="bt-aviao" hidden>Criar canais de aviação</button>
+    <button type="button" id="bt-limites" hidden>Desbloquear faixas</button>
+    <button type="button" id="bt-inicio">Voltar ao início</button>
+    <h2>Canais</h2>
+    <label for="busca">Procurar canal por nome, número ou frequência</label>
+    <input type="search" id="busca" autocomplete="off">
+    <p id="contagem"></p>
+    <ul id="canais"></ul>
+  </section>
+
+  <section class="tela" id="tela-canal" hidden>
+    <h1 tabindex="-1" id="titulo-canal">Canal</h1>
+    <form id="form-canal" novalidate>
+      <label for="c-nome">Nome</label>
+      <input id="c-nome" autocomplete="off">
+      <label for="c-rx">Frequência de recepção, em megahertz</label>
+      <input id="c-rx" inputmode="decimal" autocomplete="off">
+      <label for="c-modo">Transmissão</label>
+      <select id="c-modo">
+        <option value="igual">Na mesma frequência</option>
+        <option value="mais">Repetidora, somando o deslocamento</option>
+        <option value="menos">Repetidora, subtraindo o deslocamento</option>
+        <option value="outra">Em outra frequência</option>
+        <option value="bloqueada">Bloqueada, só escutar</option>
+      </select>
+      <div id="campo-desloc">
+        <label for="c-desloc" id="rotulo-desloc">Deslocamento, em megahertz</label>
+        <input id="c-desloc" inputmode="decimal" autocomplete="off">
+      </div>
+      <label for="c-tomtx">Tom ao transmitir</label>
+      <select id="c-tomtx"></select>
+      <label for="c-tomrx">Tom para ouvir</label>
+      <select id="c-tomrx"></select>
+      <label for="c-potencia">Potência</label>
+      <select id="c-potencia"></select>
+      <label for="c-largura">Largura</label>
+      <select id="c-largura">
+        <option value="largo">Larga</option>
+        <option value="estreito">Estreita</option>
+      </select>
+      <label class="caixa"><input type="checkbox" id="c-varrer"> Entra na varredura</label>
+      <button type="submit" class="principal">Guardar canal</button>
+      <button type="button" id="bt-apagar">Apagar canal</button>
+      <button type="button" id="bt-cancelar">Voltar sem mudar</button>
+    </form>
+  </section>
+
+  <section class="tela" id="tela-limites" hidden>
+    <h1 tabindex="-1">Faixas do rádio</h1>
+    <p>Atenção: transmitir fora da faixa de radioamador é infração na Anatel e pode atrapalhar serviço de emergência. Escutar é outra coisa.</p>
+    <p>Este rádio só recebe em FM. Alargar a faixa não faz ouvir avião.</p>
+    <form id="form-limites" novalidate>
+      <fieldset>
+        <legend>VHF, em megahertz</legend>
+        <label for="v-de">VHF começa em</label><input id="v-de" inputmode="numeric">
+        <label for="v-ate">VHF termina em</label><input id="v-ate" inputmode="numeric">
+      </fieldset>
+      <fieldset>
+        <legend>UHF, em megahertz</legend>
+        <label for="u-de">UHF começa em</label><input id="u-de" inputmode="numeric">
+        <label for="u-ate">UHF termina em</label><input id="u-ate" inputmode="numeric">
+      </fieldset>
+      <button type="button" id="bt-abrirfaixas">Preencher com o máximo do aparelho</button>
+      <button type="button" id="bt-fabrica">Preencher com o que estava quando li</button>
+      <button type="submit" class="principal">Guardar faixas</button>
+      <button type="button" id="bt-voltar-limites">Voltar sem mudar</button>
+    </form>
+  </section>
+
+  <section class="tela" id="tela-confirmar" hidden>
+    <h1 tabindex="-1">Confirmar gravação</h1>
+    <ul id="mudancas"></ul>
+    <p>Antes de gravar, o app lê o rádio e salva um backup. Não desligue o rádio nem puxe o cabo.</p>
+    <button type="button" id="bt-sim" class="principal">Gravar agora</button>
+    <button type="button" id="bt-nao">Não gravar</button>
+  </section>
+
+  <progress id="barra" max="100" value="0" hidden aria-label="Andamento"></progress>
+</main>
+<script src="radio.js"></script>
+<script src="porta.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        // usb-serial-for-android (drivers dos cabos CH340, PL2303, FTDI, CP210x) só existe no JitPack
+        maven { url 'https://jitpack.io' }
+    }
+}
+rootProject.name = "RadioAcessivel"
+include ':app'

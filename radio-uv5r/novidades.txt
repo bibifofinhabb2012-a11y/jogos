@@ -1,0 +1,1 @@
+Versão 0.1. A primeira versão do Rádio Acessível. Lê o rádio Baofeng pelo cabo de programação, salva backup, edita os canais, desbloqueia faixas no UV-5R clássico, cria canais de aviação nos modelos que ouvem avião e grava conferindo.

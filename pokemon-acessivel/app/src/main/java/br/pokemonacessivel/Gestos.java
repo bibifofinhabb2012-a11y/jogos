@@ -12,7 +12,11 @@ final class Gestos extends TextView {
         void tecla(int bit);        // toque
         void leitor(String comando);
         void menu();
+        boolean talkback();
+        void detectou(String gesto);
     }
+
+    private static final String[] NOMES = {"cima", "baixo", "esquerda", "direita"};
 
     private final Acoes acoes;
     private final float limite;
@@ -20,6 +24,8 @@ final class Gestos extends TextView {
     private long inicio;
     private int dedos, direcao;
     private boolean moveu, usado;
+    private float hx, hy;
+    private int hdirecao;
     private final Runnable segurouParado = () -> {
         if (moveu) return;
         usado = true;
@@ -46,6 +52,40 @@ final class Gestos extends TextView {
         return acoes;
     }
 
+    /** Com o TalkBack, arrastar um dedo devagar chega aqui como exploração por toque. */
+    @Override
+    public boolean onHoverEvent(MotionEvent e) {
+        super.onHoverEvent(e); // mantém o foco do TalkBack
+        if (!acoes.talkback()) return true;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_HOVER_ENTER:
+                hx = e.getX();
+                hy = e.getY();
+                hdirecao = 0;
+                break;
+            case MotionEvent.ACTION_HOVER_MOVE:
+                if (Math.hypot(e.getX() - hx, e.getY() - hy) < limite) break;
+                int d = direcao(e.getX() - hx, e.getY() - hy);
+                if (d != hdirecao) {
+                    hdirecao = d;
+                    acoes.detectou("um dedo, " + nome(d));
+                    acoes.segurar(d);
+                }
+                break;
+            case MotionEvent.ACTION_HOVER_EXIT:
+                if (hdirecao != 0) acoes.segurar(0);
+                hdirecao = 0;
+                break;
+            default:
+                break;
+        }
+        return true;
+    }
+
+    private static String nome(int d) {
+        return NOMES[d == JogoActivity.CIMA ? 0 : d == JogoActivity.BAIXO ? 1 : d == JogoActivity.ESQUERDA ? 2 : 3];
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
@@ -56,7 +96,7 @@ final class Gestos extends TextView {
                 dedos = 1;
                 direcao = 0;
                 moveu = usado = false;
-                postDelayed(segurouParado, 600);
+                if (!acoes.talkback()) postDelayed(segurouParado, 600);
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
                 dedos = Math.max(dedos, e.getPointerCount());
@@ -73,7 +113,7 @@ final class Gestos extends TextView {
                 moveu = true;
                 removeCallbacks(segurouParado);
                 // uma arrastada que continua encostada anda enquanto durar
-                if (dedos == 1 && !usado && e.getEventTime() - inicio > 250) {
+                if (!acoes.talkback() && dedos == 1 && !usado && e.getEventTime() - inicio > 250) {
                     int d = direcao(x - x0, y - y0);
                     if (d != direcao) {
                         direcao = d;
@@ -104,6 +144,11 @@ final class Gestos extends TextView {
 
     private void soltar(float dx, float dy) {
         boolean lado = Math.abs(dx) > Math.abs(dy);
+        // com o TalkBack, o arrasto de dois dedos é entregue ao app como se fosse um só
+        if (acoes.talkback() && dedos == 1 && moveu) {
+            acoes.detectou("dois dedos, " + nome(direcao(dx, dy)));
+            dedos = 2;
+        }
         if (dedos == 1) {
             if (moveu) acoes.andar(direcao(dx, dy));
             else acoes.tecla(JogoActivity.A);

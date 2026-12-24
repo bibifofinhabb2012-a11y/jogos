@@ -2,6 +2,8 @@ package br.pokemonacessivel;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -10,6 +12,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
 import android.media.SoundPool;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -67,6 +70,8 @@ public class JogoActivity extends Activity {
     private final Map<String, Integer> carregados = new HashMap<>();
     private final StringBuilder historico = new StringBuilder();
     private String ultimaFala = "";
+    private boolean avisarGesto = true;
+    private final StringBuilder gestosVistos = new StringBuilder();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -289,9 +294,51 @@ public class JogoActivity extends Activity {
             public void menu() {
                 JogoActivity.this.menu();
             }
+
+            public boolean talkback() {
+                return leitorLigado();
+            }
+
+            public void detectou(String gesto) {
+                JogoActivity.this.detectou(gesto);
+            }
         });
+        g.setContentDescription("Área de gestos");
+        g.setOnClickListener(v -> {
+            if (!leitorLigado()) return;
+            detectou("dois toques, A");
+            apertar(A);
+        });
+        g.setOnLongClickListener(v -> {
+            if (!leitorLigado()) return false;
+            detectou("dois toques segurando, Start");
+            apertar(START);
+            return true;
+        });
+        acoes(g, new String[]{"B", "Start", "Select", "Item anterior", "Item atual", "Próximo item", "Caminho",
+                        "Ir até lá", "Onde estou", "Ler texto", "Repetir", "L", "R", "Mais opções",
+                        "Ligar ou desligar o aviso de gesto", "Copiar relatório dos gestos"},
+                new Runnable[]{() -> apertar(B), () -> apertar(START), () -> apertar(SELECT), () -> comando("J"),
+                        () -> comando("K"), () -> comando("L"), () -> comando("P"), () -> comando("ir"),
+                        () -> comando("M"), () -> comando("T"), () -> falar(ultimaFala), () -> apertar(L),
+                        () -> apertar(R), this::menu, () -> {
+                            avisarGesto = !avisarGesto;
+                            aviso("Aviso de gesto " + sim(avisarGesto) + ".");
+                        }, this::copiarGestos});
         g.setBackgroundColor(aj.contraste ? 0xff000000 : Visual.AZUL);
         return g;
+    }
+
+    /** Teste da área de gestos: fala o que chegou e guarda para o relatório. */
+    private void detectou(String gesto) {
+        gestosVistos.append(gesto).append('\n');
+        if (avisarGesto) falar(gesto, true);
+    }
+
+    private void copiarGestos() {
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("gestos",
+                "Gestos detectados, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL + ":\n" + gestosVistos));
+        aviso("Relatório copiado.");
     }
 
     private void comando(String teclas) {
@@ -357,7 +404,7 @@ public class JogoActivity extends Activity {
             aj.guardar();
             montar();
             if (aj.gestos) {
-                aviso(leitorLigado() ? "Modo de gestos. Suspenda o TalkBack para os gestos chegarem ao jogo."
+                aviso(leitorLigado() ? "Modo de gestos. Toque na área de gestos com o TalkBack ligado."
                         : "Modo de gestos. Toque com três dedos para o menu.");
             }
         });
@@ -487,7 +534,10 @@ public class JogoActivity extends Activity {
                 + "aperte qualquer botão do jogo para parar.\n"
                 + "Onde estou diz o mapa. Ler texto repete o que está na tela. Repetir diz a última fala de novo.\n"
                 + "No menu de ações do TalkBack há mais comandos em Item atual, Onde estou e Repetir.\n\n"
-                + "MODO DE GESTOS. Suspenda o TalkBack. Um dedo: arraste para andar (deixe encostado para "
+                + "MODO DE GESTOS COM O TALKBACK. Toque na área de gestos. Arraste um dedo devagar para andar e solte "
+                + "para parar. Dois toques: A. Dois toques segurando: Start. Arraste dois dedos para os lados para mudar "
+                + "de item, para cima para o item atual, para baixo para o caminho. O resto está no menu de ações.\n\n"
+                + "MODO DE GESTOS SEM O TALKBACK. Um dedo: arraste para andar (deixe encostado para "
                 + "continuar), toque para A, segure para Start. Dois dedos: toque para B; arraste para os lados "
                 + "para mudar de item, para cima para ouvir o item, para baixo para o caminho; segure para ir "
                 + "até lá. O botão Sair dos gestos fica acima da área de gestos. Três dedos: toque para o menu, arraste para cima para ler o texto, para o lado para "

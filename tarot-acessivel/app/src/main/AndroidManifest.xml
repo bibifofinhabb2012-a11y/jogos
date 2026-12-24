@@ -28,6 +28,11 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
+        <!-- experimento do áudio da leitura: saber se o Kendra está instalado e falar com ele -->
+        <package android:name="app.kendra.voz" />
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>

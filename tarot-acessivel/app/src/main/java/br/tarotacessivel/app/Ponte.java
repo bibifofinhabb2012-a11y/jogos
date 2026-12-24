@@ -133,6 +133,13 @@ class Ponte {
     /** Recarrega a página (trocar de perfil). */
     @JavascriptInterface public void recarregar() { tela.runOnUiThread(() -> { tela.paginaPronta = false; tela.web.reload(); }); }
     @JavascriptInterface public void sacudirDesligar() { tela.runOnUiThread(() -> tela.sacudir.desligar()); }
+    // ---- experimento: áudio da leitura com uma voz do Kendra (Voz.java)
+    @JavascriptInterface public void vozPreparar() { tela.runOnUiThread(() -> tela.voz.preparar()); }
+    @JavascriptInterface public void vozGerar(String pedacos, String voz, String nome) { tela.voz.gerar(pedacos, voz, nome); }
+    @JavascriptInterface public void vozCancelar() { tela.runOnUiThread(() -> tela.voz.cancelar()); }
+    @JavascriptInterface public void vozOuvir() { tela.runOnUiThread(() -> tela.voz.ouvir()); }
+    @JavascriptInterface public void vozParar() { tela.runOnUiThread(() -> tela.voz.parar()); }
+    @JavascriptInterface public void vozMandar(boolean comPdf) { tela.voz.mandar(comPdf ? pdf : null); }
     @JavascriptInterface public void vibrar(int ms) { tela.sacudir.vibrar(ms); }
     /** Efeito pronto do motor de vibração; false quando o aparelho não tem (a página usa o ritmo). */
     @JavascriptInterface public boolean vibrarEfeito(String nome, int n, int espaco) { return tela.sacudir.vibrarEfeito(nome, n, espaco); }
@@ -320,6 +327,7 @@ class Ponte {
             return;
         }
         final File f = pdf;
+        if ("manter".equals(acao)) return; // fica no cache para ir junto com o áudio
         if ("mandar".equals(acao)) {
             try {
                 Uri u = FileProvider.getUriForFile(tela, MainActivity.AUTORIDADE, f);

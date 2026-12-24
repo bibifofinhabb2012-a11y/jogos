@@ -51,6 +51,7 @@ public class MainActivity extends ComponentActivity {
     FrameLayout raiz;
     RodaAcoes roda;
     Sacudir sacudir;
+    final Voz voz = new Voz(this);
     Baralhos baralhos;
     Sozinha sozinha;
     Perfis perfis;
@@ -514,6 +515,7 @@ public class MainActivity extends ComponentActivity {
     protected void onDestroy() {
         if (emChamada) ChamadaServico.desligar(this);
         if (remoto != null) remoto.desligar();
+        voz.fechar();
         if (acessibilidade != null && ouvinteLeitor != null) acessibilidade.removeTouchExplorationStateChangeListener(ouvinteLeitor);
         super.onDestroy();
     }

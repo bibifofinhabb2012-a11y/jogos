@@ -7,7 +7,7 @@ Programa para Windows (NVDA): manda arquivos para a pasta Download do celular e 
 - Lista de apps: `downloads/*.json` do GitHub, pacote lido de `<nome>/app/build.gradle`; app cuja pasta tem outro nome fica de fora.
 
 ## Estado Atual
-Primeira versão. Testada só a lógica com adb falso. Não testado: Windows, janelas com NVDA, adb de verdade, pareamento, lista de apps no GitHub.
+Funcionando no PC e no Poco (instalação e pareamento confirmados no uso real). Não testado: envio com a tela bloqueada.
 
 ## Próximo Passo
-Rodar o instalador no PC, parear o Poco e mandar um arquivo.
+Escolher o que acrescentar (trazer arquivos do celular, relatório de erro dos apps, scrcpy).

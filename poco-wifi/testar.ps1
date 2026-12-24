@@ -38,5 +38,22 @@ Igual 'push' $script:chamadas[0] "-s|192.168.0.7:40111|push|$arq|/sdcard/Downloa
 Igual 'contagem' ($script:aviso -like 'Enviados: 1 de 2*') 'True'
 Igual 'instalar' (Instalar-Arquivo 'x' 'a.apk') ''
 
+$arqs = @(Ler-Arquivos "12|/sdcard/DCIM/a b.jpg`nfind: erro`n0|/sdcard/Download/x|y.txt`n")
+Igual 'lista' $arqs.Count 2
+Igual 'nome com barra' $arqs[1].Caminho '/sdcard/Download/x|y.txt'
+Igual 'caminho no PC' (Caminho-Local '/sdcard/Download/../a:b?.txt' 'D:\Poco') 'D:\Poco\Download\a_b_.txt'
+Igual 'link' (Comando-Texto 'www.exemplo.com') "am start -a android.intent.action.VIEW -d 'https://www.exemplo.com'"
+$log = "E AndroidRuntime: FATAL EXCEPTION: main`nE AndroidRuntime: Process: br.exemplo.app, PID: 1`nE AndroidRuntime: java.lang.NullPointerException: nada"
+Igual 'resumo do erro' (Resumo-Erro $log) 'br.exemplo.app: java.lang.NullPointerException: nada'
+Igual 'sem erro' (Resumo-Erro '') ''
+$m = Ler-Tamanhos "Package Names: [`"a.b`",`"c.d`"]`nApp Sizes: [10,20]`nApp Data Sizes: [1,2]`nCache Sizes: [100,200]"
+Igual 'tamanho' $m['c.d'] 222
+# O texto codificado chega inteiro num shell de verdade.
+if (Get-Command sh -ErrorAction SilentlyContinue) {
+    $dificil = "aspas `" e ' `$HOME ; ação"
+    $veio = & sh -c (Comando-Codificado "printf %s $(Aspas $dificil)")
+    Igual 'aspas e acentos' $veio $dificil
+}
+
 if ($falhas) { Write-Host "$falhas falha(s)."; exit 1 }
 Write-Host 'Tudo certo.'

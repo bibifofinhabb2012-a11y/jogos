@@ -61,12 +61,72 @@ function Explicar([string]$saida) {
     return $saida.Trim()
 }
 
+# Saída de: stat -c '%s|%n'
+function Ler-Arquivos([string]$texto) {
+    foreach ($linha in ($texto -split "`n")) {
+        if ($linha.TrimEnd("`r") -match '^(\d+)\|(/sdcard/.+)$') { [pscustomobject]@{ Tamanho = [int64]$Matches[1]; Caminho = $Matches[2] } }
+    }
+}
+
+# Caminho no PC, trocando o que o Windows não aceita em nome de arquivo.
+function Caminho-Local([string]$remoto, [string]$raiz) {
+    $partes = foreach ($p in (($remoto -replace '^/sdcard/', '') -split '/')) {
+        if ($p -eq '' -or $p -eq '.' -or $p -eq '..') { continue }
+        ($p -replace '[<>:"\\|?*\x00-\x1f]', '_').TrimEnd(' ', '.')
+    }
+    return $raiz + '\' + ($partes -join '\')
+}
+
+function Aspas([string]$s) { return "'" + $s.Replace("'", "'\''") + "'" }
+
+# O comando vai codificado: aspas e acentos chegam inteiros ao celular.
+function Comando-Codificado([string]$comando) {
+    $b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($comando))
+    return "echo $b | base64 -d | sh"
+}
+
+function Comando-Texto([string]$texto) {
+    if ($texto -match '^(https?://|www\.)\S+$') {
+        if ($texto -like 'www.*') { $texto = "https://$texto" }
+        return "am start -a android.intent.action.VIEW -d $(Aspas $texto)"
+    }
+    return "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT $(Aspas $texto)"
+}
+
+function Resumo-Erro([string]$log) {
+    $apps = [regex]::Matches($log, 'Process: ([\w\.:]+)')
+    if (-not $apps.Count) { return $null }
+    $ultimo = $apps[$apps.Count - 1]
+    $resto = $log.Substring($ultimo.Index)
+    $motivo = [regex]::Match($resto, '([\w\.$]+(?:Exception|Error)\b[^\r\n]*)').Groups[1].Value
+    return "$($ultimo.Groups[1].Value): $motivo"
+}
+
+function Tamanho-Legivel([int64]$bytes) {
+    if ($bytes -ge 1GB) { return '{0:N1} GB' -f ($bytes / 1GB) }
+    return '{0:N0} MB' -f ($bytes / 1MB)
+}
+
+# Saída de: dumpsys diskstats
+function Ler-Tamanhos([string]$texto) {
+    $mapa = @{}
+    if ($texto -notmatch 'Package Names: \[([^\]]*)\]') { return $mapa }
+    $nomes = @($Matches[1] -split ',' | ForEach-Object { $_.Trim().Trim('"') })
+    foreach ($rotulo in 'App Sizes', 'App Data Sizes', 'Cache Sizes') {
+        if ($texto -notmatch "(?m)^\s*${rotulo}: \[([^\]]*)\]") { continue }
+        $v = @($Matches[1] -split ',')
+        for ($i = 0; $i -lt $nomes.Count -and $i -lt $v.Count; $i++) { $mapa[$nomes[$i]] += [int64]$v[$i] }
+    }
+    return $mapa
+}
+
 # ---------- adb ----------
 
 function Rodar([string[]]$argumentos) {
     $antes = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
+        try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
         $saida = (& $Adb @argumentos 2>&1 | ForEach-Object { "$_" }) -join "`n"
         return [pscustomobject]@{ Ok = ($LASTEXITCODE -eq 0); Texto = $saida }
     }
@@ -244,6 +304,185 @@ function Escolher-Arquivos([string]$titulo, [string]$filtro) {
     return @()
 }
 
+function Aparelho-Ou-Aviso {
+    $a = Conectar
+    if (-not $a) { Avisar $SemCelular 'Warning' }
+    return $a
+}
+
+function Confirmar([string]$texto) {
+    # O botão "Não" já vem escolhido.
+    return [Windows.Forms.MessageBox]::Show($texto, 'Poco Wifi', 'YesNo', 'Question', 'Button2') -eq 'Yes'
+}
+
+# O progresso vai no título da janela (NVDA+T lê).
+function Titulo([string]$texto) {
+    if ($script:Principal) { $script:Principal.Text = $texto; [Windows.Forms.Application]::DoEvents() }
+}
+
+$Pastas = @(
+    @('Fotos e vídeos da câmera', @('/sdcard/DCIM')),
+    @('Imagens e capturas de tela', @('/sdcard/Pictures')),
+    @('Downloads', @('/sdcard/Download')),
+    @('Músicas e gravações', @('/sdcard/Music', '/sdcard/Recordings')),
+    @('Documentos', @('/sdcard/Documents')),
+    @('Fotos, áudios e arquivos do WhatsApp', @('/sdcard/Android/media/com.whatsapp/WhatsApp/Media'))
+)
+
+function Trazer {
+    $j = Nova-Janela 'O que trazer?'
+    $caixas = foreach ($p in $Pastas) {
+        $c = New-Object Windows.Forms.CheckBox
+        $c.Text = $p[0]
+        $c.Tag = $p[1]
+        $c.Width = 420
+        $c.Height = 32
+        $c.Checked = $p[1][0] -match 'DCIM|Download'
+        $c
+    }
+    $ok = Novo-Botao 'Procurar arquivos novos'
+    $ok.DialogResult = 'OK'
+    $j.AcceptButton = $ok
+    $j.Controls[0].Controls.AddRange(@($caixas) + $ok)
+    if ($j.ShowDialog() -ne 'OK') { return }
+    $remotas = @($caixas | Where-Object { $_.Checked } | ForEach-Object { $_.Tag })
+    if (-not $remotas.Count) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $onde = ($remotas | ForEach-Object { Aspas $_ }) -join ' '
+    $lista = (Rodar @('-s', $a, 'shell', "find $onde -type f ! -path '*/.*' -exec stat -c '%s|%n' {} + 2>/dev/null")).Texto
+    $raiz = 'D:\Poco'
+    $novos = @(Ler-Arquivos $lista | Where-Object {
+            $local = Caminho-Local $_.Caminho $raiz
+            -not (Test-Path -LiteralPath $local) -or (Get-Item -LiteralPath $local -Force).Length -ne $_.Tamanho
+        })
+    if (-not $novos.Count) { Avisar "Nada novo para trazer. Os arquivos ficam em $raiz."; return }
+    $total = [int64]($novos | Measure-Object Tamanho -Sum).Sum
+    if (-not (Confirmar "Arquivos novos: $($novos.Count), $(Tamanho-Legivel $total). Trazer para $raiz?")) { return }
+    $foram = 0
+    $falhas = @()
+    $n = 0
+    foreach ($f in $novos) {
+        $n++
+        Titulo "Trazendo $n de $($novos.Count)"
+        $local = Caminho-Local $f.Caminho $raiz
+        try {
+            [void][IO.Directory]::CreateDirectory((Split-Path $local))
+            $r = Rodar @('-s', $a, 'pull', '-a', $f.Caminho, $local)
+            if ($r.Ok) { $foram++ } else { $falhas += "$($f.Caminho): $(Explicar $r.Texto)" }
+        }
+        catch { $falhas += "$($f.Caminho): $($_.Exception.Message)" }
+    }
+    Titulo 'Poco Wifi'
+    $t = "Trazidos: $foram de $($novos.Count). Estão em $raiz."
+    if ($falhas.Count) { $t += "`n`nFalharam $($falhas.Count). Primeiros:`n" + (($falhas | Select-Object -First 5) -join "`n") }
+    Avisar $t
+    if ($foram) { Start-Process explorer.exe $raiz }
+}
+
+function Relatorio-De-Erro {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $log = (Rodar @('-s', $a, 'logcat', '-b', 'crash', '-d', '-t', '300')).Texto
+    if (-not (Resumo-Erro $log)) {
+        $log = (Rodar @('-s', $a, 'shell', 'dumpsys dropbox --print data_app_crash data_app_anr | tail -n 300')).Texto
+    }
+    $resumo = Resumo-Erro $log
+    if (-not $resumo) { Avisar 'Não achei nenhum travamento registrado no celular.'; return }
+    $pacote = ($resumo -split ':')[0]
+    $versao = (Rodar @('-s', $a, 'shell', "dumpsys package $pacote | grep versionName")).Texto.Trim()
+    $relatorio = "Último travamento: $resumo`n$versao`n`n$log"
+    $pasta = 'D:\Poco\erros'
+    [void][IO.Directory]::CreateDirectory($pasta)
+    $arquivo = "$pasta\erro-$(Get-Date -Format 'yyyy-MM-dd-HHmmss').txt"
+    [IO.File]::WriteAllText($arquivo, $relatorio, [Text.Encoding]::UTF8)
+    [Windows.Forms.Clipboard]::SetText($relatorio)
+    Avisar "Copiado para a área de transferência e salvo em $arquivo.`n`nÚltimo travamento: $resumo"
+}
+
+function Baixar-Scrcpy {
+    $exe = Get-ChildItem "$Base\scrcpy" -Recurse -Filter scrcpy.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($exe) { return $exe.FullName }
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $v = Invoke-RestMethod 'https://api.github.com/repos/Genymobile/scrcpy/releases/latest' -Headers @{ 'User-Agent' = 'poco-wifi' }
+    $pacote = @($v.assets | Where-Object { $_.name -like 'scrcpy-win64-*.zip' })[0]
+    if (-not $pacote) { throw 'Não achei o download do scrcpy.' }
+    $zip = "$Base\scrcpy.zip"
+    Invoke-WebRequest $pacote.browser_download_url -OutFile $zip -UseBasicParsing
+    if ($pacote.digest -like 'sha256:*' -and (Get-FileHash $zip -Algorithm SHA256).Hash -ne $pacote.digest.Substring(7)) {
+        Remove-Item $zip
+        throw 'O scrcpy veio corrompido. Tente de novo.'
+    }
+    Expand-Archive $zip -DestinationPath "$Base\scrcpy" -Force
+    Remove-Item $zip
+    return (Get-ChildItem "$Base\scrcpy" -Recurse -Filter scrcpy.exe | Select-Object -First 1).FullName
+}
+
+function Controlar {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $exe = Baixar-Scrcpy
+    Avisar "Vai abrir a janela Poco. Com ela em foco, o teclado do computador digita no celular, e o som do celular sai no computador.`n`nPara sair, feche a janela com Alt+F4."
+    $env:ADB = $Adb
+    $erros = "$Base\scrcpy-erro.txt"
+    $p = Start-Process $exe @('-s', $a, '--keyboard=uhid', '--window-title=Poco') -PassThru -NoNewWindow -RedirectStandardError $erros -RedirectStandardOutput "$Base\scrcpy-saida.txt"
+    if ($p.WaitForExit(6000)) {
+        $motivo = (Get-Content $erros -Raw -ErrorAction SilentlyContinue)
+        if ($motivo -match 'ERROR') { Avisar "O controle não abriu.`n`n$motivo" 'Warning' }
+    }
+}
+
+function Mandar-Texto {
+    $copiado = [Windows.Forms.Clipboard]::GetText().Trim()
+    $texto = [Microsoft.VisualBasic.Interaction]::InputBox('Texto ou link para mandar. Já vem com o que está copiado.', 'Poco Wifi', $copiado).Trim()
+    if (-not $texto) { return }
+    if ($texto.Length -gt 3000) { Avisar 'Texto grande demais. Salve num arquivo e use Enviar arquivos.' 'Warning'; return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $r = Rodar @('-s', $a, 'shell', (Comando-Codificado (Comando-Texto $texto)))
+    if (-not $r.Ok -or $r.Texto -match '(?m)^Error') { Avisar "Não foi: $(Explicar $r.Texto)" 'Warning'; return }
+    Avisar 'Mandado. Desbloqueie o celular: link abre no navegador, texto abre a lista de compartilhar.'
+}
+
+function Faxina {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $bateria = if ((Rodar @('-s', $a, 'shell', 'dumpsys battery')).Texto -match 'level: (\d+)') { "$($Matches[1])%" } else { 'desconhecida' }
+    $livre = if ((Rodar @('-s', $a, 'shell', 'df -k /sdcard')).Texto -match '(?m)\s(\d+)\s+(\d+)\s+(\d+)\s+\d+%') { Tamanho-Legivel ([int64]$Matches[3] * 1024) } else { 'desconhecido' }
+    $tamanhos = Ler-Tamanhos (Rodar @('-s', $a, 'shell', 'dumpsys diskstats')).Texto
+    $apps = @((Rodar @('-s', $a, 'shell', 'pm list packages -3')).Texto -split "`n" |
+            ForEach-Object { if ($_ -match '^package:([\w\.]+)') { [pscustomobject]@{ Pacote = $Matches[1]; Tamanho = [int64]$tamanhos[$Matches[1]] } } } |
+            Sort-Object Tamanho -Descending)
+    $j = Nova-Janela 'Espaço e faxina'
+    $info = New-Object Windows.Forms.TextBox
+    $info.ReadOnly = $true
+    $info.Width = 420
+    $info.Text = "Bateria: $bateria. Espaço livre: $livre."
+    $info.AccessibleName = 'Situação do celular'
+    $lista = New-Object Windows.Forms.ListBox
+    $lista.AccessibleName = 'Apps instalados por você, do maior para o menor'
+    $lista.Width = 420
+    $lista.Height = 280
+    foreach ($app in $apps) {
+        $peso = if ($app.Tamanho) { Tamanho-Legivel $app.Tamanho } else { 'tamanho desconhecido' }
+        [void]$lista.Items.Add("$($app.Pacote), $peso")
+    }
+    $b = Novo-Botao '&Desinstalar o app escolhido'
+    $b.Tag = @{ Lista = $lista; Apps = [Collections.ArrayList]@($apps); Aparelho = $a }
+    $b.Add_Click({
+            $d = $this.Tag
+            $i = $d.Lista.SelectedIndex
+            if ($i -lt 0) { return }
+            $pacote = $d.Apps[$i].Pacote
+            if (-not (Confirmar "Desinstalar $pacote? Os dados desse app no celular são apagados.")) { return }
+            $r = Rodar @('-s', $d.Aparelho, 'uninstall', $pacote)
+            if ($r.Texto -match 'Success') { $d.Apps.RemoveAt($i); $d.Lista.Items.RemoveAt($i); Avisar "$pacote desinstalado." }
+            else { Avisar "Não desinstalou: $(Explicar $r.Texto)" 'Warning' }
+        })
+    $j.Controls[0].Controls.AddRange(@($info, $lista, $b))
+    [void]$j.ShowDialog()
+}
+
 function Cores {
     if ([Windows.Forms.SystemInformation]::HighContrast) { return $null }
     $claro = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme
@@ -255,8 +494,8 @@ function Novo-Botao([string]$texto) {
     $b = New-Object Windows.Forms.Button
     $b.Text = $texto
     $b.Width = 420
-    $b.Height = 52
-    $b.Margin = '0,0,0,10'
+    $b.Height = 44
+    $b.Margin = '0,0,0,8'
     $c = Cores
     if ($c) {
         $b.FlatStyle = 'Flat'
@@ -333,6 +572,7 @@ try {
     if ($Arquivos) { Enviar $Arquivos; return }
 
     $j = Nova-Janela 'Poco Wifi'
+    $script:Principal = $j
     $botoes = @(
         @('&Enviar arquivos para o celular', { $f = @(Escolher-Arquivos 'Arquivos para enviar' 'Todos os arquivos|*.*'); if ($f.Count) { Enviar $f } }),
         @('&Atualizar meus apps', { Atualizar-Apps }),
@@ -345,6 +585,11 @@ try {
                 $linhas = foreach ($apk in $f) { $e = Instalar-Arquivo $a $apk; "$(Split-Path $apk -Leaf): $(if ($e) { $e } else { 'instalado.' })" }
                 Avisar ($linhas -join "`n")
             }),
+        @('&Trazer arquivos novos do celular', { Trazer }),
+        @('Mandar te&xto ou link', { Mandar-Texto }),
+        @('Contro&lar o celular pelo teclado', { Controlar }),
+        @('&Relatório de erro dos apps', { Relatorio-De-Erro }),
+        @('Espaço e &faxina', { Faxina }),
         @('&Parear o celular', { Parear })
     )
     foreach ($par in $botoes) {

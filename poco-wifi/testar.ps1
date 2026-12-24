@@ -60,13 +60,29 @@ $u = Ler-Uso "  package=a.b totalTimeUsed=`"1:00`" lastTimeUsed=`"2026-12-01 10:
 Igual 'último uso' "$($u.Count) $($u['a.b'].Day)" '1 20'
 Igual 'protegidos' ((Ler-Protegidos "com.google.android.marvin.talkback/.TalkBackService:br.outro.app/br.outro.app.S`nbr.voz.app`ncom.teclado/.Ime`npriority=0`ncom.inicio/.Home") -join ',') 'com.google.android.marvin.talkback,br.outro.app,br.voz.app,com.teclado,com.inicio'
 Igual 'versão da release' (Versao-Do-Nome 'Kendra-1.10.apk') '1.10'
+Igual 'tira o TalkBack' (Servicos-Com 'x/.TalkBack:br.a/.S' $false 'x/.talkback') 'br.a/.S'
+Igual 'põe o TalkBack' (Servicos-Com 'null' $true 'g.talkback/.S') 'g.talkback/.S'
+Igual 'volume' ((Ler-Volume 'volume is 5 in range [0..15]') -join ',') '5,15'
+$nt = @(Ler-Notificacoes "x NotificationRecord(0x1: pkg=com.zap user=0`n  android.title=String (Ana)`n  android.text=String (oi (tudo)?)`n NotificationRecord(0x2: pkg=a.b`n")
+Igual 'notificações' "$($nt.Count) $($nt[0].Titulo): $($nt[0].Texto)" '1 Ana: oi (tudo)?'
+$tt = Ler-TempoDeTela "In-memory daily stats`n  package=a.b totalTimeUsed=`"1:02:00`" x`n  package=c.d totalTimeUsed=`"00:30`"`nIn-memory weekly stats`n  package=e.f totalTimeUsed=`"10:00`""
+Igual 'tempo de tela' "$($tt.Count) $($tt['a.b'])" '1 62'
+# Toda função chamada pelo programa existe (pega erro de digitação).
+$erros = $null
+$ast = [Management.Automation.Language.Parser]::ParseInput($codigo, [ref]$null, [ref]$erros)
+Igual 'sintaxe' @($erros).Count 0
+$definidas = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object { $_.Name })
+$deWindows = 'New-ScheduledTaskAction', 'New-ScheduledTaskTrigger', 'New-ScheduledTaskSettingsSet', 'Register-ScheduledTask', 'Unregister-ScheduledTask'
+$sumidas = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } |
+        Where-Object { $_ -and $_ -match '^\p{L}+-[\p{L}-]+$' -and $definidas -notcontains $_ -and $deWindows -notcontains $_ -and -not (Get-Command $_ -ErrorAction SilentlyContinue) } | Select-Object -Unique)
+Igual 'funções que faltam' ($sumidas -join ',') ''
 Igual 'sem erro' (Resumo-Erro '') ''
 $m = Ler-Tamanhos "Package Names: [`"a.b`",`"c.d`"]`nApp Sizes: [10,20]`nApp Data Sizes: [1,2]`nCache Sizes: [100,200]"
 Igual 'tamanho' $m['c.d'] 222
 # O texto codificado chega inteiro num shell de verdade.
-if (Get-Command sh -ErrorAction SilentlyContinue) {
+if (Get-Command sh -CommandType Application -ErrorAction SilentlyContinue) {
     $dificil = "aspas `" e ' `$HOME ; ação"
-    $veio = & sh -c (Comando-Codificado "printf %s $(Aspas $dificil)")
+    $veio = & (Get-Command sh -CommandType Application | Select-Object -First 1) -c (Comando-Codificado "printf %s $(Aspas $dificil)")
     Igual 'aspas e acentos' $veio $dificil
 }
 

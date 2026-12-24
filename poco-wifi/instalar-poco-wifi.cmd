@@ -8,6 +8,8 @@ exit /b
 # Poco Wifi: manda arquivos e instala apps no celular pela rede, usando o adb.
 param(
     [switch]$Instalar,
+    [switch]$Vigia,
+    [string]$Acao,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Arquivos
 )
 
@@ -244,15 +246,26 @@ function Ligar-Servidor {
 }
 
 function Achar-Aparelho {
-    return Escolher-Aparelho (Rodar @('devices')).Texto
+    $texto = (Rodar @('devices')).Texto
+    $pref = "$Base\preferido.txt"
+    if (Test-Path -LiteralPath $pref) {
+        $serie = (Get-Content -LiteralPath $pref -TotalCount 1).Trim()
+        foreach ($linha in ($texto -split "`n")) {
+            if ($linha -match '^(\S+)\s+device\b') {
+                $d = $Matches[1]
+                if ((Rodar @('-s', $d, 'shell', 'getprop ro.serialno')).Texto.Trim() -eq $serie) { return $d }
+            }
+        }
+    }
+    return Escolher-Aparelho $texto
 }
 
-function Conectar {
+function Conectar([int]$tentativas = 6) {
     Baixar-Adb
     Ligar-Servidor
     $a = Achar-Aparelho
     if ($a) { return $a }
-    for ($i = 0; $i -lt 6; $i++) {
+    for ($i = 0; $i -lt $tentativas; $i++) {
         $lista = Ler-Mdns (Rodar @('mdns', 'services')).Texto 'connect'
         if (Test-Path $Guardado) { $lista += (Get-Content $Guardado -TotalCount 1) }
         foreach ($end in $lista) {
@@ -354,6 +367,16 @@ function Versao-No-Celular([string]$aparelho, [string]$pacote) {
     return Ler-Versao (Rodar @('-s', $aparelho, 'shell', 'dumpsys', 'package', $pacote)).Texto
 }
 
+function Precisa-Atualizar([string]$a, $app) {
+    if (-not $app.Pacote) { return $false }
+    if ($app.Release) {
+        $d = (Rodar @('-s', $a, 'shell', "dumpsys package $($app.Pacote) | grep versionName")).Texto
+        return ($d -match 'versionName=(\d+(\.\d+)+)' -and [version]$Matches[1] -lt [version]$app.Info.versionName)
+    }
+    $atual = Versao-No-Celular $a $app.Pacote
+    return ($null -ne $atual -and $atual -lt [int64]$app.Info.versionCode)
+}
+
 function Atualizar-Apps {
     $a = Conectar
     if (-not $a) { Avisar $SemCelular 'Warning'; return }
@@ -363,15 +386,7 @@ function Atualizar-Apps {
     if (-not $apps.Count) { Avisar 'Não consegui ler a lista de apps no GitHub.' 'Warning'; return }
     foreach ($app in $apps) {
         [Windows.Forms.Application]::DoEvents()
-        if (-not $app.Pacote) { continue }
-        if ($app.Release) {
-            $d = (Rodar @('-s', $a, 'shell', "dumpsys package $($app.Pacote) | grep versionName")).Texto
-            if ($d -notmatch 'versionName=(\d+(\.\d+)+)' -or [version]$Matches[1] -ge [version]$app.Info.versionName) { continue }
-        }
-        else {
-            $atual = Versao-No-Celular $a $app.Pacote
-            if ($null -eq $atual -or $atual -ge [int64]$app.Info.versionCode) { continue }
-        }
+        if (-not (Precisa-Atualizar $a $app)) { continue }
         $erro = Baixar-E-Instalar $a $app
         if ($erro) { $linhas += "$($app.Nome): $erro"; $falhou = $true }
         else { $linhas += "$($app.Nome): atualizado para $($app.Info.versionName)." }
@@ -726,6 +741,8 @@ function Permissoes-App {
         if (-not $c.Checked -and -not (Pode-Mexer $x)) { return }
         $verbo = if ($c.Checked) { 'grant' } else { 'revoke' }
         $saidas += Shell-Do "pm $verbo $($x.Pacote) $($c.Tag)"
+        $volta = if ($c.Checked) { 'revoke' } else { 'grant' }
+        Anotar-Desfazer $script:Ap.Aparelho "$($x.Nome): $verbo $($c.Text)" "pm $volta $($x.Pacote) $($c.Tag)"
         $mudou++
     }
     if (-not $mudou) { Avisar 'Nada mudou.'; return }
@@ -751,6 +768,8 @@ function Segundo-Plano-App {
     if ($bloqueado) { $modo = 'allow'; $pergunta = 'está barrado em segundo plano. Liberar?' }
     else { $modo = 'ignore'; $pergunta = 'pode rodar em segundo plano. Barrar? Ele pode deixar de avisar mensagens.' }
     if (-not (Confirmar "$($x.Nome) $pergunta")) { return }
+    $volta = if ($modo -eq 'allow') { 'ignore' } else { 'allow' }
+    Anotar-Desfazer $script:Ap.Aparelho "$($x.Nome): segundo plano $modo" "cmd appops set $($x.Pacote) RUN_ANY_IN_BACKGROUND $volta"
     Resultado (Shell-Do "cmd appops set $($x.Pacote) RUN_ANY_IN_BACKGROUND $modo") 'Feito.'
 }
 
@@ -767,6 +786,7 @@ function Desativar-App {
     if (-not (Confirmar "Desativar $($x.Nome)? Ele some do celular até você reativar aqui. Os dados ficam.")) { return }
     $r = Shell-Do "pm disable-user --user 0 $($x.Pacote)"
     if ($r -match 'new state: disabled') { $x.Desativado = $true; Mostrar-Lista }
+    if ($x.Desativado) { Anotar-Desfazer $script:Ap.Aparelho "$($x.Nome) desativado" "pm enable $($x.Pacote)" }
     Resultado $r "$($x.Nome) desativado."
 }
 
@@ -897,6 +917,840 @@ function Diagnostico {
     Start-Process notepad.exe "`"$arquivo`""
 }
 
+# ---------- Ajustes, desfazer e peças comuns ----------
+
+$Raiz = 'D:\Poco'
+$TalkBack = 'com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService'
+$Opcoes = [ordered]@{
+    BackupAuto     = 'Copiar fotos e vídeos novos para o D sozinho'
+    CaixaAuto      = 'Mandar sozinho o que cair na caixa de entrada'
+    InstalarAuto   = 'Instalar sozinho versões novas dos meus apps'
+    AvisoBateria   = 'Avisar no PC bateria fraca ou carregada'
+    AlertaApps     = 'Avisar app novo ou permissão nova no celular'
+    HistoricoSaude = 'Guardar histórico de bateria, espaço e temperatura'
+    ResumoAoAbrir  = 'Falar um resumo do celular ao abrir'
+    Atalhos        = 'Atalhos no Windows: Ctrl+Alt+T, Ctrl+Alt+A e Ctrl+Alt+O'
+}
+
+function Ler-Json([string]$arquivo) {
+    if (-not (Test-Path -LiteralPath $arquivo)) { return $null }
+    try { return (Get-Content -LiteralPath $arquivo -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { return $null }
+}
+
+# Tudo começa desligado.
+function Ler-Ajustes {
+    $salvo = Ler-Json "$Base\ajustes.json"
+    $a = [ordered]@{}
+    foreach ($k in $Opcoes.Keys) { $a[$k] = [bool]($salvo -and $salvo.$k) }
+    return $a
+}
+
+function Anotar-Desfazer([string]$aparelho, [string]$descricao, [string]$comando) {
+    $linha = @{ quando = (Get-Date -Format 'dd/MM HH:mm'); descricao = $descricao; comando = $comando } | ConvertTo-Json -Compress
+    Add-Content -LiteralPath "$Base\desfazer.txt" $linha -Encoding UTF8
+}
+
+function Sh([string]$a, [string]$comando) { return (Rodar @('-s', $a, 'shell', $comando)).Texto }
+
+function Bloqueado([string]$r) { return $r -match 'SecurityException|not allowed|Operation not permitted|Permission denial' }
+
+$MsgBloqueio = "O HyperOS bloqueou. Nas opções do desenvolvedor, ligue 'Depuração USB (Configurações de segurança)' e tente de novo."
+
+# Muda uma configuração guardando o valor de antes. Devolve o erro, ou nada.
+function Definir-Config([string]$a, [string]$espaco, [string]$chave, [string]$valor, [string]$descricao) {
+    $antes = (Sh $a "settings get $espaco $chave").Trim()
+    if ($antes -eq $valor) { return }
+    $cmd = if ($valor -eq '' -or $valor -eq 'null') { "settings delete $espaco $chave" } else { "settings put $espaco $chave $(Aspas $valor)" }
+    $r = Sh $a $cmd
+    if (Bloqueado $r) { return $MsgBloqueio }
+    $volta = if ($antes -eq '' -or $antes -eq 'null') { "settings delete $espaco $chave" } else { "settings put $espaco $chave $(Aspas $antes)" }
+    if ($descricao) { Anotar-Desfazer $a $descricao $volta }
+}
+
+# Lista de serviços de acessibilidade com o TalkBack posto ou tirado.
+function Servicos-Com([string]$atual, [bool]$ligar, [string]$talkback) {
+    $lista = @($atual.Trim() -split ':' | Where-Object { $_ -and $_ -ne 'null' -and $_ -notmatch 'talkback' })
+    if ($ligar) { $lista = @($talkback) + $lista }
+    return $lista -join ':'
+}
+
+function Talkback-Ligado([string]$a) { return (Sh $a 'settings get secure enabled_accessibility_services') -match 'talkback' }
+
+function Definir-Talkback([string]$a, [bool]$ligar) {
+    $atual = (Sh $a 'settings get secure enabled_accessibility_services').Trim()
+    $guardado = "$Base\talkback.txt"
+    if ($atual -match '(^|:)([^:]*talkback[^:]*)') { Set-Content -LiteralPath $guardado $Matches[2] }
+    $componente = if (Test-Path -LiteralPath $guardado) { (Get-Content -LiteralPath $guardado -TotalCount 1).Trim() } else { $TalkBack }
+    $erro = Definir-Config $a 'secure' 'enabled_accessibility_services' (Servicos-Com $atual $ligar $componente) ''
+    if ($erro) { return $erro }
+    if ($ligar) { [void](Sh $a 'settings put secure accessibility_enabled 1') }
+    Start-Sleep -Milliseconds 800
+    if ((Talkback-Ligado $a) -ne $ligar) { return 'O celular não aceitou a mudança no TalkBack.' }
+}
+
+function Definir-Anuncios([string]$a, [bool]$bloquear) {
+    $guardado = "$Base\dns.txt"
+    if ($bloquear) {
+        $modo = (Sh $a 'settings get global private_dns_mode').Trim()
+        $nome = (Sh $a 'settings get global private_dns_specifier').Trim()
+        if ($nome -ne 'dns.adguard-dns.com') { Set-Content -LiteralPath $guardado @($modo, $nome) }
+        $e = Definir-Config $a 'global' 'private_dns_specifier' 'dns.adguard-dns.com' ''
+        if (-not $e) { $e = Definir-Config $a 'global' 'private_dns_mode' 'hostname' '' }
+        return $e
+    }
+    $v = @('opportunistic', 'null')
+    if (Test-Path -LiteralPath $guardado) { $v = @(Get-Content -LiteralPath $guardado) }
+    $e = Definir-Config $a 'global' 'private_dns_specifier' $v[1] ''
+    if (-not $e) { $e = Definir-Config $a 'global' 'private_dns_mode' $(if ($v[0] -eq 'null') { 'opportunistic' } else { $v[0] }) '' }
+    return $e
+}
+
+function Ler-Volume([string]$texto) {
+    if ($texto -match 'volume is (\d+) in range \[(\d+)\.\.(\d+)\]') { return @([int]$Matches[1], [int]$Matches[3]) }
+    return $null
+}
+
+function Ler-Notificacoes([string]$texto) {
+    $vistas = @{}
+    foreach ($bloco in ($texto -split 'NotificationRecord\(' | Select-Object -Skip 1)) {
+        if ($bloco -notmatch 'pkg=([\w\.]+)') { continue }
+        $pacote = $Matches[1]
+        $titulo = if ($bloco -match '(?m)android\.title=\w+ \((.*)\)\s*$') { $Matches[1] } else { '' }
+        $corpo = if ($bloco -match '(?m)android\.text=\w+ \((.*)\)\s*$') { $Matches[1] } else { '' }
+        if (-not $titulo -and -not $corpo) { continue }
+        $chave = "$pacote|$titulo|$corpo"
+        if ($vistas[$chave]) { continue }
+        $vistas[$chave] = $true
+        [pscustomobject]@{ Pacote = $pacote; Titulo = $titulo; Texto = $corpo }
+    }
+}
+
+# Minutos de uso de hoje, da saída de: dumpsys usagestats
+function Ler-TempoDeTela([string]$texto) {
+    $mapa = @{}
+    $i = $texto.IndexOf('In-memory daily stats')
+    if ($i -lt 0) { return $mapa }
+    $f = $texto.IndexOf('In-memory weekly stats', $i)
+    $parte = if ($f -gt $i) { $texto.Substring($i, $f - $i) } else { $texto.Substring($i) }
+    foreach ($m in [regex]::Matches($parte, 'package=([\w\.]+) totalTime(?:Used|InForeground)="?([\d:]+)')) {
+        $n = @($m.Groups[2].Value -split ':' | ForEach-Object { [int]$_ })
+        $seg = 0
+        foreach ($x in $n) { $seg = $seg * 60 + $x }
+        if ($seg -ge 60 -and $seg -gt $mapa[$m.Groups[1].Value] * 60) { $mapa[$m.Groups[1].Value] = [int][Math]::Floor($seg / 60) }
+    }
+    return $mapa
+}
+
+function Pacotes-Do-Usuario([string]$a) {
+    return @((Sh $a 'pm list packages -3') -split "`n" | ForEach-Object { if ($_ -match '^package:([\w\.]+)') { $Matches[1] } })
+}
+
+# ---------- Arquivos ----------
+
+function Listar-Novos([string]$a, [string[]]$remotas, [string]$filtro = '') {
+    $onde = ($remotas | ForEach-Object { Aspas $_ }) -join ' '
+    $lista = Sh $a "find $onde -type f ! -path '*/.*' $filtro -exec stat -c '%s|%n' {} + 2>/dev/null"
+    return @(Ler-Arquivos $lista)
+}
+
+function Falta-No-PC($f) {
+    $l = Caminho-Local $f.Caminho $Raiz
+    return -not (Test-Path -LiteralPath $l) -or (Get-Item -LiteralPath $l -Force).Length -ne $f.Tamanho
+}
+
+function Puxar([string]$a, $itens) {
+    $n = 0; $ok = 0
+    foreach ($f in $itens) {
+        $n++
+        Titulo "Trazendo $n de $(@($itens).Count)"
+        $l = Caminho-Local $f.Caminho $Raiz
+        try {
+            [void][IO.Directory]::CreateDirectory((Split-Path $l))
+            if ((Rodar @('-s', $a, 'pull', '-a', $f.Caminho, $l)).Ok) { $ok++ }
+        }
+        catch { }
+    }
+    Titulo 'Poco Wifi'
+    return $ok
+}
+
+function Liberar-Espaco {
+    $dias = Perguntar 'Passar para o D as fotos e vídeos com mais de quantos dias? Digite o número, por exemplo 90.'
+    if ($dias -notmatch '^\d+$' -or [int]$dias -lt 1) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $velhos = Listar-Novos $a @('/sdcard/DCIM') "-mtime +$dias"
+    if (-not $velhos.Count) { Avisar "Não há fotos ou vídeos com mais de $dias dias."; return }
+    $total = [int64]($velhos | Measure-Object Tamanho -Sum).Sum
+    if (-not (Confirmar "$($velhos.Count) arquivos, $(Tamanho-Legivel $total). Copiar para $Raiz e conferir cada um? Nada é apagado ainda.")) { return }
+    [void](Puxar $a @($velhos | Where-Object { Falta-No-PC $_ }))
+    $conferidos = @()
+    $n = 0
+    foreach ($f in $velhos) {
+        $n++
+        Titulo "Conferindo $n de $($velhos.Count)"
+        $l = Caminho-Local $f.Caminho $Raiz
+        if (-not (Test-Path -LiteralPath $l)) { continue }
+        $la = (Sh $a "md5sum $(Aspas $f.Caminho)") -split '\s+' | Select-Object -First 1
+        if ($la -and (Get-FileHash -LiteralPath $l -Algorithm MD5).Hash -eq $la) { $conferidos += $f }
+    }
+    Titulo 'Poco Wifi'
+    if (-not $conferidos.Count) { Avisar 'Nenhuma cópia passou na conferência. Nada foi apagado.' 'Warning'; return }
+    if (-not (Confirmar "$($conferidos.Count) de $($velhos.Count) cópias conferidas. Apagar essas do celular? Elas continuam em $Raiz.")) { return }
+    foreach ($f in $conferidos) { [void](Sh $a "rm $(Aspas $f.Caminho)") }
+    Avisar "Apagados do celular: $($conferidos.Count)."
+}
+
+function Caixa-De-Entrada {
+    $p = "$Raiz\CaixaDeEntrada"
+    [void][IO.Directory]::CreateDirectory($p)
+    if (-not (Ler-Ajustes).CaixaAuto) { Avisar 'Coloque arquivos nesta pasta. Para irem sozinhos, ligue a opção nos Ajustes.' }
+    Start-Process explorer.exe $p
+}
+
+function Mandar-Caixa([string]$a) {
+    $p = "$Raiz\CaixaDeEntrada"
+    if (-not (Test-Path -LiteralPath $p)) { return 0 }
+    $itens = @(Get-ChildItem -LiteralPath $p | Where-Object { $_.Name -ne 'Enviados' })
+    $n = 0
+    foreach ($i in $itens) {
+        if (-not (Rodar @('-s', $a, 'push', $i.FullName, $Destino)).Ok) { continue }
+        [void][IO.Directory]::CreateDirectory("$p\Enviados")
+        Move-Item -LiteralPath $i.FullName -Destination "$p\Enviados" -Force
+        $n++
+    }
+    return $n
+}
+
+function Mandar-Toque {
+    $f = @(Escolher-Arquivos 'Áudio para virar toque ou alarme' 'Áudio|*.mp3;*.ogg;*.wav;*.m4a')
+    if (-not $f.Count) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    foreach ($x in $f) {
+        [void](Rodar @('-s', $a, 'push', $x, '/sdcard/Ringtones/'))
+        [void](Rodar @('-s', $a, 'push', $x, '/sdcard/Alarms/'))
+    }
+    [void](Sh $a 'am start -a android.settings.SOUND_SETTINGS')
+    Avisar 'Enviado. No celular abri os ajustes de som: escolha o novo toque ali.'
+}
+
+# ---------- Guardar e devolver apps ----------
+
+function Guardar-Apk([string]$a, [string]$pacote) {
+    $caminhos = @((Sh $a "pm path $pacote") -split "`n" | ForEach-Object { if ($_ -match '^package:(.+?)\s*$') { $Matches[1] } })
+    if (-not $caminhos.Count) { return $false }
+    $v = if ((Sh $a "dumpsys package $pacote | grep versionName") -match 'versionName=([\w\.\-]+)') { $Matches[1] } else { 'sem-versao' }
+    $pasta = "$Raiz\apks\$pacote\$v"
+    [void][IO.Directory]::CreateDirectory($pasta)
+    $ok = $true
+    foreach ($c in $caminhos) { if (-not (Rodar @('-s', $a, 'pull', $c, "$pasta\$(($c -split '/')[-1])")).Ok) { $ok = $false } }
+    return $ok
+}
+
+function Guardar-Apks([string]$a, [string[]]$pacotes) {
+    $n = 0; $ok = 0
+    foreach ($p in $pacotes) {
+        $n++
+        Titulo "Guardando app $n de $($pacotes.Count)"
+        if (Guardar-Apk $a $p) { $ok++ }
+    }
+    Titulo 'Poco Wifi'
+    return $ok
+}
+
+function Guardar-Meus-Apks {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $todos = Pacotes-Do-Usuario $a
+    $meus = @($todos | Where-Object { $_ -like 'br.*' -or $_ -like 'app.kendra*' })
+    if (Confirmar "Guardar os APKs de TODOS os $($todos.Count) apps? Em Não, guardo só os $($meus.Count) apps br e Kendra.") { $meus = $todos }
+    Avisar "Guardados: $(Guardar-Apks $a $meus) em $Raiz\apks."
+}
+
+function Instalar-Guardado([string]$a, [string]$pasta) {
+    $apks = @(Get-ChildItem -LiteralPath $pasta -Filter *.apk | ForEach-Object { $_.FullName })
+    if (-not $apks.Count) { return 'A pasta não tem APK.' }
+    $verbo = if ($apks.Count -gt 1) { 'install-multiple' } else { 'install' }
+    $r = Rodar (@('-s', $a, $verbo, '-r') + $apks)
+    if ($r.Texto -notmatch 'Success') { return (Explicar $r.Texto) }
+}
+
+# Escolha numa lista; devolve o índice, ou -1.
+function Escolher-Item([string]$titulo, [string[]]$itens, [string]$botao = 'OK') {
+    $j = Nova-Janela $titulo
+    $lista = New-Object Windows.Forms.ListBox
+    $lista.AccessibleName = $titulo
+    $lista.Width = 460
+    $lista.Height = 300
+    $lista.HorizontalScrollbar = $true
+    foreach ($i in $itens) { [void]$lista.Items.Add($i) }
+    if ($itens.Count) { $lista.SelectedIndex = 0 }
+    $ok = Novo-Botao $botao
+    $ok.DialogResult = 'OK'
+    $j.AcceptButton = $ok
+    $j.Controls[0].Controls.AddRange(@($lista, $ok))
+    if ($j.ShowDialog() -ne 'OK') { return -1 }
+    return $lista.SelectedIndex
+}
+
+function Instalar-Versao-Guardada {
+    $pastas = @(Get-ChildItem "$Raiz\apks\*\*" -Directory -ErrorAction SilentlyContinue)
+    if (-not $pastas.Count) { Avisar 'Ainda não há APKs guardados.'; return }
+    $i = Escolher-Item 'Qual versão instalar' @($pastas | ForEach-Object { "$($_.Parent.Name), versão $($_.Name)" }) 'Instalar'
+    if ($i -lt 0) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $e = Instalar-Guardado $a $pastas[$i].FullName
+    if ($e) { Avisar $e 'Warning' } else { Avisar 'Instalado.' }
+}
+
+function Salvar-Tudo {
+    if (-not (Confirmar "Salvar em $Raiz as fotos, vídeos, downloads, músicas, documentos, WhatsApp, os APKs e a ficha do aparelho? Pode demorar bastante.")) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $remotas = @($Pastas | ForEach-Object { $_[1] })
+    $novos = @(Listar-Novos $a $remotas | Where-Object { Falta-No-PC $_ })
+    $f = Puxar $a $novos
+    $k = Guardar-Apks $a (Pacotes-Do-Usuario $a)
+    [void](Gravar-Ficha $a)
+    Avisar "Pronto. Arquivos novos: $f de $($novos.Count). Apps guardados: $k. Contas, conversas internas e configurações de app não saem por aqui: faça também o backup do próprio app e da conta."
+}
+
+function Devolver-Tudo {
+    if (-not (Confirmar "Mandar para este celular os arquivos de $Raiz e instalar os APKs guardados que faltam nele?")) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $n = 0
+    foreach ($d in 'DCIM', 'Pictures', 'Download', 'Music', 'Recordings', 'Documents') {
+        if (Test-Path -LiteralPath "$Raiz\$d") { Titulo "Mandando $d"; if ((Rodar @('-s', $a, 'push', "$Raiz\$d", '/sdcard/')).Ok) { $n++ } }
+    }
+    $tem = Pacotes-Do-Usuario $a
+    $k = 0
+    foreach ($p in @(Get-ChildItem "$Raiz\apks" -Directory -ErrorAction SilentlyContinue)) {
+        if ($tem -contains $p.Name) { continue }
+        $v = Get-ChildItem -LiteralPath $p.FullName -Directory | Sort-Object LastWriteTime | Select-Object -Last 1
+        Titulo "Instalando $($p.Name)"
+        if ($v -and -not (Instalar-Guardado $a $v.FullName)) { $k++ }
+    }
+    Titulo 'Poco Wifi'
+    Avisar "Pastas enviadas: $n. Apps instalados: $k."
+}
+
+function Testar-App {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $meus = @(Pacotes-Do-Usuario $a | Where-Object { $_ -like 'br.*' -or $_ -like 'app.kendra*' })
+    if (-not $meus.Count) { Avisar 'Não achei apps br no celular.'; return }
+    $nomes = Nomes-Dos-Apps $a $meus
+    $i = Escolher-Item 'Qual app testar' @($meus | ForEach-Object { $nomes[$_] }) 'Testar'
+    if ($i -lt 0) { return }
+    $p = $meus[$i]
+    $inicio = (Sh $a "date '+%m-%d %H:%M:%S.000'").Trim()
+    [void](Sh $a "am force-stop $p")
+    [void](Sh $a "monkey -p $p -c android.intent.category.LAUNCHER 1")
+    Start-Sleep -Seconds 12
+    $log = Sh $a "logcat -b crash -d -T $(Aspas $inicio)"
+    if ($log -match [regex]::Escape("Process: $p")) {
+        $t = Filtrar-Log $log
+        [Windows.Forms.Clipboard]::SetText($t)
+        Avisar "$($nomes[$p]) TRAVOU ao abrir: $(Resumo-Erro $log)`n`nO motivo completo está na área de transferência." 'Warning'
+    }
+    elseif ((Sh $a "pidof $p").Trim()) { Avisar "$($nomes[$p]) abriu e continua rodando depois de 12 segundos." }
+    else { Avisar "$($nomes[$p]) fechou sozinho, sem registro de travamento." 'Warning' }
+}
+
+# ---------- Celular ----------
+
+function Alternar-Talkback {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $ligar = -not (Talkback-Ligado $a)
+    if (-not $ligar -and -not (Confirmar 'DESLIGAR o TalkBack do celular? Para religar, use este mesmo botão no computador.')) { return }
+    $e = Definir-Talkback $a $ligar
+    if ($e) { Avisar $e 'Warning' } else { Avisar "TalkBack $(if ($ligar) { 'ligado' } else { 'desligado' })." }
+}
+
+function Alternar-Anuncios {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $bloqueando = (Sh $a 'settings get global private_dns_specifier') -match 'adguard' -and (Sh $a 'settings get global private_dns_mode') -match 'hostname'
+    if (-not $bloqueando -and -not (Confirmar 'Bloquear anúncios? O celular passa a consultar endereços no serviço AdGuard, que vê quais sites são procurados.')) { return }
+    $e = Definir-Anuncios $a (-not $bloqueando)
+    if ($e) { Avisar $e 'Warning' } else { Avisar $(if ($bloqueando) { 'Bloqueio de anúncios desligado.' } else { 'Bloqueio de anúncios ligado.' }) }
+}
+
+function Ver-Notificacoes {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $n = @(Ler-Notificacoes (Sh $a 'dumpsys notification --noredact'))
+    if (-not $n.Count) { Avisar 'Nenhuma notificação com texto.'; return }
+    $nomes = Nomes-Dos-Apps $a @($n | ForEach-Object { $_.Pacote } | Select-Object -Unique)
+    [void](Escolher-Item "Notificações: $($n.Count)" @($n | ForEach-Object { "$($nomes[$_.Pacote]). $($_.Titulo). $($_.Texto)" }) 'Fechar')
+}
+
+function Achar-Celular {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    [void](Sh $a 'cmd media_session volume --stream 4 --set 15')
+    $r = Sh $a "am start -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH 1 --ez android.intent.extra.alarm.SKIP_UI true --es android.intent.extra.alarm.MESSAGE 'Achar o celular'"
+    if ($r -match 'Error') { Avisar "Não deu: $r" 'Warning' } else { Avisar 'O celular vai tocar o alarme do temporizador. Pare no próprio aparelho.' }
+}
+
+function Criar-Alarme {
+    $h = Perguntar 'Alarme: digite a hora, por exemplo 7:30.'
+    if ($h -notmatch '^([01]?\d|2[0-3])[:h]([0-5]\d)$') { if ($h) { Avisar 'Escreva assim: 7:30.' }; return }
+    $hora = [int]$Matches[1]; $min = [int]$Matches[2]
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    [void](Sh $a "am start -a android.intent.action.SET_ALARM --ei android.intent.extra.alarm.HOUR $hora --ei android.intent.extra.alarm.MINUTES $min --ez android.intent.extra.alarm.SKIP_UI true")
+    Avisar ('Alarme pedido para {0}:{1:00}.' -f $hora, $min)
+}
+
+function Criar-Timer {
+    $m = Perguntar 'Temporizador: quantos minutos?'
+    if ($m -notmatch '^\d{1,3}$' -or [int]$m -lt 1) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    [void](Sh $a "am start -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH $([int]$m * 60) --ez android.intent.extra.alarm.SKIP_UI true")
+    Avisar "Temporizador de $m minutos ligado."
+}
+
+function Hora-De-Parar {
+    $m = Perguntar 'Em quantos minutos o tempo de jogo acaba?'
+    if ($m -notmatch '^\d{1,3}$' -or [int]$m -lt 1) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $s = [int]$m * 60
+    [void](Sh $a "am start -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH $s --ez android.intent.extra.alarm.SKIP_UI true --es android.intent.extra.alarm.MESSAGE 'Hora de parar'")
+    # O apagar da tela fica agendado no próprio celular.
+    [void](Sh $a (Comando-Codificado "nohup sh -c 'sleep $($s + 30); input keyevent 223' >/dev/null 2>&1 &"))
+    Avisar "Combinado: em $m minutos o alarme toca, e 30 segundos depois a tela apaga. Reiniciar o celular cancela o apagar."
+}
+
+function Ligar-Ou-Conversar {
+    $n = (Perguntar 'Número com DDD, só algarismos.') -replace '\D', ''
+    if ($n.Length -lt 8) { return }
+    $zap = Confirmar "Abrir conversa no WhatsApp com $n? Em Não, abro o discador."
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    if ($zap) {
+        if ($n.Length -le 11) { $n = "55$n" }
+        [void](Sh $a "am start -a android.intent.action.VIEW -d https://wa.me/$n")
+    }
+    else { [void](Sh $a "am start -a android.intent.action.DIAL -d tel:$n") }
+    Avisar 'Aberto no celular.'
+}
+
+function Musica {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $script:Alvo = $a
+    Abrir-Grupo 'Música' @(
+        @('&Tocar ou pausar', { [void](Sh $script:Alvo 'input keyevent 85') }),
+        @('&Próxima', { [void](Sh $script:Alvo 'input keyevent 87') }),
+        @('&Anterior', { [void](Sh $script:Alvo 'input keyevent 88') }),
+        @('Au&mentar volume', { [void](Sh $script:Alvo 'input keyevent 24') }),
+        @('Ba&ixar volume', { [void](Sh $script:Alvo 'input keyevent 25') }))
+}
+
+function Ajustes-Rapidos {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $vol = Ler-Volume (Sh $a 'cmd media_session volume --stream 3 --get')
+    $vel = (Sh $a 'settings get secure tts_default_rate').Trim()
+    $tempo = (Sh $a 'settings get system screen_off_timeout').Trim()
+    $j = Nova-Janela 'Ajustes rápidos'
+    $campos = @{}
+    foreach ($c in @(
+            @('vol', "Volume de mídia, de 0 a $(if ($vol) { $vol[1] } else { 15 })", $(if ($vol) { "$($vol[0])" } else { '' })),
+            @('brilho', 'Brilho de 1 a 100 (vazio não muda)', ''),
+            @('tela', 'Minutos até a tela apagar', $(if ($tempo -match '^\d+$') { "$([int]([int64]$tempo / 60000))" } else { '' })),
+            @('voz', 'Velocidade da voz em porcentagem, 100 é normal', $(if ($vel -match '^\d+$') { $vel } else { '100' })))) {
+        $r = New-Object Windows.Forms.Label
+        $r.Text = $c[1]; $r.AutoSize = $true
+        $t = New-Object Windows.Forms.TextBox
+        $t.Width = 420; $t.Text = $c[2]; $t.AccessibleName = $c[1]; $t.Tag = $c[2]
+        $campos[$c[0]] = $t
+        $j.Controls[0].Controls.AddRange(@($r, $t))
+    }
+    $marcas = @{}
+    foreach ($c in @(
+            @('dnd', 'Não perturbe', ((Sh $a 'settings get global zen_mode').Trim() -notin '0', 'null')),
+            @('escuro', 'Modo escuro', ((Sh $a 'cmd uimode night') -match 'yes')),
+            @('anima', 'Animações desligadas (celular mais ágil)', ((Sh $a 'settings get global window_animation_scale').Trim() -match '^0(\.0)?$')))) {
+        $m = New-Object Windows.Forms.CheckBox
+        $m.Text = $c[1]; $m.Width = 420; $m.Height = 30; $m.Checked = [bool]$c[2]; $m.Tag = [bool]$c[2]
+        $marcas[$c[0]] = $m
+        $j.Controls[0].Controls.Add($m)
+    }
+    $ok = Novo-Botao 'Aplicar'
+    $ok.DialogResult = 'OK'
+    $j.AcceptButton = $ok
+    $j.Controls[0].Controls.Add($ok)
+    if ($j.ShowDialog() -ne 'OK') { return }
+    $erros = @()
+    $mudou = { param($k) $campos[$k].Text -ne $campos[$k].Tag -and $campos[$k].Text -match '^\d+$' }
+    if (& $mudou 'vol') { [void](Sh $a "cmd media_session volume --stream 3 --set $([int]$campos.vol.Text)") }
+    if (& $mudou 'brilho') { $b = [Math]::Max(1, [Math]::Min(100, [int]$campos.brilho.Text)) / 100; [void](Sh $a "cmd display set-brightness $($b.ToString([Globalization.CultureInfo]::InvariantCulture))") }
+    if (& $mudou 'tela') { $erros += Definir-Config $a 'system' 'screen_off_timeout' "$([int]$campos.tela.Text * 60000)" 'Tempo para a tela apagar' }
+    if (& $mudou 'voz') { $erros += Definir-Config $a 'secure' 'tts_default_rate' "$([Math]::Max(50, [Math]::Min(400, [int]$campos.voz.Text)))" 'Velocidade da voz' }
+    if ($marcas.dnd.Checked -ne $marcas.dnd.Tag) { [void](Sh $a "cmd notification set_dnd $(if ($marcas.dnd.Checked) { 'priority' } else { 'off' })") }
+    if ($marcas.escuro.Checked -ne $marcas.escuro.Tag) { [void](Sh $a "cmd uimode night $(if ($marcas.escuro.Checked) { 'yes' } else { 'no' })") }
+    if ($marcas.anima.Checked -ne $marcas.anima.Tag) {
+        $v = if ($marcas.anima.Checked) { '0' } else { '1.0' }
+        foreach ($k in 'window_animation_scale', 'transition_animation_scale', 'animator_duration_scale') { $erros += Definir-Config $a 'global' $k $v "Animação $k" }
+    }
+    $erros = @($erros | Where-Object { $_ } | Select-Object -Unique)
+    if ($erros.Count) { Avisar ($erros -join "`n") 'Warning' } else { Avisar 'Ajustes aplicados.' }
+}
+
+function Modo-Noite {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $marca = "$Base\noite.txt"
+    if (Test-Path -LiteralPath $marca) {
+        $v = @(Get-Content -LiteralPath $marca)
+        [void](Sh $a 'cmd notification set_dnd off')
+        [void](Definir-Config $a 'system' 'screen_brightness_mode' $v[0] '')
+        [void](Definir-Config $a 'system' 'screen_brightness' $v[1] '')
+        Remove-Item -LiteralPath $marca
+        Avisar 'Modo noite desligado.'
+        return
+    }
+    $modo = (Sh $a 'settings get system screen_brightness_mode').Trim()
+    $brilho = (Sh $a 'settings get system screen_brightness').Trim()
+    $e = Definir-Config $a 'system' 'screen_brightness_mode' '0' ''
+    if ($e) { Avisar $e 'Warning'; return }
+    Set-Content -LiteralPath $marca @($modo, $brilho)
+    [void](Sh $a 'cmd notification set_dnd priority')
+    [void](Sh $a 'cmd display set-brightness 0.05')
+    Avisar 'Modo noite ligado: não perturbe e brilho baixo. Aperte de novo para voltar.'
+}
+
+function Modo-Filha {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    if (-not (Confirmar 'Entregar o celular: desligar o TalkBack, bloquear anúncios e pôr o volume no meio?')) { return }
+    $vol = Ler-Volume (Sh $a 'cmd media_session volume --stream 3 --get')
+    Set-Content -LiteralPath "$Base\filha.txt" @($(if (Talkback-Ligado $a) { '1' } else { '0' }), $(if ($vol) { "$($vol[0])" } else { '' }))
+    $erros = @((Definir-Talkback $a $false), (Definir-Anuncios $a $true)) | Where-Object { $_ }
+    if ($vol) { [void](Sh $a "cmd media_session volume --stream 3 --set $([int]($vol[1] / 2))") }
+    if ($erros) { Avisar ($erros -join "`n") 'Warning' } else { Avisar 'Pronto para entregar. Depois use Pegar de volta.' }
+}
+
+function Pegar-De-Volta {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $v = @('1', '')
+    if (Test-Path -LiteralPath "$Base\filha.txt") { $v = @(Get-Content -LiteralPath "$Base\filha.txt") }
+    $erros = @()
+    if ($v[0] -eq '1') { $erros += Definir-Talkback $a $true }
+    $erros += Definir-Anuncios $a $false
+    if ($v[1]) { [void](Sh $a "cmd media_session volume --stream 3 --set $($v[1])") }
+    $erros = @($erros | Where-Object { $_ })
+    if ($erros.Count) { Avisar ($erros -join "`n") 'Warning' } else { Avisar 'De volta como estava.' }
+}
+
+function Tempo-De-Tela {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $t = Ler-TempoDeTela (Sh $a 'dumpsys usagestats')
+    if (-not $t.Count) { Avisar 'O celular não informou o tempo de uso.'; return }
+    $nomes = Nomes-Dos-Apps $a @($t.Keys)
+    [void](Escolher-Item 'Tempo de uso de hoje, em minutos' @($t.GetEnumerator() | Sort-Object Value -Descending | ForEach-Object { "$($nomes[$_.Key]): $($_.Value) minutos" }) 'Fechar')
+}
+
+function Capturar-Tela {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $p = "$Raiz\capturas"
+    [void][IO.Directory]::CreateDirectory($p)
+    $f = "$p\tela-$(Get-Date -Format 'yyyy-MM-dd-HHmmss').png"
+    [void](Sh $a 'screencap -p /sdcard/poco-captura.png')
+    $r = Rodar @('-s', $a, 'pull', '/sdcard/poco-captura.png', $f)
+    [void](Sh $a 'rm /sdcard/poco-captura.png')
+    if ($r.Ok) { Avisar "Captura salva em $f." } else { Avisar (Explicar $r.Texto) 'Warning' }
+}
+
+function Abrir-Scrcpy([string]$a, [string[]]$extra) {
+    $exe = Baixar-Scrcpy
+    $env:ADB = $Adb
+    $erros = "$Base\scrcpy-erro.txt"
+    $p = Start-Process $exe (@('-s', $a) + $extra) -PassThru -NoNewWindow -RedirectStandardError $erros -RedirectStandardOutput "$Base\scrcpy-saida.txt"
+    if ($p.WaitForExit(6000)) {
+        $m = Get-Content $erros -Raw -ErrorAction SilentlyContinue
+        if ($m -match 'ERROR') { Avisar "Não abriu.`n`n$m" 'Warning' }
+    }
+    return $p
+}
+
+function Gravar-Tela {
+    $s = Perguntar 'Gravar a tela por quantos segundos?'
+    if ($s -notmatch '^\d{1,4}$' -or [int]$s -lt 1) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $p = "$Raiz\gravacoes"
+    [void][IO.Directory]::CreateDirectory($p)
+    $f = "$p\tela-$(Get-Date -Format 'yyyy-MM-dd-HHmmss').mp4"
+    $proc = Abrir-Scrcpy $a @('--no-window', '--no-playback', "--record=`"$f`"", "--time-limit=$s")
+    [void]$proc.WaitForExit(([int]$s + 30) * 1000)
+    if (Test-Path -LiteralPath $f) { Avisar "Gravação salva em $f." } else { Avisar 'A gravação não saiu.' 'Warning' }
+}
+
+function Ouvir-Microfone {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    Avisar 'O microfone do celular vai tocar no computador. Use fone, para não dar apito. Para parar, feche a janela com Alt+F4.'
+    [void](Abrir-Scrcpy $a @('--no-video', '--audio-source=mic', '--window-title=Microfone'))
+}
+
+function Ver-Camera {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $frente = Confirmar 'Usar a câmera da frente? Em Não, uso a de trás.'
+    [void](Abrir-Scrcpy $a @('--video-source=camera', "--camera-facing=$(if ($frente) { 'front' } else { 'back' })", '--window-title=Camera'))
+}
+
+function Gravar-Ficha([string]$a) {
+    $linhas = @("Ficha do aparelho, $(Get-Date -Format 'dd/MM/yyyy HH:mm')")
+    foreach ($c in @(@('Modelo', 'ro.product.model'), @('Fabricante', 'ro.product.manufacturer'), @('Número de série', 'ro.serialno'), @('Android', 'ro.build.version.release'), @('Versão do sistema', 'ro.build.display.id'), @('Correção de segurança', 'ro.build.version.security_patch'))) {
+        $linhas += "$($c[0]): $((Sh $a "getprop $($c[1])").Trim())"
+    }
+    $linhas += 'IMEI: não sai pelo adb. No discador, digite *#06# e anote aqui.'
+    $linhas += @('', 'Apps instalados:') + (Pacotes-Do-Usuario $a | Sort-Object)
+    [void][IO.Directory]::CreateDirectory($Raiz)
+    $f = "$Raiz\ficha-do-aparelho.txt"
+    [IO.File]::WriteAllLines($f, [string[]]$linhas, (New-Object Text.UTF8Encoding $true))
+    return $f
+}
+
+function Ficha {
+    $a = Aparelho-Ou-Aviso
+    if ($a) { Start-Process notepad.exe "`"$(Gravar-Ficha $a)`"" }
+}
+
+function Ver-Historico {
+    $f = "$Raiz\saude.csv"
+    if (Test-Path -LiteralPath $f) { Start-Process notepad.exe "`"$f`"" } else { Avisar 'Ainda não há histórico. Ligue nos Ajustes.' }
+}
+
+function Desfazer {
+    $arq = "$Base\desfazer.txt"
+    $linhas = @(Get-Content -LiteralPath $arq -Encoding UTF8 -ErrorAction SilentlyContinue)
+    if (-not $linhas.Count) { Avisar 'Nada para desfazer.'; return }
+    $itens = @($linhas | ForEach-Object { $_ | ConvertFrom-Json })
+    [array]::Reverse($itens)
+    $i = Escolher-Item 'Qual mudança desfazer' @($itens | ForEach-Object { "$($_.quando), $($_.descricao)" }) 'Desfazer'
+    if ($i -lt 0) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $r = Sh $a $itens[$i].comando
+    if (Bloqueado $r) { Avisar $MsgBloqueio 'Warning'; return }
+    $resto = @($linhas); $pos = $linhas.Count - 1 - $i
+    $resto = @(for ($k = 0; $k -lt $linhas.Count; $k++) { if ($k -ne $pos) { $linhas[$k] } })
+    Set-Content -LiteralPath $arq $resto -Encoding UTF8
+    Avisar 'Desfeito.'
+}
+
+function Escolher-Celular {
+    Baixar-Adb; Ligar-Servidor
+    foreach ($e in (Ler-Mdns (Rodar @('mdns', 'services')).Texto 'connect')) { [void](Rodar @('connect', $e)) }
+    $series = @((Rodar @('devices')).Texto -split "`n" | ForEach-Object { if ($_ -match '^(\S+)\s+device\b') { $Matches[1] } })
+    if (-not $series.Count) { Avisar $SemCelular 'Warning'; return }
+    $rot = @($series | ForEach-Object { "$((Sh $_ 'getprop ro.product.model').Trim()), série $((Sh $_ 'getprop ro.serialno').Trim()), $_" })
+    $i = Escolher-Item 'Qual celular usar' $rot 'Usar este'
+    if ($i -lt 0) { return }
+    Set-Content -LiteralPath "$Base\preferido.txt" (Sh $series[$i] 'getprop ro.serialno').Trim()
+    Avisar 'Escolhido. Para outro celular aparecer aqui, pareie e ligue a depuração por Wi-Fi nele.'
+}
+
+# ---------- Automático (de 15 em 15 minutos) ----------
+
+function Notificar([string]$texto) {
+    $n = New-Object Windows.Forms.NotifyIcon
+    $n.Icon = [Drawing.SystemIcons]::Information
+    $n.Visible = $true
+    $n.ShowBalloonTip(8000, 'Poco Wifi', $texto, 'Info')
+    Start-Sleep -Seconds 8
+    $n.Dispose()
+}
+
+function Vigiar {
+    $aj = Ler-Ajustes
+    $a = Conectar 1
+    if (-not $a) { return }
+    $estado = Ler-Json "$Base\vigia.json"
+    $novo = @{ bateria = "$($estado.bateria)"; dia = "$($estado.dia)"; apps = @($estado.apps | Where-Object { $_ }) }
+    if ($aj.CaixaAuto) { $n = Mandar-Caixa $a; if ($n) { Notificar "Caixa de entrada: $n item enviado ao celular." } }
+    if ($aj.BackupAuto) {
+        $f = @(Listar-Novos $a @('/sdcard/DCIM') | Where-Object { Falta-No-PC $_ })
+        if ($f.Count) { Notificar "Backup: $(Puxar $a $f) fotos e vídeos copiados para o D." }
+    }
+    if ($aj.InstalarAuto) {
+        foreach ($app in @(Listar-Apps)) {
+            if (-not (Precisa-Atualizar $a $app)) { continue }
+            if (-not (Baixar-E-Instalar $a $app)) { Notificar "$($app.Nome) atualizado." }
+        }
+    }
+    if ($aj.AvisoBateria) {
+        $b = Sh $a 'dumpsys battery'
+        $nivel = if ($b -match '(?m)^\s*level: (\d+)') { [int]$Matches[1] } else { -1 }
+        $carregando = $b -match 'powered: true'
+        $s = if ($nivel -ge 0 -and $nivel -le 20 -and -not $carregando) { 'fraca' } elseif ($nivel -eq 100 -and $carregando) { 'cheia' } else { '' }
+        if ($s -and $s -ne $novo.bateria) { Notificar "Bateria do celular ${s}: $nivel por cento." }
+        $novo.bateria = $s
+    }
+    if ($aj.AlertaApps) {
+        $agora = @((Sh $a 'for p in $(pm list packages -3 | cut -d: -f2); do echo $p; dumpsys package $p | grep granted=true | while read l; do echo $p ${l%%:*}; done; done') -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Sort-Object -Unique)
+        if ($novo.apps.Count -and $agora.Count) {
+            $mais = @($agora | Where-Object { $novo.apps -notcontains $_ })
+            if ($mais.Count) { Notificar "Novidade no celular: $(($mais | Select-Object -First 4) -join '; ')" }
+        }
+        if ($agora.Count) { $novo.apps = $agora }
+    }
+    $hoje = Get-Date -Format 'yyyy-MM-dd'
+    if ($aj.HistoricoSaude -and $novo.dia -ne $hoje) {
+        $s = Situacao $a
+        [void][IO.Directory]::CreateDirectory($Raiz)
+        if (-not (Test-Path -LiteralPath "$Raiz\saude.csv")) { Set-Content -LiteralPath "$Raiz\saude.csv" 'data;bateria;temperatura;saude;espaco livre' -Encoding UTF8 }
+        Add-Content -LiteralPath "$Raiz\saude.csv" "$hoje $(Get-Date -Format 'HH:mm');$($s.Bateria);$($s.Temperatura);$($s.Saude);$($s.Livre)" -Encoding UTF8
+        $novo.dia = $hoje
+    }
+    $novo | ConvertTo-Json | Set-Content -LiteralPath "$Base\vigia.json" -Encoding UTF8
+}
+
+function Aplicar-Ajustes($aj) {
+    $aj | ConvertTo-Json | Set-Content -LiteralPath "$Base\ajustes.json" -Encoding UTF8
+    $auto = @('BackupAuto', 'CaixaAuto', 'InstalarAuto', 'AvisoBateria', 'AlertaApps', 'HistoricoSaude' | Where-Object { $aj[$_] }).Count
+    if ($aj.CaixaAuto) { [void][IO.Directory]::CreateDirectory("$Raiz\CaixaDeEntrada") }
+    if ($auto) {
+        # O .vbs roda o PowerShell sem abrir janela, para não roubar o foco do leitor de tela.
+        $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -STA -File `"`"$Base\poco.ps1`"`" -Vigia"
+        [IO.File]::WriteAllText("$Base\vigia.vbs", "CreateObject(`"WScript.Shell`").Run `"$cmd`", 0, False", [Text.Encoding]::Unicode)
+        $acao = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$Base\vigia.vbs`""
+        $quando = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
+        $conf = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+        [void](Register-ScheduledTask -TaskName 'PocoWifiVigia' -Action $acao -Trigger $quando -Settings $conf -Force)
+    }
+    else { Unregister-ScheduledTask -TaskName 'PocoWifiVigia' -Confirm:$false -ErrorAction SilentlyContinue }
+    $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Poco Wifi'
+    if (Test-Path -LiteralPath $menu) { Remove-Item -LiteralPath $menu -Recurse -Force }
+    if ($aj.Atalhos) {
+        [void][IO.Directory]::CreateDirectory($menu)
+        $chamada = "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$Base\poco.ps1`""
+        foreach ($x in @(@('TalkBack', 'T', 'talkback'), @('Achar celular', 'A', 'achar'), @('O que está aberto', 'O', 'aberto'))) {
+            Criar-Atalho "$menu\$($x[0]).lnk" "$chamada -Acao $($x[2])" "Ctrl+Alt+$($x[1])"
+        }
+    }
+}
+
+function Tela-De-Ajustes {
+    $aj = Ler-Ajustes
+    $j = Nova-Janela 'Ajustes'
+    $marcas = foreach ($k in $Opcoes.Keys) {
+        $m = New-Object Windows.Forms.CheckBox
+        $m.Text = $Opcoes[$k]; $m.Tag = $k; $m.Width = 520; $m.Height = 32; $m.Checked = $aj[$k]
+        $j.Controls[0].Controls.Add($m)
+        $m
+    }
+    $ok = Novo-Botao 'Salvar'
+    $ok.DialogResult = 'OK'
+    $j.AcceptButton = $ok
+    $j.Controls[0].Controls.Add($ok)
+    if ($j.ShowDialog() -ne 'OK') { return }
+    foreach ($m in $marcas) { $aj[$m.Tag] = $m.Checked }
+    Aplicar-Ajustes $aj
+    Avisar 'Ajustes salvos. O que é automático roda de 15 em 15 minutos, com o computador ligado.'
+}
+
+# ---------- Janelas por grupo ----------
+
+function Abrir-Grupo([string]$titulo, $pares) {
+    $j = Nova-Janela $titulo
+    $grade = New-Object Windows.Forms.FlowLayoutPanel
+    $grade.AutoSize = $true
+    $grade.MaximumSize = New-Object Drawing.Size(690, 0)
+    $grade.MinimumSize = New-Object Drawing.Size(690, 0)
+    foreach ($par in $pares) {
+        $b = Novo-Botao $par[0]
+        $b.Width = 336
+        $b.Margin = '0,0,8,8'
+        $b.Tag = $par[1]
+        $b.Add_Click({ Fazer $this.FindForm() $this.Tag })
+        $grade.Controls.Add($b)
+    }
+    $j.Controls[0].Controls.Add($grade)
+    [void]$j.ShowDialog()
+}
+
+function Grupo-Arquivos {
+    Abrir-Grupo 'Arquivos' @(
+        @('&Enviar arquivos para o celular', { $f = @(Escolher-Arquivos 'Arquivos para enviar' 'Todos os arquivos|*.*'); if ($f.Count) { Enviar $f } }),
+        @('&Trazer arquivos novos', { Trazer }),
+        @('Mandar te&xto ou link', { Mandar-Texto }),
+        @('&Caixa de entrada', { Caixa-De-Entrada }),
+        @('&Liberar espaço com segurança', { Liberar-Espaco }),
+        @('Mandar to&que ou alarme', { Mandar-Toque }),
+        @('&Salvar tudo (antes de atualizar ou trocar)', { Salvar-Tudo }),
+        @('&Devolver tudo para o celular', { Devolver-Tudo }))
+}
+
+function Grupo-Apps {
+    Abrir-Grupo 'Apps' @(
+        @('&Atualizar meus apps', { Atualizar-Apps }),
+        @('&Instalar um app do repositório', { Instalar-Do-Repo }),
+        @('Instalar um APK do &computador', {
+                $f = @(Escolher-Arquivos 'APK para instalar' 'Aplicativo Android|*.apk')
+                if (-not $f.Count) { return }
+                $a = Aparelho-Ou-Aviso
+                if (-not $a) { return }
+                $linhas = foreach ($apk in $f) { $e = Instalar-Arquivo $a $apk; "$(Split-Path $apk -Leaf): $(if ($e) { $e } else { 'instalado.' })" }
+                Avisar ($linhas -join "`n")
+            }),
+        @('Apps, permissões e &faxina', { Faxina }),
+        @('&Testar um app meu', { Testar-App }),
+        @('Relatório de erro &dos apps', { Relatorio-De-Erro }),
+        @('&Guardar APKs', { Guardar-Meus-Apks }),
+        @('Instalar &versão guardada', { Instalar-Versao-Guardada }),
+        @('Limpar cac&he', { Limpar-Cache }))
+}
+
+function Grupo-Celular {
+    Abrir-Grupo 'Celular' @(
+        @('Ligar ou desligar o &TalkBack', { Alternar-Talkback }),
+        @('&O que está aberto agora', { Aberto-Agora }),
+        @('Ver &notificações', { Ver-Notificacoes }),
+        @('Contro&lar pelo teclado', { Controlar }),
+        @('&Achar o celular', { Achar-Celular }),
+        @('Ajustes rápi&dos', { Ajustes-Rapidos }),
+        @('Modo n&oite', { Modo-Noite }),
+        @('Bloquear ou liberar anúncios', { Alternar-Anuncios }),
+        @('&Música e volume', { Musica }),
+        @('Criar alar&me', { Criar-Alarme }),
+        @('Criar tempori&zador', { Criar-Timer }),
+        @('Li&gar ou abrir WhatsApp', { Ligar-Ou-Conversar }),
+        @('Capturar a tela', { Capturar-Tela }),
+        @('Gra&var a tela', { Gravar-Tela }),
+        @('Ou&vir o microfone', { Ouvir-Microfone }),
+        @('Ver a câmera', { Ver-Camera }),
+        @('Diagnóstico do celula&r', { Diagnostico }),
+        @('&Histórico de saúde', { Ver-Historico }),
+        @('&Ficha do aparelho', { Ficha }),
+        @('Desfa&zer mudanças', { Desfazer }),
+        @('Esco&lher celular', { Escolher-Celular }))
+}
+
+function Grupo-Filha {
+    Abrir-Grupo 'Filha' @(
+        @('&Entregar o celular', { Modo-Filha }),
+        @('&Pegar de volta', { Pegar-De-Volta }),
+        @('&Hora de parar', { Hora-De-Parar }),
+        @('&Tempo de tela', { Tempo-De-Tela }),
+        @('Ligar ou desligar o Talk&Back', { Alternar-Talkback }),
+        @('Bloquear ou liberar &anúncios', { Alternar-Anuncios }))
+}
+
 function Cores {
     if ([Windows.Forms.SystemInformation]::HighContrast) { return $null }
     $claro = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme
@@ -954,12 +1808,13 @@ function Fazer($janela, [scriptblock]$acao) {
     finally { $janela.Enabled = $true; $janela.Activate() }
 }
 
-function Criar-Atalho([string]$onde, [string]$argumentos) {
+function Criar-Atalho([string]$onde, [string]$argumentos, [string]$tecla = '') {
     $s = (New-Object -ComObject WScript.Shell).CreateShortcut($onde)
     $s.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $s.Arguments = $argumentos
     $s.WorkingDirectory = $Base
     $s.WindowStyle = 7
+    if ($tecla) { $s.Hotkey = $tecla }
     $s.Save()
 }
 
@@ -983,41 +1838,41 @@ try {
         }
         Avisar "Instalado no disco D.`n`nAtalho Poco Wifi na área de trabalho. Para mandar um arquivo: selecione, abra o menu de contexto, Enviar para, Poco Wifi.`n`nNa primeira vez, use o botão Parear."
     }
+    if ($Vigia) { Vigiar; return }
+    if ($Acao -eq 'talkback') { Alternar-Talkback; return }
+    if ($Acao -eq 'achar') { Achar-Celular; return }
+    if ($Acao -eq 'aberto') { Aberto-Agora; return }
     if ($Arquivos) { Enviar $Arquivos; return }
 
     $j = Nova-Janela 'Poco Wifi'
     $script:Principal = $j
-    $botoes = @(
-        @('&Enviar arquivos para o celular', { $f = @(Escolher-Arquivos 'Arquivos para enviar' 'Todos os arquivos|*.*'); if ($f.Count) { Enviar $f } }),
-        @('&Atualizar meus apps', { Atualizar-Apps }),
-        @('&Instalar um app do repositório', { Instalar-Do-Repo }),
-        @('Instalar um APK do &computador', {
-                $f = @(Escolher-Arquivos 'APK para instalar' 'Aplicativo Android|*.apk')
-                if (-not $f.Count) { return }
-                $a = Conectar
-                if (-not $a) { Avisar $SemCelular 'Warning'; return }
-                $linhas = foreach ($apk in $f) { $e = Instalar-Arquivo $a $apk; "$(Split-Path $apk -Leaf): $(if ($e) { $e } else { 'instalado.' })" }
-                Avisar ($linhas -join "`n")
-            }),
-        @('&Trazer arquivos novos do celular', { Trazer }),
-        @('Mandar te&xto ou link', { Mandar-Texto }),
-        @('Contro&lar o celular pelo teclado', { Controlar }),
-        @('Relatório de erro &dos apps', { Relatorio-De-Erro }),
-        @('Apps, permissões e &faxina', { Faxina }),
-        @('Diagnóstico do celula&r', { Diagnostico }),
-        @('Limpar cac&he', { Limpar-Cache }),
-        @('&O que está aberto agora', { Aberto-Agora }),
-        @('&Parear o celular', { Parear })
-    )
-    foreach ($par in $botoes) {
+    foreach ($par in @(
+            @('&Arquivos', { Grupo-Arquivos }),
+            @('A&pps', { Grupo-Apps }),
+            @('&Celular', { Grupo-Celular }),
+            @('&Filha', { Grupo-Filha }),
+            @('A&justes', { Tela-De-Ajustes }),
+            @('Parea&r o celular', { Parear }))) {
         $b = Novo-Botao $par[0]
         $b.Tag = $par[1]
         $b.Add_Click({ Fazer $this.FindForm() $this.Tag })
         $j.Controls[0].Controls.Add($b)
     }
+    if ((Ler-Ajustes).ResumoAoAbrir) {
+        $j.Add_Shown({ try {
+                $a = Conectar 2
+                if (-not $a) { return }
+                $s = Situacao $a
+                $app = Ler-App-Aberto (Sh $a 'dumpsys activity activities | grep ResumedActivity')
+                $nome = if ($app) { Nome-Do-App $a $app } else { 'desconhecido' }
+                Avisar "Bateria $($s.Bateria), espaço livre $($s.Livre), aberto: $nome."
+            } catch { } })
+    }
     [void]$j.ShowDialog()
 }
 catch {
+    # No automático não abre janela: o motivo vai para um arquivo.
+    if ($Vigia) { Add-Content "$Base\vigia-erros.txt" "$(Get-Date): $($_.Exception.Message)"; exit 1 }
     [void][Windows.Forms.MessageBox]::Show("Deu erro: $($_.Exception.Message)", 'Poco Wifi', 'OK', 'Error')
     exit 1
 }

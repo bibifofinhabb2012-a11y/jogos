@@ -95,6 +95,8 @@ Igual 'atualização quebrada' (Extrair-Programa ('#:' + 'PS' + "`nfunction x {"
 Guardar-Lista "$arq.json" @('a.b')
 Igual 'lista de um' (@(Ler-Lista "$arq.json") -join ',') 'a.b'
 Remove-Item -LiteralPath "$arq.json"
+Igual 'zap' (Comando-Numero '51999998888' $true) 'am start -a android.intent.action.VIEW -d https://wa.me/5551999998888'
+Igual 'discador' (Comando-Numero '51999998888' $false) 'am start -a android.intent.action.DIAL -d tel:51999998888'
 # Toda função chamada pelo programa existe (pega erro de digitação).
 $erros = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($codigo, [ref]$null, [ref]$erros)

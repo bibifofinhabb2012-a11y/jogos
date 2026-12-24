@@ -1439,18 +1439,39 @@ function Hora-De-Parar {
     Avisar "Combinado: em $m minutos o alarme toca, e 30 segundos depois a tela apaga. Reiniciar o celular cancela o apagar."
 }
 
+# Numa janela só: o número e o que fazer com ele.
 function Ligar-Ou-Conversar {
-    $n = (Perguntar 'Número com DDD, só algarismos.') -replace '\D', ''
-    if ($n.Length -lt 8) { return }
-    $zap = Confirmar "Abrir conversa no WhatsApp com $n? Em Não, abro o discador."
+    $j = Nova-Janela 'Enviar número para o celular'
+    $rotulo = New-Object Windows.Forms.Label
+    $rotulo.Text = 'Número com DDD. Ele abre no celular; a ligação ou a mensagem você faz lá.'
+    $rotulo.AutoSize = $true
+    $rotulo.MaximumSize = New-Object Drawing.Size(420, 0)
+    $campo = New-Object Windows.Forms.TextBox
+    $campo.Width = 420
+    $campo.AccessibleName = $rotulo.Text
+    $zap = Novo-Botao 'Conversar no &WhatsApp'
+    $zap.DialogResult = 'Yes'
+    $disc = Novo-Botao 'Abrir no &discador'
+    $disc.DialogResult = 'No'
+    $nao = Novo-Botao '&Cancelar'
+    $nao.DialogResult = 'Cancel'
+    $j.CancelButton = $nao
+    $j.Controls[0].Controls.AddRange(@($rotulo, $campo, $zap, $disc, $nao))
+    $j.ActiveControl = $campo
+    $escolha = "$($j.ShowDialog())"
+    if ($escolha -ne 'Yes' -and $escolha -ne 'No') { return }
+    $n = $campo.Text -replace '\D', ''
+    if ($n.Length -lt 8) { Avisar 'O número ficou curto. Digite com o DDD.' 'Warning'; return }
     $a = Aparelho-Ou-Aviso
     if (-not $a) { return }
-    if ($zap) {
-        if ($n.Length -le 11) { $n = "55$n" }
-        [void](Sh $a "am start -a android.intent.action.VIEW -d https://wa.me/$n")
-    }
-    else { [void](Sh $a "am start -a android.intent.action.DIAL -d tel:$n") }
+    [void](Sh $a (Comando-Numero $n ($escolha -eq 'Yes')))
     Avisar 'Aberto no celular.'
+}
+
+function Comando-Numero([string]$n, [bool]$zap) {
+    if (-not $zap) { return "am start -a android.intent.action.DIAL -d tel:$n" }
+    if ($n.Length -le 11) { $n = "55$n" }
+    return "am start -a android.intent.action.VIEW -d https://wa.me/$n"
 }
 
 function Musica {
@@ -1901,7 +1922,7 @@ function Grupo-Celular {
         @('&Música e volume', { Musica }),
         @('Criar alar&me', { Criar-Alarme }),
         @('Criar tempori&zador', { Criar-Timer }),
-        @('Li&gar ou abrir WhatsApp', { Ligar-Ou-Conversar }),
+        @('Enviar número para o celular', { Ligar-Ou-Conversar }),
         @('Capturar a tela', { Capturar-Tela }),
         @('Gra&var a tela', { Gravar-Tela }),
         @('Ou&vir o microfone', { Ouvir-Microfone }),

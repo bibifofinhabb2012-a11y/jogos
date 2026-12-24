@@ -67,6 +67,16 @@ $nt = @(Ler-Notificacoes "x NotificationRecord(0x1: pkg=com.zap user=0`n  androi
 Igual 'notificações' "$($nt.Count) $($nt[0].Titulo): $($nt[0].Texto)" '1 Ana: oi (tudo)?'
 $tt = Ler-TempoDeTela "In-memory daily stats`n  package=a.b totalTimeUsed=`"1:02:00`" x`n  package=c.d totalTimeUsed=`"00:30`"`nIn-memory weekly stats`n  package=e.f totalTimeUsed=`"10:00`""
 Igual 'tempo de tela' "$($tt.Count) $($tt['a.b'])" '1 62'
+$it = Ler-Itens "regular file|5|/sdcard//b.txt`ndirectory|3452|/sdcard/Zeta`nregular empty file|0|/sdcard/a.txt`nfind: erro"
+Igual 'itens' (($it | ForEach-Object { $_.Nome }) -join ',') 'Zeta,a.txt,b.txt'
+Igual 'barra dupla' $it[2].Caminho '/sdcard/b.txt'
+foreach ($c in '/sdcard', '/sdcard/', '/sdcard/DCIM', '/sdcard/DCIM/Camera', '/sdcard/Android/data/x/y', '/sdcard/Download/../..', '/data/local') { Igual "protege $c" (Pode-Mudar $c) 'False' }
+Igual 'pode apagar' (Pode-Mudar '/sdcard/Download/a b.zip') 'True'
+Igual 'nome ruim' (Nome-Valido '../x') 'False'
+$plano = Plano-Sincronia @{ so_pc = '1:1'; igual = '2:1'; mudou_pc = '3:9'; mudou_cel = '4:1'; dois = '5:9'; novo_dif = '1:1' } @{ so_cel = '1:1'; igual = '2:7'; mudou_pc = '3:7'; mudou_cel = '4:9'; dois = '6:9'; novo_dif = '2:2' } @{ igual = '2:1#2:7'; mudou_pc = '3:1#3:7'; mudou_cel = '4:1#4:7'; dois = '5:1#5:7' }
+Igual 'plano' (($plano | ForEach-Object { "$($_.Nome)=$($_.Acao)" }) -join ';') 'dois=conflito;mudou_cel=trazer;mudou_pc=mandar;novo_dif=conflito;so_cel=trazer;so_pc=mandar'
+$us = @(Ler-Usuarios "Users:`n`tUserInfo{0:Dono:c13} running`n`tUserInfo{10:security space:1030}`n")
+Igual 'usuários' "$($us.Count) $($us[1].Id) $($us[1].Nome) $($us[1].Ligado)" '2 10 security space False'
 # Toda função chamada pelo programa existe (pega erro de digitação).
 $erros = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($codigo, [ref]$null, [ref]$erros)

@@ -201,7 +201,8 @@ function Versao-Do-Nome([string]$nome) {
 
 function Tamanho-Legivel([int64]$bytes) {
     if ($bytes -ge 1GB) { return '{0:N1} GB' -f ($bytes / 1GB) }
-    return '{0:N0} MB' -f ($bytes / 1MB)
+    if ($bytes -ge 1MB) { return '{0:N0} MB' -f ($bytes / 1MB) }
+    return '{0:N0} KB' -f [math]::Ceiling($bytes / 1KB)
 }
 
 # Saída de: dumpsys diskstats
@@ -924,6 +925,7 @@ $TalkBack = 'com.google.android.marvin.talkback/com.google.android.marvin.talkba
 $Opcoes = [ordered]@{
     BackupAuto     = 'Copiar fotos e vídeos novos para o D sozinho'
     CaixaAuto      = 'Mandar sozinho o que cair na caixa de entrada'
+    SincronizarAuto = 'Sincronizar sozinho a pasta Sincronizar'
     InstalarAuto   = 'Instalar sozinho versões novas dos meus apps'
     AvisoBateria   = 'Avisar no PC bateria fraca ou carregada'
     AlertaApps     = 'Avisar app novo ou permissão nova no celular'
@@ -1583,6 +1585,7 @@ function Vigiar {
     $estado = Ler-Json "$Base\vigia.json"
     $novo = @{ bateria = "$($estado.bateria)"; dia = "$($estado.dia)"; apps = @($estado.apps | Where-Object { $_ }) }
     if ($aj.CaixaAuto) { $n = Mandar-Caixa $a; if ($n) { Notificar "Caixa de entrada: $n item enviado ao celular." } }
+    if ($aj.SincronizarAuto) { $n = Sincronizar $a; if ($n) { Notificar $n } }
     if ($aj.BackupAuto) {
         $f = @(Listar-Novos $a @('/sdcard/DCIM') | Where-Object { Falta-No-PC $_ })
         if ($f.Count) { Notificar "Backup: $(Puxar $a $f) fotos e vídeos copiados para o D." }
@@ -1622,7 +1625,7 @@ function Vigiar {
 
 function Aplicar-Ajustes($aj) {
     $aj | ConvertTo-Json | Set-Content -LiteralPath "$Base\ajustes.json" -Encoding UTF8
-    $auto = @('BackupAuto', 'CaixaAuto', 'InstalarAuto', 'AvisoBateria', 'AlertaApps', 'HistoricoSaude' | Where-Object { $aj[$_] }).Count
+    $auto = @('BackupAuto', 'CaixaAuto', 'SincronizarAuto', 'InstalarAuto', 'AvisoBateria', 'AlertaApps', 'HistoricoSaude' | Where-Object { $aj[$_] }).Count
     if ($aj.CaixaAuto) { [void][IO.Directory]::CreateDirectory("$Raiz\CaixaDeEntrada") }
     if ($auto) {
         # O .vbs roda o PowerShell sem abrir janela, para não roubar o foco do leitor de tela.
@@ -1706,6 +1709,10 @@ function Grupo-Arquivos {
     Abrir-Grupo 'Arquivos' @(
         @('&Enviar arquivos para o celular', { $f = @(Escolher-Arquivos 'Arquivos para enviar' 'Todos os arquivos|*.*'); if ($f.Count) { Enviar $f } }),
         @('&Trazer arquivos novos', { Trazer }),
+        @('&Passear pelo celular', { Explorar }),
+        @('Procurar &no celular', { Procurar-No-Celular }),
+        @('&Maiores arquivos', { Maiores-Arquivos }),
+        @('Sincroni&zar pasta', { Sincronizar-Agora }),
         @('Mandar te&xto ou link', { Mandar-Texto }),
         @('&Caixa de entrada', { Caixa-De-Entrada }),
         @('&Liberar espaço com segurança', { Liberar-Espaco }),
@@ -1757,7 +1764,8 @@ function Grupo-Celular {
         @('&Histórico de saúde', { Ver-Historico }),
         @('&Ficha do aparelho', { Ficha }),
         @('Desfa&zer mudanças', { Desfazer }),
-        @('Esco&lher celular', { Escolher-Celular }))
+        @('Esco&lher celular', { Escolher-Celular }),
+        @('Segundo Espaço', { Segundo-Espaco }))
 }
 
 function Grupo-Filha {
@@ -1769,6 +1777,340 @@ function Grupo-Filha {
         @('&Tempo de tela', { Tempo-De-Tela }),
         @('Ligar ou desligar o Talk&Back', { Alternar-Talkback }),
         @('Bloquear ou liberar &anúncios', { Alternar-Anuncios }))
+}
+
+# ---------- Passear pelo celular, busca, sincronia e Segundo Espaço ----------
+
+# Saída de: stat -c '%F|%s|%n'. Pastas primeiro, em ordem de nome.
+function Ler-Itens([string]$texto) {
+    $itens = foreach ($linha in ($texto -split "`n")) {
+        if ($linha.TrimEnd("`r") -match '^(directory|regular file|regular empty file)\|(\d+)\|(/sdcard/.+)$') {
+            [pscustomobject]@{ Pasta = ($Matches[1] -eq 'directory'); Tamanho = [int64]$Matches[2]; Caminho = $Matches[3] -replace '/{2,}', '/'; Nome = ($Matches[3] -split '/')[-1] }
+        }
+    }
+    return @($itens | Sort-Object @{ Expression = 'Pasta'; Descending = $true }, Nome)
+}
+
+# Dentro do armazenamento, mas nunca as pastas principais nem os dados dos apps.
+function Pode-Mudar([string]$caminho) {
+    if ($caminho -notmatch '^/sdcard/[^/]' -or ($caminho -split '/') -contains '..' -or ($caminho -split '/') -contains '.') { return $false }
+    if ($caminho -match '^/sdcard/(Android(/(data|obb|media))?|DCIM(/Camera)?|Download|Pictures|Music|Movies|Documents|Recordings|Alarms|Notifications|Ringtones)/?$') { return $false }
+    return $caminho -notmatch '^/sdcard/Android/(data|obb)/'
+}
+
+function Nome-Valido([string]$nome) { return [bool]($nome.Trim() -and $nome -ne '.' -and $nome -ne '..' -and $nome -notmatch '[\\/:*?"<>|]') }
+
+function No-Celular([string]$a, [string]$comando) { return Sh $a (Comando-Codificado $comando) }
+
+function Listar-Pasta([string]$a, [string]$pasta) {
+    return @(Ler-Itens (No-Celular $a "find $(Aspas "$pasta/") -mindepth 1 -maxdepth 1 -exec stat -c '%F|%s|%n' {} + 2>/dev/null"))
+}
+
+function Existe-No-Celular([string]$a, [string]$caminho) { return (No-Celular $a "test -e $(Aspas $caminho) && echo sim").Trim() -eq 'sim' }
+
+function Trazer-Itens([string]$a, $itens) {
+    $arquivos = @()
+    foreach ($i in $itens) {
+        if ($i.Pasta) { $arquivos += @(Listar-Novos $a @($i.Caminho)) } else { $arquivos += $i }
+    }
+    $faltam = @($arquivos | Where-Object { Falta-No-PC $_ })
+    if (-not $arquivos.Count) { Avisar 'Não há arquivos ali.'; return }
+    if (-not $faltam.Count) { Avisar "Já está tudo em $Raiz."; return }
+    $total = [int64]($faltam | Measure-Object Tamanho -Sum).Sum
+    if (-not (Confirmar "Trazer $($faltam.Count) arquivo(s), $(Tamanho-Legivel $total), para ${Raiz}?")) { return }
+    $ok = Puxar $a $faltam
+    Avisar "Trazidos: $ok de $($faltam.Count). Estão em $Raiz, nas mesmas pastas do celular."
+}
+
+function Mandar-Para-Pasta([string]$a, [string]$pasta) {
+    $f = @(Escolher-Arquivos 'Arquivos para mandar para esta pasta' 'Todos os arquivos|*.*')
+    if (-not $f.Count) { return }
+    $repetidos = @($f | Where-Object { Existe-No-Celular $a "$pasta/$(Split-Path $_ -Leaf)" })
+    if ($repetidos.Count -and -not (Confirmar "$($repetidos.Count) arquivo(s) já existem nessa pasta. Substituir?")) { return }
+    $ok = 0
+    foreach ($c in $f) { if ((Rodar @('-s', $a, 'push', $c, "$pasta/")).Ok) { $ok++ } }
+    Avisar "Mandados: $ok de $($f.Count)."
+}
+
+function Apagar-Itens([string]$a, $itens) {
+    $pode = @($itens | Where-Object { Pode-Mudar $_.Caminho })
+    if (-not $pode.Count) { Avisar 'Essa pasta é do sistema ou de um app. Não apago.' 'Warning'; return }
+    $linhas = foreach ($i in $pode) {
+        if ($i.Pasta) { "$($i.Nome): pasta com $((No-Celular $a "find $(Aspas $i.Caminho) -type f | wc -l").Trim()) arquivo(s)" }
+        else { "$($i.Nome): $(Tamanho-Legivel $i.Tamanho)" }
+    }
+    $mais = if ($pode.Count -gt 10) { "`ne mais $($pode.Count - 10)" } else { '' }
+    if (-not (Confirmar "Apagar do celular? Não tem volta.`n`n$(($linhas | Select-Object -First 10) -join "`n")$mais")) { return }
+    foreach ($i in $pode) { [void](No-Celular $a "rm -rf -- $(Aspas $i.Caminho)") }
+    $sobrou = @($pode | Where-Object { Existe-No-Celular $a $_.Caminho })
+    Avisar "Apagados: $($pode.Count - $sobrou.Count) de $($pode.Count)."
+}
+
+function Renomear-Item([string]$a, $item) {
+    if (-not (Pode-Mudar $item.Caminho)) { Avisar 'Essa pasta é do sistema ou de um app. Não renomeio.' 'Warning'; return }
+    $novo = Perguntar "Nome novo para $($item.Nome). Escreva com a extensão."
+    if (-not $novo) { return }
+    if (-not (Nome-Valido $novo)) { Avisar 'Esse nome tem caractere que não pode.' 'Warning'; return }
+    $alvo = ($item.Caminho -replace '/[^/]+$', '') + "/$novo"
+    if (Existe-No-Celular $a $alvo) { Avisar 'Já existe um item com esse nome.' 'Warning'; return }
+    [void](No-Celular $a "mv -n -- $(Aspas $item.Caminho) $(Aspas $alvo)")
+    if (-not (Existe-No-Celular $a $alvo)) { Avisar 'O celular não deixou renomear.' 'Warning' }
+}
+
+function Criar-Pasta([string]$a, [string]$pasta) {
+    $nome = Perguntar 'Nome da pasta nova'
+    if (-not $nome) { return }
+    if (-not (Nome-Valido $nome)) { Avisar 'Esse nome tem caractere que não pode.' 'Warning'; return }
+    [void](No-Celular $a "mkdir -p -- $(Aspas "$pasta/$nome")")
+}
+
+# Enter abre pasta ou traz arquivo; Backspace sobe; Delete apaga; F2 renomeia.
+function Explorar([string]$pasta = '/sdcard', [string]$selecionar = '') {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $j = Nova-Janela 'Celular'
+    $lista = New-Object Windows.Forms.ListBox
+    $lista.Width = 640
+    $lista.Height = 340
+    $lista.HorizontalScrollbar = $true
+    $lista.SelectionMode = 'MultiExtended'
+    $est = @{ A = $a; Pasta = $pasta; Itens = @(); Lista = $lista; Janela = $j }
+    $est.Encher = {
+        param($marcar)
+        $est.Itens = @(Listar-Pasta $est.A $est.Pasta)
+        $onde = if ($est.Pasta -eq '/sdcard') { 'Armazenamento interno' } else { $est.Pasta.Substring(8) }
+        $est.Janela.Text = "$onde, $($est.Itens.Count) itens"
+        $est.Lista.AccessibleName = $onde
+        $est.Lista.BeginUpdate()
+        $est.Lista.Items.Clear()
+        foreach ($i in $est.Itens) { [void]$est.Lista.Items.Add($(if ($i.Pasta) { "$($i.Nome), pasta" } else { "$($i.Nome), $(Tamanho-Legivel $i.Tamanho)" })) }
+        if (-not $est.Itens.Count) { [void]$est.Lista.Items.Add('Pasta vazia') }
+        $n = 0
+        for ($k = 0; $k -lt $est.Itens.Count; $k++) { if ($est.Itens[$k].Nome -eq $marcar) { $n = $k } }
+        $est.Lista.SelectedIndex = $n
+        $est.Lista.EndUpdate()
+        [void]$est.Lista.Focus()
+    }
+    $est.Marcados = { return @(foreach ($k in $est.Lista.SelectedIndices) { if ($k -lt $est.Itens.Count) { $est.Itens[$k] } }) }
+    $est.Subir = {
+        if ($est.Pasta -eq '/sdcard') { return }
+        $de = ($est.Pasta -split '/')[-1]
+        $est.Pasta = $est.Pasta -replace '/[^/]+$', ''
+        & $est.Encher $de
+    }
+    $est.Abrir = {
+        $m = @(& $est.Marcados)
+        if (-not $m.Count) { return }
+        if ($m.Count -eq 1 -and $m[0].Pasta) { $est.Pasta = $m[0].Caminho; & $est.Encher ''; return }
+        Trazer-Itens $est.A $m
+    }
+    $j.Tag = $est
+    $lista.Tag = $est
+    $lista.Add_KeyDown({
+            $e = $this.Tag
+            $tecla = "$($_.KeyCode)"
+            if ($tecla -notin 'Return', 'Back', 'Delete', 'F2') { return }
+            $_.Handled = $true
+            $_.SuppressKeyPress = $true
+            try {
+                $m = @(& $e.Marcados)
+                if ($tecla -eq 'Return') { & $e.Abrir }
+                elseif ($tecla -eq 'Back') { & $e.Subir }
+                elseif ($tecla -eq 'Delete' -and $m.Count) { Apagar-Itens $e.A $m; & $e.Encher '' }
+                elseif ($tecla -eq 'F2' -and $m.Count -eq 1) { Renomear-Item $e.A $m[0]; & $e.Encher '' }
+            }
+            catch { Avisar "Deu erro: $($_.Exception.Message)" 'Error' }
+        })
+    $lista.Add_DoubleClick({ try { & $this.Tag.Abrir } catch { Avisar "Deu erro: $($_.Exception.Message)" 'Error' } })
+    $grade = New-Object Windows.Forms.FlowLayoutPanel
+    $grade.AutoSize = $true
+    $grade.MaximumSize = New-Object Drawing.Size(660, 0)
+    $botoes = @(
+        @('&Abrir ou trazer', { param($e) & $e.Abrir }),
+        @('&Voltar uma pasta', { param($e) & $e.Subir }),
+        @('&Trazer para o PC', { param($e) $m = @(& $e.Marcados); if ($m.Count) { Trazer-Itens $e.A $m } }),
+        @('&Mandar para esta pasta', { param($e) Mandar-Para-Pasta $e.A $e.Pasta; & $e.Encher '' }),
+        @('&Nova pasta', { param($e) Criar-Pasta $e.A $e.Pasta; & $e.Encher '' }),
+        @('&Renomear', { param($e) $m = @(& $e.Marcados); if ($m.Count -eq 1) { Renomear-Item $e.A $m[0]; & $e.Encher '' } }),
+        @('A&pagar', { param($e) $m = @(& $e.Marcados); if ($m.Count) { Apagar-Itens $e.A $m; & $e.Encher '' } }))
+    foreach ($par in $botoes) {
+        $b = Novo-Botao $par[0]
+        $b.Width = 310
+        $b.Margin = '0,0,8,8'
+        $b.Tag = $par[1]
+        $b.Add_Click({ try { & $this.Tag $this.FindForm().Tag } catch { Avisar "Deu erro: $($_.Exception.Message)" 'Error' } })
+        $grade.Controls.Add($b)
+    }
+    $j.Controls[0].Controls.AddRange(@($lista, $grade))
+    & $est.Encher $selecionar
+    $j.Add_Shown({ $this.Tag.Lista.Focus() })
+    [void]$j.ShowDialog()
+}
+
+# Escolhe um resultado e abre a pasta onde ele está.
+function Mostrar-Achados([string]$titulo, $itens) {
+    $linhas = @($itens | ForEach-Object { "$($_.Nome), $(if ($_.Pasta) { 'pasta' } else { Tamanho-Legivel $_.Tamanho }), em $(($_.Caminho -replace '/[^/]+$', '') -replace '^/sdcard/?', '')" })
+    $n = Escolher-Item $titulo $linhas 'Abrir a pasta'
+    if ($n -lt 0) { return }
+    Explorar ($itens[$n].Caminho -replace '/[^/]+$', '') $itens[$n].Nome
+}
+
+function Procurar-No-Celular {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $termo = Perguntar 'Parte do nome do arquivo ou da pasta'
+    if (-not $termo) { return }
+    $padrao = '*' + ($termo -replace '([\\*?\[\]])', '\$1') + '*'
+    $achados = @(Ler-Itens (No-Celular $a "find /sdcard/ -mindepth 1 -iname $(Aspas $padrao) ! -path '*/.*' -exec stat -c '%F|%s|%n' {} + 2>/dev/null"))
+    if (-not $achados.Count) { Avisar 'Não achei nada com esse nome.'; return }
+    $mostra = @($achados | Select-Object -First 500)
+    Mostrar-Achados "$($achados.Count) resultados" $mostra
+}
+
+function Maiores-Arquivos {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $todos = @(Ler-Itens (No-Celular $a "find /sdcard/ -type f -size +20M -exec stat -c '%F|%s|%n' {} + 2>/dev/null"))
+    if (-not $todos.Count) { Avisar 'Nenhum arquivo acima de 20 MB.'; return }
+    $mostra = @($todos | Sort-Object Tamanho -Descending | Select-Object -First 100)
+    Mostrar-Achados 'Maiores arquivos' $mostra
+}
+
+# Entradas: tabelas nome -> assinatura. Estado: o que havia na última vez, "pc#celular".
+function Plano-Sincronia($pc, $cel, $estado) {
+    foreach ($n in @(@($pc.Keys) + @($cel.Keys) | Sort-Object -Unique)) {
+        $acao = $null
+        if (-not $cel.ContainsKey($n)) { $acao = 'mandar' }
+        elseif (-not $pc.ContainsKey($n)) { $acao = 'trazer' }
+        else {
+            $tp = ($pc[$n] -split ':')[0]; $tc = ($cel[$n] -split ':')[0]
+            if ($estado.ContainsKey($n)) {
+                $antes = $estado[$n] -split '#'
+                $mudouPc = $pc[$n] -ne $antes[0]; $mudouCel = $cel[$n] -ne $antes[1]
+                if ($mudouPc -and $mudouCel) { $acao = 'conflito' } elseif ($mudouPc) { $acao = 'mandar' } elseif ($mudouCel) { $acao = 'trazer' }
+            }
+            elseif ($tp -ne $tc) { $acao = 'conflito' }
+        }
+        if ($acao) { [pscustomobject]@{ Nome = $n; Acao = $acao } }
+    }
+}
+
+$SincroniaCel = '/sdcard/Sincronizar'
+
+function Assinaturas-PC([string]$raiz) {
+    $t = @{}
+    foreach ($f in @(Get-ChildItem -LiteralPath $raiz -Recurse -File)) {
+        $n = $f.FullName.Substring($raiz.Length + 1) -replace '\\', '/'
+        if ($n -match '(^|/)\.') { continue }
+        $t[$n] = "$($f.Length):$($f.LastWriteTimeUtc.Ticks)"
+    }
+    return $t
+}
+
+function Assinaturas-Celular([string]$a) {
+    $t = @{}
+    $saida = No-Celular $a "mkdir -p $SincroniaCel; find $SincroniaCel/ -type f ! -path '*/.*' -exec stat -c '%s|%Y|%n' {} + 2>/dev/null; echo FIM"
+    # Sem a lista completa, sincronizar podia sobrescrever o que mudou no celular.
+    if ($saida -notmatch '(?m)^FIM\s*$') { throw 'Não consegui ler a pasta no celular. Tente de novo.' }
+    foreach ($linha in ($saida -split "`n")) {
+        if ($linha.TrimEnd("`r") -match "^(\d+)\|(\d+)\|$SincroniaCel/+(.+)`$") { $t[$Matches[3]] = "$($Matches[1]):$($Matches[2])" }
+    }
+    return $t
+}
+
+# Devolve o resumo do que fez. Nada é apagado em nenhum dos lados.
+function Sincronizar([string]$a) {
+    $pasta = "$Raiz\Sincronizar"
+    [void][IO.Directory]::CreateDirectory($pasta)
+    $anterior = Ler-Json "$Base\sincronia.json"
+    $estado = @{}
+    if ($anterior) { foreach ($p in $anterior.PSObject.Properties) { $estado[$p.Name] = $p.Value } }
+    $cel = Assinaturas-Celular $a
+    # Nome que o Windows não aceita ficaria indo e voltando: fica de fora.
+    $ruins = @($cel.Keys | Where-Object { @($_ -split '/' | Where-Object { -not (Nome-Valido $_) -or $_ -match '[ .]$' }).Count })
+    foreach ($n in $ruins) { $cel.Remove($n) }
+    $pc = Assinaturas-PC $pasta
+    foreach ($n in $ruins) { $pc.Remove($n) }
+    $conta = @{ mandar = 0; trazer = 0; conflito = 0; falha = 0 }
+    foreach ($p in @(Plano-Sincronia $pc $cel $estado)) {
+        $local = Join-Path $pasta ($p.Nome -replace '/', [IO.Path]::DirectorySeparatorChar)
+        $remoto = "$SincroniaCel/$($p.Nome)"
+        Titulo "Sincronizando: $($p.Nome)"
+        try {
+            [void][IO.Directory]::CreateDirectory((Split-Path $local))
+            $ok = $true
+            if ($p.Acao -eq 'trazer') { $ok = (Rodar @('-s', $a, 'pull', $remoto, $local)).Ok }
+            if ($p.Acao -eq 'conflito') {
+                $semExt = "$([IO.Path]::GetFileNameWithoutExtension($local)) (do celular $(Get-Date -Format 'dd-MM HH-mm'))"
+                $k = 1
+                do {
+                    $copia = Join-Path (Split-Path $local) "$semExt$(if ($k -gt 1) { " $k" })$([IO.Path]::GetExtension($local))"
+                    $k++
+                } while (Test-Path -LiteralPath $copia)
+                $ok = (Rodar @('-s', $a, 'pull', $remoto, $copia)).Ok
+            }
+            if ($ok -and $p.Acao -ne 'trazer') { $ok = (Rodar @('-s', $a, 'push', $local, $remoto)).Ok }
+            if ($ok) { $conta[$p.Acao]++ } else { $conta.falha++ }
+        }
+        catch { $conta.falha++ }
+    }
+    Titulo 'Poco Wifi'
+    $pc = Assinaturas-PC $pasta
+    $cel = Assinaturas-Celular $a
+    $novo = @{}
+    foreach ($n in $pc.Keys) { if ($cel.ContainsKey($n) -and ($pc[$n] -split ':')[0] -eq ($cel[$n] -split ':')[0]) { $novo[$n] = "$($pc[$n])#$($cel[$n])" } }
+    ConvertTo-Json -InputObject $novo | Set-Content -LiteralPath "$Base\sincronia.json" -Encoding UTF8
+    if (-not ($conta.mandar + $conta.trazer + $conta.conflito + $conta.falha + $ruins.Count)) { return $null }
+    $t = "Sincronia: $($conta.mandar) para o celular, $($conta.trazer) para o PC."
+    if ($conta.conflito) { $t += " $($conta.conflito) mudaram dos dois lados: ficou o do PC, e o do celular foi guardado com outro nome." }
+    if ($conta.falha) { $t += " $($conta.falha) falharam." }
+    if ($ruins.Count) { $t += " $($ruins.Count) têm nome que o Windows não aceita e ficaram de fora." }
+    return $t
+}
+
+function Sincronizar-Agora {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $t = Sincronizar $a
+    if (-not $t) { $t = 'Já estava tudo igual.' }
+    Avisar "$t`n`nNo PC: $Raiz\Sincronizar. No celular: pasta Sincronizar. Apagar de um lado não apaga do outro."
+}
+
+# Saída de: pm list users
+function Ler-Usuarios([string]$texto) {
+    foreach ($m in [regex]::Matches($texto, 'UserInfo\{(\d+):([^:}]*):[0-9a-fA-F]+\}([^\r\n]*)')) {
+        [pscustomobject]@{ Id = [int]$m.Groups[1].Value; Nome = $m.Groups[2].Value; Ligado = $m.Groups[3].Value -match 'running' }
+    }
+}
+
+function Primeira-Linha([string]$t) { return ("$t".Trim() -split "`r?`n")[0] }
+
+# Só lê: descobre o que o celular deixa fazer no outro espaço, sem mudar nada.
+function Segundo-Espaco {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $bruto = Sh $a 'pm list users'
+    $outros = @(Ler-Usuarios $bruto | Where-Object { $_.Id -ne 0 })
+    if (-not $outros.Count) { Avisar "O celular não mostrou outro usuário. Resposta:`n$($bruto.Trim())"; return }
+    $linhas = @("Segundo Espaço, $(Get-Date -Format 'dd/MM/yyyy HH:mm')", "Usuário em uso agora: $((Sh $a 'am get-current-user').Trim())")
+    foreach ($u in $outros) {
+        $linhas += '', "Usuário $($u.Id): $($u.Nome). $(if ($u.Ligado) { 'Ligado.' } else { 'Desligado: entre nele uma vez e teste de novo.' })"
+        $apps = Sh $a "pm list packages -3 --user $($u.Id) 2>&1"
+        $n = @($apps -split "`n" | Where-Object { $_ -match '^package:' }).Count
+        $linhas += $(if ($n) { "Apps: dá para listar, $n instalados por você." } else { "Apps: não deu. $(Primeira-Linha $apps)" })
+        foreach ($x in @(@('Fotos', 'images'), @('Vídeos', 'video'), @('Músicas', 'audio'))) {
+            $r = Sh $a "content query --user $($u.Id) --uri content://media/external/$($x[1])/media --projection _id 2>&1"
+            $n = @($r -split "`n" | Where-Object { $_ -match '^Row:' }).Count
+            $linhas += $(if ($n) { "$($x[0]): o celular deixa listar, $n." } elseif ($r -match 'No result found') { "$($x[0]): deixa consultar, mas veio vazio." } else { "$($x[0]): não deu. $(Primeira-Linha $r)" })
+        }
+        $r = Sh $a "ls /storage/emulated/$($u.Id) 2>&1"
+        $linhas += $(if ($r -match 'denied|No such') { "Pastas diretas: não deu. $(Primeira-Linha $r)" } else { 'Pastas diretas: abriram.' })
+    }
+    [void][IO.Directory]::CreateDirectory($Raiz)
+    $arq = "$Raiz\segundo-espaco.txt"
+    Set-Content -LiteralPath $arq ($linhas -join "`r`n") -Encoding UTF8
+    Set-Clipboard ($linhas -join "`r`n")
+    Start-Process notepad "`"$arq`""
 }
 
 function Cores {

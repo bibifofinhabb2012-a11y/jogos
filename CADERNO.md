@@ -169,6 +169,12 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Mede memória e bateria antes e depois de um tempo de uso, para pegar vazamento.
 - **Testar do zero** (anotada em 24/12/2026)
   - Apaga os dados do app de teste e abre como na primeira vez, depois de confirmar.
+- **Checklist do Poco Wifi** (anotada em 24/12/2026)
+  - Lista dos botões para marcar funcionou ou falhou; sai um relatório pronto para colar.
+- **Erros do próprio programa** (anotada em 24/12/2026)
+  - Um botão copia as últimas falhas do Poco Wifi.
+- **Captura direto para colar** (anotada em 24/12/2026)
+  - Tira a foto da tela do celular e deixa na área de transferência do PC.
 
 ### Argus
 

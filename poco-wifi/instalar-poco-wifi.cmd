@@ -1,7 +1,7 @@
 @echo off
 rem Poco Wifi: instala o programa nesta conta do Windows. Pode rodar de novo sem estragar nada.
 set "POCO_ORIGEM=%~f0"
-powershell -NoProfile -ExecutionPolicy Bypass -STA -Command "$t=[IO.File]::ReadAllText($env:POCO_ORIGEM,[Text.Encoding]::UTF8); $d=Join-Path $env:LOCALAPPDATA 'PocoWifi'; New-Item -ItemType Directory -Force $d | Out-Null; $s=Join-Path $d 'poco.ps1'; [IO.File]::WriteAllText($s,$t.Substring($t.IndexOf('#:'+'PS')),(New-Object Text.UTF8Encoding $true)); & $s -Instalar"
+powershell -NoProfile -ExecutionPolicy Bypass -STA -Command "$t=[IO.File]::ReadAllText($env:POCO_ORIGEM,[Text.Encoding]::UTF8); if (-not (Test-Path 'D:\')) { Write-Host 'Nao achei o disco D.'; exit 1 }; $d='D:\PocoWifi'; New-Item -ItemType Directory -Force $d | Out-Null; $s=Join-Path $d 'poco.ps1'; [IO.File]::WriteAllText($s,$t.Substring($t.IndexOf('#:'+'PS')),(New-Object Text.UTF8Encoding $true)); & $s -Instalar"
 if errorlevel 1 pause
 exit /b
 #:PS
@@ -13,9 +13,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Base = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'PocoWifi'
-$Adb = Join-Path $Base 'platform-tools\adb.exe'
-$Guardado = Join-Path $Base 'endereco.txt'
+$Base = 'D:\PocoWifi'
+$Adb = "$Base\platform-tools\adb.exe"
+$Guardado = "$Base\endereco.txt"
 $Repo = 'bibifofinhabb2012-a11y/jogos'
 $Cru = "https://raw.githubusercontent.com/$Repo/main"
 $Destino = '/sdcard/Download/'
@@ -321,7 +321,14 @@ try {
         Criar-Atalho (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Poco Wifi.lnk') $chamada
         Criar-Atalho (Join-Path ([Environment]::GetFolderPath('SendTo')) 'Poco Wifi.lnk') $chamada
         Baixar-Adb
-        Avisar "Instalado.`n`nAtalho Poco Wifi na área de trabalho. Para mandar um arquivo: selecione, abra o menu de contexto, Enviar para, Poco Wifi.`n`nNa primeira vez, use o botão Parear."
+        # Versão antiga ficava no disco C: encerra o adb de lá e apaga.
+        $velha = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'PocoWifi'
+        if (Test-Path $velha) {
+            Ligar-Servidor
+            [void](Rodar @('kill-server'))
+            Remove-Item $velha -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        Avisar "Instalado no disco D.`n`nAtalho Poco Wifi na área de trabalho. Para mandar um arquivo: selecione, abra o menu de contexto, Enviar para, Poco Wifi.`n`nNa primeira vez, use o botão Parear."
     }
     if ($Arquivos) { Enviar $Arquivos; return }
 

@@ -205,6 +205,8 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Avisa quando o celular passar de um limite definido.
 - **Modo visita** (anotada em 24/12/2026)
   - Para emprestar a um adulto: bloqueia bancos, galeria e mensagens num toque.
+- **Colocar música no celular por pasta** (anotada em 24/12/2026)
+  - Escolher o álbum no PC e ele vai inteiro, na pasta certa.
 
 ## Desenvolvimento
 

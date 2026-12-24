@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
+    <application android:label="Recado Falado" android:icon="@drawable/icone" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Só o adb (que tem a permissão DUMP) consegue mandar recado; outros apps não. -->
+        <activity android:name=".RecadoActivity" android:exported="true" android:permission="android.permission.DUMP"
+            android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTop"
+            android:excludeFromRecents="true" android:taskAffinity="" />
+    </application>
+</manifest>

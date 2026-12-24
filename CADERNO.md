@@ -185,6 +185,18 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Versão instalada no celular ao lado da mais nova, e o que está atrasado.
 - **Mandar captura com pergunta** (anotada em 24/12/2026)
   - Captura a tela, a pessoa escreve a dúvida, e os dois saem prontos para colar.
+- **Conferir antes de viajar** (anotada em 24/12/2026)
+  - Um botão diz bateria, espaço, fotos sem cópia no PC e apps desatualizados.
+- **Arrumar a pasta Download** (anotada em 24/12/2026)
+  - Separa em imagens, vídeos, documentos e APKs, mostrando o plano antes de mover.
+- **Achar APKs esquecidos** (anotada em 24/12/2026)
+  - Instaladores que sobraram no celular, com o tamanho, para apagar.
+- **Quanto falta para encher** (anotada em 24/12/2026)
+  - Pelo histórico, estima em quantas semanas o armazenamento acaba.
+- **O que a filha usou hoje** (anotada em 24/12/2026)
+  - Ao pegar o celular de volta, o NVDA diz os apps abertos e o tempo em cada um.
+- **Atalhos de teclado próprios** (anotada em 24/12/2026)
+  - Escolher o que cada Ctrl+Alt faz, em vez dos três fixos.
 
 ### Argus
 

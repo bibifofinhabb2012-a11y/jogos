@@ -189,6 +189,22 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Acha arquivos iguais no celular, mostra o par e a pessoa decide qual apagar.
 - **Relatório semanal falado** (anotada em 24/12/2026)
   - Espaço, bateria, apps novos e o que cresceu.
+- **Procurar um comando** (anotada em 24/12/2026)
+  - Caixa onde se digita "bateria" ou "apagar" e o programa mostra o botão certo.
+- **Favoritos na tela inicial** (anotada em 24/12/2026)
+  - Os botões mais usados ficam logo no começo.
+- **Pastas favoritas no explorador** (anotada em 24/12/2026)
+  - Atalho para WhatsApp, câmera e Download.
+- **Zipar antes de trazer** (anotada em 24/12/2026)
+  - Pasta com milhares de arquivos vem de uma vez.
+- **Manual falado** (anotada em 24/12/2026)
+  - O que cada botão faz, lido com F1.
+- **Cópia da configuração do Poco Wifi** (anotada em 24/12/2026)
+  - Ajustes e listas voltam se o PC for formatado.
+- **Alerta de armazenamento** (anotada em 24/12/2026)
+  - Avisa quando o celular passar de um limite definido.
+- **Modo visita** (anotada em 24/12/2026)
+  - Para emprestar a um adulto: bloqueia bancos, galeria e mensagens num toque.
 
 ## Desenvolvimento
 

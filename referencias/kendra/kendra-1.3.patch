@@ -1,0 +1,515 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index ad7ea71..17f5486 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -11,8 +11,8 @@ android {
+         applicationId = "app.kendra.voz"
+         minSdk = 26
+         targetSdk = 34
+-        versionCode = 3
+-        versionName = "1.2"
++        versionCode = 4
++        versionName = "1.3"
+         ndk { abiFilters += "arm64-v8a" }
+     }
+ 
+diff --git a/app/src/main/java/com/mhs/vozescoisasdecego/MainActivity.kt b/app/src/main/java/com/mhs/vozescoisasdecego/MainActivity.kt
+index ec02d01..bc55376 100644
+--- a/app/src/main/java/com/mhs/vozescoisasdecego/MainActivity.kt
++++ b/app/src/main/java/com/mhs/vozescoisasdecego/MainActivity.kt
+@@ -33,6 +33,7 @@ class MainActivity : Activity() {
+ 
+     private lateinit var prefs: Prefs
+     private lateinit var coluna: LinearLayout
++    private lateinit var ajustesDaVoz: LinearLayout
+     private lateinit var status: TextView
+     private lateinit var campoTeste: EditText
+     private lateinit var diagnostico: TextView
+@@ -87,6 +88,14 @@ class MainActivity : Activity() {
+         )
+         if (Vozes.importadas.isNotEmpty()) botao("Remover uma voz importada") { removerCartao() }
+ 
++        ajustesDaVoz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
++        coluna.addView(ajustesDaVoz)
++        montarAjustesDaVoz()
++
++        ajustesDaVoz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
++        coluna.addView(ajustesDaVoz)
++        montarAjustesDaVoz()
++
+         controle("Velocidade", 0.25f, 3.0f, 0.05f, prefs.velocidade, { "%.2fx".format(Locale("pt", "BR"), it) }) { prefs.velocidade = it }
+         controle("Tom", 0.5f, 2.0f, 0.05f, prefs.tom, { "%.2fx".format(Locale("pt", "BR"), it) }) { prefs.tom = it }
+         controle("Volume", 0.0f, 2.0f, 0.05f, prefs.volume, { "${(it * 100).toInt()} por cento" }) { prefs.volume = it }
+@@ -450,6 +459,7 @@ class MainActivity : Activity() {
+     private fun trocarVoz(nome: String) {
+         if (nome == prefs.voz) return
+         prefs.voz = nome
++        montarAjustesDaVoz()
+         PhononEngine.get(this).aplicarVozAgora(nome)
+         // Se o campo de teste ainda tem a frase de apresentacao da voz anterior, troca pela da nova.
+         val nova = Vozes.apresentacao("por", nome)
+@@ -458,6 +468,36 @@ class MainActivity : Activity() {
+         falarTeste()
+     }
+ 
++    /** Timbre, temperatura e semente da voz escolhida (refeito quando a voz muda). */
++    private fun montarAjustesDaVoz() {
++        val voz = prefs.voz
++        val principal = coluna
++        ajustesDaVoz.removeAllViews()
++        coluna = ajustesDaVoz
++        texto("Ajustes da voz $voz", 16f, titulo = true)
++        controle("Timbre de $voz", 0.8f, 1.25f, 0.01f, prefs.timbre(voz), {
++            val p = Math.round((it - 1f) * 100)
++            if (p == 0) "original" else if (p > 0) "$p por cento mais claro" else "${-p} por cento mais encorpado"
++        }) { prefs.definirTimbre(voz, it) }
++        controle("Temperatura de $voz", 0.1f, 1.5f, 0.1f, prefs.temperatura(voz), {
++            "%.1f".format(Locale("pt", "BR"), it) + if (Math.round(it * 10) == 8) ", padrão" else ""
++        }) { prefs.definirTemperatura(voz, it) }
++        controle("Semente de $voz", 0f, 100f, 1f, prefs.semente(voz).toFloat(), {
++            if (it < 0.5f) "padrão" else "${Math.round(it)}"
++        }) { prefs.definirSemente(voz, Math.round(it)) }
++        texto(
++            "Timbre muda o corpo da voz sem mudar o pitch. Temperatura é quanto a fala varia: baixa fica estável, " +
++                "alta fica expressiva e pode tropeçar. Semente escolhe outra leitura da mesma frase. " +
++                "Vale só para esta voz; use Falar teste para ouvir.",
++            13f,
++        )
++        botao("Voltar $voz ao original") {
++            prefs.restaurarVoz(voz)
++            montarAjustesDaVoz()
++        }
++        coluna = principal
++    }
++
+     // ---- pecas de tela ----
+ 
+     private fun texto(t: String, tamanho: Float, titulo: Boolean = false): TextView {
+diff --git a/app/src/main/java/com/mhs/vozescoisasdecego/ModelStore.kt b/app/src/main/java/com/mhs/vozescoisasdecego/ModelStore.kt
+index 11453f7..fc4593f 100644
+--- a/app/src/main/java/com/mhs/vozescoisasdecego/ModelStore.kt
++++ b/app/src/main/java/com/mhs/vozescoisasdecego/ModelStore.kt
+@@ -8,7 +8,7 @@ import java.io.IOException
+ /** O motor abre o modelo por caminho de arquivo, entao copiamos do APK para a pasta do app uma vez. */
+ object ModelStore {
+     /** Muda quando o modelo ou a voz mudam: refaz a copia do modelo e apaga o cache de frases. */
+-    const val PACOTE = "vozes-q8-v7"
++    const val PACOTE = "vozes-q8-v8"
+ 
+     /** Modelo multilingue (todos os idiomas). */
+     fun pasta(ctx: Context) = File(ctx.filesDir, "model")
+diff --git a/app/src/main/java/com/mhs/vozescoisasdecego/PhononEngine.kt b/app/src/main/java/com/mhs/vozescoisasdecego/PhononEngine.kt
+index 25b94db..c4a5f74 100644
+--- a/app/src/main/java/com/mhs/vozescoisasdecego/PhononEngine.kt
++++ b/app/src/main/java/com/mhs/vozescoisasdecego/PhononEngine.kt
+@@ -25,6 +25,8 @@ interface PttsLib : Library {
+     fun ptts_set_voice(handle: Pointer, name: String): Byte
+     fun ptts_set_language(handle: Pointer, code: String): Byte
+     fun ptts_last_error(handle: Pointer?): String?
++    fun ptts_set_seed(handle: Pointer, seed: Long)
++    fun ptts_set_temperature(handle: Pointer, temperature: Float): Byte
+     fun ptts_free(handle: Pointer)
+ }
+ 
+@@ -49,6 +51,9 @@ class ResultadoFala(val ok: Boolean, val amostras: Long, val totalMs: Double, va
+ class PhononEngine private constructor(private val app: Context) {
+     companion object {
+         const val TAXA = 24000
++
++        /** A semente que o motor usa quando ninguem escolhe outra. */
++        const val SEMENTE_PADRAO = 4242424242424242L
+         private const val TAG = "VozesTTS"
+ 
+         @Volatile
+@@ -85,10 +90,16 @@ class PhononEngine private constructor(private val app: Context) {
+     private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "vozes-tts-engine") }
+ 
+     /** Audio pronto de frases ja faladas (e das frases comuns, geradas em segundo plano): um cache para cada voz. */
+-    private val caches = ConcurrentHashMap<String, CacheFala>()
++    private val caches = ConcurrentHashMap<String, Pair<String, CacheFala>>()
+ 
+-    fun cacheDa(voz: String): CacheFala =
+-        caches.getOrPut(voz) { CacheFala(Vozes.pastaDoCache(app.cacheDir, voz), ModelStore.PACOTE) }
++    fun cacheDa(voz: String): CacheFala {
++        // Semente e temperatura mudam o audio: cada combinacao tem a sua versao de cache (a anterior e apagada).
++        val prefs = Prefs(app)
++        val marca = "${ModelStore.PACOTE}-s${prefs.semente(voz)}-t${Math.round(prefs.temperatura(voz) * 10)}"
++        return caches.compute(voz) { _, atual ->
++            if (atual?.first == marca) atual else marca to CacheFala(Vozes.pastaDoCache(app.cacheDir, voz), marca)
++        }!!.second
++    }
+ 
+     /** Qual voz o motor esta usando agora (so muda na thread do motor). */
+     private val vozAtiva = VozAtiva()
+@@ -335,6 +346,10 @@ class PhononEngine private constructor(private val app: Context) {
+             }
+             idiomaAtual = idioma
+         }
++        val prefs = Prefs(app)
++        l.ptts_set_temperature(h, prefs.temperatura(voz))
++        val semente = prefs.semente(voz)
++        l.ptts_set_seed(h, if (semente == 0) SEMENTE_PADRAO else semente.toLong())
+         val res = PttsResult()
+         var falhaNoSink: Throwable? = null
+         val cb = object : FrameCb {
+diff --git a/app/src/main/java/com/mhs/vozescoisasdecego/Prefs.kt b/app/src/main/java/com/mhs/vozescoisasdecego/Prefs.kt
+index 31ba113..dca97c4 100644
+--- a/app/src/main/java/com/mhs/vozescoisasdecego/Prefs.kt
++++ b/app/src/main/java/com/mhs/vozescoisasdecego/Prefs.kt
+@@ -68,6 +68,16 @@ class Prefs(context: Context) {
+         get() = sp.getFloat("tom", 1.0f).coerceIn(0.5f, 2.0f)
+         set(v) = sp.edit().putFloat("tom", v).apply()
+ 
++    // Ajustes de cada voz. Semente 0 = a padrao do motor.
++    fun timbre(voz: String): Float = sp.getFloat("timbre_$voz", 1.0f).coerceIn(0.8f, 1.25f)
++    fun definirTimbre(voz: String, v: Float) = sp.edit().putFloat("timbre_$voz", v).apply()
++    fun temperatura(voz: String): Float = sp.getFloat("temperatura_$voz", 0.8f).coerceIn(0.1f, 1.5f)
++    fun definirTemperatura(voz: String, v: Float) = sp.edit().putFloat("temperatura_$voz", v).apply()
++    fun semente(voz: String): Int = sp.getInt("semente_$voz", 0).coerceIn(0, 100)
++    fun definirSemente(voz: String, v: Int) = sp.edit().putInt("semente_$voz", v).apply()
++    fun restaurarVoz(voz: String) =
++        sp.edit().remove("timbre_$voz").remove("temperatura_$voz").remove("semente_$voz").apply()
++
+     var volume: Float
+         get() = sp.getFloat("volume", 1.0f).coerceIn(0.0f, 2.0f)
+         set(v) = sp.edit().putFloat("volume", v).apply()
+diff --git a/app/src/main/java/com/mhs/vozescoisasdecego/Timbre.kt b/app/src/main/java/com/mhs/vozescoisasdecego/Timbre.kt
+new file mode 100644
+index 0000000..8e85a0e
+--- /dev/null
++++ b/app/src/main/java/com/mhs/vozescoisasdecego/Timbre.kt
+@@ -0,0 +1,149 @@
++package com.mhs.vozescoisasdecego
++
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.cos
++import kotlin.math.exp
++import kotlin.math.ln
++import kotlin.math.sin
++import kotlin.math.sqrt
++
++/**
++ * Muda o timbre sem mudar o pitch, em fluxo. Separa o "desenho" do espectro (envelope, tirado pelo cepstro),
++ * que da o timbre, das harmonicas, que dao o pitch, e so estica ou encolhe o envelope. As fases ficam como estavam.
++ * [fator] > 1 deixa a voz mais clara; < 1, mais encorpada.
++ */
++class Timbre(private val fator: Double) {
++    private val n = 1024
++    private val salto = 256
++    private val corte = 40 // amostras do cepstro que formam o envelope (abaixo do periodo de um pitch de 600 Hz)
++    private val janela = FloatArray(n) { (0.5 - 0.5 * cos(2.0 * PI * it / n)).toFloat() }
++    private val re = DoubleArray(n)
++    private val im = DoubleArray(n)
++    private val cr = DoubleArray(n)
++    private val ci = DoubleArray(n)
++    private val env = DoubleArray(n / 2 + 1)
++    private val entrada = FloatArray(n)
++    private val soma = FloatArray(n)
++    private var cheio = n - salto // comeca com silencio, para a primeira amostra ter todas as janelas
++    private var pular = n - salto
++    private var recebidas = 0L
++    private var entregues = 0L
++    private val saida = FloatArray(salto)
++
++    fun push(src: FloatArray, count: Int, sink: FloatSink) {
++        recebidas += count
++        for (i in 0 until count) alimentar(src[i], sink)
++    }
++
++    /** Solta o que ainda falta, deixando a saida do mesmo tamanho da entrada. */
++    fun finish(sink: FloatSink) {
++        while (entregues < recebidas) alimentar(0f, sink)
++    }
++
++    private fun alimentar(x: Float, sink: FloatSink) {
++        entrada[cheio++] = x
++        if (cheio < n) return
++        quadro(sink)
++        System.arraycopy(entrada, salto, entrada, 0, n - salto)
++        cheio = n - salto
++    }
++
++    private fun quadro(sink: FloatSink) {
++        for (i in 0 until n) {
++            re[i] = (entrada[i] * janela[i]).toDouble()
++            im[i] = 0.0
++        }
++        fft(re, im, false)
++        for (i in 0 until n) {
++            cr[i] = ln(sqrt(re[i] * re[i] + im[i] * im[i]) + 1e-6)
++            ci[i] = 0.0
++        }
++        fft(cr, ci, true)
++        for (i in corte until n - corte + 1) cr[i] = 0.0
++        ci.fill(0.0)
++        fft(cr, ci, false)
++        for (k in 0..n / 2) env[k] = cr[k]
++        for (k in 0..n / 2) {
++            val p = (k / fator).coerceAtMost(n / 2.0)
++            val a = p.toInt().coerceAtMost(n / 2 - 1)
++            val novo = env[a] + (env[a + 1] - env[a]) * (p - a)
++            val g = exp((novo - env[k]).coerceIn(-2.5, 2.5))
++            re[k] *= g
++            im[k] *= g
++            if (k > 0 && k < n / 2) {
++                re[n - k] = re[k]
++                im[n - k] = -im[k]
++            }
++        }
++        fft(re, im, true)
++        // Janela de Hann ao quadrado com salto de um quarto soma 1,5.
++        for (i in 0 until n) soma[i] += (re[i] * janela[i] / 1.5).toFloat()
++        System.arraycopy(soma, 0, saida, 0, salto)
++        System.arraycopy(soma, salto, soma, 0, n - salto)
++        soma.fill(0f, n - salto, n)
++        if (pular > 0) {
++            pular -= salto
++            return
++        }
++        val quantas = minOf(salto.toLong(), recebidas - entregues).toInt()
++        if (quantas > 0) {
++            sink(saida, quantas)
++            entregues += quantas
++        }
++    }
++
++    /** FFT de tamanho potencia de 2; na inversa ja divide por n. */
++    private fun fft(r: DoubleArray, i: DoubleArray, inversa: Boolean) {
++        var j = 0
++        for (k in 1 until n) {
++            var bit = n shr 1
++            while (j and bit != 0) {
++                j = j xor bit
++                bit = bit shr 1
++            }
++            j = j or bit
++            if (k < j) {
++                r[k] = r[j].also { r[j] = r[k] }
++                i[k] = i[j].also { i[j] = i[k] }
++            }
++        }
++        var tam = 2
++        while (tam <= n) {
++            val ang = (if (inversa) 2.0 else -2.0) * PI / tam
++            val wr = cos(ang)
++            val wi = sin(ang)
++            var ini = 0
++            while (ini < n) {
++                var cur = 1.0
++                var cui = 0.0
++                for (k in 0 until tam / 2) {
++                    val a = ini + k
++                    val b = a + tam / 2
++                    val vr = r[b] * cur - i[b] * cui
++                    val vi = r[b] * cui + i[b] * cur
++                    r[b] = r[a] - vr
++                    i[b] = i[a] - vi
++                    r[a] += vr
++                    i[a] += vi
++                    val prox = cur * wr - cui * wi
++                    cui = cur * wi + cui * wr
++                    cur = prox
++                }
++                ini += tam
++            }
++            tam = tam shl 1
++        }
++        if (inversa) {
++            for (k in 0 until n) {
++                r[k] /= n.toDouble()
++                i[k] /= n.toDouble()
++            }
++        }
++    }
++
++    companion object {
++        /** Perto de 1 nao vale processar. */
++        fun precisa(fator: Float) = abs(fator - 1f) >= 0.01f
++    }
++}
+diff --git a/app/src/main/java/com/mhs/vozescoisasdecego/Vozes.kt b/app/src/main/java/com/mhs/vozescoisasdecego/Vozes.kt
+index 8127bf9..3364d6a 100644
+--- a/app/src/main/java/com/mhs/vozescoisasdecego/Vozes.kt
++++ b/app/src/main/java/com/mhs/vozescoisasdecego/Vozes.kt
+@@ -6,7 +6,7 @@ import java.util.Locale
+ /** As vozes que vem dentro do app (cada uma e um arquivo voices/Nome.safetensors do modelo). */
+ object Vozes {
+     /** Na ordem em que aparecem na tela. O nome e o do arquivo, sem o .safetensors. */
+-    val LISTA = listOf("Meriellen", "Michel", "Daiane", "Rodrigo R A", "Dayana", "Sabrina", "Flores", "Ágata Nena", "Bele")
++    val LISTA = listOf("Meriellen", "Michel", "Daiane", "Rodrigo R A", "Dayana", "Sabrina", "Flores", "Ágata Nena", "Bele", "Roco", "Jasmine")
+     const val PADRAO = "Meriellen"
+ 
+     /** Vozes que a pessoa importou (cartoes .safetensors), em ordem. Carregada de [Cartoes.carregar] ao abrir o app. */
+@@ -18,7 +18,7 @@ object Vozes {
+     var importadasFemininas: Set<String> = emptySet()
+ 
+     /** As vozes que vem dentro do app mais as importadas. */
+-    fun todas(): List<String> = LISTA + importadas
++    fun todas(): List<String> = (LISTA + importadas).distinctBy { it.lowercase(Locale.ROOT) }
+ 
+     /** Devolve o nome certo da voz (sem diferenca de maiusculas) ou a voz padrao se nao existir. */
+     fun valida(nome: String?): String {
+@@ -53,7 +53,7 @@ object Vozes {
+     fun pastaDoCache(cacheDir: File, voz: String): File = File(cacheDir, "fala-" + valida(voz).lowercase(Locale.ROOT))
+ 
+     /** Vozes de mulher: a apresentacao em portugues diz "Eu sou a ...". */
+-    private val FEMININAS = setOf("Meriellen", "Daiane", "Dayana", "Sabrina", "Flores", "Ágata Nena", "Bele")
++    private val FEMININAS = setOf("Meriellen", "Daiane", "Dayana", "Sabrina", "Flores", "Ágata Nena", "Bele", "Jasmine")
+ 
+     private fun artigo(voz: String) = if (voz in FEMININAS || voz in importadasFemininas) "a" else "o"
+ 
+diff --git a/app/src/main/java/com/mhs/vozescoisasdecego/VozesTtsService.kt b/app/src/main/java/com/mhs/vozescoisasdecego/VozesTtsService.kt
+index c7a63cf..0210239 100644
+--- a/app/src/main/java/com/mhs/vozescoisasdecego/VozesTtsService.kt
++++ b/app/src/main/java/com/mhs/vozescoisasdecego/VozesTtsService.kt
+@@ -181,14 +181,19 @@ class VozesTtsService : TextToSpeechService() {
+         val saida = SaidaDeAudio(callback, modo, velocidade, t0, medidas, Reserva.ms(Prefs(this).reserva))
+         val cortarInicio = Prefs(this).cortarInicio
+         var primeira = true
++        val fatorTimbre = Prefs(this).timbre(voz)
+         val proc = AudioProcessor(velocidade, tom, volume) { s, n -> saida.escrever(s, n) }
+         for (frase in frases) {
+             if (motor.cancelado || saida.falhou) return false
+             // Folga antes da voz: 15 ms na primeira frase; nas seguintes ~70 ms, para manter uma pausa natural.
+             val corte = if (cortarInicio) CortaInicio(if (primeira) 360 else 1680) else null
+             primeira = false
++            // O timbre e aplicado depois do cache (que guarda o audio do motor), uma frase de cada vez.
++            val timbre = if (Timbre.precisa(fatorTimbre)) Timbre(fatorTimbre.toDouble()) else null
++            val paraProc: FloatSink = { a, c -> proc.push(a, c) }
++            val doTimbre: FloatSink = { a, c -> if (timbre != null) timbre.push(a, c, paraProc) else proc.push(a, c) }
+             val passa: (FloatArray, Int) -> Unit = { pcm, n ->
+-                if (corte != null) corte.push(pcm, n) { a, c -> proc.push(a, c) } else proc.push(pcm, n)
++                if (corte != null) corte.push(pcm, n, doTimbre) else doTimbre(pcm, n)
+             }
+             val chave = Dicionario.chave(idioma, frase)
+             val guardado = if (cabeNoCache(frase)) cache.get(chave) else null
+@@ -203,6 +208,7 @@ class VozesTtsService : TextToSpeechService() {
+                     passa(bloco, n)
+                     pos += n
+                 }
++                timbre?.finish(paraProc)
+                 saida.terminarFrase()
+                 if (motor.cancelado || saida.falhou) return false
+                 continue
+@@ -217,6 +223,7 @@ class VozesTtsService : TextToSpeechService() {
+                 }
+             }
+             val r = if (naThreadDoMotor) gerar() else motor.noMotor(gerar)
++            timbre?.finish(paraProc)
+             saida.terminarFrase()
+             if (medidas.motorMs == 0.0) medidas.motorMs = r.primeiroMs
+             if (motor.cancelado || saida.falhou) return false
+diff --git a/app/src/test/java/com/mhs/vozescoisasdecego/TimbreTest.kt b/app/src/test/java/com/mhs/vozescoisasdecego/TimbreTest.kt
+new file mode 100644
+index 0000000..132b6bd
+--- /dev/null
++++ b/app/src/test/java/com/mhs/vozescoisasdecego/TimbreTest.kt
+@@ -0,0 +1,94 @@
++package com.mhs.vozescoisasdecego
++
++import org.junit.Assert.assertEquals
++import org.junit.Assume.assumeTrue
++import org.junit.Test
++import java.io.File
++import java.nio.ByteBuffer
++import java.nio.ByteOrder
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.exp
++import kotlin.math.sin
++import kotlin.math.sqrt
++
++class TimbreTest {
++    private fun passar(x: FloatArray, fator: Double): FloatArray {
++        val saida = ArrayList<Float>(x.size)
++        val sink: FloatSink = { a, c -> for (i in 0 until c) saida.add(a[i]) }
++        val t = Timbre(fator)
++        var p = 0
++        while (p < x.size) {
++            val n = minOf(1920, x.size - p)
++            t.push(x.copyOfRange(p, p + n), n, sink)
++            p += n
++        }
++        t.finish(sink)
++        return saida.toFloatArray()
++    }
++
++    /** "Vogal" de 150 Hz com um pico de timbre em 1000 Hz. */
++    private val vogal = FloatArray(24000) { i ->
++        var y = 0.0
++        for (h in 1..40) {
++            val f = 150.0 * h
++            y += exp(-((f - 1000.0) / 300.0).let { it * it }) * sin(2 * PI * f * i / 24000)
++        }
++        (y * 0.2).toFloat()
++    }
++
++    private fun forca(x: FloatArray, f: Double): Double {
++        var r = 0.0
++        var m = 0.0
++        for (i in 4000 until 20000) {
++            r += x[i] * kotlin.math.cos(2 * PI * f * i / 24000)
++            m += x[i] * sin(2 * PI * f * i / 24000)
++        }
++        return sqrt(r * r + m * m)
++    }
++
++    private fun centro(x: FloatArray): Double {
++        val h = (1..20).map { 150.0 * it }
++        return h.sumOf { it * forca(x, it) } / h.sumOf { forca(x, it) }
++    }
++
++    @Test
++    fun fatorUmDevolveOMesmoSomEOMesmoTamanho() {
++        val y = passar(vogal, 1.0)
++        assertEquals(vogal.size, y.size)
++        for (i in vogal.indices) assertEquals(vogal[i], y[i], 0.001f)
++    }
++
++    @Test
++    fun mudaOTimbreSemMudarOPitch() {
++        for (fator in listOf(0.85, 1.2)) {
++            val y = passar(vogal, fator)
++            assertEquals(vogal.size, y.size)
++            assertEquals(centro(vogal) * fator, centro(y), 60.0)
++            // o pitch continua em 150 Hz: nao aparece energia entre as harmonicas
++            assert(forca(y, 1125.0) < 0.05 * abs(forca(y, 1050.0) + forca(y, 1200.0)))
++        }
++    }
++
++    /** Para ouvir antes de instalar: TIMBRE_WAV=voz.wav TIMBRE_FATORES=0.9,1.1 gera voz-timbre-X.wav. */
++    @Test
++    fun geraAmostraParaOuvir() {
++        val origem = System.getenv("TIMBRE_WAV")
++        assumeTrue(origem != null)
++        for (arquivo in origem.split(";")) {
++            val (caminho, fatores) = arquivo.split("=")
++            val b = File(caminho).readBytes()
++            val sb = ByteBuffer.wrap(b, 44, b.size - 44).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
++            val x = FloatArray(sb.remaining()) { sb.get(it) / 32768f }
++            for (fator in fatores.split(",")) {
++                val y = passar(x, fator.toDouble())
++                val out = ByteBuffer.allocate(44 + y.size * 2).order(ByteOrder.LITTLE_ENDIAN)
++                out.put(b, 0, 40)
++                out.putInt(y.size * 2)
++                for (v in y) out.putShort((v * 32767f).toInt().coerceIn(-32768, 32767).toShort())
++                out.putInt(4, 36 + y.size * 2)
++                File(caminho.removeSuffix(".wav") + "-timbre-$fator.wav").writeBytes(out.array())
++            }
++        }
++    }
++}
+diff --git a/app/src/test/java/com/mhs/vozescoisasdecego/VozesTest.kt b/app/src/test/java/com/mhs/vozescoisasdecego/VozesTest.kt
+index 7a9c951..7fd6095 100644
+--- a/app/src/test/java/com/mhs/vozescoisasdecego/VozesTest.kt
++++ b/app/src/test/java/com/mhs/vozescoisasdecego/VozesTest.kt
+@@ -11,7 +11,7 @@ import org.junit.Test
+ class VozesTest {
+     @Test
+     fun listaTemAsVozesNaOrdemCerta() {
+-        assertEquals(listOf("Meriellen", "Michel", "Daiane", "Rodrigo R A", "Dayana", "Sabrina", "Flores", "Ágata Nena", "Bele"), Vozes.LISTA)
++        assertEquals(listOf("Meriellen", "Michel", "Daiane", "Rodrigo R A", "Dayana", "Sabrina", "Flores", "Ágata Nena", "Bele", "Roco", "Jasmine"), Vozes.LISTA)
+         assertEquals("Meriellen", Vozes.PADRAO)
+     }
+ 

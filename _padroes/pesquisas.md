@@ -19,3 +19,9 @@ Antes de pesquisar, rode: bash _padroes/ferramentas/pesquisa.sh buscar <termo>. 
 - Tipo: versao
 - Resposta: Phonon é TTS neural que roda em CPU (6x tempo real num núcleo de MacBook, segundo a própria Gradium), por isso responde mais devagar que formantes. Voz por formantes: variante do eSpeak NG (arquivo de texto) ou motor Klatt como o NV Speech Player.
 - Fonte: https://gradium.ai/blog/gradium-releases-phonon https://github.com/nvaccess/NVSpeechPlayer
+
+## Zelda Ocarina of Time acessível no Android
+- Data: 2026-12-24
+- Tipo: fato
+- Resposta: Ship of Harkinian tem leitor embutido (diálogos, menus, área, botão de ação; só eng/fra/ger), sem pistas sonoras de navegação. Ports Android caem no SpeechLogger (mudos): falta um sintetizador Android via JNI. Exige ROM própria.
+- Fonte: https://github.com/HarbourMasters/Shipwright e https://github.com/Waterdish/Shipwright-Android

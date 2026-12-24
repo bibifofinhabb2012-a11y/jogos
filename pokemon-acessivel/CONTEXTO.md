@@ -30,4 +30,4 @@ Faltou:
 - Resumo falado com a equipe.
 - Nome digitado pelo teclado do celular.
 - Diálogos em pt-br (o pacote só tem dados pt-br do Cristal).
-- Zelda Ocarina of Time (projeto à parte, pesquisado em 2026-12-24): base no Ship of Harkinian para Android, não em emulador. Já tem leitor (eng, fra, ger), mas os ports Android são mudos; falta voz Android e sons de navegação (nada pronto achado).
+- Zelda Ocarina of Time: virou projeto à parte, plano em `zelda-acessivel/CONTEXTO.md`.

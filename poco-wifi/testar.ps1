@@ -97,6 +97,25 @@ Igual 'lista de um' (@(Ler-Lista "$arq.json") -join ',') 'a.b'
 Remove-Item -LiteralPath "$arq.json"
 Igual 'zap' (Comando-Numero '51999998888' $true) 'am start -a android.intent.action.VIEW -d https://wa.me/5551999998888'
 Igual 'discador' (Comando-Numero '51999998888' $false) 'am start -a android.intent.action.DIAL -d tel:51999998888'
+Igual 'número copiado' (Numero-Copiado '+55 (51) 99999-8888') '51999998888'
+Igual 'não é número' (Numero-Copiado 'pedido 123456789') ''
+$cod = @(Ler-Codigo @([pscustomobject]@{ Pacote = 'a'; Titulo = 'Banco'; Texto = 'Seu código é 123-456.' }, [pscustomobject]@{ Pacote = 'b'; Titulo = 'x'; Texto = 'Pagou 1500 reais' }, [pscustomobject]@{ Pacote = 'c'; Titulo = 'x'; Texto = 'code 9981 expires' }))
+Igual 'códigos' (($cod | ForEach-Object { $_.Codigo }) -join ',') '123456,9981'
+$rp = @([pscustomobject]@{ Tamanho = 1; Caminho = '/sdcard/Download/copia/a' }, [pscustomobject]@{ Tamanho = 1; Caminho = '/sdcard/DCIM/a' }, [pscustomobject]@{ Tamanho = 1; Caminho = '/sdcard/b' })
+$gr = @(Agrupar-Repetidos $rp @{ '/sdcard/Download/copia/a' = 'x'; '/sdcard/DCIM/a' = 'x'; '/sdcard/b' = 'y' })
+Igual 'repetidos' "$($gr.Count) $($gr[0][0].Caminho)" '1 /sdcard/DCIM/a'
+Igual 'semana' ((Texto-Da-Semana @{ Livre = 2GB; Bateria = '50%'; Apps = @('a', 'b'); Pastas = @{ DCIM = 1GB } } ([pscustomobject]@{ Data = '01/12'; Livre = 3GB; Apps = @('a'); Pastas = [pscustomobject]@{ DCIM = 100MB } })) -like '*caiu*Apps novos: b.*DCIM cresceu*') 'True'
+Igual 'passo alarme' (@(Comandos-Do-Passo 'alarme' '7:05') -join '' -like '*HOUR 7 *MINUTES 5 *') 'True'
+Igual 'uri do Argus' (Uri-Argus 'escrever' 'ação?>') 'content://br.argus.app.pc/escrever?p=YcOnw6NvPz4'
+$ar = Ler-Argus "OK`r`napp=a.b`r`n1`tbotão`t`tsim`r`n2`ttexto`tOi`tnao`r`nFIM`r`n"
+Igual 'resposta do Argus' "$($ar.Ok) $($ar.Linhas.Count)" 'True 3'
+Igual 'tela do Argus' ((Ler-Tela $ar.Linhas | ForEach-Object { $_.Texto }) -join ';') 'sem rótulo, botão, clicável;Oi, texto'
+Igual 'erro do Argus' (Ler-Argus "ERRO desligado`nFIM").Erro 'desligado'
+Igual 'Argus mudo' (Ler-Argus 'Error while accessing provider').Ok 'False'
+$todos = @(Todos-Comandos)
+Igual 'busca de comando' ((@(Achar-Comandos $todos 'album musica') | ForEach-Object { $_.Nome }) -join ';') 'Música: mandar um álbum'
+Igual 'trazer e enviar saíram' @($todos | Where-Object { $_.Nome -match '^(Trazer arquivos|Enviar arquivos)' }).Count 0
+Igual 'manual sem comando' ((@($Manual.Keys | Where-Object { @($todos | ForEach-Object { $_.Nome }) -notcontains $_ })) -join ';') ''
 # Toda função chamada pelo programa existe (pega erro de digitação).
 $erros = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($codigo, [ref]$null, [ref]$erros)

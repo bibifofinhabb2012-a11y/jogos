@@ -162,51 +162,7 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
 
 ### Poco Wifi
 
-- Implementadas em 24/12/2026, falta testar: instalação simples e avançada, esconder bancos e lojas, quem gastou bateria, atualizar sozinho, duplo clique em APK, apps de fábrica, avisos falados, animações, interface nova, explorador e atalhos.
-- **Número já preenchido** (anotada em 24/12/2026)
-  - Telefone copiado no PC já vem no campo de enviar número.
-- **Contatos favoritos** (anotada em 24/12/2026)
-  - Lista com nome e número para não digitar de novo.
-- **Código de verificação no PC** (anotada em 24/12/2026)
-  - Um botão pega o código da notificação e copia.
-- **Copiar uma notificação** (anotada em 24/12/2026)
-  - Na lista, Enter copia o texto para colar no PC.
-- **Área de transferência do celular para o PC** (anotada em 24/12/2026)
-  - O que for copiado no celular vem para o PC. O Android limita: testar antes.
-- **Ditado no celular, texto no PC** (anotada em 24/12/2026)
-  - Falar no celular e o texto aparecer no PC. Testar antes.
-- **Rotina de um botão** (anotada em 24/12/2026)
-  - Sequência montada pela pessoa, como "noite": backup das fotos, brilho baixo, volume zerado e alarme.
-- **Avisar quando o celular conectar** (anotada em 24/12/2026)
-  - O NVDA diz que o celular conectou e a bateria.
-- **Fila de envio** (anotada em 24/12/2026)
-  - Com o celular fora, o arquivo espera e vai sozinho quando ele voltar.
-- **Áudio com a minha voz no celular** (anotada em 24/12/2026)
-  - Um botão toca no celular um áudio gravado, mais pessoal que o recado falado.
-- **Instalar APK de um link** (anotada em 24/12/2026)
-  - Colar o endereço, o PC baixa no D e instala.
-- **Limpeza de repetidos** (anotada em 24/12/2026)
-  - Acha arquivos iguais no celular, mostra o par e a pessoa decide qual apagar.
-- **Relatório semanal falado** (anotada em 24/12/2026)
-  - Espaço, bateria, apps novos e o que cresceu.
-- **Procurar um comando** (anotada em 24/12/2026)
-  - Caixa onde se digita "bateria" ou "apagar" e o programa mostra o botão certo.
-- **Favoritos na tela inicial** (anotada em 24/12/2026)
-  - Os botões mais usados ficam logo no começo.
-- **Pastas favoritas no explorador** (anotada em 24/12/2026)
-  - Atalho para WhatsApp, câmera e Download.
-- **Zipar antes de trazer** (anotada em 24/12/2026)
-  - Pasta com milhares de arquivos vem de uma vez.
-- **Manual falado** (anotada em 24/12/2026)
-  - O que cada botão faz, lido com F1.
-- **Cópia da configuração do Poco Wifi** (anotada em 24/12/2026)
-  - Ajustes e listas voltam se o PC for formatado.
-- **Alerta de armazenamento** (anotada em 24/12/2026)
-  - Avisa quando o celular passar de um limite definido.
-- **Modo visita** (anotada em 24/12/2026)
-  - Para emprestar a um adulto: bloqueia bancos, galeria e mensagens num toque.
-- **Colocar música no celular por pasta** (anotada em 24/12/2026)
-  - Escolher o álbum no PC e ele vai inteiro, na pasta certa.
+- Implementadas em 24/12/2026, falta testar: todas as ideias anotadas até essa data (lista em poco-wifi/CONTEXTO.md). O ditado ficou pela cópia do celular para o PC, e o relatório semanal é por botão.
 
 ## Desenvolvimento
 

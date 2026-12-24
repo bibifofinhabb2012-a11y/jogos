@@ -8,9 +8,11 @@ Programa para Windows (NVDA): manda e traz arquivos, controla o celular, copia r
 
 ## Estado Atual
 Janela principal com grupos abrindo dentro dela. Confirmados no uso real: parear, enviar, controlar, relatório de erro, diagnóstico (o Poco informa Android 17).
-Feito em 24/12 e sem teste no PC nem no celular: explorador com caixas de marcar (Enter abre trazendo para D:\Poco), busca e maiores arquivos no mesmo explorador, sincronizar pasta, Segundo Espaço (só investiga), instalação avançada, desinstalar mantendo dados, apps de fábrica (lista fixa), bloquear bancos e lojas (pm suspend), quem gastou bateria, animações, avisos falados (-Acao avisos), duplo clique em APK, atalhos com erro por passo, enviar número para o celular (uma janela com WhatsApp, discador e cancelar), resultado falado pelo NVDA (controllerClient baixado para D:\PocoWifi), sons próprios, bipes de progresso, F1, atualizar pelo botão (baixa desta branch: $Atualizacao).
-Também sem teste: TalkBack liga/desliga, modo filha, liberar espaço, devolver tudo, automático, recado falado (app `recado-falado/`).
-Fora: espiar arquivo sem trazer (decidido: abrir traz), celular como unidade no Explorador, foto por IA, voz no PC, internet no modo noite, dados internos de apps.
+Sem teste no PC nem no celular, feito em 24/12: explorador (caixas de marcar, busca, maiores, pastas favoritas, trazer compactado), sincronizar, Segundo Espaço (só investiga), instalação avançada e por link, desinstalar mantendo dados, apps de fábrica, bloquear bancos, modo visita, bateria, animações, avisos falados e de conexão, alerta de armazenamento, duplo clique em APK, atalhos, contatos favoritos, número já preenchido, código de verificação, copiar notificação, copiar do celular (scrcpy sem imagem), rotinas, fila de envio, recado com a voz, repetidos, relatório da semana, álbum de música, procurar comando, favoritos, F1 como manual, guardar e restaurar configuração, voz do NVDA, sons, atualizar pelo botão (baixa desta branch: $Atualizacao).
+Grupo Argus (app `argus/`, ainda não compilado): instalar e ligar, ver e tocar na tela, teste de app e relatório em D:\Poco\argus. Protocolo: `content read` em content://br.argus.app.pc.
+Também sem teste: TalkBack liga/desliga, modo filha, liberar espaço, devolver tudo, automático, recado falado.
+Os botões "Enviar arquivos" e "Trazer arquivos novos" saíram (o explorador cobre; "Enviar para" do Windows continua).
+Fora: espiar arquivo sem trazer, celular como unidade no Explorador, foto por IA, voz no PC, internet no modo noite, dados internos de apps.
 
 ## Próximo Passo
-Testar no PC: abrir a janela, voz do NVDA, explorador e atalhos; mandar o erro que aparecer. Depois o resto, grupo a grupo.
+Testar no PC: abrir a janela, voz do NVDA, explorador e atalhos; mandar o erro que aparecer. Compilar o Argus só com ordem.

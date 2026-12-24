@@ -21,6 +21,8 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 - 0.6: modo de gestos removido. Tela por momentos (`Painel.java`; estado, destinos e rotas em `vba.lua`): destinos do mapa com favoritos, conversa, menu, batalha, ida a mapa já visitado, imagem em escala inteira, adicionar outro jogo de GB (sem narração). No computador: destinos nos 4 jogos, menu no Cristal e Amarelo, ida e volta entre mapas no Cristal. Sem teste: batalha e interface no aparelho.
 
 ## Próximo Passo
+Antes de montar outro APK: pedir o anexo `chave-pokemon.keystore` (assinou da 0.6 em diante, fica fora do git) e copiar para `~/.android/debug.keystore`; sem ele a atualização não instala por cima.
+
 Testar a 0.7 no Poco: abrir com o TalkBack desligado, escolher o jogo, arrastar/deslizar/tocar nas listas, três dedos abre Mais opções, andar arrastando, explorar, batalha, escolher a voz.
 
 Faltou:

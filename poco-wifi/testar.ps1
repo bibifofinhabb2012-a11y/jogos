@@ -116,6 +116,11 @@ $todos = @(Todos-Comandos)
 Igual 'busca de comando' ((@(Achar-Comandos $todos 'album musica') | ForEach-Object { $_.Nome }) -join ';') 'Música: mandar um álbum'
 Igual 'trazer e enviar saíram' @($todos | Where-Object { $_.Nome -match '^(Trazer arquivos|Enviar arquivos)' }).Count 0
 Igual 'manual sem comando' ((@($Manual.Keys | Where-Object { @($todos | ForEach-Object { $_.Nome }) -notcontains $_ })) -join ';') ''
+$mem = @(Ler-Memoria "Applications Memory`n`nTotal PSS by process:`n    300,000K: com.zap (pid 1 / activities)`n    500,000K: system (pid 2)`n    250,000K: com.zap:push (pid 3)`n`nTotal PSS by OOM adjustment:`n    9K: x.y (pid 4)`n")
+Igual 'memória' (($mem | ForEach-Object { "$($_.Pacote)=$($_.KB)" }) -join ';') 'com.zap=550000;system=500000'
+Igual 'isentos' ((Ler-Isentos "system-excidle,a.b,1000`nuser,c.d,10200`n") -join ',') 'c.d'
+$c = Ler-Calor "Thermal Status: 1`n Temperature{mValue=38.5, mType=3, mName=skin, mStatus=0}"
+Igual 'calor' "$($c.Estado) $($c.Pele -gt 38)" '1 True'
 # Toda função chamada pelo programa existe (pega erro de digitação).
 $erros = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($codigo, [ref]$null, [ref]$erros)

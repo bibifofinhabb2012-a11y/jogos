@@ -3310,9 +3310,184 @@ function Itens-Argus {
 
 function Grupo-Argus { Abrir-Grupo 'Argus' (Itens-Argus) }
 
+# ---------- Técnico ----------
+
+# Saída de: dumpsys meminfo. Soma os processos do mesmo app; valores em KB.
+function Ler-Memoria([string]$texto) {
+    $apps = @{}
+    $dentro = $false
+    foreach ($l in ($texto -split "`n")) {
+        if ($l -match '^Total PSS by process') { $dentro = $true; continue }
+        if (-not $dentro) { continue }
+        if ($l -notmatch '^\s+([\d,\.]+)K: (\S+) \(pid') { if ($l -match '^\S') { break }; continue }
+        $kb = [int64]($Matches[1] -replace '\D', '')
+        $nome = ($Matches[2] -split ':')[0]
+        $apps[$nome] = [int64]$apps[$nome] + $kb
+    }
+    foreach ($e in ($apps.GetEnumerator() | Sort-Object Value -Descending)) { [pscustomobject]@{ Pacote = $e.Key; KB = $e.Value } }
+}
+
+function Quem-Usa-Memoria {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    Falar 'Medindo.'
+    $texto = Sh $a 'dumpsys meminfo'
+    $top = @(Ler-Memoria $texto | Select-Object -First 20)
+    if (-not $top.Count) { Avisar 'O celular não informou o uso de memória.' 'Warning'; return }
+    $nomes = Nomes-Dos-Apps $a @($top | ForEach-Object { $_.Pacote } | Where-Object { $_ -match '\.' })
+    $titulo = 'Memória por app'
+    if ($texto -match 'Free RAM:\s+([\d,\.]+)K') { $titulo += ". Livre: $(Tamanho-Legivel (1024 * [int64]($Matches[1] -replace '\D', '')))" }
+    [void](Escolher-Item $titulo @($top | ForEach-Object { "$(if ($nomes[$_.Pacote]) { $nomes[$_.Pacote] } else { "$($_.Pacote), do sistema" }): $(Tamanho-Legivel ($_.KB * 1024))" }) 'Fechar')
+}
+
+# O Shizuku atual se inicia pela biblioteca dentro do app; o antigo, por um script.
+function Ligar-Shizuku {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $caminho = @((Sh $a 'pm path moe.shizuku.privileged.api') -split "`n" | ForEach-Object { if ($_ -match '^package:(.+)/base\.apk') { $Matches[1] } })[0]
+    if (-not $caminho) { Avisar 'O Shizuku não está instalado no celular.' 'Warning'; return }
+    $lib = "$caminho/lib/arm64/libshizuku.so"
+    $r = No-Celular $a "if [ -f $(Aspas $lib) ]; then $(Aspas $lib); else sh /sdcard/Android/data/moe.shizuku.privileged.api/start.sh; fi 2>&1"
+    Start-Sleep -Seconds 2
+    if ((Sh $a 'pidof shizuku_server').Trim() -match '^\d+') { Avisar 'Shizuku ligado.' } else { Avisar "O Shizuku não ligou.`n`n$r" 'Warning' }
+}
+
+function Dar-Poder-Macrodroid {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    if (-not ((Sh $a 'pm path com.arlosoft.macrodroid') -match 'package:')) { Avisar 'O MacroDroid não está instalado.' 'Warning'; return }
+    if (-not (Confirmar 'Deixar o MacroDroid mudar ajustes protegidos do sistema? Só faça se você confia nas macros que estão nele.')) { return }
+    $r = Sh $a 'pm grant com.arlosoft.macrodroid android.permission.WRITE_SECURE_SETTINGS 2>&1'
+    if (Bloqueado $r) { Avisar $MsgBloqueio 'Warning' } elseif ($r.Trim()) { Avisar (Explicar $r) 'Warning' } else { Avisar 'Permissão dada. Feche e abra o MacroDroid.' }
+}
+
+function Acelerar-Apps {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    if (-not (Confirmar 'Recompilar os apps para abrirem mais rápido? Leva vários minutos, o celular esquenta e gasta bateria. Melhor com ele carregando.')) { return }
+    $saida = "$Base\compilar.txt"
+    $p = Start-Process $Adb "-s $a shell cmd package compile -m speed-profile -a" -WindowStyle Hidden -PassThru -RedirectStandardOutput $saida
+    $n = 0
+    while (-not $p.HasExited) {
+        [Windows.Forms.Application]::DoEvents()
+        Start-Sleep -Milliseconds 200
+        if (++$n % 50 -eq 0) { Tocar @(440) 60; Titulo "Recompilando, $([int]($n / 5)) segundos" }
+    }
+    Titulo 'Poco Wifi'
+    $r = "$(Get-Content -LiteralPath $saida -Raw -ErrorAction SilentlyContinue)"
+    if ($r -match 'Success') { Avisar 'Apps recompilados.' } else { Avisar "Terminou sem confirmar.`n`n$r" 'Warning' }
+}
+
+# Saída de: dumpsys deviceidle whitelist. Só os que a pessoa (ou um app) pôs.
+function Ler-Isentos([string]$texto) {
+    return @($texto -split "`n" | ForEach-Object { if ($_ -match '^user,([\w\.]+),') { $Matches[1] } })
+}
+
+function Proteger-Apps {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $tem = @(Pacotes-Do-Usuario $a)
+    if ((Sh $a 'pm path com.google.android.marvin.talkback') -match 'package:' -and $tem -notcontains 'com.google.android.marvin.talkback') { $tem += 'com.google.android.marvin.talkback' }
+    if (-not $tem.Count) { Avisar 'Não consegui ler a lista de apps.' 'Warning'; return }
+    $nomes = Nomes-Dos-Apps $a $tem
+    $tem = @($tem | Sort-Object { $nomes[$_] })
+    $antes = @(Ler-Isentos (Sh $a 'dumpsys deviceidle whitelist'))
+    $n = Marcar-Itens 'Marcado não é morto para poupar bateria' @($tem | ForEach-Object { $nomes[$_] }) ([bool[]]@($tem | ForEach-Object { $antes -contains $_ })) 'Aplicar'
+    if ($null -eq $n) { return }
+    $mudou = 0
+    for ($k = 0; $k -lt $tem.Count; $k++) {
+        $quer = $n -contains $k
+        if ($quer -eq ($antes -contains $tem[$k])) { continue }
+        $sinal = if ($quer) { '+' } else { '-' }
+        [void](Sh $a "dumpsys deviceidle whitelist $sinal$($tem[$k])")
+        $mudou++
+    }
+    $depois = @(Ler-Isentos (Sh $a 'dumpsys deviceidle whitelist'))
+    $erradas = @(for ($k = 0; $k -lt $tem.Count; $k++) { if (($n -contains $k) -ne ($depois -contains $tem[$k])) { $nomes[$tem[$k]] } })
+    if ($erradas.Count) { Avisar "O celular não aceitou: $($erradas -join ', ')" 'Warning' } else { Avisar "Proteção ajustada em $mudou apps." }
+}
+
+function Gravar-Diario {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $pacotes = @(Pacotes-Do-Usuario $a)
+    $nomes = Nomes-Dos-Apps $a $pacotes
+    $pacotes = @($pacotes | Sort-Object { $nomes[$_] })
+    $i = Escolher-Item 'Diário de qual app' @($pacotes | ForEach-Object { $nomes[$_] }) 'Começar a gravar'
+    if ($i -lt 0) { return }
+    $pacote = $pacotes[$i]
+    if ((Sh $a "cmd package list packages -U $pacote") -notmatch "package:$([regex]::Escape($pacote)) uid:(\d+)") { Avisar 'Não achei o número desse app no celular.' 'Warning'; return }
+    $uid = $Matches[1]
+    $pasta = "$Raiz\diarios"
+    [void][IO.Directory]::CreateDirectory($pasta)
+    $arquivo = "$pasta\$pacote-$(Get-Date -Format 'yyyy-MM-dd-HHmmss').txt"
+    $p = Start-Process $Adb "-s $a logcat --uid=$uid -v time -T 1" -WindowStyle Hidden -PassThru -RedirectStandardOutput $arquivo
+    try { [void][Windows.Forms.MessageBox]::Show("Gravando o diário de $($nomes[$pacote]). Use o app no celular. Aperte OK para parar.", 'Poco Wifi', 'OK', 'None') }
+    finally { if (-not $p.HasExited) { $p.Kill(); [void]$p.WaitForExit(5000) } }
+    $linhas = @(Get-Content -LiteralPath $arquivo -Encoding UTF8 -Tail 500)
+    if (-not $linhas.Count) { Avisar 'O app não escreveu nada no diário nesse tempo.'; return }
+    [Windows.Forms.Clipboard]::SetText($linhas -join "`r`n")
+    Avisar "Diário salvo em $arquivo. As últimas $($linhas.Count) linhas estão copiadas."
+}
+
+function Taxa-Da-Tela {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $n = Escolher-Item 'Taxa de atualização da tela' @('60 Hz, poupa bateria', '120 Hz, mais fluida') 'Aplicar'
+    if ($n -lt 0) { return }
+    $v = @('60', '120')[$n]
+    foreach ($k in 'user_refresh_rate', 'peak_refresh_rate', 'min_refresh_rate') {
+        $e = Definir-Config $a 'system' $k $v "Taxa da tela ($k)"
+        if ($e) { Avisar $e 'Warning'; return }
+    }
+    Avisar "Pedi $v Hz. O HyperOS pode ignorar em alguns apps. Para voltar, use Desfazer mudanças."
+}
+
+# Saída de: dumpsys thermalservice
+function Ler-Calor([string]$texto) {
+    $estado = if ($texto -match 'Thermal Status:\s*(\d)') { [int]$Matches[1] } else { -1 }
+    $pele = $null
+    $m = [regex]::Matches($texto, 'Temperature\{mValue=([\d\.]+), mType=3,')
+    if ($m.Count) { $pele = [double]::Parse($m[$m.Count - 1].Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) }
+    return [pscustomobject]@{ Estado = $estado; Pele = $pele }
+}
+
+function Temperatura-Agora {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $c = Ler-Calor (Sh $a 'dumpsys thermalservice')
+    $nomes = 'sem redução de desempenho', 'redução leve', 'redução moderada', 'redução forte', 'redução crítica', 'emergência', 'vai desligar'
+    $t = if ($c.Estado -ge 0 -and $c.Estado -lt 7) { "Calor: $($nomes[$c.Estado])." } else { 'O celular não informou o estado térmico.' }
+    if ($null -ne $c.Pele) { $t += " Superfície: $([math]::Round($c.Pele, 1)) graus." }
+    $t += " Bateria: $((Situacao $a).Temperatura)."
+    Avisar $t
+}
+
+function Itens-Tecnico {
+    @(
+        @('Quem usa a &memória', { Quem-Usa-Memoria }),
+        @('Ligar o &Shizuku', { Ligar-Shizuku }),
+        @('Dar poder ao Macro&Droid', { Dar-Poder-Macrodroid }),
+        @('&Acelerar a abertura dos apps', { Acelerar-Apps }),
+        @('&Proteger apps da economia de bateria', { Proteger-Apps }),
+        @('&Gravar o diário de um app', { Gravar-Diario }),
+        @('Taxa da t&ela', { Taxa-Da-Tela }),
+        @('Calor do &celular', { Temperatura-Agora }))
+}
+
+function Grupo-Tecnico { Abrir-Grupo 'Técnico' (Itens-Tecnico) }
+
 # ---------- Manual, busca de comando e favoritos ----------
 
 $Manual = @{
+    'Quem usa a memória' = 'Lista os apps que mais ocupam a RAM agora.'
+    'Ligar o Shizuku' = 'Sobe o Shizuku pelo PC depois que o celular reinicia.'
+    'Dar poder ao MacroDroid' = 'Permite ao MacroDroid mudar ajustes protegidos.'
+    'Acelerar a abertura dos apps' = 'Recompila os apps. Demora.'
+    'Proteger apps da economia de bateria' = 'Os marcados não são mortos em segundo plano para poupar bateria.'
+    'Gravar o diário de um app' = 'Guarda o que o Android registra sobre um app enquanto você testa.'
+    'Taxa da tela' = 'Escolhe 60 ou 120 hertz.'
+    'Calor do celular' = 'Temperatura e se o desempenho está sendo reduzido.'
     'Passear pelo celular' = 'Abre o armazenamento como um explorador. Dá para abrir, marcar, trazer, mandar, renomear e apagar.'
     'Procurar no celular' = 'Procura arquivo ou pasta por parte do nome.'
     'Maiores arquivos' = 'Lista os arquivos que mais ocupam espaço.'
@@ -3357,7 +3532,7 @@ function Itens-Ajuda {
 # Todos os comandos dos grupos, sem repetir.
 function Todos-Comandos {
     $vistos = @{}
-    foreach ($grupo in @(@('Arquivos', (Itens-Arquivos)), @('Apps', (Itens-Apps)), @('Celular', (Itens-Celular)), @('Filha', (Itens-Filha)), @('Argus', (Itens-Argus)), @('Ajustes', (Itens-Ajuda)))) {
+    foreach ($grupo in @(@('Arquivos', (Itens-Arquivos)), @('Apps', (Itens-Apps)), @('Celular', (Itens-Celular)), @('Filha', (Itens-Filha)), @('Argus', (Itens-Argus)), @('Técnico', (Itens-Tecnico)), @('Ajustes', (Itens-Ajuda)))) {
         foreach ($par in $grupo[1]) {
             $nome = Sem-E $par[0]
             if ($vistos.ContainsKey($nome)) { continue }
@@ -3536,6 +3711,7 @@ try {
             @('&Celular', { Grupo-Celular }),
             @('&Filha', { Grupo-Filha }),
             @('Ar&gus', { Grupo-Argus }),
+            @('&Técnico', { Grupo-Tecnico }),
             @('Procurar um c&omando', { Procurar-Comando }),
             @('A&justes', { Tela-De-Ajustes }),
             @('Parea&r o celular', { Parear }),

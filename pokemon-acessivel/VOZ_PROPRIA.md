@@ -19,5 +19,9 @@ Só plano, nada implementado.
 - Gestos de voltar e início do Android nas bordas continuam do sistema: tela cheia e folga nas laterais.
 - Fora do app (adicionar jogo, ligação) a pessoa precisa do TalkBack de volta.
 
-## Falta decidir
-- Menus: arrastar o dedo pela lista, deslizar item por item, ou os dois.
+## Decidido: navegar como no TalkBack, os três jeitos ao mesmo tempo
+- Arrastar o dedo: fala o que está embaixo dele.
+- Tocar direto num lugar lembrado: seleciona e fala aquele item.
+- Deslizar para os lados: item anterior ou próximo.
+- Dois toques em qualquer ponto ativa o item selecionado.
+- Os itens ficam sempre no mesmo lugar, para a memória valer.

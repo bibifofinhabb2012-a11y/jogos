@@ -19,5 +19,15 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 - 0.6: modo de gestos removido. Tela por momentos (`Painel.java`; estado, destinos e rotas em `vba.lua`): destinos do mapa com favoritos, conversa, menu, batalha, ida a mapa já visitado, imagem em escala inteira, adicionar outro jogo de GB (sem narração). No computador: destinos nos 4 jogos, menu no Cristal e Amarelo, ida e volta entre mapas no Cristal. Sem teste: batalha e interface no aparelho.
 
 ## Próximo Passo
-- Relatório do Poco sobre a 0.6 (batalha, foco do TalkBack).
-- Pendentes: menu do jogo e golpes por nome (ler memória), nome pelo teclado do celular, diálogos em pt-br, Zelda (projeto à parte, pesquisar antes).
+Entregue: 0.6 (APK baixado, aguardando teste no Poco). Para retomar o APK sem remontar do `.rar`: os assets saem de dentro do próprio APK.
+
+Testar no Poco: tela por momentos, batalha (Lutar, Mochila, golpes), se o TalkBack perde o foco quando a lista muda, outro mapa, adicionar jogo.
+
+Faltou:
+- Menu do jogo (equipe, mochila, salvar) e golpes por nome em lista: ler a memória de cada jogo.
+- Menu do Advance detectado sozinho (hoje é o botão "Abrir menu").
+- "Ir até lá" em escada lateral do Fire Red diz "Cheguei" sem subir.
+- Resumo falado com a equipe.
+- Nome digitado pelo teclado do celular.
+- Diálogos em pt-br (o pacote só tem dados pt-br do Cristal).
+- Zelda Ocarina of Time: projeto à parte (N64); ideia é o Ship of Harkinian no PC. Pesquisar se já existe fala antes de prometer.

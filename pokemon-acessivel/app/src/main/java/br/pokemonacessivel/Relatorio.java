@@ -62,7 +62,7 @@ final class Relatorio {
             }
         }
         if (s.length() == 0) return null;
-        return "Pokémon Acessível 0.3, etapa: "
+        return "Pokémon Acessível 0.4, etapa: "
                 + c.getSharedPreferences("relatorio", 0).getString("etapa", "?") + "\n" + s;
     }
 }

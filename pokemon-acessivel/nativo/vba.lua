@@ -13,9 +13,33 @@ os.rename = function(a, b) return renomear(barra(a), barra(b)) end
 -- listagem de pastas só é usada na tela de hack ROM, que não existe aqui
 io.popen = function() return { lines = function() return function() end end, close = function() end } end
 
+-- o leitor fala sempre em português, seja qual for o idioma do jogo
+local AQUI = debug.getinfo(1, "S").source:sub(2):match("(.*/)") or ""
+local frases = dofile(AQUI .. "mensagens-pt.lua")
+package.preload["message"] = function()
+	return {
+		set_strings = function() end,
+		translate = function(id, ...)
+			local m = frases[id] or id
+			for i = 1, select("#", ...) do m = m:gsub("%%" .. i, (select(i, ...))) end
+			return m
+		end,
+	}
+end
+
+-- marca (§) a fala que é do leitor, para a voz do app não ler com sotaque espanhol
+local SINAIS = { "Cima", "Baixo", "Esquerda", "Direita", "Entrada", "Objeto", "Placa", "Não ", "Sem caminho",
+	"Lista vazia", "Pronto", "Saída", "Olhando para", "Fora de batalha", "Todos", "Entradas", "Placas", "Objetos" }
+local function marcar(s)
+	for _, p in ipairs(SINAIS) do
+		if s:find(p, 1, true) then return "§" .. s end
+	end
+	return s
+end
+
 local falou = false -- o script disse algo (diálogo, menu): quem está andando para
 package.preload["tolk"] = function()
-	return { output = function(s) falou = true; ponte_falar(s) end, silence = function() end }
+	return { output = function(s) falou = true; ponte_falar(marcar(s)) end, silence = function() end }
 end
 local nome_novo -- o app pergunta o nome antes e o script "lê" da caixa de texto
 package.preload["win-controls"] = function()

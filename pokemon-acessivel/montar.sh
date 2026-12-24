@@ -31,7 +31,7 @@ bsdtar -xf "$RAR" -C "$T/pacote"
 O=$(dirname "$(find "$T/pacote" -name readme.txt | head -1)")
 cp -r "$O/lua" "$R/app/src/main/assets/p/lua"
 rm "$R"/app/src/main/assets/p/lua/*.dll
-cp "$R/nativo/vba.lua" "$R/app/src/main/assets/p/vba.lua"
+cp "$R/nativo/vba.lua" "$R/nativo/mensagens-pt.lua" "$R/app/src/main/assets/p/"
 python3 -I - "$O" "$R/app/src/main/assets/p/jogos" <<'PY'
 import glob, sys, zipfile
 for z in glob.glob(sys.argv[1] + '/*.zip'):

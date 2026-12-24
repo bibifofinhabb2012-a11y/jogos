@@ -147,6 +147,17 @@ public class JogoActivity extends Activity {
                 controles = c;
             }
         }
+        if (aj.gestos) { // saída visível, para quem não quer (ou não consegue) usar os gestos
+            Button sair = Visual.botao(this, "Sair dos gestos", Visual.VERMELHO);
+            sair.setOnClickListener(b -> {
+                aj.gestos = false;
+                aj.guardar();
+                segurando = 0;
+                montar();
+                aviso("Modo de botões.");
+            });
+            visor.addView(sair, new LinearLayout.LayoutParams(-1, Visual.dp(this, 56)));
+        }
         LinearLayout tela = new LinearLayout(this);
         tela.setBackgroundColor(fundo);
         tela.setOrientation(deitado ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
@@ -479,7 +490,7 @@ public class JogoActivity extends Activity {
                 + "MODO DE GESTOS. Suspenda o TalkBack. Um dedo: arraste para andar (deixe encostado para "
                 + "continuar), toque para A, segure para Start. Dois dedos: toque para B; arraste para os lados "
                 + "para mudar de item, para cima para ouvir o item, para baixo para o caminho; segure para ir "
-                + "até lá. Três dedos: toque para o menu, arraste para cima para ler o texto, para o lado para "
+                + "até lá. O botão Sair dos gestos fica acima da área de gestos. Três dedos: toque para o menu, arraste para cima para ler o texto, para o lado para "
                 + "saber onde está.\n\n"
                 + "TECLADO. Setas, Z e X para A e B, A e S para L e R, Enter para Start, apagar para Select, "
                 + "J, K, L, P, M e T como no computador.");

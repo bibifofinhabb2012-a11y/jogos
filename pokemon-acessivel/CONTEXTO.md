@@ -13,5 +13,7 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 
 - 0.3: andar sozinho até o item (lógica em `vba.lua`), modo de gestos (`Gestos.java`), casas por toque, ações do TalkBack, vida na batalha, vibração, pausar e acelerar, voz do app, pontos com nome, mapear controle, ajuda, aparência. No computador: andar e renomear testados; batalha não. Interface não testada em aparelho.
 
+- 0.4: falas do leitor todas em português nos quatro jogos (`nativo/mensagens-pt.lua`), botão "Sair dos gestos". No computador conferido; não testado em aparelho.
+
 ## Próximo Passo
-- Teste no Poco da 0.3. Depois: tradução em português, se a ROM aparecer (Cristal tem dados pt-br).
+- Ideias pendentes: escrever nome pelo teclado do celular, controle num elemento só, tela grande, importar ROM e textos sem recompilar (tradução de diálogos: só o Cristal tem dados pt-br).

@@ -132,6 +132,11 @@ final class TelaSonora extends View implements Gestos.Ouvinte {
         invalidate();
     }
 
+    /** A ação escolhida é um ajuste: a lista fica aberta para repetir. */
+    void manter() {
+        abriu++;
+    }
+
     void fecharTudo() {
         if (pilha.isEmpty()) return;
         pilha.clear();

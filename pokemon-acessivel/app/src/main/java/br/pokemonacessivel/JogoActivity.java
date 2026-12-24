@@ -603,6 +603,7 @@ public class JogoActivity extends Activity {
     private void trocarVoz(String nome) {
         aj.vozNome = nome;
         aj.guardar();
+        if (sonora != null) sonora.manter(); // para experimentar uma voz atrás da outra
         fala.dizer("Esta é a voz escolhida.", true, true);
     }
 
@@ -611,6 +612,7 @@ public class JogoActivity extends Activity {
         aj.tomVoz = Math.max(0.5f, Math.min(2f, aj.tomVoz + tom));
         aj.guardar();
         fala.aplicar();
+        if (sonora != null) sonora.manter();
         aviso(rapida != 0 ? "Velocidade da voz: " + Math.round(aj.velocidadeVoz * 100) + " por cento."
                 : "Tom da voz: " + Math.round(aj.tomVoz * 100) + " por cento.");
     }

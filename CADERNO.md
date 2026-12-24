@@ -197,6 +197,16 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Ao pegar o celular de volta, o NVDA diz os apps abertos e o tempo em cada um.
 - **Atalhos de teclado próprios** (anotada em 24/12/2026)
   - Escolher o que cada Ctrl+Alt faz, em vez dos três fixos.
+- **Ler documento do celular no PC** (anotada em 24/12/2026)
+  - Escolhe um PDF e o texto abre no Bloco de Notas.
+- **Poco como segundo alto-falante** (anotada em 24/12/2026)
+  - Tocar um áudio no celular, longe da mesa.
+- **Digitar no celular por uma caixa** (anotada em 24/12/2026)
+  - Escrever com o teclado do PC sem abrir o controle. Ideia favorita.
+- **Agendar recado falado** (anotada em 24/12/2026)
+  - O celular fala na hora marcada.
+- **Caderno por voz** (anotada em 24/12/2026)
+  - Manda uma ideia do PC ou do celular e ela entra na lista do projeto. Ideia favorita.
 
 ### Argus
 

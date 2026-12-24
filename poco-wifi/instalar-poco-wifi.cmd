@@ -3153,6 +3153,8 @@ function Preparar-Argus {
         [void](Sh $a 'settings put secure accessibility_enabled 1')
         Start-Sleep -Seconds 1
     }
+    # A notificação do teste traz Marcar problema e Terminar.
+    [void](Sh $a "pm grant $ArgusPacote android.permission.POST_NOTIFICATIONS")
     return $a
 }
 
@@ -3250,7 +3252,10 @@ function Comecar-Teste {
     $pacotes = @($pacotes | Sort-Object { $nomes[$_] })
     $i = Escolher-Item 'Qual app testar' @($pacotes | ForEach-Object { $nomes[$_] }) 'Começar o teste'
     if ($i -lt 0) { return }
-    if ((Argus $a 'comecar' $pacotes[$i]).Ok) { Avisar 'Teste começado. Use o app no celular. No fim, aperte Terminar o teste.' }
+    $r = Argus $a 'comecar' $pacotes[$i]
+    if (-not $r.Ok) { return }
+    $aviso = @($r.Linhas | Where-Object { $_ -like 'aviso=*' })[0]
+    Avisar "Teste começado. Use o app no celular. No fim, aperte Terminar o teste. $($aviso -replace '^aviso=', '')".Trim()
 }
 
 function Marcar-Problema {

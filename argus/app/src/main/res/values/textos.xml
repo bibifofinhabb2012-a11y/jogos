@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="olho_resumo">Testa a acessibilidade de um app e gera um relatório</string>
+    <string name="olho_descricao">O Argus lê as telas do app que você escolher para testar e anota problemas de acessibilidade. Também obedece aos comandos do seu computador, pelo cabo ou Wi-Fi de depuração. Senhas nunca são anotadas, e apps de banco e de pagamento ficam de fora.</string>
+    <style name="Argus" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>

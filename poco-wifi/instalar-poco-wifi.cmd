@@ -454,7 +454,7 @@ function Controlar {
     $a = Aparelho-Ou-Aviso
     if (-not $a) { return }
     $exe = Baixar-Scrcpy
-    Avisar "Vai abrir a janela Poco. Com ela em foco, o teclado do computador digita no celular, e o som do celular sai no computador.`n`nPara sair, feche a janela com Alt+F4."
+    Avisar "Vai abrir a janela Poco. Com ela em foco, o teclado do computador digita no celular, e o som do celular sai no computador.`n`nAtalhos com o Alt da esquerda: Alt+H tela inicial, Alt+B voltar, Alt+S apps abertos, Alt+N notificações, Alt+P botão de ligar.`n`nTela bloqueada: aperte Enter, digite o PIN e Enter.`n`nPara sair do controle, feche a janela com Alt+F4."
     $env:ADB = $Adb
     $erros = "$Base\scrcpy-erro.txt"
     $p = Start-Process $exe @('-s', $a, '--keyboard=uhid', '--window-title=Poco') -PassThru -NoNewWindow -RedirectStandardError $erros -RedirectStandardOutput "$Base\scrcpy-saida.txt"

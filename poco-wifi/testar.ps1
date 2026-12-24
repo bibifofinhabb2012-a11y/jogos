@@ -77,12 +77,30 @@ $plano = Plano-Sincronia @{ so_pc = '1:1'; igual = '2:1'; mudou_pc = '3:9'; mudo
 Igual 'plano' (($plano | ForEach-Object { "$($_.Nome)=$($_.Acao)" }) -join ';') 'dois=conflito;mudou_cel=trazer;mudou_pc=mandar;novo_dif=conflito;so_cel=trazer;so_pc=mandar'
 $us = @(Ler-Usuarios "Users:`n`tUserInfo{0:Dono:c13} running`n`tUserInfo{10:security space:1030}`n")
 Igual 'usuários' "$($us.Count) $($us[1].Id) $($us[1].Nome) $($us[1].Ligado)" '2 10 security space False'
+$o = Opcoes-Instalar @{ todas = $true; loja = $true } 10
+Igual 'opções de instalar' ($o -join ' ') '-r -g -i com.android.vending --user 10'
+$g = @(Ler-Gasto "x`n  Estimated power use (mAh):`n    Capacity: 6000`n    UID u0a5: 3.5 fg`n    Uid 1000: 9.25 ( a )`n")
+Igual 'gasto' (($g | ForEach-Object { "$($_.Uid)=$($_.Mah)" }) -join ';') '1000=9.25;10005=3.5'
+Igual 'sem gasto' @(Ler-Gasto 'nada').Count 0
+$v = @{}
+$av = [pscustomobject]@{ Pacote = 'a.b'; Titulo = 't'; Texto = 'x' }
+Igual 'aviso novo' @(Avisos-Novos @($av) $v).Count 1
+Igual 'aviso repetido' @(Avisos-Novos @($av) $v).Count 0
+Igual 'programa' "$(Eh-Programa 'a.EXE') $(Eh-Programa 'a.mp4')" 'True False'
+Igual 'banco' "$(Parece-Banco-Ou-Loja 'com.nu.production') $(Parece-Banco-Ou-Loja 'br.exemplo.app')" 'True False'
+$som = Bytes-Do-Som @(440) 10
+Igual 'som' "$($som.Length) $([Text.Encoding]::ASCII.GetString($som, 0, 4))" '484 RIFF'
+Igual 'atualização inteira' ([bool](Extrair-Programa $texto)) 'True'
+Igual 'atualização quebrada' (Extrair-Programa ('#:' + 'PS' + "`nfunction x {")) ''
+Guardar-Lista "$arq.json" @('a.b')
+Igual 'lista de um' (@(Ler-Lista "$arq.json") -join ',') 'a.b'
+Remove-Item -LiteralPath "$arq.json"
 # Toda função chamada pelo programa existe (pega erro de digitação).
 $erros = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($codigo, [ref]$null, [ref]$erros)
 Igual 'sintaxe' @($erros).Count 0
 $definidas = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object { $_.Name })
-$deWindows = 'New-ScheduledTaskAction', 'New-ScheduledTaskTrigger', 'New-ScheduledTaskSettingsSet', 'Register-ScheduledTask', 'Unregister-ScheduledTask'
+$deWindows = 'New-ScheduledTaskAction', 'New-ScheduledTaskTrigger', 'New-ScheduledTaskSettingsSet', 'Register-ScheduledTask', 'Unregister-ScheduledTask', 'Get-ScheduledTask'
 $sumidas = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } |
         Where-Object { $_ -and $_ -match '^\p{L}+-[\p{L}-]+$' -and $definidas -notcontains $_ -and $deWindows -notcontains $_ -and -not (Get-Command $_ -ErrorAction SilentlyContinue) } | Select-Object -Unique)
 Igual 'funções que faltam' ($sumidas -join ',') ''

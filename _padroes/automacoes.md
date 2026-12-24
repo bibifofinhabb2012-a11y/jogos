@@ -50,3 +50,5 @@ O peso do repositório (4 GiB) e o plano seguro para sair do commit de APK estã
 - Telas de jogo e as que só abrem com resposta do app Android (Meu Bebê, `refinar` do Orfeu) ficam parcialmente sem teste.
 - Teste no aparelho com TalkBack (câmera, microfone, sensor, ordem de foco, fala real).
 - Compilar e lançar versão: só com ordem direta (skill `nova-versao`).
+
+- `phonon.sh <saida> <cartao>... [--tom --semente --temperatura --texto]`: testa cartões de voz do Phonon aqui; monta sozinho na 1a vez da sessão (1 a 2 min).

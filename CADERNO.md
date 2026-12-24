@@ -160,6 +160,12 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
 - **Radar de risco** (anotada em 19/12/2026): "bloqueado", "depende de" e "atrasou" geram uma lista de riscos.
 - **Status semanal para a diretoria** (anotada em 19/12/2026): relatório montado do que mudou no Jira na semana.
 
+### Poco Wifi
+
+- **Instalação simples e avançada de APK** (anotada em 24/12/2026)
+  - Simples: a atual, padrão para a maioria dos APKs.
+  - Avançada: várias opções, cada uma com explicação breve lida pelo NVDA: dar todas as permissões, permitir app para Android antigo, APK dividido, escolher usuário (Segundo Espaço), informar a loja instaladora, voltar versão e desinstalar mantendo os dados.
+
 ## Desenvolvimento
 
 Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).

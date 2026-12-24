@@ -443,7 +443,7 @@ const CS_COLETA = {
   },
   // O mapa entra na consulta sempre com os significados, tenha a pessoa tocado em Ler o mapa ou não.
   mapa: () => (mptUltimo ? { titulo: mptUltimo.titulo, texto: mptUltimo.partes.join('\n') + '\n\nLeitura\n' + mptLeitura(mptUltimo.mapa).join('\n') } : null),
-  sinastria: () => (sntUltimo ? { titulo: sntUltimo.titulo, texto: sntUltimo.partes.join('\n') + (sntUltimo.leitura ? '\n\nLeitura\n' + sntUltimo.leitura.join('\n') : '') } : null),
+  sinastria: () => (sntUltimo ? { titulo: sntUltimo.titulo, texto: sntTextoCompleto(sntUltimo) } : null),
   calculos: () => (clUltimo ? { titulo: clUltimo.titulo, texto: clUltimo.partes.join('\n') } : null),
   cabala: () => (cbUltimo ? { titulo: cbUltimo.titulo, texto: cbUltimo.partes.join('\n') } : null),
   oraculos: () => (orUltimo ? { titulo: orUltimo.titulo, pergunta: $('or-pergunta').value.trim(), texto: orUltimo.partes.join('\n') } : null),

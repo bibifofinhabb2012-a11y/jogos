@@ -217,6 +217,16 @@ $('sn-mandar-capa').onclick = () => sntImagem('capa', 'mandar');
 $('sn-guardar-capa').onclick = () => sntImagem('capa', 'guardar');
 $('sn-todos').onclick = () => { const abrir = $('sn-todos').getAttribute('aria-expanded') !== 'true'; $('sn-todos').setAttribute('aria-expanded', String(abrir)); $('sn-todos-corpo').hidden = !abrir; };
 
+/** O texto que vai para a consulta: o mesmo do PDF (resumo, temas explicados e contatos), mais a leitura se foi aberta. */
+function sntTextoCompleto(u) {
+  const l = [u.resumo, '', 'Resumo da relação'];
+  u.temas.forEach((t) => l.push(t.titulo + ': ' + t.rotulo + '. ' + t.resumo));
+  u.temas.forEach((t) => l.push('', t.titulo + ': ' + t.rotulo, ...t.detalhe, 'O que ajuda: ' + t.ajuda));
+  l.push('', 'Todos os contatos', ...u.partes);
+  if (u.leitura) l.push('', 'Leitura', ...u.leitura);
+  return l.join('\n');
+}
+
 // ---------------------------------------------------------------- PDF (usa maisFazerPdf e maisPaginar, de mais-comum.js)
 /** Blocos do PDF: capa, resumo, roda dupla, um bloco por tema, todos os contatos e o aviso. */
 async function sntBlocosPdf() {

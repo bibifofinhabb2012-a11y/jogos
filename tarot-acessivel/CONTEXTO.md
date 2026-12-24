@@ -8,6 +8,8 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.56 lançada (24/12/2026), não testada no aparelho:** os três itens abaixo (marcados "sem compilar", escritos antes). Testar no celular: sinastria guardada na consulta, e o áudio com o Kendra (gerar, ouvir, mandar com o PDF no WhatsApp, tempo).
+
 **Experimento áudio da leitura com voz do Kendra (24/12/2026), sem compilar:** chave `vozKendra` em Experimentos; `web/audio-kendra.js` + `Voz.java` (pede `synthesizeToFile` ao motor `app.kendra.voz`, junta em .m4a, manda junto com o PDF). Telas: sinastria (sem a lista de contatos no áudio) e arquivo da consulta. Testado no navegador com motor falso; o Java só passou na conferência de tipos. Nunca rodou no celular: tempo de geração e envio de PDF+áudio no WhatsApp por medir.
 
 **Sinastria completa na consulta (24/12/2026), sem compilar:** `sntTextoCompleto` (`web/sinastria.js`) manda para a consulta o mesmo texto do PDF (resumo, temas, o que ajuda, contatos). Era esse o PDF que a pessoa comparou. Conferido no navegador; não testado no celular.

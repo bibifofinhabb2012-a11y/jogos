@@ -17,6 +17,7 @@
     { k: 'rodaEsquerda', nome: 'Botão Ações no lado esquerdo', ajuda: 'Só vale com a Roda de ações ligada. Troca o lado do botão Ações, para quem usa o celular com a mão esquerda.' },
     { k: 'combo', nome: 'Combo completo e divulgação', ajuda: 'Aparece o botão Combo completo na tela inicial: joga em todos os oráculos de uma vez para um consulente, com a ficha e até 5 perguntas, e guarda numa consulta. Também liga a tela Divulgar o combo (textos para WhatsApp e redes) e a caixa Aceita receber mensagens de divulgação na ficha do consulente.' },
     { k: 'comboMini', nome: 'Minitelas no combo', ajuda: 'No combo, o que você joga (cartas, I Ching e outros oráculos) aparece numa minitela dentro do próprio combo, com um botão Jogar, em vez de abrir a tela de cada oráculo. Só vale com o Combo completo ligado.' },
+    { k: 'vozKendra', nome: 'Áudio da leitura com voz do Kendra', ajuda: 'No Android com o Kendra instalado. Na sinastria e no arquivo da consulta aparece Áudio da leitura: escolha a voz, gere, ouça e mande junto com o PDF.' },
     { k: 'atualiza', nome: 'Falar o que mudou depois de atualizar', ajuda: 'Na primeira abertura depois de atualizar, fala a versão nova e tenta ler as novidades. O aviso de versão nova também lê as novidades, quando o site as traz.' }
   ];
   const lab = (k) => !!(CFG.lab && CFG.lab[k]);

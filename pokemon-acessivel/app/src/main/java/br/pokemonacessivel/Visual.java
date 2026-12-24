@@ -41,7 +41,7 @@ final class Visual {
     static void margens(View raiz) {
         raiz.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
-                Insets i = insets.getInsets(WindowInsets.Type.systemBars());
+                Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 v.setPadding(i.left, i.top, i.right, i.bottom);
             }
             return insets;

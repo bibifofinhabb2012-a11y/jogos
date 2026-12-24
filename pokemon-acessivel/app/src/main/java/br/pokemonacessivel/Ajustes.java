@@ -5,14 +5,18 @@ import android.content.SharedPreferences;
 
 /** O que a pessoa escolheu. Vale para todos os jogos. */
 final class Ajustes {
-    boolean vozDoApp, comSom, batalha, vibrar, classico, grandes, contraste, deitado;
+    boolean propria, joystick, vozDoApp, comSom, batalha, vibrar, classico, grandes, contraste, deitado;
     int passos;
-    float velocidadeVoz;
-    String motorVoz;
+    float velocidadeVoz, tomVoz;
+    String motorVoz, vozNome;
     final SharedPreferences p;
 
     Ajustes(Context c) {
         p = c.getSharedPreferences("jogo", 0);
+        propria = p.getBoolean("propria", true);
+        joystick = p.getBoolean("joystick", false);
+        tomVoz = p.getFloat("tomVoz", 1f);
+        vozNome = p.getString("vozNome", null);
         vozDoApp = p.getBoolean("vozDoApp", false);
         comSom = p.getBoolean("comSom", true);
         batalha = p.getBoolean("batalha", true);
@@ -30,6 +34,8 @@ final class Ajustes {
         p.edit().putBoolean("vozDoApp", vozDoApp).putBoolean("comSom", comSom).putBoolean("batalha", batalha)
                 .putBoolean("vibrar", vibrar).putBoolean("classico", classico).putBoolean("grandes", grandes)
                 .putBoolean("contraste", contraste).putBoolean("deitado", deitado).putInt("passos", passos)
-                .putFloat("velocidadeVoz", velocidadeVoz).putString("motorVoz", motorVoz).apply();
+                .putFloat("velocidadeVoz", velocidadeVoz).putString("motorVoz", motorVoz)
+                .putString("vozNome", vozNome).putFloat("tomVoz", tomVoz).putBoolean("propria", propria)
+                .putBoolean("joystick", joystick).apply();
     }
 }

@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -21,6 +22,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Escolha do jogo. Na primeira vez copia os scripts, os sons e os jogos para a pasta do app. */
@@ -29,10 +32,23 @@ public class MainActivity extends Activity {
             {"Cristal", "cristal.gbc"}, {"Amarelo", "amarelo.gbc"},
             {"Fire Red (Rojo Fuego)", "rojo.gba"}, {"Esmeralda", "esmeralda.gba"}};
     private boolean pronto;
+    private String situacao = "Preparando os jogos.";
+    private TelaSonora sonora; // escolha do jogo com o TalkBack desligado
+    private Fala fala;
+    private Sons sons;
+    private Ajustes aj;
+    private final AccessibilityManager.TouchExplorationStateChangeListener trocaDeLeitor = ligado -> {
+        if ((sonora != null) != comVozPropria()) recreate();
+    };
+
+    private boolean comVozPropria() {
+        return aj.propria && !getSystemService(AccessibilityManager.class).isTouchExplorationEnabled();
+    }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        aj = new Ajustes(this);
         LinearLayout tela = new LinearLayout(this);
         tela.setOrientation(LinearLayout.VERTICAL);
         int m = Visual.dp(this, 20);
@@ -46,7 +62,7 @@ public class MainActivity extends Activity {
         TextView estado = new TextView(this);
         estado.setTextColor(0xffffffff);
         estado.setTextSize(16);
-        estado.setText("Preparando os jogos.");
+        estado.setText(situacao);
         estado.setPadding(0, m / 2, 0, m / 2);
         estado.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         tela.addView(estado);
@@ -96,6 +112,8 @@ public class MainActivity extends Activity {
         r.addView(tela);
         Visual.margens(r);
         setContentView(r);
+        getSystemService(AccessibilityManager.class).addTouchExplorationStateChangeListener(trocaDeLeitor);
+        if (comVozPropria()) montarSonora();
         new Thread(() -> {
             String s;
             try {
@@ -107,9 +125,68 @@ public class MainActivity extends Activity {
             String fim = s;
             runOnUiThread(() -> {
                 pronto = true;
+                situacao = fim;
                 estado.setText(fim);
+                if (sonora != null) fala.dizer(fim, true, false);
             });
         }).start();
+    }
+
+    private void montarSonora() {
+        fala = new Fala(this, aj);
+        sons = new Sons(this);
+        sonora = new TelaSonora(this, sons, new TelaSonora.Saida() {
+            public void falar(String s) {
+                fala.dizer(s, true, true);
+            }
+
+            public void emMenu(boolean sim) {
+            }
+
+            public void voltarSemLista() {
+                finish();
+            }
+
+            public void repetir() {
+                fala.dizer(situacao, true, true);
+            }
+
+            public void maisOpcoes() {
+                fala.dizer("Escolha um jogo.", true, true);
+            }
+        });
+        List<String> n = new ArrayList<>();
+        List<Runnable> f = new ArrayList<>();
+        for (String[] j : JOGOS) {
+            n.add(j[0]);
+            f.add(() -> {
+                if (pronto) startActivity(new Intent(this, JogoActivity.class).putExtra("rom", j[1]).putExtra("nome", j[0]));
+                else fala.dizer("Ainda preparando os jogos.", true, true);
+            });
+        }
+        File[] meus = new File(getFilesDir(), "meus").listFiles();
+        if (meus != null) {
+            for (File rom : meus) {
+                String nome = rom.getName().replaceFirst("\\.[^.]+$", "");
+                n.add(nome);
+                f.add(() -> {
+                    if (pronto) abrirMeu(rom, nome);
+                });
+            }
+        }
+        n.add("Adicionar outro jogo");
+        f.add(() -> fala.dizer("Para adicionar um jogo, ligue o TalkBack.", true, true));
+        sonora.base("Pokémon Acessível", new TelaSonora.Lista("Jogos", n, f, 1));
+        Visual.margens(sonora);
+        setContentView(sonora);
+    }
+
+    @Override
+    protected void onDestroy() {
+        getSystemService(AccessibilityManager.class).removeTouchExplorationStateChangeListener(trocaDeLeitor);
+        if (fala != null) fala.fechar();
+        if (sons != null) sons.soltar();
+        super.onDestroy();
     }
 
     /** Os jogos da pessoa ficam fora da pasta dos scripts; o núcleo lê do mesmo lugar que os outros. */

@@ -343,7 +343,52 @@ local function dizer_mapas()
 	ponte_falar(table.concat(partes, SEP))
 end
 
+-- o menu na tela do Game Boy como lista: as linhas com texto na coluna do cursor (equipe, mochila, golpes...)
+local function dizer_itens()
+	local partes = { "¤I" }
+	local tela_gb = device == "gb" and get_screen and get_screen()
+	local pos = tela_gb and tela_gb.menu_position
+	if pos then
+		local linha, coluna = math.floor(pos[1]), pos[2]
+		local function texto(i)
+			local t = tela_gb.tile_lines[i]
+			if not t then return nil end
+			local marca = t:byte(coluna)
+			if marca ~= 0xed and marca ~= 0xeb and marca ~= 0xec and marca ~= 0x7f then return nil end
+			local s = {}
+			for c = coluna + 1, #t do
+				local b = t:byte(c)
+				if b >= 0x79 and b <= 0x7e then break end -- borda da caixa
+				s[#s + 1] = translate(b)
+			end
+			local limpo = table.concat(s):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+			return limpo ~= "" and limpo or nil
+		end
+		-- menus largos têm um item a cada duas linhas (às vezes com a quantidade no meio); os apertados, um por linha
+		local passo = (texto(linha - 2) or texto(linha + 2)) and 2 or 1
+		local meio = texto(linha - 1) or texto(linha + 1)
+		if passo == 2 and meio and not meio:match("^[x×%d:]") then passo = 1 end
+		local primeiro = linha
+		while texto(primeiro - passo) do primeiro = primeiro - passo end
+		partes[2] = tostring((linha - primeiro) / passo) -- posição do cursor, antes dos itens
+		local i = primeiro
+		while texto(i) do
+			partes[#partes + 1] = texto(i)
+			i = i + passo
+		end
+	end
+	ponte_falar(table.concat(partes, SEP))
+end
+
 function tecla_do_leitor(s)
+	if s == "itens" then
+		local ok, e = pcall(dizer_itens)
+		if not ok then
+			io.stderr:write("itens: " .. tostring(e) .. "\n")
+			ponte_falar("¤I")
+		end
+		return
+	end
 	if s == "tela" then
 		local ok, e = pcall(dizer_tela)
 		if not ok then io.stderr:write("tela: " .. tostring(e) .. "\n") end

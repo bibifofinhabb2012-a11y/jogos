@@ -8,7 +8,7 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 
 ## Estado Atual
 - Depois da 0.6, sem montar APK: Mais opções, Base de dados do jogo (o Shift+0 do PC) para ROM traduzida ou não reconhecida. Escolha por ROM, vai em `dados/base.txt`, aplicada em `nativo/vba.lua`. No computador (Cristal): trocar a base muda a leitura e uma ROM com código alterado passa a carregar. Nenhuma ROM traduzida testada.
-- Plano da voz própria (TalkBack desligado): `VOZ_PROPRIA.md`.
+- Voz própria (TalkBack desligado) implementada inteira, joystick desligado por padrão: `VOZ_PROPRIA.md`. Java compila; gestos testados em Java puro; lista de itens do menu testada no Cristal no computador. Nada testado em aparelho; APK não montado.
 - 0.1: no computador, os quatro jogos do pacote (Cristal, Amarelo, Fire Red, Esmeralda, todos em espanhol) falam diálogos, menus, mapa, objetos, caminho e sons; salvar e voltar ponto funciona. App montado, nada testado em aparelho.
 
 - 0.2: o 0.1 fechava ao abrir jogo no Poco (buffer do AudioTrack não era múltiplo de 4). Corrigido; app agora guarda o motivo e oferece copiar o relatório. Parte nativa conferida em ARM64 no qemu.

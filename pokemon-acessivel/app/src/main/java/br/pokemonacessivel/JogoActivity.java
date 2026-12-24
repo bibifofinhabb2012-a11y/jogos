@@ -16,9 +16,12 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
+import android.os.Build;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -62,8 +65,11 @@ public class JogoActivity extends Activity {
     private TextView ultima;
     private Bitmap quadro;
     private Ajustes aj;
-    private TextToSpeech tts;
-    private boolean ttsPronto;
+    private Fala fala;
+    private Sons sons;
+    private TelaSonora sonora; // tela com voz própria, só com o TalkBack desligado
+    private ModoVoz modoVoz;
+    private volatile boolean emMenu; // menu do app aberto: o jogo espera
     private SoundPool efeitos;
     private Vibrator vibrador;
     private final Map<String, Integer> carregados = new HashMap<>();
@@ -86,14 +92,21 @@ public class JogoActivity extends Activity {
         quadro = Bitmap.createBitmap(gba ? 240 : 160, gba ? 160 : 144, Bitmap.Config.ARGB_8888);
         aj = new Ajustes(this);
         vibrador = getSystemService(Vibrator.class);
-        abrirVoz();
+        fala = new Fala(this, aj);
+        sons = new Sons(this);
         efeitos = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()).build();
         carregarSons(new File(base, "lua/sounds"));
         if (aj.deitado) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         montar();
+        getSystemService(AccessibilityManager.class).addTouchExplorationStateChangeListener(trocaDeLeitor);
         comando("batalha " + (aj.batalha ? "sim" : "nao"));
     }
+
+    /** Ligar ou desligar o TalkBack com o jogo aberto troca a tela na hora. */
+    private final AccessibilityManager.TouchExplorationStateChangeListener trocaDeLeitor = ligado -> {
+        if ((sonora != null) != comVozPropria()) montar();
+    };
 
     private void carregarSons(File d) {
         File[] f = d.listFiles();
@@ -124,6 +137,16 @@ public class JogoActivity extends Activity {
         ultima.setMaxLines(3);
         ultima.setText(ultimaFala.isEmpty() ? "Carregando." : ultimaFala);
         ultima.setPadding(16, 8, 16, 8);
+        if (comVozPropria()) {
+            montarSonora();
+            return;
+        }
+        if (sonora != null && Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+            getWindow().getInsetsController().show(WindowInsets.Type.systemBars());
+        }
+        sonora = null;
+        modoVoz = null;
+        emMenu = false;
 
         LinearLayout visor = new LinearLayout(this);
         visor.setOrientation(LinearLayout.VERTICAL);
@@ -157,6 +180,79 @@ public class JogoActivity extends Activity {
         }
         Visual.margens(tela);
         setContentView(tela);
+    }
+
+    private boolean comVozPropria() {
+        return aj.propria && !leitorLigado();
+    }
+
+    private void montarSonora() {
+        painel = null;
+        emMenu = false;
+        segurando = 0;
+        sonora = new TelaSonora(this, sons, new TelaSonora.Saida() {
+            public void falar(String s) {
+                ultimaFala = s;
+                sonora.legenda(s);
+                fala.dizer(s, true, true);
+            }
+
+            public void emMenu(boolean sim) {
+                emMenu = sim;
+                if (sim) segurando = 0;
+            }
+
+            public void voltarSemLista() {
+                menu();
+            }
+
+            public void repetir() {
+                JogoActivity.this.repetir();
+            }
+
+            public void maisOpcoes() {
+                menu();
+            }
+        });
+        sonora.imagem(quadro);
+        sonora.joystick(aj.joystick);
+        sonora.legenda(ultimaFala);
+        modoVoz = new ModoVoz(this, sonora);
+        sonora.jogo(modoVoz);
+        imagem = sonora;
+        Visual.margens(sonora);
+        setContentView(sonora);
+        telaCheia();
+        sonora.legenda("Voz própria. Toque com três dedos para Mais opções.");
+        fala.dizer("Voz própria. Toque com três dedos para Mais opções.", true, false);
+    }
+
+    /** Sem as barras do sistema, para os gestos não saírem do app. */
+    private void telaCheia() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        WindowInsetsController c = getWindow().getInsetsController();
+        if (c == null) return;
+        c.hide(WindowInsets.Type.systemBars());
+        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (sonora != null && sonora.emMenu()) sonora.voltar();
+        else if (sonora != null) menu();
+        else super.onBackPressed();
+    }
+
+    void segurar(int bit, boolean sim) {
+        if (sim) segurando |= bit;
+        else segurando &= ~bit;
+    }
+
+    /** Um aperto de botão, sempre de uma casa só. */
+    void toque(int bit) {
+        comando("parar");
+        toques.add(bit);
     }
 
     /** A tela do jogo, ampliada em múltiplos inteiros para ficar nítida, como num emulador. */
@@ -289,7 +385,8 @@ public class JogoActivity extends Activity {
     }
 
     void repetir() {
-        falar(ultimaFala);
+        if (usaVozDoApp()) fala.dizer(ultimaFala, true, true);
+        else falar(ultimaFala);
     }
 
     boolean grandes() {
@@ -310,14 +407,18 @@ public class JogoActivity extends Activity {
 
     void comando(String teclas) {
         boolean calado = teclas.startsWith("batalha") || teclas.startsWith("destino ") || teclas.startsWith("nome ")
-                || teclas.equals("parar") || teclas.equals("mapas");
-        if (usaVozDoApp() && ttsPronto && !calado) tts.stop();
+                || teclas.equals("parar") || teclas.equals("mapas") || teclas.equals("itens");
+        if (usaVozDoApp() && !calado) fala.calar();
         pedidos.add(() -> Nucleo.comando(teclas));
     }
 
     // ---- menus
 
     void lista(String titulo, List<String> nomes, List<Runnable> fazer) {
+        if (sonora != null) {
+            sonora.abrir(new TelaSonora.Lista(titulo, nomes, fazer, 1));
+            return;
+        }
         new AlertDialog.Builder(this).setTitle(titulo)
                 .setItems(nomes.toArray(new String[0]), (d, i) -> fazer.get(i).run())
                 .setNegativeButton("Fechar", null).show();
@@ -372,6 +473,11 @@ public class JogoActivity extends Activity {
 
     private void trocarBase(String valor) {
         aj.p.edit().putString("base_" + rom.getName(), valor).apply();
+        if (sonora != null) {
+            lista("Base trocada. Vale quando o jogo abrir de novo.",
+                    Arrays.asList("Fechar o jogo", "Depois"), Arrays.<Runnable>asList(this::finish, () -> { }));
+            return;
+        }
         new AlertDialog.Builder(this).setTitle("Base trocada")
                 .setMessage("Vale quando o jogo abrir de novo.")
                 .setPositiveButton("Fechar o jogo", (d, i) -> finish())
@@ -432,6 +538,24 @@ public class JogoActivity extends Activity {
             aj.guardar();
             aviso("Vibração: " + sim(aj.vibrar) + ".");
         });
+        item(n, f, "Modo com voz própria, com o TalkBack desligado: " + sim(aj.propria), () -> {
+            aj.propria = !aj.propria;
+            aj.guardar();
+            if (aj.propria && leitorLigado()) {
+                texto("Voz própria", "Ligado. Para usar, desligue o TalkBack com o atalho do Android: segure os dois "
+                        + "botões de volume por 3 segundos. O atalho precisa ser ativado uma vez nos ajustes de "
+                        + "acessibilidade.");
+            } else {
+                aviso("Voz própria: " + sim(aj.propria) + ".");
+                montar();
+            }
+        });
+        item(n, f, "Joystick na tela, no modo com voz própria: " + sim(aj.joystick), () -> {
+            aj.joystick = !aj.joystick;
+            aj.guardar();
+            if (sonora != null) sonora.joystick(aj.joystick);
+            aviso("Joystick: " + sim(aj.joystick) + ".");
+        });
         item(n, f, "Som do jogo: " + sim(aj.comSom), () -> {
             aj.comSom = !aj.comSom;
             aj.guardar();
@@ -451,25 +575,44 @@ public class JogoActivity extends Activity {
         item(n, f, "Mecanismo da voz do app", () -> {
             List<String> mn = new ArrayList<>();
             List<Runnable> mf = new ArrayList<>();
-            for (TextToSpeech.EngineInfo e : tts.getEngines()) {
+            for (TextToSpeech.EngineInfo e : fala.motores()) {
                 item(mn, mf, e.label, () -> {
                     aj.motorVoz = e.name;
+                    aj.vozNome = null;
                     aj.guardar();
-                    abrirVoz();
+                    fala.abrir();
+                    fala.dizer("Este é o mecanismo escolhido.", true, true);
                 });
             }
             lista("Mecanismo", mn, mf);
         });
-        item(n, f, "Voz do app mais rápida", () -> rapidezDaVoz(0.2f));
-        item(n, f, "Voz do app mais devagar", () -> rapidezDaVoz(-0.2f));
+        item(n, f, "Escolher a voz do mecanismo", () -> {
+            List<String> vn = new ArrayList<>();
+            List<Runnable> vf = new ArrayList<>();
+            item(vn, vf, "Voz padrão" + (aj.vozNome == null ? ", em uso" : ""), () -> trocarVoz(null));
+            for (String v : fala.vozes()) item(vn, vf, v + (v.equals(aj.vozNome) ? ", em uso" : ""), () -> trocarVoz(v));
+            lista("Voz", vn, vf);
+        });
+        item(n, f, "Voz do app mais rápida", () -> ajustarVoz(0.2f, 0));
+        item(n, f, "Voz do app mais devagar", () -> ajustarVoz(-0.2f, 0));
+        item(n, f, "Voz do app mais aguda", () -> ajustarVoz(0, 0.1f));
+        item(n, f, "Voz do app mais grave", () -> ajustarVoz(0, -0.1f));
         lista("Voz", n, f);
     }
 
-    private void rapidezDaVoz(float passo) {
-        aj.velocidadeVoz = Math.max(0.6f, Math.min(4f, aj.velocidadeVoz + passo));
+    private void trocarVoz(String nome) {
+        aj.vozNome = nome;
         aj.guardar();
-        if (ttsPronto) tts.setSpeechRate(aj.velocidadeVoz);
-        aviso("Velocidade da voz: " + Math.round(aj.velocidadeVoz * 100) + " por cento.");
+        fala.dizer("Esta é a voz escolhida.", true, true);
+    }
+
+    private void ajustarVoz(float rapida, float tom) {
+        aj.velocidadeVoz = Math.max(0.6f, Math.min(4f, aj.velocidadeVoz + rapida));
+        aj.tomVoz = Math.max(0.5f, Math.min(2f, aj.tomVoz + tom));
+        aj.guardar();
+        fala.aplicar();
+        aviso(rapida != 0 ? "Velocidade da voz: " + Math.round(aj.velocidadeVoz * 100) + " por cento."
+                : "Tom da voz: " + Math.round(aj.tomVoz * 100) + " por cento.");
     }
 
     private void menuAparencia() {
@@ -516,6 +659,10 @@ public class JogoActivity extends Activity {
     }
 
     private void mapear(String nome, String acao) {
+        if (sonora != null) {
+            aviso("Para mapear controle, ligue o TalkBack.");
+            return;
+        }
         AlertDialog d = new AlertDialog.Builder(this).setTitle(nome)
                 .setMessage("Aperte agora o botão do controle ou a tecla.").setNegativeButton("Cancelar", null).create();
         d.setOnKeyListener((dl, codigo, e) -> {
@@ -536,6 +683,19 @@ public class JogoActivity extends Activity {
     }
 
     private void ajuda() {
+        if (sonora != null) {
+            texto("Ajuda", "Em qualquer tela: dois toques é A; toque com dois dedos é B ou voltar; dois dedos para "
+                    + "cima é Start; segurar dois dedos repete a fala; tocar com três dedos abre Mais opções.\n"
+                    + "No mapa: arraste e segure para andar; peteleco dá um passo ou só vira; um toque diz onde está.\n"
+                    + "Dois dedos para baixo: lista de destinos, ou os itens do menu aberto.\n"
+                    + "Dois dedos para os lados: destino anterior e próximo; na batalha, vida do inimigo e a sua.\n"
+                    + "Dois toques com dois dedos: ir até o destino escolhido, ou parar.\n"
+                    + "Segurar um dedo parado no mapa: explorar. Deslize para mover o cursor, dois toques diz o "
+                    + "caminho até lá e toque com dois dedos volta.\n"
+                    + "Em listas: arraste o dedo, toque direto ou deslize; dois toques escolhe; dois dedos para cima "
+                    + "ou para baixo muda de página.");
+            return;
+        }
         texto("Ajuda", "TELA POR MOMENTOS. No mapa há uma lista de destinos: dois toques e o personagem anda até lá. "
                 + "No menu de ações de cada destino: só ouvir o caminho, favoritar e renomear. Outro mapa leva a um "
                 + "lugar já visitado. Aperte Parar para interromper.\n\n"
@@ -549,10 +709,21 @@ public class JogoActivity extends Activity {
     }
 
     private void texto(String titulo, String corpo) {
+        if (sonora != null) { // um item por parágrafo ou fala
+            List<String> n = new ArrayList<>();
+            List<Runnable> f = new ArrayList<>();
+            for (String l : corpo.split("\n+")) if (!l.trim().isEmpty()) item(n, f, l.trim(), () -> texto(titulo, corpo));
+            lista(titulo, n, f);
+            return;
+        }
         new AlertDialog.Builder(this).setTitle(titulo).setMessage(corpo).setPositiveButton("Fechar", null).show();
     }
 
     void renomear(String teclas) {
+        if (sonora != null) {
+            aviso("Para digitar um nome, ligue o TalkBack.");
+            return;
+        }
         EditText campo = new EditText(this);
         campo.setHint("Nome novo");
         new AlertDialog.Builder(this).setTitle("Renomear").setView(campo)
@@ -563,6 +734,13 @@ public class JogoActivity extends Activity {
     }
 
     private void salvarPonto() {
+        if (sonora != null) { // sem TalkBack não há como digitar o nome
+            int n = 1;
+            while (new File(pontos, "Ponto " + n).exists()) n++;
+            estado(new File(pontos, "Ponto " + n), true);
+            aviso("Ponto " + n + ".");
+            return;
+        }
         EditText campo = new EditText(this);
         campo.setText("Ponto " + (pontos.list().length + 1));
         campo.selectAll();
@@ -657,15 +835,6 @@ public class JogoActivity extends Activity {
 
     // ---- fala
 
-    private void abrirVoz() {
-        if (tts != null) tts.shutdown();
-        ttsPronto = false;
-        tts = new TextToSpeech(this, s -> {
-            ttsPronto = s == TextToSpeech.SUCCESS;
-            if (ttsPronto) tts.setSpeechRate(aj.velocidadeVoz);
-        }, aj.motorVoz);
-    }
-
     private boolean leitorLigado() {
         return getSystemService(AccessibilityManager.class).isTouchExplorationEnabled();
     }
@@ -683,6 +852,7 @@ public class JogoActivity extends Activity {
     private void mostrar(String s, boolean portugues) {
         ultimaFala = s;
         ultima.setText(s);
+        if (sonora != null) sonora.legenda(s);
         falar(s, portugues);
     }
 
@@ -690,11 +860,9 @@ public class JogoActivity extends Activity {
         falar(s, false);
     }
 
-    @SuppressWarnings("deprecation")
     private void falar(String s, boolean portugues) {
-        if (usaVozDoApp() && ttsPronto) {
-            tts.setLanguage(portugues ? new Locale("pt", "BR") : new Locale("es", "ES"));
-            tts.speak(s, TextToSpeech.QUEUE_ADD, null, "f");
+        if (usaVozDoApp()) {
+            fala.dizer(s, portugues, false);
         } else {
             ultima.announceForAccessibility(s);
         }
@@ -706,6 +874,7 @@ public class JogoActivity extends Activity {
         for (String l : falas.split("\n")) {
             if (l.startsWith("¤")) { // estado para a tela, não é fala
                 if (painel != null) painel.receber(l);
+                if (modoVoz != null) modoVoz.receber(l);
                 continue;
             }
             String s = l.replace("▶", "").replace("→", "").trim();
@@ -804,7 +973,7 @@ public class JogoActivity extends Activity {
                 p.run();
                 pendentes = 8; // pausado, roda uns quadros para o comando responder
             }
-            int voltas = pausado ? (pendentes > 0 ? 1 : 0) : rapidez;
+            int voltas = pausado || emMenu ? (pendentes > 0 ? 1 : 0) : rapidez;
             if (pendentes > 0) pendentes--;
             for (int v = 0; v < voltas; v++) {
                 if (restam == 0) {
@@ -819,7 +988,7 @@ public class JogoActivity extends Activity {
                     if (restam > FOLGA) teclas |= apertado;
                     restam--;
                 }
-                if (!aj.classico && n % 30 == 0 && v == 0) Nucleo.comando("tela");
+                if ((!aj.classico || aj.propria) && n % 30 == 0 && v == 0) Nucleo.comando("tela");
                 Nucleo.quadro(teclas);
                 int quantos = Nucleo.audio(amostras, taxa);
                 if (aj.comSom && rapidez == 1 && quantos > 0) som.write(amostras, 0, quantos * 2, AudioTrack.WRITE_NON_BLOCKING);
@@ -860,6 +1029,8 @@ public class JogoActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if ((sonora != null) != comVozPropria()) montar(); // ligou ou desligou o TalkBack
+        else if (sonora != null) telaCheia();
         rodando = true;
         linha = new Thread(this::rodar);
         linha.start();
@@ -878,7 +1049,9 @@ public class JogoActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (tts != null) tts.shutdown();
+        getSystemService(AccessibilityManager.class).removeTouchExplorationStateChangeListener(trocaDeLeitor);
+        fala.fechar();
+        sons.soltar();
         efeitos.release();
         super.onDestroy();
     }

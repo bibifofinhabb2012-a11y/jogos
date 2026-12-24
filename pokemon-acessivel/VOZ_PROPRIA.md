@@ -1,6 +1,8 @@
-# Plano: Pokémon com voz própria (TalkBack desligado)
+# Pokémon com voz própria (TalkBack desligado)
 
-Só plano, nada implementado.
+Implementado, sem APK montado e sem teste em aparelho. Código: `TelaSonora.java` (tela e listas), `Gestos.java` (teste em `teste/GestosTeste.java`), `ModoVoz.java` (gestos no jogo), `Sons.java`, `Fala.java`.
+
+Diferenças do plano: com três dedos (ou o voltar do Android) abre Mais opções; dois toques com dois dedos vai ao destino ou para; dois dedos para baixo lista destinos no mapa e os itens do menu nos outros momentos. A lista de itens (equipe, mochila) vem do texto na tela e só existe nos jogos de Game Boy; no Advance vale o deslizar. Sem TalkBack não há como digitar: ponto salvo ganha número e renomear fica desligado.
 
 ## Como fica
 - Com o TalkBack desligado, todos os toques chegam ao app: não há conflito de gestos.

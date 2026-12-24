@@ -165,6 +165,29 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
 - **Instalação simples e avançada de APK** (anotada em 24/12/2026)
   - Simples: a atual, padrão para a maioria dos APKs.
   - Avançada: várias opções, cada uma com explicação breve lida pelo NVDA: dar todas as permissões, permitir app para Android antigo, APK dividido, escolher usuário (Segundo Espaço), informar a loja instaladora, voltar versão e desinstalar mantendo os dados.
+- **Esconder bancos e lojas enquanto a filha joga** (anotada em 24/12/2026)
+  - Um botão suspende os apps escolhidos e outro libera.
+- **Quem gastou bateria** (anotada em 24/12/2026)
+  - Apps que mais consumiram desde a última carga.
+- **Poco Wifi se atualizar sozinho** (anotada em 24/12/2026)
+  - Um botão, sem colar o comando no PowerShell.
+- **Duplo clique em APK no PC** (anotada em 24/12/2026)
+  - O arquivo vai direto para o celular.
+- **Desativar apps de fábrica** (anotada em 24/12/2026)
+  - Com volta garantida e lista do que nunca mexer.
+- **Avisos do celular falados no PC** (anotada em 24/12/2026)
+  - Chegou mensagem ou ligação, o NVDA avisa.
+- **Deixar o celular mais ágil** (anotada em 24/12/2026)
+  - Encurtar ou desligar animações, com botão para desfazer.
+- **Interface mais amigável** (anotada em 24/12/2026)
+  - Trocar o som do Windows a cada escolha por sons mais amigáveis.
+  - Menos janelas de OK; depois de apagar, só o Sim, sem outro OK.
+  - A janela não ficar "indisponível".
+- **Arquivos no explorador** (anotada em 24/12/2026)
+  - Selecionar vários arquivos.
+  - Abrir ou ver um arquivo (ex.: vídeo) sem precisar trazer, para decidir se apaga.
+- **Erro: atalhos nos Ajustes** (anotada em 24/12/2026)
+  - Ao habilitar os atalhos deu "acesso negado". Explicar melhor o que a opção faz.
 
 ## Desenvolvimento
 

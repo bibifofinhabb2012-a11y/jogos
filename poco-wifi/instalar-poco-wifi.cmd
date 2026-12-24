@@ -1684,6 +1684,24 @@ function Abrir-Grupo([string]$titulo, $pares) {
     [void]$j.ShowDialog()
 }
 
+function Recado-Falado {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    if (-not ((Sh $a 'pm path br.recadofalado.app') -match 'package:')) {
+        if (-not (Confirmar 'O app Recado Falado ainda não está no celular. Instalar agora?')) { return }
+        $app = @(Listar-Apps | Where-Object { $_.Nome -eq 'recado-falado' })
+        if (-not $app.Count) { Avisar 'O app ainda está sendo compilado. Tente daqui a alguns minutos.' 'Warning'; return }
+        $e = Baixar-E-Instalar $a $app[0]
+        if ($e) { Avisar $e 'Warning'; return }
+    }
+    $texto = (Perguntar 'O que o celular deve falar?')
+    if (-not $texto) { return }
+    if ($texto.Length -gt 1000) { Avisar 'Recado grande demais.' 'Warning'; return }
+    $b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($texto))
+    $r = Sh $a "am start -n br.recadofalado.app/.RecadoActivity --es b64 $b"
+    if ($r -match 'Error|Exception') { Avisar "Não foi: $(Explicar $r)" 'Warning' } else { Avisar 'Recado mandado.' }
+}
+
 function Grupo-Arquivos {
     Abrir-Grupo 'Arquivos' @(
         @('&Enviar arquivos para o celular', { $f = @(Escolher-Arquivos 'Arquivos para enviar' 'Todos os arquivos|*.*'); if ($f.Count) { Enviar $f } }),
@@ -1720,6 +1738,7 @@ function Grupo-Celular {
     Abrir-Grupo 'Celular' @(
         @('Ligar ou desligar o &TalkBack', { Alternar-Talkback }),
         @('&O que está aberto agora', { Aberto-Agora }),
+        @('Reca&do falado', { Recado-Falado }),
         @('Ver &notificações', { Ver-Notificacoes }),
         @('Contro&lar pelo teclado', { Controlar }),
         @('&Achar o celular', { Achar-Celular }),
@@ -1743,6 +1762,7 @@ function Grupo-Celular {
 
 function Grupo-Filha {
     Abrir-Grupo 'Filha' @(
+        @('&Recado falado', { Recado-Falado }),
         @('&Entregar o celular', { Modo-Filha }),
         @('&Pegar de volta', { Pegar-De-Volta }),
         @('&Hora de parar', { Hora-De-Parar }),

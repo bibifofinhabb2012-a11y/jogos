@@ -25,3 +25,14 @@ Só plano, nada implementado.
 - Deslizar para os lados: item anterior ou próximo.
 - Dois toques em qualquer ponto ativa o item selecionado.
 - Os itens ficam sempre no mesmo lugar, para a memória valer.
+
+## Gestos no jogo (proposta, a confirmar)
+Iguais em toda tela: dois toques é A; toque com dois dedos é B; deslizar dois dedos para cima é Start; segurar dois dedos repete a última fala.
+
+- Mapa: arrastar e segurar anda, soltar para. Peteleco curto dá um passo ou só vira. Um toque diz onde estou. Dois dedos para baixo abre a lista de destinos; dois dedos para os lados, destino anterior e próximo.
+- Explorar (quebra-cabeça): segurar um dedo parado entra. Cada deslizada move o cursor do leitor uma casa (teclas D, G, R, V) e fala o que há nela; dois toques traça o caminho até o cursor (F com shift); dois dedos volta ao personagem (F).
+- Conversa: dois toques avança; deslizar move a escolha.
+- Menu: deslizar é o direcional e ele fala o item.
+- Batalha: quatro cantos fixos, Lutar, Mochila, Pokémon, Fugir; golpes nos mesmos cantos. Tocar fala, dois toques escolhe. Dois dedos para a esquerda, vida do inimigo; para a direita, a minha.
+
+Evitar gestos de três dedos (o HyperOS usa para captura de tela). Os scripts já têm som de pedra e caminho usando golpes de campo (P com shift); no PC, quem testa confirma que quebra-cabeças funcionam bem (chegou à Liga no Fire Red).

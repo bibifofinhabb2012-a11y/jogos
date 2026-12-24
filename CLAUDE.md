@@ -58,4 +58,4 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 
 ## Mapa rápido de pastas
 - **Android (Java/JS/WebView):** `lancador/`, `atendente/` (provisório), `tarot-acessivel/` (Ânima), `cena-falada/` (Linear Video), `orfeu/`, `figurinhas/`, `dobi/`, `voz-dosvox/` (mecanismo de voz), `brinca/` (+18), `radio-uv5r/` (Rádio Acessível: programa Baofeng pelo cabo; a mesma página roda no PC, GPL v3).
-- **Outros:** `meu-bebe/` (`web/meu-bebe.html`), `simulador-de-vida/` (C++ Windows), `estudio-subliminal/`, `voz-inteira/`, `atendimento-mago-celular/`, `diagnostico-pc/` (PowerShell, NVDA; `diagnostico-pc.ps1` + zip com instalador), `agata-pc/` (assistente de voz com IA local, Windows/NVDA; Python; `instalar.ps1` + `agata.py`).
+- **Outros:** `meu-bebe/` (`web/meu-bebe.html`), `simulador-de-vida/` (C++ Windows), `estudio-subliminal/`, `voz-inteira/`, `atendimento-mago-celular/`, `poco-wifi/` (arquivos e APK pro celular por Wi-Fi; `.cmd` + PowerShell, NVDA), `diagnostico-pc/` (PowerShell, NVDA; `diagnostico-pc.ps1` + zip com instalador), `agata-pc/` (assistente de voz com IA local, Windows/NVDA; Python; `instalar.ps1` + `agata.py`).

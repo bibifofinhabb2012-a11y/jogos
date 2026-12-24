@@ -102,6 +102,19 @@ function Resumo-Erro([string]$log) {
     return "$($ultimo.Groups[1].Value): $motivo"
 }
 
+# Tira o ruído do sistema: ficam só as linhas de travamento.
+function Filtrar-Log([string]$log) {
+    $uteis = @($log -split "`r?`n" | Where-Object { $_ -match '\s[EF]\s+(AndroidRuntime|DEBUG|libc)\s*:' })
+    if ($uteis.Count) { return $uteis -join "`n" }
+    return $log
+}
+
+# Quantas vezes cada app travou.
+function Contar-Erros([string]$log) {
+    [regex]::Matches($log, 'Process: ([\w\.:]+)') | ForEach-Object { $_.Groups[1].Value } | Group-Object |
+        ForEach-Object { "$($_.Name): $($_.Count)" }
+}
+
 function Tamanho-Legivel([int64]$bytes) {
     if ($bytes -ge 1GB) { return '{0:N1} GB' -f ($bytes / 1GB) }
     return '{0:N0} MB' -f ($bytes / 1MB)
@@ -391,13 +404,14 @@ function Relatorio-De-Erro {
     if (-not $resumo) { Avisar 'Não achei nenhum travamento registrado no celular.'; return }
     $pacote = ($resumo -split ':')[0]
     $versao = (Rodar @('-s', $a, 'shell', "dumpsys package $pacote | grep versionName")).Texto.Trim()
-    $relatorio = "Último travamento: $resumo`n$versao`n`n$log"
+    $contagem = @(Contar-Erros $log) -join "`n"
+    $relatorio = "Último travamento: $resumo`n$versao`n`nTravamentos por app:`n$contagem`n`n$(Filtrar-Log $log)"
     $pasta = 'D:\Poco\erros'
     [void][IO.Directory]::CreateDirectory($pasta)
     $arquivo = "$pasta\erro-$(Get-Date -Format 'yyyy-MM-dd-HHmmss').txt"
     [IO.File]::WriteAllText($arquivo, $relatorio, [Text.Encoding]::UTF8)
     [Windows.Forms.Clipboard]::SetText($relatorio)
-    Avisar "Copiado para a área de transferência e salvo em $arquivo.`n`nÚltimo travamento: $resumo"
+    Avisar "Copiado para a área de transferência e salvo em $arquivo.`n`nÚltimo travamento: $resumo`n`nTravamentos por app:`n$contagem"
 }
 
 function Baixar-Scrcpy {

@@ -7,7 +7,7 @@ Programa para Windows (NVDA): manda e traz arquivos, controla o celular, copia r
 - Lista de apps: `downloads/*.json` do GitHub, pacote lido de `<nome>/app/build.gradle`; app cuja pasta tem outro nome fica de fora.
 
 ## Estado Atual
-Instalação, pareamento e envio confirmados no uso real. Novo, ainda sem teste no PC: trazer arquivos novos (D:\Poco), mandar texto ou link, controle pelo teclado (scrcpy), relatório de erro (D:\Poco\erros) e faxina (desinstalar apps próprios).
+Instalação, pareamento, envio e relatório de erro confirmados no uso real; o relatório agora filtra o ruído e conta travamentos por app. Novo, ainda sem teste no PC: trazer arquivos novos (D:\Poco), mandar texto ou link, controle pelo teclado (scrcpy), e faxina (desinstalar apps próprios).
 
 ## Próximo Passo
 Testar os botões novos no PC.

@@ -45,6 +45,8 @@ Igual 'caminho no PC' (Caminho-Local '/sdcard/Download/../a:b?.txt' 'D:\Poco') '
 Igual 'link' (Comando-Texto 'www.exemplo.com') "am start -a android.intent.action.VIEW -d 'https://www.exemplo.com'"
 $log = "E AndroidRuntime: FATAL EXCEPTION: main`nE AndroidRuntime: Process: br.exemplo.app, PID: 1`nE AndroidRuntime: java.lang.NullPointerException: nada"
 Igual 'resumo do erro' (Resumo-Erro $log) 'br.exemplo.app: java.lang.NullPointerException: nada'
+Igual 'filtro' (Filtrar-Log "12-23 1 2 I meow_lib: x`n12-23 1 2 E AndroidRuntime: boom") '12-23 1 2 E AndroidRuntime: boom'
+Igual 'contagem de erros' (@(Contar-Erros "Process: a.b, PID`nProcess: c.d`nProcess: a.b") -join ';') 'a.b: 2;c.d: 1'
 Igual 'sem erro' (Resumo-Erro '') ''
 $m = Ler-Tamanhos "Package Names: [`"a.b`",`"c.d`"]`nApp Sizes: [10,20]`nApp Data Sizes: [1,2]`nCache Sizes: [100,200]"
 Igual 'tamanho' $m['c.d'] 222

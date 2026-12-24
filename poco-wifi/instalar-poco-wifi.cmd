@@ -125,6 +125,21 @@ function Quando-Travou([string]$log, [datetime]$agora) {
     return $d
 }
 
+# Saída de: dumpsys activity activities
+function Ler-App-Aberto([string]$texto) {
+    if ($texto -match '(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:]\s*ActivityRecord\{\S+ \S+ ([\w\.]+)/') { return $Matches[1] }
+    return $null
+}
+
+# Saída de: scrcpy --list-apps (nome do app, espaços, pacote).
+function Ler-Nomes([string]$texto) {
+    $mapa = @{}
+    foreach ($linha in ($texto -split "`n")) {
+        if ($linha.TrimEnd() -match '^\s*[\*\-] (.+?)\s+([A-Za-z]\w*(?:\.\w+)+)$') { $mapa[$Matches[2]] = $Matches[1] }
+    }
+    return $mapa
+}
+
 function Tamanho-Legivel([int64]$bytes) {
     if ($bytes -ge 1GB) { return '{0:N1} GB' -f ($bytes / 1GB) }
     return '{0:N0} MB' -f ($bytes / 1MB)
@@ -464,7 +479,41 @@ function Controlar {
     }
 }
 
+# Os nomes ficam guardados; só consulta o celular de novo quando aparece um app desconhecido.
+function Nome-Do-App([string]$aparelho, [string]$pacote) {
+    if ($pacote -eq 'com.miui.home') { return 'tela inicial' }
+    $guardados = "$Base\nomes.txt"
+    $mapa = Ler-Nomes (Get-Content $guardados -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)
+    if (-not $mapa.ContainsKey($pacote)) {
+        $antes = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $exe = Baixar-Scrcpy
+            $env:ADB = $Adb
+            $saida = (& $exe '-s' $aparelho '--list-apps' 2>&1 | ForEach-Object { "$_" }) -join "`n"
+            [IO.File]::WriteAllText($guardados, $saida, [Text.Encoding]::UTF8)
+            $mapa = Ler-Nomes $saida
+        }
+        catch { }
+        finally { $ErrorActionPreference = $antes }
+    }
+    if ($mapa.ContainsKey($pacote)) { return $mapa[$pacote] }
+    return $pacote
+}
+
+function Aberto-Agora {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $pacote = Ler-App-Aberto (Rodar @('-s', $a, 'shell', 'dumpsys activity activities | grep ResumedActivity')).Texto
+    if (-not $pacote) { Avisar 'Não consegui ver qual app está aberto.' 'Warning'; return }
+    $nome = Nome-Do-App $a $pacote
+    $apagada = (Rodar @('-s', $a, 'shell', 'dumpsys power | grep mWakefulness=')).Texto -match 'Asleep|Dozing'
+    if ($apagada) { Avisar "A tela está apagada. O último app aberto foi: $nome." }
+    else { Avisar "Aberto agora: $nome." }
+}
+
 function Mandar-Texto {
+
     $copiado = [Windows.Forms.Clipboard]::GetText().Trim()
     $texto = [Microsoft.VisualBasic.Interaction]::InputBox('Texto ou link para mandar. Já vem com o que está copiado.', 'Poco Wifi', $copiado).Trim()
     if (-not $texto) { return }
@@ -622,6 +671,7 @@ try {
         @('Contro&lar o celular pelo teclado', { Controlar }),
         @('&Relatório de erro dos apps', { Relatorio-De-Erro }),
         @('Espaço e &faxina', { Faxina }),
+        @('&O que está aberto agora', { Aberto-Agora }),
         @('&Parear o celular', { Parear })
     )
     foreach ($par in $botoes) {

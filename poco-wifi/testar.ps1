@@ -49,6 +49,11 @@ Igual 'filtro' (Filtrar-Log "12-23 1 2 I meow_lib: x`n12-23 1 2 E AndroidRuntime
 Igual 'contagem de erros' (@(Contar-Erros "Process: a.b, PID`nProcess: c.d`nProcess: a.b") -join ';') 'a.b: 2;c.d: 1'
 $q = Quando-Travou "12-23 17:03:55.732 1 2 E AndroidRuntime: Process: a.b, PID: 1" ([datetime]'2027-01-02')
 Igual 'data do erro' $q.ToString('yyyy-MM-dd HH:mm') '2026-12-23 17:03'
+Igual 'app aberto' (Ler-App-Aberto '    topResumedActivity=ActivityRecord{1a2b u0 com.whatsapp/.Main t12}') 'com.whatsapp'
+Igual 'nenhum aberto' (Ler-App-Aberto '') ''
+$n = Ler-Nomes "[server] INFO: List of apps:`n * Relógio                       com.android.deskclock`n - Um app com nome muito comprido mesmo br.exemplo.app`r"
+Igual 'nome curto' $n['com.android.deskclock'] 'Relógio'
+Igual 'nome comprido' $n['br.exemplo.app'] 'Um app com nome muito comprido mesmo'
 Igual 'sem erro' (Resumo-Erro '') ''
 $m = Ler-Tamanhos "Package Names: [`"a.b`",`"c.d`"]`nApp Sizes: [10,20]`nApp Data Sizes: [1,2]`nCache Sizes: [100,200]"
 Igual 'tamanho' $m['c.d'] 222

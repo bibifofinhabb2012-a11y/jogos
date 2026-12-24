@@ -8,7 +8,7 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 
 ## Estado Atual
 - Depois da 0.6, sem montar APK: Mais opções, Base de dados do jogo (o Shift+0 do PC) para ROM traduzida ou não reconhecida. Escolha por ROM, vai em `dados/base.txt`, aplicada em `nativo/vba.lua`. No computador (Cristal): trocar a base muda a leitura e uma ROM com código alterado passa a carregar. Nenhuma ROM traduzida testada.
-- Voz própria (TalkBack desligado) implementada inteira, joystick desligado por padrão: `VOZ_PROPRIA.md`. Java compila; gestos testados em Java puro; lista de itens do menu testada no Cristal no computador. Nada testado em aparelho; APK não montado.
+- Voz própria (TalkBack desligado) implementada inteira, joystick desligado por padrão: `VOZ_PROPRIA.md`. Java compila; gestos testados em Java puro; lista de itens do menu testada no Cristal no computador. Entregue na 0.7 (APK em mão, mesma assinatura da 0.6). Nada testado em aparelho.
 - 0.1: no computador, os quatro jogos do pacote (Cristal, Amarelo, Fire Red, Esmeralda, todos em espanhol) falam diálogos, menus, mapa, objetos, caminho e sons; salvar e voltar ponto funciona. App montado, nada testado em aparelho.
 
 - 0.2: o 0.1 fechava ao abrir jogo no Poco (buffer do AudioTrack não era múltiplo de 4). Corrigido; app agora guarda o motivo e oferece copiar o relatório. Parte nativa conferida em ARM64 no qemu.
@@ -21,9 +21,7 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 - 0.6: modo de gestos removido. Tela por momentos (`Painel.java`; estado, destinos e rotas em `vba.lua`): destinos do mapa com favoritos, conversa, menu, batalha, ida a mapa já visitado, imagem em escala inteira, adicionar outro jogo de GB (sem narração). No computador: destinos nos 4 jogos, menu no Cristal e Amarelo, ida e volta entre mapas no Cristal. Sem teste: batalha e interface no aparelho.
 
 ## Próximo Passo
-Entregue: 0.6 (APK baixado, aguardando teste no Poco). Para retomar o APK sem remontar do `.rar`: os assets saem de dentro do próprio APK.
-
-Testar no Poco: tela por momentos, batalha (Lutar, Mochila, golpes), se o TalkBack perde o foco quando a lista muda, outro mapa, adicionar jogo.
+Testar a 0.7 no Poco: abrir com o TalkBack desligado, escolher o jogo, arrastar/deslizar/tocar nas listas, três dedos abre Mais opções, andar arrastando, explorar, batalha, escolher a voz.
 
 Faltou:
 - Menu do jogo (equipe, mochila, salvar) e golpes por nome em lista: ler a memória de cada jogo.

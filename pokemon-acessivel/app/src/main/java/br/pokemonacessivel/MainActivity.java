@@ -1,11 +1,15 @@
 package br.pokemonacessivel;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.AssetManager;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -17,6 +21,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 
 /** Escolha do jogo. Na primeira vez copia os scripts, os sons e os jogos para a pasta do app. */
 public class MainActivity extends Activity {
@@ -55,6 +60,26 @@ public class MainActivity extends Activity {
             p.topMargin = m / 2;
             tela.addView(bt, p);
         }
+        File[] meus = new File(getFilesDir(), "meus").listFiles();
+        if (meus != null) {
+            for (File rom : meus) {
+                String nome = rom.getName().replaceFirst("\\.[^.]+$", "");
+                Button bt = Visual.botao(this, nome, Visual.AZUL);
+                bt.setTextSize(20);
+                bt.setOnClickListener(v -> {
+                    if (pronto) abrirMeu(rom, nome);
+                });
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Visual.dp(this, 72));
+                p.topMargin = m / 2;
+                tela.addView(bt, p);
+            }
+        }
+        Button outro = Visual.botao(this, "Adicionar outro jogo de Game Boy", Visual.VERDE);
+        outro.setOnClickListener(v -> startActivityForResult(
+                new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1));
+        LinearLayout.LayoutParams po = new LinearLayout.LayoutParams(-1, Visual.dp(this, 64));
+        po.topMargin = m;
+        tela.addView(outro, po);
         String relatorio = Relatorio.pegar(this);
         if (relatorio != null) {
             Button copiar = Visual.botao(this, "Copiar relatório do último erro", Visual.VERMELHO);
@@ -85,6 +110,44 @@ public class MainActivity extends Activity {
                 estado.setText(fim);
             });
         }).start();
+    }
+
+    /** Os jogos da pessoa ficam fora da pasta dos scripts; o núcleo lê do mesmo lugar que os outros. */
+    private void abrirMeu(File rom, String nome) {
+        startActivity(new Intent(this, JogoActivity.class)
+                .putExtra("rom", "../../meus/" + rom.getName()).putExtra("nome", nome));
+    }
+
+    @Override
+    protected void onActivityResult(int pedido, int resultado, Intent dados) {
+        super.onActivityResult(pedido, resultado, dados);
+        if (pedido != 1 || resultado != RESULT_OK || dados == null) return;
+        Uri uri = dados.getData();
+        String nome = null;
+        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) nome = c.getString(0);
+        }
+        if (nome == null || !nome.toLowerCase(Locale.ROOT).matches(".*\\.(gb|gbc|gba)")) {
+            avisar("Escolha um arquivo de Game Boy: gb, gbc ou gba. Arquivo compactado precisa ser extraído antes.");
+            return;
+        }
+        File pasta = new File(getFilesDir(), "meus");
+        pasta.mkdirs();
+        int ponto = nome.lastIndexOf('.');
+        File destino = new File(pasta, nome.substring(0, ponto).replace('/', ' ') + nome.substring(ponto).toLowerCase(Locale.ROOT));
+        try (InputStream e = getContentResolver().openInputStream(uri); OutputStream s = new FileOutputStream(destino)) {
+            byte[] b = new byte[65536];
+            for (int n = e.read(b); n > 0; n = e.read(b)) s.write(b, 0, n);
+        } catch (IOException x) {
+            destino.delete();
+            avisar("Não consegui copiar o jogo.");
+            return;
+        }
+        recreate();
+    }
+
+    private void avisar(String s) {
+        new AlertDialog.Builder(this).setMessage(s).setPositiveButton("Fechar", null).show();
     }
 
     private void instalar() throws IOException {

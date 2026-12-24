@@ -2,17 +2,16 @@ package br.pokemonacessivel;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.drawable.BitmapDrawable;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
 import android.media.SoundPool;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -25,7 +24,6 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -59,7 +57,8 @@ public class JogoActivity extends Activity {
     private volatile boolean rodando, pausado;
     private Thread linha;
     private File base, rom, pontos;
-    private ImageView imagem;
+    private View imagem;
+    private Painel painel;
     private TextView ultima;
     private Bitmap quadro;
     private Ajustes aj;
@@ -70,8 +69,6 @@ public class JogoActivity extends Activity {
     private final Map<String, Integer> carregados = new HashMap<>();
     private final StringBuilder historico = new StringBuilder();
     private String ultimaFala = "";
-    private boolean avisarGesto = true;
-    private final StringBuilder gestosVistos = new StringBuilder();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -119,10 +116,7 @@ public class JogoActivity extends Activity {
         Visual.contraste = aj.contraste;
         int fundo = aj.contraste ? 0xff000000 : Visual.FUNDO;
         boolean deitado = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        imagem = new ImageView(this);
-        BitmapDrawable d = new BitmapDrawable(getResources(), quadro);
-        d.setFilterBitmap(false);
-        imagem.setImageDrawable(d);
+        imagem = new Imagem();
         imagem.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ultima = new TextView(this);
         ultima.setTextColor(Visual.AMARELO);
@@ -130,52 +124,70 @@ public class JogoActivity extends Activity {
         ultima.setMaxLines(3);
         ultima.setText(ultimaFala.isEmpty() ? "Carregando." : ultimaFala);
         ultima.setPadding(16, 8, 16, 8);
-        ultima.setOnClickListener(v -> falar(ultimaFala));
 
         LinearLayout visor = new LinearLayout(this);
         visor.setOrientation(LinearLayout.VERTICAL);
-        visor.addView(imagem, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout lado = new LinearLayout(this); // o que se toca
+        lado.setOrientation(LinearLayout.VERTICAL);
+        if (deitado) visor.addView(imagem, new LinearLayout.LayoutParams(-1, 0, 1));
+        else visor.addView(imagem, new LinearLayout.LayoutParams(-1, -2));
         visor.addView(ultima);
-
-        View controles;
-        if (aj.gestos) {
-            controles = gestos();
-        } else {
+        if (aj.classico) {
+            painel = null;
             LinearLayout c = new LinearLayout(this);
             c.setOrientation(LinearLayout.VERTICAL);
             botoes(c);
-            if (deitado) {
-                ScrollView s = new ScrollView(this);
-                s.addView(c);
-                controles = s;
-            } else {
-                controles = c;
-            }
-        }
-        if (aj.gestos) { // saída visível, para quem não quer (ou não consegue) usar os gestos
-            Button sair = Visual.botao(this, "Sair dos gestos", Visual.VERMELHO);
-            sair.setOnClickListener(b -> {
-                aj.gestos = false;
-                aj.guardar();
-                segurando = 0;
-                montar();
-                aviso("Modo de botões.");
-            });
-            visor.addView(sair, new LinearLayout.LayoutParams(-1, Visual.dp(this, 56)));
+            ScrollView s = new ScrollView(this);
+            s.addView(c);
+            lado.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
+        } else {
+            painel = new Painel(this);
+            lado.addView(painel.vista, new LinearLayout.LayoutParams(-1, 0, 1));
+            lado.addView(painel.barra(), new LinearLayout.LayoutParams(-1, -2));
         }
         LinearLayout tela = new LinearLayout(this);
         tela.setBackgroundColor(fundo);
         tela.setOrientation(deitado ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         if (deitado) {
-            tela.addView(visor, new LinearLayout.LayoutParams(0, -1, 1));
-            tela.addView(controles, new LinearLayout.LayoutParams(0, -1, 1));
+            tela.addView(visor, new LinearLayout.LayoutParams(0, -1, 3));
+            tela.addView(lado, new LinearLayout.LayoutParams(0, -1, 2));
         } else {
-            tela.addView(visor, new LinearLayout.LayoutParams(-1, 0, 1));
-            tela.addView(controles, aj.gestos ? new LinearLayout.LayoutParams(-1, 0, 1.6f)
-                    : new LinearLayout.LayoutParams(-1, -2));
+            tela.addView(visor, new LinearLayout.LayoutParams(-1, -2));
+            tela.addView(lado, new LinearLayout.LayoutParams(-1, 0, 1));
         }
         Visual.margens(tela);
         setContentView(tela);
+    }
+
+    /** A tela do jogo, ampliada em múltiplos inteiros para ficar nítida, como num emulador. */
+    private final class Imagem extends View {
+        private final Paint tinta = new Paint();
+        private final Rect alvo = new Rect();
+
+        Imagem() {
+            super(JogoActivity.this);
+            tinta.setFilterBitmap(false);
+        }
+
+        @Override
+        protected void onMeasure(int l, int a) {
+            int largura = MeasureSpec.getSize(l);
+            if (MeasureSpec.getMode(a) == MeasureSpec.EXACTLY) {
+                setMeasuredDimension(largura, MeasureSpec.getSize(a));
+            } else {
+                int vezes = Math.max(1, largura / quadro.getWidth());
+                setMeasuredDimension(largura, vezes * quadro.getHeight());
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            int w = quadro.getWidth(), h = quadro.getHeight();
+            int vezes = Math.max(1, Math.min(getWidth() / w, getHeight() / h));
+            int x = (getWidth() - w * vezes) / 2, y = (getHeight() - h * vezes) / 2;
+            alvo.set(x, y, x + w * vezes, y + h * vezes);
+            c.drawBitmap(quadro, null, alvo, tinta);
+        }
     }
 
     private void botoes(LinearLayout tela) {
@@ -193,14 +205,18 @@ public class JogoActivity extends Activity {
         linha(tela, leitor("Caminho", "P"), leitor("Ir até lá", "ir"), onde);
         Button repetir = Visual.botao(this, "Repetir", Visual.VERDE);
         repetir.setOnClickListener(v -> falar(ultimaFala));
-        acoes(repetir, new String[]{"Últimas falas", "Pausar ou continuar", "Acelerar"},
-                new Runnable[]{this::falas, this::pausar, this::acelerar});
+        acoesDoRepetir(repetir);
         Button mais = Visual.botao(this, "Mais opções", Visual.VERDE);
         mais.setOnClickListener(v -> menu());
         linha(tela, leitor("Ler texto", "T"), repetir, mais);
     }
 
-    private void linha(LinearLayout tela, Button... botoes) {
+    void acoesDoRepetir(View repetir) {
+        acoes(repetir, new String[]{"Últimas falas", "Pausar ou continuar", "Acelerar"},
+                new Runnable[]{this::falas, this::pausar, this::acelerar});
+    }
+
+    void linha(LinearLayout tela, Button... botoes) {
         LinearLayout l = new LinearLayout(this);
         for (Button b : botoes) {
             if (aj.grandes) b.setTextSize(19);
@@ -213,7 +229,7 @@ public class JogoActivity extends Activity {
     }
 
     /** Entradas no menu de ações do TalkBack. */
-    private static void acoes(View v, String[] nomes, Runnable[] fazer) {
+    static void acoes(View v, String[] nomes, Runnable[] fazer) {
         v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View h, AccessibilityNodeInfo info) {
@@ -236,7 +252,7 @@ public class JogoActivity extends Activity {
     }
 
     /** Com o dedo, segura enquanto encostar; com o TalkBack, dois toques dão um aperto. */
-    private Button tecla(String nome, int bit) {
+    Button tecla(String nome, int bit) {
         Button b = Visual.botao(this, nome, bit == A || bit == B ? Visual.VERMELHO : Visual.AZUL);
         b.setOnClickListener(v -> apertar(bit));
         b.setOnTouchListener((v, e) -> {
@@ -255,7 +271,7 @@ public class JogoActivity extends Activity {
     }
 
     /** Um toque: direção anda o número de casas escolhido; o resto é um aperto. */
-    private void apertar(int bit) {
+    void apertar(int bit) {
         String dir = bit == CIMA ? "cima" : bit == BAIXO ? "baixo" : bit == ESQUERDA ? "esquerda"
                 : bit == DIREITA ? "direita" : null;
         if (dir != null && aj.passos > 1) {
@@ -272,83 +288,36 @@ public class JogoActivity extends Activity {
         return b;
     }
 
-    private View gestos() {
-        Gestos g = new Gestos(this, new Gestos.Acoes() {
-            public void segurar(int bit) {
-                if (bit != 0) comando("parar");
-                segurando = bit;
-            }
-
-            public void andar(int bit) {
-                apertar(bit);
-            }
-
-            public void tecla(int bit) {
-                apertar(bit);
-            }
-
-            public void leitor(String c) {
-                comando(c);
-            }
-
-            public void menu() {
-                JogoActivity.this.menu();
-            }
-
-            public boolean talkback() {
-                return leitorLigado();
-            }
-
-            public void detectou(String gesto) {
-                JogoActivity.this.detectou(gesto);
-            }
-        });
-        g.setContentDescription("Área de gestos");
-        g.setOnClickListener(v -> {
-            if (!leitorLigado()) return;
-            detectou("dois toques, A");
-            apertar(A);
-        });
-        g.setOnLongClickListener(v -> {
-            if (!leitorLigado()) return false;
-            detectou("dois toques segurando, Start");
-            apertar(START);
-            return true;
-        });
-        acoes(g, new String[]{"B", "Start", "Select", "Item anterior", "Item atual", "Próximo item", "Caminho",
-                        "Ir até lá", "Onde estou", "Ler texto", "Repetir", "L", "R", "Mais opções",
-                        "Ligar ou desligar o aviso de gesto", "Copiar relatório dos gestos"},
-                new Runnable[]{() -> apertar(B), () -> apertar(START), () -> apertar(SELECT), () -> comando("J"),
-                        () -> comando("K"), () -> comando("L"), () -> comando("P"), () -> comando("ir"),
-                        () -> comando("M"), () -> comando("T"), () -> falar(ultimaFala), () -> apertar(L),
-                        () -> apertar(R), this::menu, () -> {
-                            avisarGesto = !avisarGesto;
-                            aviso("Aviso de gesto " + sim(avisarGesto) + ".");
-                        }, this::copiarGestos});
-        g.setBackgroundColor(aj.contraste ? 0xff000000 : Visual.AZUL);
-        return g;
+    void repetir() {
+        falar(ultimaFala);
     }
 
-    /** Teste da área de gestos: fala o que chegou e guarda para o relatório. */
-    private void detectou(String gesto) {
-        gestosVistos.append(gesto).append('\n');
-        if (avisarGesto) falar(gesto, true);
+    boolean grandes() {
+        return aj.grandes;
     }
 
-    private void copiarGestos() {
-        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("gestos",
-                "Gestos detectados, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL + ":\n" + gestosVistos));
-        aviso("Relatório copiado.");
+    boolean gba() {
+        return rom.getName().toLowerCase(Locale.ROOT).endsWith(".gba");
     }
 
-    private void comando(String teclas) {
-        if (usaVozDoApp() && ttsPronto && !teclas.startsWith("batalha") && !teclas.equals("parar")) tts.stop();
+    String jogo() {
+        return rom.getName();
+    }
+
+    Ajustes ajustes() {
+        return aj;
+    }
+
+    void comando(String teclas) {
+        boolean calado = teclas.startsWith("batalha") || teclas.startsWith("destino ") || teclas.startsWith("nome ")
+                || teclas.equals("parar") || teclas.equals("mapas");
+        if (usaVozDoApp() && ttsPronto && !calado) tts.stop();
         pedidos.add(() -> Nucleo.comando(teclas));
     }
 
     // ---- menus
 
-    private void lista(String titulo, List<String> nomes, List<Runnable> fazer) {
+    void lista(String titulo, List<String> nomes, List<Runnable> fazer) {
         new AlertDialog.Builder(this).setTitle(titulo)
                 .setItems(nomes.toArray(new String[0]), (d, i) -> fazer.get(i).run())
                 .setNegativeButton("Fechar", null).show();
@@ -359,7 +328,7 @@ public class JogoActivity extends Activity {
         f.add(r);
     }
 
-    private void menu() {
+    void menu() {
         List<String> n = new ArrayList<>();
         List<Runnable> f = new ArrayList<>();
         item(n, f, pausado ? "Continuar o jogo" : "Pausar o jogo", this::pausar);
@@ -368,6 +337,7 @@ public class JogoActivity extends Activity {
         item(n, f, "Voltar a um ponto", () -> escolherPonto(false));
         item(n, f, "Apagar um ponto", () -> escolherPonto(true));
         item(n, f, "Comandos do leitor", this::menuLeitor);
+        item(n, f, "Botões Start, Select, L e R", this::menuBotoes);
         item(n, f, "Ajustes de jogo", this::menuJogo);
         item(n, f, "Voz", this::menuVoz);
         item(n, f, "Aparência", this::menuAparencia);
@@ -375,6 +345,16 @@ public class JogoActivity extends Activity {
         item(n, f, "Últimas falas", this::falas);
         item(n, f, "Ajuda", this::ajuda);
         lista("Mais opções", n, f);
+    }
+
+    private void menuBotoes() {
+        List<String> n = new ArrayList<>();
+        List<Runnable> f = new ArrayList<>();
+        item(n, f, "Start", () -> apertar(START));
+        item(n, f, "Select", () -> apertar(SELECT));
+        item(n, f, "L", () -> apertar(L));
+        item(n, f, "R", () -> apertar(R));
+        lista("Botões do jogo", n, f);
     }
 
     private void menuLeitor() {
@@ -399,14 +379,11 @@ public class JogoActivity extends Activity {
     private void menuJogo() {
         List<String> n = new ArrayList<>();
         List<Runnable> f = new ArrayList<>();
-        item(n, f, "Modo: " + (aj.gestos ? "gestos. Trocar para botões" : "botões. Trocar para gestos"), () -> {
-            aj.gestos = !aj.gestos;
+        item(n, f, aj.classico ? "Tela: controle clássico. Trocar para a tela por momentos"
+                : "Tela: por momentos. Trocar para o controle clássico", () -> {
+            aj.classico = !aj.classico;
             aj.guardar();
             montar();
-            if (aj.gestos) {
-                aviso(leitorLigado() ? "Modo de gestos. Toque na área de gestos com o TalkBack ligado."
-                        : "Modo de gestos. Toque com três dedos para o menu.");
-            }
         });
         item(n, f, "Casas por toque na direção: " + aj.passos, () -> {
             aj.passos = aj.passos == 1 ? 3 : aj.passos == 3 ? 5 : 1;
@@ -528,20 +505,14 @@ public class JogoActivity extends Activity {
     }
 
     private void ajuda() {
-        texto("Ajuda", "MODO DE BOTÕES. Com o TalkBack, dois toques apertam uma vez.\n"
-                + "Item anterior, atual e próximo percorrem portas, pessoas e placas do mapa. "
-                + "Caminho diz como chegar. Ir até lá anda sozinho e para se surgir conversa ou batalha; "
-                + "aperte qualquer botão do jogo para parar.\n"
-                + "Onde estou diz o mapa. Ler texto repete o que está na tela. Repetir diz a última fala de novo.\n"
-                + "No menu de ações do TalkBack há mais comandos em Item atual, Onde estou e Repetir.\n\n"
-                + "MODO DE GESTOS COM O TALKBACK. Toque na área de gestos. Arraste um dedo devagar para andar e solte "
-                + "para parar. Dois toques: A. Dois toques segurando: Start. Arraste dois dedos para os lados para mudar "
-                + "de item, para cima para o item atual, para baixo para o caminho. O resto está no menu de ações.\n\n"
-                + "MODO DE GESTOS SEM O TALKBACK. Um dedo: arraste para andar (deixe encostado para "
-                + "continuar), toque para A, segure para Start. Dois dedos: toque para B; arraste para os lados "
-                + "para mudar de item, para cima para ouvir o item, para baixo para o caminho; segure para ir "
-                + "até lá. O botão Sair dos gestos fica acima da área de gestos. Três dedos: toque para o menu, arraste para cima para ler o texto, para o lado para "
-                + "saber onde está.\n\n"
+        texto("Ajuda", "TELA POR MOMENTOS. No mapa há uma lista de destinos: dois toques e o personagem anda até lá. "
+                + "No menu de ações de cada destino: só ouvir o caminho, favoritar e renomear. Outro mapa leva a um "
+                + "lugar já visitado. Aperte Parar para interromper.\n\n"
+                + "A, B, Resumo, Repetir e Mais opções ficam sempre embaixo, no mesmo lugar.\n\n"
+                + "Na batalha: Lutar, Mochila, Pokémon e Fugir escolhem sozinhos, com o menu da batalha aberto. Nos "
+                + "jogos de Advance há também Golpe 1 a 4, depois de Lutar.\n\n"
+                + "No Advance, use Abrir menu para a tela mudar para os botões de menu, e Fechar o menu para voltar.\n\n"
+                + "No menu de ações de Repetir: últimas falas, pausar e acelerar.\n\n"
                 + "TECLADO. Setas, Z e X para A e B, A e S para L e R, Enter para Start, apagar para Select, "
                 + "J, K, L, P, M e T como no computador.");
     }
@@ -550,7 +521,7 @@ public class JogoActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(titulo).setMessage(corpo).setPositiveButton("Fechar", null).show();
     }
 
-    private void renomear(String teclas) {
+    void renomear(String teclas) {
         EditText campo = new EditText(this);
         campo.setHint("Nome novo");
         new AlertDialog.Builder(this).setTitle("Renomear").setView(campo)
@@ -668,13 +639,13 @@ public class JogoActivity extends Activity {
         return getSystemService(AccessibilityManager.class).isTouchExplorationEnabled();
     }
 
-    /** Sem o TalkBack (modo de gestos) só a voz do app é ouvida. */
+    /** Sem o TalkBack, só a voz do app é ouvida. */
     private boolean usaVozDoApp() {
         return aj.vozDoApp || !leitorLigado();
     }
 
     /** Aviso do app, em português. */
-    private void aviso(String s) {
+    void aviso(String s) {
         mostrar(s, true);
     }
 
@@ -702,6 +673,10 @@ public class JogoActivity extends Activity {
     private void receber(String falas) {
         StringBuilder jogo = new StringBuilder();
         for (String l : falas.split("\n")) {
+            if (l.startsWith("¤")) { // estado para a tela, não é fala
+                if (painel != null) painel.receber(l);
+                continue;
+            }
             String s = l.replace("▶", "").replace("→", "").trim();
             if (s.isEmpty()) continue;
             if (s.startsWith("§")) {
@@ -804,6 +779,7 @@ public class JogoActivity extends Activity {
                     if (restam > FOLGA) teclas |= apertado;
                     restam--;
                 }
+                if (!aj.classico && n % 30 == 0 && v == 0) Nucleo.comando("tela");
                 Nucleo.quadro(teclas);
                 int quantos = Nucleo.audio(amostras, taxa);
                 if (aj.comSom && rapidez == 1 && quantos > 0) som.write(amostras, 0, quantos * 2, AudioTrack.WRITE_NON_BLOCKING);
@@ -813,7 +789,7 @@ public class JogoActivity extends Activity {
             }
             if (++n % 2 == 0) {
                 Nucleo.tela(quadro);
-                ImageView i = imagem;
+                View i = imagem;
                 i.postInvalidate();
             }
             if (n % 60 == 0) {

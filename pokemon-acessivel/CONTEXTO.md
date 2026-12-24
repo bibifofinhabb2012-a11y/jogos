@@ -16,7 +16,8 @@ Montagem: `bash pokemon-acessivel/montar.sh pacote.rar pasta-de-trabalho` (APK e
 - 0.4: falas do leitor todas em português nos quatro jogos (`nativo/mensagens-pt.lua`), botão "Sair dos gestos". No computador conferido; não testado em aparelho.
 
 - 0.5: modo de gestos funciona com o TalkBack ligado (teste): um dedo devagar (hover) anda, dois toques A, segurando Start, dois dedos arrastados são o leitor, resto no menu de ações; fala o gesto detectado e copia relatório. Só compilado, não testado em aparelho.
+- 0.6: modo de gestos removido. Tela por momentos (`Painel.java`; estado, destinos e rotas em `vba.lua`): destinos do mapa com favoritos, conversa, menu, batalha, ida a mapa já visitado, imagem em escala inteira, adicionar outro jogo de GB (sem narração). No computador: destinos nos 4 jogos, menu no Cristal e Amarelo, ida e volta entre mapas no Cristal. Sem teste: batalha e interface no aparelho.
 
 ## Próximo Passo
-- Receber o relatório dos gestos do Poco e ajustar.
-- Ideias pendentes: escrever nome pelo teclado do celular, controle num elemento só, tela grande, importar ROM e textos sem recompilar (tradução de diálogos: só o Cristal tem dados pt-br).
+- Relatório do Poco sobre a 0.6 (batalha, foco do TalkBack).
+- Pendentes: menu do jogo e golpes por nome (ler memória), nome pelo teclado do celular, diálogos em pt-br, Zelda (projeto à parte, pesquisar antes).

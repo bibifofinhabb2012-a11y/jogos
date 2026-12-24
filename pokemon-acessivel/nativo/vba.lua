@@ -107,7 +107,228 @@ local function parar(aviso)
 	if aviso then avisar(aviso) end
 end
 
+local function no_mapa()
+	return data ~= nil and on_map ~= nil and on_map()
+end
+
+-- ---- o que a tela do app mostra: momento do jogo, destinos e mapas já visitados
+
+local SEP, CAMPO = "\t", "\31"
+
+local function chave(o) return o.type .. "|" .. tostring(o.id or o.name) end
+
+-- todos os destinos do mapa, sem o filtro do leitor
+local function destinos()
+	local lista = {}
+	for _, f in ipairs({ get_warps, get_connections, get_signposts, get_objects }) do
+		local ok, parte = pcall(f)
+		if ok and parte then
+			for _, o in ipairs(parte) do lista[#lista + 1] = o end
+		end
+	end
+	return lista
+end
+
+local function nome_de(mapa, o)
+	local ok, n = pcall(get_name, mapa, o)
+	return ok and n or o.name or "?"
+end
+
+local function nome_do_mapa(mapa)
+	local ok, n = pcall(get_map_name, mapa)
+	return ok and n or ""
+end
+
+local function em_batalha()
+	local ok, b = pcall(function() return in_battle() end)
+	return ok and b
+end
+
+local function com_texto()
+	local ok, t = pcall(function() return get_textbox() end)
+	if not ok or not t then return false end
+	for _, l in ipairs(t) do
+		if l:match("%S") then return true end
+	end
+	return false
+end
+
+local function momento()
+	if data == nil then return "livre" end
+	if em_batalha() then return "batalha" end
+	if com_texto() then return "conversa" end
+	local ok, m = pcall(function() return on_map() end)
+	if not ok or not m then return "menu" end
+	if device == "gb" and screen and screen.menu_position then return "menu" end
+	return "mapa"
+end
+
+local function direcao_ate(x, y, o)
+	if not o.x then return 999, "" end
+	local ok, d = pcall(direction, x, y, o.x, o.y)
+	return math.abs(o.x - x) + math.abs(o.y - y), ok and d:gsub("^%s+", "") or ""
+end
+
+local function dizer_tela()
+	local modo = momento()
+	local partes = { "¤T", modo }
+	if modo ~= "livre" and modo ~= "batalha" then
+		local ok, mapa = pcall(get_map_id)
+		local ok2, x, y = pcall(get_player_xy)
+		if ok and ok2 then
+			partes[#partes + 1] = tostring(mapa)
+			partes[#partes + 1] = nome_do_mapa(mapa)
+			partes[#partes + 1] = x .. "," .. y
+			if modo == "mapa" then
+				for _, o in ipairs(destinos()) do
+					local dist, d = direcao_ate(x, y, o)
+					partes[#partes + 1] = table.concat({ o.type, chave(o), nome_de(mapa, o), dist, d }, CAMPO)
+				end
+			end
+		end
+	end
+	ponte_falar(table.concat(partes, SEP))
+end
+
+local function escolher(k)
+	current_item_filter = FILTER_ALL
+	local info = get_map_info()
+	for i, o in ipairs(info.objects) do
+		if chave(o) == k then
+			current_map, current_item = info.mapid, i
+			return true
+		end
+	end
+	return false
+end
+
+-- caminhos entre mapas, aprendidos andando: grafo[mapa][saida] = mapa de chegada
+local grafo, grafo_jogo
+local function arquivo_do_grafo() return "mapas_" .. tostring(game) .. "_" .. tostring(data) .. ".lua" end
+
+local function carregar_grafo()
+	if grafo and grafo_jogo == arquivo_do_grafo() then return end
+	grafo_jogo = arquivo_do_grafo()
+	local ok, _, t = pcall(load_table, grafo_jogo)
+	grafo = ok and type(t) == "table" and t or {}
+end
+
+local function gravar_grafo()
+	local f = io.open(grafo_jogo, "wb")
+	if f then
+		f:write(serpent.block(grafo, { comment = false }))
+		f:close()
+	end
+end
+
+local visto = {} -- mapa atual, última casa e saídas dele
+local function anotar(de, saida, para)
+	carregar_grafo()
+	grafo[de] = grafo[de] or {}
+	if grafo[de][saida] ~= para then
+		grafo[de][saida] = para
+		gravar_grafo()
+	end
+end
+
+-- a saída mais perto de (x, y): porta só se encostada, passagem de mapa fica na beirada
+local function saida_perto(saidas, x, y)
+	local melhor, menor
+	for _, o in ipairs(saidas) do
+		if o.x then
+			local d = math.abs(o.x - x) + math.abs(o.y - y)
+			if o.type == "connection" then d = d + 2 end
+			if (o.type == "connection" or d <= 2) and (not menor or d < menor) then melhor, menor = o, d end
+		end
+	end
+	return melhor
+end
+
+local function aprender()
+	if not no_mapa() then return end
+	local mapa = get_map_id()
+	local x, y = get_player_xy()
+	if mapa == visto.mapa and visto.saidas then
+		visto.x, visto.y, visto.novo = x, y, nil
+		return
+	end
+	-- o número do mapa pisca durante textos e trocas: só vale depois de parado nele
+	if mapa ~= visto.novo then visto.novo, visto.vezes = mapa, 0 end
+	visto.vezes = visto.vezes + 1
+	if visto.vezes < 30 then return end
+	local saidas = {}
+	for _, o in ipairs(destinos()) do
+		if o.type == "warp" or o.type == "connection" then saidas[#saidas + 1] = o end
+	end
+	if visto.mapa and visto.mapa ~= mapa then
+		local ida = saida_perto(visto.saidas, visto.x, visto.y)
+		if ida then
+			anotar(visto.mapa, chave(ida), mapa)
+			local volta = saida_perto(saidas, x, y)
+			if volta then anotar(mapa, chave(volta), visto.mapa) end
+		end
+	end
+	visto.mapa, visto.saidas, visto.x, visto.y, visto.novo = mapa, saidas, x, y, nil
+end
+
+-- menor rota conhecida: devolve, para cada mapa do caminho, a saída a tomar
+local function rotas(de)
+	carregar_grafo()
+	local rota = { [de] = {} }
+	local fila_bfs, i = { de }, 1
+	while fila_bfs[i] do
+		local m = fila_bfs[i]
+		for saida, para in pairs(grafo[m] or {}) do
+			if not rota[para] then
+				local r = {}
+				for k, v in pairs(rota[m]) do r[k] = v end
+				r[m] = saida
+				rota[para] = r
+				fila_bfs[#fila_bfs + 1] = para
+			end
+		end
+		i = i + 1
+	end
+	return rota, fila_bfs
+end
+
+local function dizer_mapas()
+	local partes = { "¤M" }
+	if no_mapa() then
+		local _, ordem = rotas(get_map_id())
+		for i = 2, #ordem do
+			partes[#partes + 1] = tostring(ordem[i]) .. CAMPO .. nome_do_mapa(ordem[i])
+		end
+	end
+	ponte_falar(table.concat(partes, SEP))
+end
+
 function tecla_do_leitor(s)
+	if s == "tela" then
+		local ok, e = pcall(dizer_tela)
+		if not ok then io.stderr:write("tela: " .. tostring(e) .. "\n") end
+		return
+	end
+	if s == "mapas" then
+		pcall(dizer_mapas)
+		return
+	end
+	local k = s:match("^destino (.*)$")
+	if k then
+		local ok, achou = pcall(escolher, k)
+		if not ok or not achou then avisar("Esse destino não está mais aqui.") end
+		return
+	end
+	local para = tonumber(s:match("^irmapa (%d+)$"))
+	if para then
+		if not no_mapa() then return avisar("Só no mapa.") end
+		if get_map_id() == para then return avisar("Você já está lá.") end
+		local r = rotas(get_map_id())[para]
+		if not r then return avisar("Ainda não conheço o caminho até lá.") end
+		avisar("Indo para " .. nome_do_mapa(para) .. ".")
+		andar = { item = true, rota = r, para = para, passos = 0, espera = 0, travas = 0 }
+		return
+	end
 	local nome = s:match("^nome (.*)$")
 	if nome then
 		nome_novo = nome
@@ -131,10 +352,6 @@ function tecla_do_leitor(s)
 		return
 	end
 	fila[#fila + 1] = s
-end
-
-local function no_mapa()
-	return data ~= nil and on_map ~= nil and on_map()
 end
 
 local function tecla_de(dx, dy)
@@ -167,6 +384,15 @@ end
 local function proximo_passo()
 	local a = andar
 	local x, y = get_player_xy()
+	if a.rota and not a.obj then
+		local saida = a.rota[get_map_id()]
+		for _, o in ipairs(destinos()) do
+			if chave(o) == saida then a.obj = o end
+		end
+		if not a.obj then return parar("Perdi o caminho.") end
+		a.mapa = get_map_id()
+		falou = false
+	end
 	if not a.item then
 		if a.faltam <= 0 then return parar() end
 		a.alvo_x, a.alvo_y = x, y
@@ -201,6 +427,14 @@ end
 
 local function passo_de_andar()
 	local a = andar
+	if a.rota and not no_mapa() then
+		-- porta abrindo ou troca de mapa: espera; batalha ou conversa param
+		a.fora = (a.fora or 0) + 1
+		if em_batalha() or com_texto() or a.fora > 600 then return parar("Parei no caminho.") end
+		ponte_teclas(0)
+		return
+	end
+	a.fora = 0
 	if not no_mapa() then
 		-- menu ou tela sem mapa: um toque comum
 		if not a.item and not a.tecla_solta and a.passos == 0 then
@@ -216,7 +450,20 @@ local function passo_de_andar()
 	end
 	if a.tecla_solta then return parar() end
 	if falou and (a.passos > 0 or not a.item) then return parar() end
-	if a.mapa and get_map_id() ~= a.mapa then return parar("Cheguei a outro lugar.") end
+	if a.mapa and get_map_id() ~= a.mapa then
+		if not a.rota then return parar("Cheguei a outro lugar.") end
+		if get_map_id() == a.para then return parar("Cheguei em " .. nome_do_mapa(a.para) .. ".") end
+		if not a.rota[get_map_id()] then return parar("Saí da rota.") end
+		ponte_teclas(0)
+		a.obj, a.mapa, a.atual, a.virar, a.borda = nil, nil, nil, nil, nil
+		a.travas, a.espera, a.pausa = 0, 0, 40 -- o mapa novo termina de carregar
+		return
+	end
+	if a.pausa then
+		a.pausa = a.pausa - 1
+		if a.pausa <= 0 then a.pausa = nil end
+		return
+	end
 	if a.virar then
 		a.espera = a.espera + 1
 		if a.espera > 6 then return parar("Cheguei.") end
@@ -286,6 +533,7 @@ ao_quadro = function()
 		end
 	end
 	if avisar_batalha then pcall(vigiar_batalha) end
+	pcall(aprender)
 	dentro = false
 end
 input = {

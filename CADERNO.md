@@ -213,6 +213,18 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - O NVDA lê as ideias por app, sem abrir arquivo.
 - **Marcar prioridade** (anotada em 24/12/2026)
   - "Essa primeiro" sobe a ideia para o topo da fila de implementação.
+- **Buscar no caderno** (anotada em 24/12/2026)
+  - Digita uma palavra e acha a ideia.
+- **Contador falado de ideias** (anotada em 24/12/2026)
+  - Quantas faltam, por app.
+- **Rascunho de relatório** (anotada em 24/12/2026)
+  - Dita o que deu errado e sai organizado, com versão e data.
+- **Histórico do que mudou** (anotada em 24/12/2026)
+  - O que foi implementado em cada dia, em linguagem simples.
+- **Sortear uma ideia** (anotada em 24/12/2026)
+  - Para o dia sem saber por onde começar.
+- **PRIORIDADE: caderno no Poco Wifi** (anotada em 24/12/2026)
+  - Implementar primeiro: caderno por voz, ouvir, buscar, contador, prioridade, lembrete, rascunho de relatório, histórico e sorteio.
 
 ### Argus
 

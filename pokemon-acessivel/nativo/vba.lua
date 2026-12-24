@@ -13,6 +13,46 @@ os.rename = function(a, b) return renomear(barra(a), barra(b)) end
 -- listagem de pastas só é usada na tela de hack ROM, que não existe aqui
 io.popen = function() return { lines = function() return function() end end, close = function() end } end
 
+-- base de dados escolhida no app (ROM traduzida ou modificada, o Shift+0 do computador): base.txt tem "jogo pasta".
+-- O script define get_game e load_game como globais; cada uma é embrulhada quando aparece.
+local function base_escolhida()
+	local f = io.open("base.txt", "r")
+	if not f then return nil end
+	local jogo, dados = f:read("*a"):match("^(%S+) (%S+)")
+	f:close()
+	return jogo, dados
+end
+local function usar_base(jogo, dados)
+	game, data, language, expansion_files = jogo, dados, dados, nil
+end
+local embrulhar = {
+	load_game = function(orig)
+		return function()
+			local jogo, dados = base_escolhida()
+			if jogo then usar_base(jogo, dados) end
+			return orig()
+		end
+	end,
+	get_game = function(orig)
+		return function()
+			local jogo, dados = base_escolhida()
+			local fala = tolk.output
+			if jogo then tolk.output = function() end end -- sem o "jogo não compatível" antes da base
+			local ok = orig()
+			tolk.output = fala
+			if not ok and jogo then -- jogo que o script não reconhece
+				usar_base(jogo, dados)
+				ok = load_game()
+			end
+			return ok
+		end
+	end,
+}
+setmetatable(_G, { __newindex = function(t, k, v)
+	if embrulhar[k] and type(v) == "function" then v = embrulhar[k](v) end
+	rawset(t, k, v)
+end })
+
 -- o leitor fala sempre em português, seja qual for o idioma do jogo
 local AQUI = debug.getinfo(1, "S").source:sub(2):match("(.*/)") or ""
 local frases = dofile(AQUI .. "mensagens-pt.lua")

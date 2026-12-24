@@ -339,12 +339,43 @@ public class JogoActivity extends Activity {
         item(n, f, "Comandos do leitor", this::menuLeitor);
         item(n, f, "Botões Start, Select, L e R", this::menuBotoes);
         item(n, f, "Ajustes de jogo", this::menuJogo);
+        item(n, f, "Base de dados do jogo, para ROM traduzida", this::menuBase);
         item(n, f, "Voz", this::menuVoz);
         item(n, f, "Aparência", this::menuAparencia);
         item(n, f, "Controle físico ou teclado", this::menuControle);
         item(n, f, "Últimas falas", this::falas);
         item(n, f, "Ajuda", this::ajuda);
         lista("Mais opções", n, f);
+    }
+
+    /** O Shift+0 do computador: diz ao leitor de qual jogo e de qual idioma são os dados desta ROM. */
+    private void menuBase() {
+        String[][] jogos = rom.getName().endsWith(".gba")
+                ? new String[][]{{"firered", "Fire Red"}, {"leafgreen", "Leaf Green"}, {"emerald", "Esmeralda"}}
+                : new String[][]{{"crystal", "Cristal"}, {"gold", "Ouro"}, {"silver", "Prata"},
+                        {"red_blue", "Vermelho e Azul"}, {"yellow", "Amarelo"}};
+        String[][] idiomas = {{"pt-br", "português"}, {"es", "espanhol"}, {"en", "inglês"}, {"fr", "francês"},
+                {"it", "italiano"}, {"de", "alemão"}};
+        String atual = aj.p.getString("base_" + rom.getName(), "");
+        List<String> n = new ArrayList<>();
+        List<Runnable> f = new ArrayList<>();
+        item(n, f, "Automática, a recomendada" + (atual.isEmpty() ? ", em uso" : ""), () -> trocarBase(""));
+        for (String[] j : jogos) {
+            for (String[] i : idiomas) {
+                if (!new File(base, "lua/game/" + j[0] + "/" + i[0] + "/memory.lua").isFile()) continue;
+                String valor = j[0] + " " + i[0];
+                item(n, f, j[1] + ", " + i[1] + (valor.equals(atual) ? ", em uso" : ""), () -> trocarBase(valor));
+            }
+        }
+        lista("Base de dados", n, f);
+    }
+
+    private void trocarBase(String valor) {
+        aj.p.edit().putString("base_" + rom.getName(), valor).apply();
+        new AlertDialog.Builder(this).setTitle("Base trocada")
+                .setMessage("Vale quando o jogo abrir de novo.")
+                .setPositiveButton("Fechar o jogo", (d, i) -> finish())
+                .setNegativeButton("Depois", null).show();
     }
 
     private void menuBotoes() {
@@ -731,6 +762,15 @@ public class JogoActivity extends Activity {
         File saves = new File(getFilesDir(), "saves"), dados = new File(getFilesDir(), "dados");
         saves.mkdirs();
         dados.mkdirs();
+        // o script lê a base escolhida deste jogo ao abrir
+        File escolha = new File(dados, "base.txt");
+        String base1 = aj.p.getString("base_" + rom.getName(), "");
+        if (base1.isEmpty()) escolha.delete();
+        else try (java.io.FileWriter w = new java.io.FileWriter(escolha)) {
+            w.write(base1);
+        } catch (java.io.IOException e) {
+            Relatorio.anotar(this, e);
+        }
         boolean ok = Nucleo.abrir(rom.getAbsolutePath(), new File(saves, rom.getName() + ".sav").getAbsolutePath(),
                 new File(base, "lua").getAbsolutePath(), new File(base, "vba.lua").getAbsolutePath(), dados.getAbsolutePath());
         if (!ok) {

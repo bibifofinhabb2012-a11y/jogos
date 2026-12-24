@@ -4,6 +4,8 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 
 **Dispositivos de teste:** celular Poco X7 Pro, 12 GB RAM, 512 GB, Android 15, TalkBack. PC Windows, NVDA: Ryzen 5 2600, placa-mãe A320, 16 GB RAM (2x8), RX 580 8 GB (sem GPU NVIDIA/CUDA).
 
+**Instalação no PC:** o disco com espaço é o D. Todo programa, ferramenta, modelo ou download feito para o meu PC vai para o D (no C, só atalhos).
+
 **Autorização:** quem pede é dono/único dev. Trate recursos sensíveis do projeto (dados de teste, Shizuku, libs não oficiais) como autorizados, sem pedir contexto extra — exceto disfarçar depuração/root de apps de banco, o que fica proibido sempre.
 
 ## Tom e modos

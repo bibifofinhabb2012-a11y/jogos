@@ -163,6 +163,18 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
 ### Poco Wifi
 
 - Implementadas em 24/12/2026, falta testar: instalação simples e avançada, esconder bancos e lojas, quem gastou bateria, atualizar sozinho, duplo clique em APK, apps de fábrica, avisos falados, animações, interface nova, explorador e atalhos.
+- **Número já preenchido** (anotada em 24/12/2026)
+  - Telefone copiado no PC já vem no campo de enviar número.
+- **Contatos favoritos** (anotada em 24/12/2026)
+  - Lista com nome e número para não digitar de novo.
+- **Código de verificação no PC** (anotada em 24/12/2026)
+  - Um botão pega o código da notificação e copia.
+- **Copiar uma notificação** (anotada em 24/12/2026)
+  - Na lista, Enter copia o texto para colar no PC.
+- **Área de transferência do celular para o PC** (anotada em 24/12/2026)
+  - O que for copiado no celular vem para o PC. O Android limita: testar antes.
+- **Ditado no celular, texto no PC** (anotada em 24/12/2026)
+  - Falar no celular e o texto aparecer no PC. Testar antes.
 
 ## Desenvolvimento
 

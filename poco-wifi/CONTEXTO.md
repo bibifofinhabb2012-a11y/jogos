@@ -13,4 +13,5 @@ Botão novo "o que está aberto agora" (nomes dos apps via scrcpy --list-apps), 
 Instalação, pareamento, envio e relatório de erro confirmados no uso real; o relatório agora filtra o ruído e conta travamentos por app, com data e aviso de erro anterior à versão instalada. Controle pelo teclado confirmado no uso real, com o som do TalkBack saindo no PC. Novo, ainda sem teste no PC: trazer arquivos novos (D:\Poco), mandar texto ou link, controle pelo teclado (scrcpy), e faxina (desinstalar apps próprios).
 
 ## Próximo Passo
-Testar os botões novos no PC.
+Ainda só conversa, nada feito. Ideia de quem desenvolve: botões em grupos (Arquivos, Apps, Celular, Filha) e tela de Ajustes que liga e desliga cada função (backup automático começa desligado).
+Candidatas aprovadas: ligar/desligar TalkBack (com volta garantida pelo PC), notificações no PC, bloquear anúncios por DNS, achar o celular, gravar tela e captura, celular como microfone/câmera, animações, modo filha, backup, liberar espaço com conferência, guardar APKs, testar apps, tempo de tela, ligar/abrir conversa, alarme e timer, ajustes rápidos.

@@ -888,7 +888,7 @@ function Diagnostico {
         "Memória: $ram.",
         "Armazenamento livre: $($s.Livre). Cache somado: $(Tamanho-Legivel $cache).", '',
         'Dez maiores apps:') + $maiores + @('', 'Quem tem permissão sensível:') + $sensiveis +
-        @('', 'Serviços de acessibilidade ligados (confira se conhece todos):', (Shell-Do 'settings get secure enabled_accessibility_services').Replace(':', "`n").Trim(),
+        @('', 'Serviços de acessibilidade ligados (confira se conhece todos):', ((Shell-Do 'settings get secure enabled_accessibility_services').Trim() -replace '^(null)?$', 'Nenhum ligado agora.').Replace(':', "`n"),
         '', 'Travamentos registrados por app:') + $erros
     $pasta = 'D:\Poco'
     [void][IO.Directory]::CreateDirectory($pasta)

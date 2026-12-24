@@ -1,0 +1,1 @@
+Primeira versão: o computador manda um texto e o celular fala.

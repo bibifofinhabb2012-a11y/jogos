@@ -11,6 +11,7 @@ on:
       - "Ânima - servidor do link da mesa"
       - "Ânima para Windows (Tauri, em teste)"
       - "Ânima para Windows"
+      - "Gerar APK do Recado Falado"
       - "Gerar APK do Atendente"
       - "Publicar o programa do Atendente"
       - "Gerar APK do Brinca"

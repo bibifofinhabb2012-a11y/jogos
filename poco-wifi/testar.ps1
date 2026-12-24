@@ -54,6 +54,12 @@ Igual 'nenhum aberto' (Ler-App-Aberto '') ''
 $n = Ler-Nomes "[server] INFO: List of apps:`n * Relógio                       com.android.deskclock`n - Um app com nome muito comprido mesmo br.exemplo.app`r"
 Igual 'nome curto' $n['com.android.deskclock'] 'Relógio'
 Igual 'nome comprido' $n['br.exemplo.app'] 'Um app com nome muito comprido mesmo'
+$pm = Ler-Permissoes "  install permissions:`n    android.permission.INTERNET: granted=true`n      runtime permissions:`n        android.permission.CAMERA: granted=true, flags=[ X]`n        android.permission.RECORD_AUDIO: granted=false`n    disabledComponents:`n"
+Igual 'permissões' (($pm.Keys | ForEach-Object { "$(Nome-Permissao $_)=$($pm[$_])" }) -join ';') 'Câmera=True;Microfone=False'
+$u = Ler-Uso "  package=a.b totalTimeUsed=`"1:00`" lastTimeUsed=`"2026-12-01 10:00:00`" x`n  package=a.b totalTimeUsed=`"1:00`" lastTimeUsed=`"2026-12-20 10:00:00`"`n package=c.d totalTimeUsed=`"0`" lastTimeUsed=`"1969-12-31 21:00:00`""
+Igual 'último uso' "$($u.Count) $($u['a.b'].Day)" '1 20'
+Igual 'protegidos' ((Ler-Protegidos "com.google.android.marvin.talkback/.TalkBackService:br.outro.app/br.outro.app.S`nbr.voz.app`ncom.teclado/.Ime`npriority=0`ncom.inicio/.Home") -join ',') 'com.google.android.marvin.talkback,br.outro.app,br.voz.app,com.teclado,com.inicio'
+Igual 'versão da release' (Versao-Do-Nome 'Kendra-1.10.apk') '1.10'
 Igual 'sem erro' (Resumo-Erro '') ''
 $m = Ler-Tamanhos "Package Names: [`"a.b`",`"c.d`"]`nApp Sizes: [10,20]`nApp Data Sizes: [1,2]`nCache Sizes: [100,200]"
 Igual 'tamanho' $m['c.d'] 222

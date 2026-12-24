@@ -36,7 +36,7 @@ if [ -d tarot-acessivel/web ] && command -v node >/dev/null && node -e "require(
   if [ "$cod" = 0 ]; then passou "anima"; else falhas="$falhas\n== Ânima (acessibilidade, código $cod) ==\n$(printf '%s' "$saida" | head -30)"; fi
 fi
 
-for app in cena-falada orfeu figurinhas; do
+for app in cena-falada orfeu figurinhas radio-uv5r; do
   [ -d "$app/web" ] && mudou "web-$app" "$app/web" _padroes/a11y || continue
   command -v node >/dev/null && node -e "require('playwright')" 2>/dev/null || continue
   saida=$(timeout 90 node _padroes/a11y/rodar.js "$app" 2>&1); cod=$?

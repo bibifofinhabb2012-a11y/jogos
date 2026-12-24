@@ -8,5 +8,6 @@ module.exports = {
   'voz-inteira': { nome: 'Voz Inteira', entrada: 'voz-inteira/web/index.html', modo: 'secoes', seletor: 'section.tela', prefixo: 'tela-', nav: 'mostrar', rigido: true },
   'meu-bebe': { nome: 'Meu Bebê', entrada: 'meu-bebe/web/meu-bebe.html', modo: 'secoes', seletor: 'section.painel:not([id^=area-]), section.tela-cheia, section#jogo', prefixo: '', nav: null, rigido: false },
   'orfeu': { nome: 'Orfeu', entrada: 'orfeu/web/index.html', modo: 'dinamico', raiz: 'tela', nav: 'ir', nomes: 'Object.keys(TELAS)', rigido: true },
-  'figurinhas': { nome: 'Figurinhas Acessíveis', entrada: 'figurinhas/web/index.html', modo: 'dinamico', raiz: 'tela', nav: 'ir', nomes: 'Object.keys(TELAS)', rigido: true }
+  'figurinhas': { nome: 'Figurinhas Acessíveis', entrada: 'figurinhas/web/index.html', modo: 'dinamico', raiz: 'tela', nav: 'ir', nomes: 'Object.keys(TELAS)', rigido: true },
+  'radio-uv5r': { nome: 'Rádio Acessível', entrada: 'radio-uv5r/web/index.html', modo: 'secoes', seletor: 'section.tela', prefixo: 'tela-', nav: 'mostrar', rigido: true }
 };

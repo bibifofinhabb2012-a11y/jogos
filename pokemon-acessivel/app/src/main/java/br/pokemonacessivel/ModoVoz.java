@@ -52,6 +52,7 @@ final class ModoVoz implements TelaSonora.Jogo {
         }
         candidato = "";
         boolean mudou = !novo.equals(modo);
+        String antes = mapa;
         modo = novo;
         if (novo.equals("mapa") || novo.equals("conversa") || novo.equals("menu")) {
             mapa = c.length > 2 ? c[2] : mapa;
@@ -76,6 +77,8 @@ final class ModoVoz implements TelaSonora.Jogo {
             if (!novo.equals("mapa")) explorando = false;
             if (novo.equals("batalha")) menuAberto = false;
             atualizar();
+        } else if (!mapa.equals(antes)) {
+            atualizar(); // só o nome do mapa no alto da tela
         }
     }
 

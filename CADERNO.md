@@ -175,6 +175,16 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Um botão copia as últimas falhas do Poco Wifi.
 - **Captura direto para colar** (anotada em 24/12/2026)
   - Tira a foto da tela do celular e deixa na área de transferência do PC.
+- **Reconectar sozinho** (anotada em 24/12/2026)
+  - Se a conexão cair no meio de uma cópia, reconecta e continua de onde parou.
+- **Ler o que mudou na atualização** (anotada em 24/12/2026)
+  - Depois de atualizar, o NVDA lê as novidades.
+- **Voltar à versão anterior** (anotada em 24/12/2026)
+  - Atalho na área de trabalho restaura a última versão que funcionava, se uma atualização quebrar.
+- **Meus apps num painel** (anotada em 24/12/2026)
+  - Versão instalada no celular ao lado da mais nova, e o que está atrasado.
+- **Mandar captura com pergunta** (anotada em 24/12/2026)
+  - Captura a tela, a pessoa escreve a dúvida, e os dois saem prontos para colar.
 
 ### Argus
 

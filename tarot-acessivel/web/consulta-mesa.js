@@ -441,7 +441,8 @@ const CS_COLETA = {
     const r = icResultado(icLinhas);
     return { titulo: 'Hexagrama ' + r.h[0] + ', ' + r.h[3], pergunta: $('ic-pergunta').value.trim(), texto: r.partes.join('\n') };
   },
-  mapa: () => (mptUltimo ? { titulo: mptUltimo.titulo, texto: mptUltimo.partes.join('\n') + (mptUltimo.leitura ? '\n\nLeitura\n' + mptUltimo.leitura.join('\n') : '') } : null),
+  // O mapa entra na consulta sempre com os significados, tenha a pessoa tocado em Ler o mapa ou não.
+  mapa: () => (mptUltimo ? { titulo: mptUltimo.titulo, texto: mptUltimo.partes.join('\n') + '\n\nLeitura\n' + mptLeitura(mptUltimo.mapa).join('\n') } : null),
   sinastria: () => (sntUltimo ? { titulo: sntUltimo.titulo, texto: sntUltimo.partes.join('\n') + (sntUltimo.leitura ? '\n\nLeitura\n' + sntUltimo.leitura.join('\n') : '') } : null),
   calculos: () => (clUltimo ? { titulo: clUltimo.titulo, texto: clUltimo.partes.join('\n') } : null),
   cabala: () => (cbUltimo ? { titulo: cbUltimo.titulo, texto: cbUltimo.partes.join('\n') } : null),

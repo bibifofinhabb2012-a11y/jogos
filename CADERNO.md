@@ -163,6 +163,21 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
 ### Poco Wifi
 
 - Implementadas em 24/12/2026, falta testar: todas as ideias anotadas até essa data (lista em poco-wifi/CONTEXTO.md). O ditado ficou pela cópia do celular para o PC, e o relatório semanal é por botão.
+- **Avisar quando o APK ficar pronto** (anotada em 24/12/2026)
+  - O PC acompanha a compilação no GitHub, fala quando terminar e já instala no celular.
+- **Peso do seu app** (anotada em 24/12/2026)
+  - Mede memória e bateria antes e depois de um tempo de uso, para pegar vazamento.
+- **Testar do zero** (anotada em 24/12/2026)
+  - Apaga os dados do app de teste e abre como na primeira vez, depois de confirmar.
+
+### Argus
+
+- **Repetir um teste** (anotada em 24/12/2026)
+  - Guarda os toques de um caminho e refaz na versão nova, avisando onde travou ou mudou.
+- **Só o que mudou na tela** (anotada em 24/12/2026)
+  - Lê apenas o que apareceu desde a última leitura. Bom em jogo, como o Pokémon.
+- **Lista de bugs do app** (anotada em 24/12/2026)
+  - Cada problema marcado no teste vai para o arquivo de bugs, com versão e data.
 
 ## Desenvolvimento
 

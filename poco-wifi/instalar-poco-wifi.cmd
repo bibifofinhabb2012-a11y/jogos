@@ -115,6 +115,16 @@ function Contar-Erros([string]$log) {
         ForEach-Object { "$($_.Name): $($_.Count)" }
 }
 
+# Data do último travamento. O logcat não traz o ano.
+function Quando-Travou([string]$log, [datetime]$agora) {
+    $m = [regex]::Matches($log, '(?m)^(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)\.\d+ .*Process: ')
+    if (-not $m.Count) { return $null }
+    $g = $m[$m.Count - 1].Groups
+    $d = New-Object DateTime($agora.Year, [int]$g[1].Value, [int]$g[2].Value, [int]$g[3].Value, [int]$g[4].Value, [int]$g[5].Value)
+    if ($d -gt $agora.AddDays(2)) { $d = $d.AddYears(-1) }
+    return $d
+}
+
 function Tamanho-Legivel([int64]$bytes) {
     if ($bytes -ge 1GB) { return '{0:N1} GB' -f ($bytes / 1GB) }
     return '{0:N0} MB' -f ($bytes / 1MB)
@@ -403,7 +413,15 @@ function Relatorio-De-Erro {
     $resumo = Resumo-Erro $log
     if (-not $resumo) { Avisar 'Não achei nenhum travamento registrado no celular.'; return }
     $pacote = ($resumo -split ':')[0]
-    $versao = (Rodar @('-s', $a, 'shell', "dumpsys package $pacote | grep versionName")).Texto.Trim()
+    $dados = (Rodar @('-s', $a, 'shell', "dumpsys package $pacote | grep -E 'versionName|lastUpdateTime'")).Texto
+    $versao = if ($dados -match 'versionName=(\S+)') { "Versão instalada agora: $($Matches[1])" } else { 'O app não está mais instalado.' }
+    $quando = Quando-Travou $log (Get-Date)
+    if ($quando) {
+        $resumo += " Foi em $($quando.ToString('dd/MM, HH:mm'))."
+        if ($dados -match 'lastUpdateTime=([\d\-]+ [\d:]+)' -and $quando -lt [datetime]$Matches[1]) {
+            $resumo += ' É antigo: aconteceu antes da versão instalada agora.'
+        }
+    }
     $contagem = @(Contar-Erros $log) -join "`n"
     $relatorio = "Último travamento: $resumo`n$versao`n`nTravamentos por app:`n$contagem`n`n$(Filtrar-Log $log)"
     $pasta = 'D:\Poco\erros'

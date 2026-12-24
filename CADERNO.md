@@ -175,6 +175,20 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - O que for copiado no celular vem para o PC. O Android limita: testar antes.
 - **Ditado no celular, texto no PC** (anotada em 24/12/2026)
   - Falar no celular e o texto aparecer no PC. Testar antes.
+- **Rotina de um botão** (anotada em 24/12/2026)
+  - Sequência montada pela pessoa, como "noite": backup das fotos, brilho baixo, volume zerado e alarme.
+- **Avisar quando o celular conectar** (anotada em 24/12/2026)
+  - O NVDA diz que o celular conectou e a bateria.
+- **Fila de envio** (anotada em 24/12/2026)
+  - Com o celular fora, o arquivo espera e vai sozinho quando ele voltar.
+- **Áudio com a minha voz no celular** (anotada em 24/12/2026)
+  - Um botão toca no celular um áudio gravado, mais pessoal que o recado falado.
+- **Instalar APK de um link** (anotada em 24/12/2026)
+  - Colar o endereço, o PC baixa no D e instala.
+- **Limpeza de repetidos** (anotada em 24/12/2026)
+  - Acha arquivos iguais no celular, mostra o par e a pessoa decide qual apagar.
+- **Relatório semanal falado** (anotada em 24/12/2026)
+  - Espaço, bateria, apps novos e o que cresceu.
 
 ## Desenvolvimento
 

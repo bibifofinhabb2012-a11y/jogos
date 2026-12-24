@@ -3477,9 +3477,253 @@ function Itens-Tecnico {
 
 function Grupo-Tecnico { Abrir-Grupo 'Técnico' (Itens-Tecnico) }
 
+# ---------- Caderno de ideias ----------
+
+# A chave só abre issues, fica cifrada para esta conta do Windows e nunca vai ao repositório.
+$ArquivoChave = "$Base\chave-github.txt"
+$RamoCaderno = 'claude/friendly-tesla-cr3340'
+
+function Ler-Chave {
+    if (-not (Test-Path -LiteralPath $ArquivoChave)) { return '' }
+    try {
+        $s = Get-Content -LiteralPath $ArquivoChave -TotalCount 1 | ConvertTo-SecureString
+        return (New-Object Net.NetworkCredential('', $s)).Password
+    }
+    catch { return '' }
+}
+
+function Chamar-GitHub([string]$caminho, $corpo = $null) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $h = @{ 'User-Agent' = 'poco-wifi'; Accept = 'application/vnd.github+json' }
+    $chave = Ler-Chave
+    if ($chave) { $h.Authorization = "Bearer $chave" }
+    $uri = "https://api.github.com/repos/$Repo/$caminho"
+    if ($null -eq $corpo) { return Invoke-RestMethod $uri -Headers $h }
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($corpo | ConvertTo-Json))
+    return Invoke-RestMethod $uri -Method Post -Headers $h -Body $bytes -ContentType 'application/json; charset=utf-8'
+}
+
+function Configurar-Chave {
+    Avisar "Vai abrir o GitHub para você criar a chave. Lá:`n1. Em Repository access, marque Only select repositories e escolha jogos.`n2. Em Permissions, adicione Issues com Read and write. Nada mais.`n3. Gere, copie e volte aqui." 'Warning'
+    Start-Process 'https://github.com/settings/personal-access-tokens/new'
+    $j = Nova-Janela 'Colar a chave'
+    $campo = New-Object Windows.Forms.TextBox
+    $campo.Width = 420
+    $campo.UseSystemPasswordChar = $true
+    $campo.AccessibleName = 'Cole a chave aqui'
+    $ok = Novo-Botao 'Guardar a chave'
+    $ok.DialogResult = 'OK'
+    $j.AcceptButton = $ok
+    $j.Controls[0].Controls.AddRange(@($campo, $ok))
+    $j.ActiveControl = $campo
+    if ($j.ShowDialog() -ne 'OK') { return }
+    $v = $campo.Text.Trim()
+    if ($v -notmatch '^(github_pat_|ghp_)\w+$') { Avisar 'Isso não parece uma chave do GitHub. Nada foi guardado.' 'Warning'; return }
+    ConvertTo-SecureString $v -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -LiteralPath $ArquivoChave
+    Avisar 'Chave guardada neste computador.'
+    Enviar-Pendentes
+}
+
+# Sem chave ou sem internet, a ideia espera no D e vai depois.
+function Publicar-Issue([string]$titulo, [string]$texto) {
+    if (Ler-Chave) {
+        try { [void](Chamar-GitHub 'issues' @{ title = $titulo; body = $texto }); return $true }
+        catch { }
+    }
+    $fila = @(Ler-Lista "$Base\ideias-pendentes.json") + [pscustomobject]@{ Titulo = $titulo; Texto = $texto }
+    Guardar-Lista "$Base\ideias-pendentes.json" $fila
+    return $false
+}
+
+function Enviar-Pendentes {
+    $fila = @(Ler-Lista "$Base\ideias-pendentes.json")
+    if (-not $fila.Count -or -not (Ler-Chave)) { return }
+    $sobrou = @()
+    foreach ($i in $fila) {
+        try { [void](Chamar-GitHub 'issues' @{ title = $i.Titulo; body = $i.Texto }) }
+        catch { $sobrou += $i }
+    }
+    Guardar-Lista "$Base\ideias-pendentes.json" $sobrou
+    if ($sobrou.Count -lt $fila.Count) { Falar "$($fila.Count - $sobrou.Count) ideias que esperavam foram enviadas." }
+}
+
+# As ideias por fazer do CADERNO.md.
+function Ler-Caderno([string]$texto) {
+    $parte = ''; $app = ''; $ideia = $null
+    foreach ($l in (($texto -split "`n") + '## fim')) {
+        $l = $l.TrimEnd("`r")
+        if ($l -match '^## (.+)') { if ($ideia) { $ideia; $ideia = $null }; $parte = $Matches[1]; continue }
+        if ($parte -ne 'Para fazer') { continue }
+        if ($l -match '^### (.+)') { if ($ideia) { $ideia; $ideia = $null }; $app = $Matches[1]; continue }
+        if ($l -match '^- \*\*(.+?)\*\*') { if ($ideia) { $ideia }; $ideia = [pscustomobject]@{ App = $app; Titulo = $Matches[1]; Detalhe = '' }; continue }
+        if ($ideia -and $l -match '^\s+- (.+)') { $ideia.Detalhe = "$($ideia.Detalhe) $($Matches[1])".Trim() }
+    }
+}
+
+# Caderno da branch mais o que ainda está em issue. Só valem issues abertas pela dona ou dono do repositório.
+function Todas-Ideias {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $web = New-Object Net.WebClient
+    $web.Encoding = [Text.Encoding]::UTF8
+    $ideias = @(Ler-Caderno ($web.DownloadString("https://raw.githubusercontent.com/$Repo/$RamoCaderno/CADERNO.md")))
+    $dono = ($Repo -split '/')[0]
+    try {
+        foreach ($i in @(Chamar-GitHub 'issues?state=open&per_page=100' | ForEach-Object { $_ })) {
+            if ($i.user.login -eq $dono -and -not $i.pull_request) { $ideias += [pscustomobject]@{ App = 'Ainda não passadas para o caderno'; Titulo = $i.title; Detalhe = "$($i.body)" } }
+        }
+    }
+    catch { }
+    return $ideias
+}
+
+function Mostrar-Ideias($ideias, [string]$titulo) {
+    $lista = @($ideias)
+    if (-not $lista.Count) { Avisar 'Nenhuma ideia aqui.'; return }
+    $i = Escolher-Item "${titulo}: $($lista.Count). Enter lê inteira" @($lista | ForEach-Object { "$($_.Titulo), em $($_.App)" }) 'Ler'
+    if ($i -ge 0) { Avisar "$($lista[$i].Titulo).`n`n$($lista[$i].Detalhe)" 'Warning' }
+}
+
+function Escolher-Ideia([string]$titulo) {
+    $lista = @(Todas-Ideias)
+    if (-not $lista.Count) { Avisar 'Nenhuma ideia.'; return }
+    $i = Escolher-Item $titulo @($lista | ForEach-Object { "$($_.Titulo), em $($_.App)" }) 'Escolher'
+    if ($i -ge 0) { return $lista[$i] }
+}
+
+function Nova-Ideia {
+    $j = Nova-Janela 'Nova ideia'
+    $r1 = New-Object Windows.Forms.Label
+    $r1.Text = 'Para qual app'; $r1.AutoSize = $true
+    $app = New-Object Windows.Forms.TextBox
+    $app.Width = 420; $app.Text = 'Poco Wifi'; $app.AccessibleName = $r1.Text
+    $r2 = New-Object Windows.Forms.Label
+    $r2.Text = 'A ideia. Para falar em vez de digitar, aperte Windows e H.'; $r2.AutoSize = $true
+    $t = New-Object Windows.Forms.TextBox
+    $t.Width = 420; $t.Height = 120; $t.Multiline = $true; $t.AccessibleName = $r2.Text
+    $pri = New-Object Windows.Forms.CheckBox
+    $pri.Text = 'Prioridade: fazer primeiro'; $pri.Width = 420; $pri.Height = 30
+    $ok = Novo-Botao 'Guardar a ideia'
+    $ok.DialogResult = 'OK'
+    $j.Controls[0].Controls.AddRange(@($r1, $app, $r2, $t, $pri, $ok))
+    $j.ActiveControl = $t
+    if ($j.ShowDialog() -ne 'OK' -or -not $t.Text.Trim()) { return }
+    $primeira = ($t.Text.Trim() -split "`n")[0].Trim()
+    if ($primeira.Length -gt 80) { $primeira = $primeira.Substring(0, 80) }
+    $tipo = if ($pri.Checked) { 'Ideia prioritária' } else { 'Ideia' }
+    if (Publicar-Issue "$tipo ($($app.Text.Trim())): $primeira" $t.Text.Trim()) { Avisar 'Ideia enviada.' }
+    else { Avisar 'Guardada no computador. Vai quando houver chave e internet.' }
+}
+
+function Ouvir-Caderno {
+    $ideias = @(Todas-Ideias)
+    $apps = @($ideias | ForEach-Object { $_.App } | Select-Object -Unique)
+    if (-not $apps.Count) { Avisar 'O caderno está vazio.'; return }
+    $i = Escolher-Item 'Ideias de qual app' $apps 'Abrir'
+    if ($i -ge 0) { Mostrar-Ideias @($ideias | Where-Object { $_.App -eq $apps[$i] }) $apps[$i] }
+}
+
+function Buscar-No-Caderno {
+    $termo = Perguntar 'Palavra para procurar no caderno'
+    if (-not $termo) { return }
+    $p = Sem-Acento $termo
+    Mostrar-Ideias @(Todas-Ideias | Where-Object { (Sem-Acento "$($_.Titulo) $($_.Detalhe) $($_.App)").Contains($p) }) 'Achadas'
+}
+
+function Contar-Ideias {
+    $g = @(Todas-Ideias | Group-Object App | Sort-Object Count -Descending)
+    $total = [int]($g | Measure-Object Count -Sum).Sum
+    Avisar (@("Faltam $total ideias.") + @($g | ForEach-Object { "$($_.Name): $($_.Count)." }) -join "`n")
+}
+
+function Priorizar-Ideia {
+    $i = Escolher-Ideia 'Qual ideia vai na frente'
+    if (-not $i) { return }
+    if (Publicar-Issue "Prioridade: $($i.Titulo) ($($i.App))" 'Fazer primeiro.') { Avisar 'Marcada como prioridade.' } else { Avisar 'Guardada. Vai quando houver chave e internet.' }
+}
+
+function Sortear-Ideia {
+    $l = @(Todas-Ideias)
+    if (-not $l.Count) { Avisar 'O caderno está vazio.'; return }
+    $i = $l[(Get-Random -Maximum $l.Count)]
+    Avisar "Sorteada, em $($i.App): $($i.Titulo).`n`n$($i.Detalhe)" 'Warning'
+}
+
+function Lembretes-De-Hoje($lembretes, [string]$hoje) {
+    return @($lembretes | Where-Object { $_.Dia -le $hoje })
+}
+
+# Fala os vencidos e os tira da lista.
+function Falar-Lembretes {
+    $todos = @(Ler-Lista "$Base\lembretes.json")
+    $vencidos = @(Lembretes-De-Hoje $todos (Get-Date -Format 'yyyy-MM-dd'))
+    if (-not $vencidos.Count) { return }
+    Guardar-Lista "$Base\lembretes.json" @($todos | Where-Object { $vencidos -notcontains $_ })
+    Avisar ("Lembrete de ideia:`n" + (($vencidos | ForEach-Object { $_.Titulo }) -join "`n")) 'Warning'
+}
+
+function Lembrar-Ideia {
+    $i = Escolher-Ideia 'Lembrar de qual ideia'
+    if (-not $i) { return }
+    $d = Perguntar 'Em que dia? Escreva dia e mês, por exemplo 5/1.'
+    if ($d -notmatch '^(\d{1,2})/(\d{1,2})$') { if ($d) { Avisar 'Escreva assim: 5/1.' }; return }
+    try { $data = Get-Date -Year (Get-Date).Year -Month ([int]$Matches[2]) -Day ([int]$Matches[1]) } catch { Avisar 'Essa data não existe.'; return }
+    if ($data.Date -lt (Get-Date).Date) { $data = $data.AddYears(1) }
+    Guardar-Lista "$Base\lembretes.json" @(@(Ler-Lista "$Base\lembretes.json") + [pscustomobject]@{ Dia = $data.ToString('yyyy-MM-dd'); Titulo = "$($i.Titulo), em $($i.App)" })
+    Avisar "Vou lembrar em $($data.ToString('dd/MM')), quando o programa for aberto."
+}
+
+function Texto-Do-Relatorio([string]$app, [string]$versao, [string]$houve, [string]$passos, [string]$data) {
+    $l = @("App: $app", "Versão: $(if ($versao) { $versao } else { 'não informada' })", "Data: $data", "O que aconteceu: $houve")
+    if ($passos) { $l += "Como repetir: $passos" }
+    return $l -join "`n"
+}
+
+function Rascunho-De-Relatorio {
+    $app = Perguntar 'Qual app deu problema?'
+    if (-not $app) { return }
+    $versao = Perguntar 'Versão. Pode deixar vazio.'
+    $houve = Perguntar 'O que aconteceu? Para falar, aperte Windows e H.'
+    if (-not $houve) { return }
+    $repetir = Perguntar 'Como repetir? Pode deixar vazio.'
+    $t = Texto-Do-Relatorio $app $versao $houve $repetir (Get-Date -Format 'dd/MM/yyyy HH:mm')
+    [Windows.Forms.Clipboard]::SetText($t)
+    if ((Confirmar "Copiado.`n`n$t`n`nEnviar também como issue? Ela fica visível para quem abrir o repositório.") -and (Publicar-Issue "Erro ($app): $houve" $t)) { Avisar 'Relatório enviado.' }
+    else { Avisar 'Relatório copiado.' }
+}
+
+function Historico-Do-Que-Mudou {
+    $linhas = foreach ($c in @(Chamar-GitHub "commits?sha=$RamoCaderno&per_page=60" | ForEach-Object { $_ })) {
+        $m = (($c.commit.message -split "`n")[0]) -replace '\s*\[skip ci\]', ''
+        if ($m -match '^(caderno|Merge)') { continue }
+        "$(([datetime]$c.commit.author.date).ToLocalTime().ToString('dd/MM')): $m"
+    }
+    if (-not @($linhas).Count) { Avisar 'Não achei mudanças.'; return }
+    [void](Escolher-Item 'O que mudou' @($linhas) 'Fechar')
+}
+
+function Itens-Caderno {
+    @(
+        @('&Nova ideia', { Nova-Ideia }),
+        @('&Ouvir o caderno', { Ouvir-Caderno }),
+        @('&Buscar no caderno', { Buscar-No-Caderno }),
+        @('&Quantas ideias faltam', { Contar-Ideias }),
+        @('&Marcar prioridade', { Priorizar-Ideia }),
+        @('&Lembrar de uma ideia', { Lembrar-Ideia }),
+        @('&Rascunho de relatório', { Rascunho-De-Relatorio }),
+        @('&Histórico do que mudou', { Historico-Do-Que-Mudou }),
+        @('&Sortear uma ideia', { Sortear-Ideia }),
+        @('Configurar a &chave do GitHub', { Configurar-Chave }))
+}
+
+function Grupo-Caderno { Abrir-Grupo 'Caderno' (Itens-Caderno); Enviar-Pendentes }
+
 # ---------- Manual, busca de comando e favoritos ----------
 
 $Manual = @{
+    'Nova ideia' = 'Anota uma ideia. Ela vira uma issue no GitHub.'
+    'Ouvir o caderno' = 'Lê as ideias por app.'
+    'Configurar a chave do GitHub' = 'Guarda neste computador uma chave que só abre issues.'
+    'Rascunho de relatório' = 'Pergunta o que houve e copia um relatório organizado.'
     'Quem usa a memória' = 'Lista os apps que mais ocupam a RAM agora.'
     'Ligar o Shizuku' = 'Sobe o Shizuku pelo PC depois que o celular reinicia.'
     'Dar poder ao MacroDroid' = 'Permite ao MacroDroid mudar ajustes protegidos.'
@@ -3532,7 +3776,7 @@ function Itens-Ajuda {
 # Todos os comandos dos grupos, sem repetir.
 function Todos-Comandos {
     $vistos = @{}
-    foreach ($grupo in @(@('Arquivos', (Itens-Arquivos)), @('Apps', (Itens-Apps)), @('Celular', (Itens-Celular)), @('Filha', (Itens-Filha)), @('Argus', (Itens-Argus)), @('Técnico', (Itens-Tecnico)), @('Ajustes', (Itens-Ajuda)))) {
+    foreach ($grupo in @(@('Arquivos', (Itens-Arquivos)), @('Apps', (Itens-Apps)), @('Celular', (Itens-Celular)), @('Filha', (Itens-Filha)), @('Argus', (Itens-Argus)), @('Técnico', (Itens-Tecnico)), @('Caderno', (Itens-Caderno)), @('Ajustes', (Itens-Ajuda)))) {
         foreach ($par in $grupo[1]) {
             $nome = Sem-E $par[0]
             if ($vistos.ContainsKey($nome)) { continue }
@@ -3712,6 +3956,7 @@ try {
             @('&Filha', { Grupo-Filha }),
             @('Ar&gus', { Grupo-Argus }),
             @('&Técnico', { Grupo-Tecnico }),
+            @('Ca&derno', { Grupo-Caderno }),
             @('Procurar um c&omando', { Procurar-Comando }),
             @('A&justes', { Tela-De-Ajustes }),
             @('Parea&r o celular', { Parear }),
@@ -3728,6 +3973,7 @@ try {
     $j.Controls[0].Controls.Add($script:Status)
     $j.Ajuda = 'Setas ou Tab passam pelos botões. Alt com a letra sublinhada escolhe. Backspace ou Escape voltam ao início. F1 explica o botão onde você está.'
     Montar-Favoritos
+    $j.Add_Shown({ try { Falar-Lembretes } catch { } })
     if (Precisa-Vigiar) { Ligar-Avisos }
     if ((Ler-Ajustes).ResumoAoAbrir) {
         $j.Add_Shown({ try {

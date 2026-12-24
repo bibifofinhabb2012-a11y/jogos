@@ -121,6 +121,10 @@ Igual 'memória' (($mem | ForEach-Object { "$($_.Pacote)=$($_.KB)" }) -join ';')
 Igual 'isentos' ((Ler-Isentos "system-excidle,a.b,1000`nuser,c.d,10200`n") -join ',') 'c.d'
 $c = Ler-Calor "Thermal Status: 1`n Temperature{mValue=38.5, mType=3, mName=skin, mStatus=0}"
 Igual 'calor' "$($c.Estado) $($c.Pele -gt 38)" '1 True'
+$cad = @(Ler-Caderno "# C`n## Para fazer`n### Orfeu`n- **Um** (data)`n  - detalhe`n### Poco Wifi`n- Implementadas`n- **Dois**`n## Feitas`n- **Três**`n")
+Igual 'caderno' (($cad | ForEach-Object { "$($_.App)/$($_.Titulo)/$($_.Detalhe)" }) -join ';') 'Orfeu/Um/detalhe;Poco Wifi/Dois/'
+Igual 'lembrete' @(Lembretes-De-Hoje @([pscustomobject]@{ Dia = '2026-12-20' }, [pscustomobject]@{ Dia = '2027-01-05' }) '2026-12-24').Count 1
+Igual 'relatório' ((Texto-Do-Relatorio 'x' '' 'caiu' '' '24/12') -replace "`n", ';') 'App: x;Versão: não informada;Data: 24/12;O que aconteceu: caiu'
 # Toda função chamada pelo programa existe (pega erro de digitação).
 $erros = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($codigo, [ref]$null, [ref]$erros)

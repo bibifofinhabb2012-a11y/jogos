@@ -2725,8 +2725,11 @@ function Pacotes-De([string]$texto) { return @($texto -split "`n" | ForEach-Obje
 function Apps-De-Fabrica {
     $a = Aparelho-Ou-Aviso
     if (-not $a) { return }
-    $tem = @(Pacotes-De (Sh $a 'pm list packages --user 0'))
-    $fora = @(Pacotes-De (Sh $a 'pm list packages -d --user 0'))
+    # -u inclui os que foram tirados deste usuário; sistema são os que dá para devolver depois.
+    $tem = @(Pacotes-De (Sh $a 'pm list packages -u --user 0'))
+    $instalados = @(Pacotes-De (Sh $a 'pm list packages --user 0'))
+    $sistema = @(Pacotes-De (Sh $a 'pm list packages -u -s --user 0'))
+    $fora = @(Pacotes-De (Sh $a 'pm list packages -d --user 0')) + @($tem | Where-Object { $instalados -notcontains $_ })
     $lista = @($DeFabrica.Keys | Where-Object { $tem -contains $_ })
     if (-not $lista.Count) { Avisar 'Nenhum dos apps de fábrica conhecidos está no celular.'; return }
     $n = Marcar-Itens 'Marcado fica desligado' @($lista | ForEach-Object { $DeFabrica[$_] }) ([bool[]]@($lista | ForEach-Object { $fora -contains $_ })) 'Aplicar'
@@ -2736,8 +2739,17 @@ function Apps-De-Fabrica {
         $p = $lista[$k]
         $quer = $n -contains $k
         if ($quer -eq ($fora -contains $p)) { continue }
-        if ($quer) { if ((Sh $a "pm disable-user --user 0 $p 2>&1") -match 'new state: disabled') { $desligados++ } else { $falhas += $DeFabrica[$p] } }
-        else { if ((Sh $a "pm enable --user 0 $p 2>&1") -match 'new state: (enabled|default)') { $religados++ } else { $falhas += $DeFabrica[$p] } }
+        if ($quer) {
+            $foi = (Sh $a "pm disable-user --user 0 $p 2>&1") -match 'new state: disabled'
+            # O HyperOS não deixa desligar os apps da Xiaomi: tira só deste usuário, o que se desfaz aqui mesmo.
+            # Só app de sistema, porque o APK continua no celular.
+            if (-not $foi -and $sistema -contains $p) { $foi = (Sh $a "pm uninstall -k --user 0 $p 2>&1") -match 'Success' }
+            if ($foi) { $desligados++ } else { $falhas += $DeFabrica[$p] }
+        }
+        else {
+            if ($instalados -notcontains $p) { [void](Sh $a "cmd package install-existing --user 0 $p 2>&1") }
+            if ((Sh $a "pm enable --user 0 $p 2>&1") -match 'new state: (enabled|default)') { $religados++ } else { $falhas += $DeFabrica[$p] }
+        }
     }
     $t = "Desligados: $desligados. Religados: $religados."
     if ($falhas.Count) { Avisar "$t`nO celular não deixou: $($falhas -join ', ')" 'Warning' } else { Avisar $t }

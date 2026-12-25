@@ -11,6 +11,7 @@
 Versão 0.1 pronta na branch. Ainda não compilada na main (sem APK assinado nem atualização automática). APK de teste, de depuração, entregue na conversa: desinstalar antes de instalar o oficial.
 Conferido com o driver do CHIRP nas quatro famílias (leitura e canais). NÃO testado: rádio real, cabo real, TalkBack, NVDA, gravação aceita pelo aparelho.
 Teste real no PC (25/12/2026): LEITURA OK num UV-5R clássico, firmware N5R2407BFB297, cabo CH340 (precisou do driver da WCH). Falta testar gravação no rádio.
+Gravação no rádio real (25/12/2026): falhou na saudação depois da leitura (0 de 1 byte). Agora o app espera 3 s, insiste 3 vezes e diz a etapa (antes, no meio ou na conferência). Aguarda novo teste.
 Novo (25/12/2026), só família clássica: tela de ajustes (web/ajustes.js, posições conferidas com o CHIRP), rádio virtual com teclado (web/virtual.js), demonstração sem aparelho e, no PC, ouvir pela entrada de áudio (web/extras.js). Nada disso testado no rádio real nem com NVDA. Famílias novas não têm ajustes ainda.
 Novo: Revisar o rádio, canais prontos (só escuta) e Arrumar canais (web/canais.js). Conferido com o backup real do rádio (leitura coerente); não testado no aparelho nem com NVDA.
 Clássico: VHF pode começar em 118 (pedido do dono, só escuta); abaixo de 136 o app desliga a transmissão em VHF e os canais entram só escuta. Não testado no rádio se ele sintoniza e obedece.

@@ -233,6 +233,16 @@
 
   const igual = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
+  // Logo depois de uma leitura o rádio pode ainda estar ocupado e ignorar a saudação: espera e insiste.
+  async function insistir(fn) {
+    for (let vez = 1; ; vez++) {
+      await espera(3000);
+      try { return await fn(); }
+      catch (e) { if (vez === 3 || !(e instanceof ErroRadio) || e instanceof Invalido) throw e; }
+    }
+  }
+  const naEtapa = (etapa, e) => (e instanceof ErroRadio ? new ErroRadio(`${etapa} ${e.message}`) : e);
+
   // Grava "novo" no rádio. Lê o rádio antes (é o backup do instante) e confere depois relendo.
   async function gravar(porta, novo, progresso, aoLer) {
     const p = progresso || (() => {});
@@ -242,19 +252,23 @@
     const atual = await ler(porta, tipo, (n) => p(n, 'Lendo o rádio antes de gravar'));
     if (atual.familia !== novo.familia) throw new ErroRadio('O rádio ligado não é do mesmo tipo do que foi lido.');
     if (aoLer) aoLer(atual); // backup salvo ANTES de gravar qualquer byte
-    let mudados = 0;
-    await espera(500);
+    let mudados = 0, enviados = 0;
     try {
       if (novo.familia === 'classico') {
         if (atual.versao !== novo.versao) throw new ErroRadio(`O rádio ligado tem outro firmware (${atual.versao}, e não ${novo.versao}). Leia o rádio de novo antes de gravar.`);
         const lista = blocosGravaveis(atual).filter(([, i]) => !igual(atual.imagem.slice(i, i + 16), novo.imagem.slice(i, i + 16)));
         mudados = lista.length;
         if (mudados) {
-          await porta.abrir(9600);
-          await identificarClassico(porta);
+          p(0, 'Esperando o rádio ficar pronto para gravar');
+          await insistir(async () => {
+            await porta.fechar();
+            await porta.abrir(9600);
+            return identificarClassico(porta);
+          });
           for (let k = 0; k < lista.length; k++) {
             const [end, i] = lista[k];
             await enviarBlocoClassico(porta, end, novo.imagem.slice(i, i + 16));
+            enviados++;
             p(Math.round((k + 1) * 100 / mudados), 'Gravando. Não desligue o rádio');
           }
         }
@@ -265,15 +279,19 @@
         if (!igual(atual.imagem, junto.imagem)) {
           mudados = 1;
           novo = junto;
+          await espera(3000);
           await enviarNovo(porta, junto, (n) => p(n, 'Gravando. Não desligue o rádio'));
         }
       }
+    } catch (e) {
+      throw naEtapa(enviados ? `Parei no meio da gravação, com ${enviados} blocos enviados. Desligue e ligue o rádio e grave de novo.` : 'Li o rádio, mas falhou na hora de gravar. Desligue e ligue o rádio e tente de novo.', e);
     } finally {
       await porta.fechar();
     }
     if (!mudados) return { mudou: false, anterior: atual };
-    await espera(2000);
-    const depois = await ler(porta, tipo, (n) => p(n, 'Conferindo o que foi gravado'));
+    let depois;
+    try { depois = await insistir(() => ler(porta, tipo, (n) => p(n, 'Conferindo o que foi gravado'))); }
+    catch (e) { throw naEtapa('A gravação foi enviada, mas não consegui conferir. Desligue e ligue o rádio e leia de novo para ver se valeu.', e); }
     const difere = novo.familia === 'classico'
       ? blocosGravaveis(atual).some(([, i]) => !igual(depois.imagem.slice(i, i + 16), novo.imagem.slice(i, i + 16)))
       : !igual(depois.imagem.slice(0, 0x8000), novo.imagem.slice(0, 0x8000));

@@ -31,6 +31,17 @@ async function testarAjustes() {
   assert.deepStrictEqual(radio.mem.slice(0x1F00, 0x2000), antes.slice(0x1F00, 0x2000));
   await assert.rejects(Radio.gravar(porta, Ajustes.demonstracao()), /demonstração/);
 
+  // rádio ocupado depois de ler: ignora as primeiras tentativas de abrir a sessão de gravação
+  const r2 = novoRadio('classico'), normal = novaPorta(r2);
+  let aberturas = 0, surdo = false;
+  const ocupada = { ...normal,
+    abrir: async (b) => { aberturas++; surdo = aberturas === 2 || aberturas === 3; await normal.abrir(b); },
+    escrever: async (u) => { if (!surdo) await normal.escrever(u); } };
+  const d2 = await Radio.ler(normal, 'classico');
+  Ajustes.porId.squelch.por(d2, 5);
+  assert((await Radio.gravar(ocupada, d2)).mudou);
+  assert(aberturas > 3);
+
   const demo = Ajustes.demonstracao(), v = Virtual.criar(() => demo);
   const teclas = (...t) => t.map((x) => v.tecla(x)).pop();
   assert.match(v.visor(), /canal 0, SIMPLEX/);

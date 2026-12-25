@@ -152,6 +152,8 @@ $ProgressPreference = 'SilentlyContinue'
 $script:saida = "$PSScriptRoot\saida.txt"
 function Set-Clipboard { param([Parameter(ValueFromPipeline)]$Value) process { "$Value" | Out-File $script:saida -Append -Encoding utf8 } }
 function clip { $input | Out-File $script:saida -Append -Encoding utf8 }
+# O winget escreve em UTF-8; sem isto os acentos chegam quebrados.
+if ((Get-Content "$PSScriptRoot\comando.ps1" -Raw) -match '\bwinget\b') { [Console]::OutputEncoding = [Text.Encoding]::UTF8 }
 $Error.Clear()
 try { & "$PSScriptRoot\comando.ps1" *>&1 | Out-File $script:saida -Append -Encoding utf8 -Width 300 }
 catch { "ERRO: $($_.Exception.Message)" | Out-File $script:saida -Append -Encoding utf8 }
@@ -410,6 +412,23 @@ cmd.exe /c rmdir /s /q "$antigo"
 if (Test-Path -LiteralPath $antigo) { 'Não consegui apagar tudo. Feche o programa que usa a pasta e tente de novo.' } else { 'Cópia antiga apagada.' }
 '@
 
+# Um programa por linha, sem tabela: o leitor de tela lê nome e versão direto.
+$CmdInstalados = @'
+$chaves = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+$l = @(Get-ItemProperty $chaves -ErrorAction Ignore | Where-Object { $_.DisplayName -and -not $_.SystemComponent } | Sort-Object DisplayName -Unique)
+"$($l.Count) programas instalados. Os da loja do Windows não entram."
+$l | ForEach-Object { "$($_.DisplayName), versão $($_.DisplayVersion)" }
+'@
+
+# A tabela do winget vira uma linha por programa, com as colunas separadas por vírgula.
+$CmdAtualizacoes = @'
+winget upgrade --accept-source-agreements | ForEach-Object {
+    $l = "$_".Trim()
+    if ($l.Length -gt 3 -and $l -notmatch '^[-\\|/ ]+$' -and $l -match '\w') { $l -replace '\s{2,}', ', ' }
+}
+$global:LASTEXITCODE = 0
+'@
+
 # Motivo para não mover, ou nada. Pastas do sistema e as principais do usuário quebram o Windows.
 function Proibida($p) {
     $p = $p.TrimEnd('\')
@@ -509,8 +528,8 @@ function Desinstalar($nome) {
 }
 function Menu-Programas {
     Menu-De 'Programas' @(
-        @('Ver instalados', { Nova-Tarefa 'Programas instalados' 'winget list --accept-source-agreements' }),
-        @('Ver o que tem atualização', { Nova-Tarefa 'Ver atualizações' 'winget upgrade --accept-source-agreements' }),
+        @('Ver instalados', { Nova-Tarefa 'Programas instalados' $CmdInstalados }),
+        @('Ver o que tem atualização', { Nova-Tarefa 'Ver atualizações' $CmdAtualizacoes }),
         @('Atualizar tudo', { if (Perguntar 'Atualizar todos os programas? Feche o que estiver aberto. O Windows pode pedir permissão.') { Nova-Tarefa 'Atualizar programas' 'winget upgrade --all --silent --accept-source-agreements --accept-package-agreements' } }),
         @('Desinstalar um programa', { Desinstalar-Programa }),
         @('Abrir a tela de aplicativos do Windows', { Start-Process 'ms-settings:appsfeatures' })

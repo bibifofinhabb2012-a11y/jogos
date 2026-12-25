@@ -21,5 +21,7 @@ Também sem teste: TalkBack liga/desliga, modo filha, liberar espaço, devolver 
 Os botões "Enviar arquivos" e "Trazer arquivos novos" saíram (o explorador cobre; "Enviar para" do Windows continua).
 Fora: espiar arquivo sem trazer, celular como unidade no Explorador, foto por IA, voz no PC, internet no modo noite, dados internos de apps.
 
+Menus reorganizados (25/12, sintaxe e testar.ps1 ok, sem teste no Windows), valendo sobre os nomes de grupo acima: Arquivos, Apps, Celular, Emprestar (junta Filha, visita e bloqueios), Saúde e espaço, Testes (com o Argus), Ideias.
+
 ## Próximo Passo
 Testar no PC: abrir a janela, voz do NVDA, explorador e atalhos; mandar o erro que aparecer.

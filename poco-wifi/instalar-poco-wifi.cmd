@@ -1589,27 +1589,58 @@ function Modo-Noite {
     Avisar 'Modo noite ligado: não perturbe e brilho baixo. Aperte de novo para voltar.'
 }
 
-function Modo-Filha {
+function Emprestar-Celular {
     $a = Aparelho-Ou-Aviso
     if (-not $a) { return }
-    if (-not (Confirmar 'Entregar o celular: desligar o TalkBack, bloquear anúncios e pôr o volume no meio?')) { return }
-    $vol = Ler-Volume (Sh $a 'cmd media_session volume --stream 3 --get')
-    Set-Content -LiteralPath "$Base\filha.txt" @($(if (Talkback-Ligado $a) { '1' } else { '0' }), $(if ($vol) { "$($vol[0])" } else { '' }))
-    $erros = @((Definir-Talkback $a $false), (Definir-Anuncios $a $true)) | Where-Object { $_ }
-    if ($vol) { [void](Sh $a "cmd media_session volume --stream 3 --set $([int]($vol[1] / 2))") }
-    if ($erros) { Avisar ($erros -join "`n") 'Warning' } else { Avisar 'Pronto para entregar. Depois use Pegar de volta.' }
+    $opcoes = @('Desligar o TalkBack', 'Bloquear anúncios', 'Volume no meio', 'Bloquear bancos e lojas', 'Bloquear galeria, mensagens e redes sociais')
+    $antes = @(Ler-Lista "$Base\emprestar.json")
+    if (-not $antes.Count) { $antes = @($opcoes[0..3]) }
+    $n = Marcar-Itens 'O que fazer antes de emprestar' $opcoes ([bool[]]@($opcoes | ForEach-Object { $antes -contains $_ })) 'Emprestar'
+    if ($null -eq $n -or -not $n.Count) { return }
+    Guardar-Lista "$Base\emprestar.json" @($n | ForEach-Object { $opcoes[$_] })
+    # Os bloqueios vêm antes: mostram a lista dos apps para conferir, ainda com o TalkBack ligado.
+    if ($n -contains 4) {
+        $padrao = if ($n -contains 3) { { param($p) (Parece-Banco-Ou-Loja $p) -or (Parece-Particular $p) } } else { { param($p) Parece-Particular $p } }
+        Bloquear-Apps "$Base\visita.json" $padrao 'Quais apps bloquear?'
+    }
+    elseif ($n -contains 3) { Bloquear-Apps }
+    # Emprestar duas vezes sem pegar de volta não pode perder o estado original.
+    $v = @('0', '', '0')
+    if (Test-Path -LiteralPath "$Base\filha.txt") { $v = @(Get-Content -LiteralPath "$Base\filha.txt") + @('', '', '') }
+    $erros = @()
+    if ($n -contains 0) {
+        if (Talkback-Ligado $a) { $v[0] = '1' }
+        $erros += Definir-Talkback $a $false
+    }
+    if ($n -contains 1) {
+        $ja = (Sh $a 'settings get global private_dns_specifier') -match 'adguard' -and (Sh $a 'settings get global private_dns_mode') -match 'hostname'
+        if (-not $ja) { $v[2] = '1'; $erros += Definir-Anuncios $a $true }
+    }
+    if ($n -contains 2) {
+        $vol = Ler-Volume (Sh $a 'cmd media_session volume --stream 3 --get')
+        if ($vol) {
+            if (-not $v[1]) { $v[1] = "$($vol[0])" }
+            [void](Sh $a "cmd media_session volume --stream 3 --set $([int]($vol[1] / 2))")
+        }
+    }
+    Set-Content -LiteralPath "$Base\filha.txt" @($v[0], $v[1], $v[2])
+    $erros = @($erros | Where-Object { $_ })
+    if ($erros.Count) { Avisar ($erros -join "`n") 'Warning' } else { Avisar 'Pronto para emprestar. Depois use Pegar de volta.' }
 }
 
 function Pegar-De-Volta {
     $a = Aparelho-Ou-Aviso
     if (-not $a) { return }
-    $v = @('1', '')
-    if (Test-Path -LiteralPath "$Base\filha.txt") { $v = @(Get-Content -LiteralPath "$Base\filha.txt") }
+    # Sem registro do empréstimo, o seguro é religar o TalkBack.
+    $v = @('1', '', '0')
+    if (Test-Path -LiteralPath "$Base\filha.txt") { $v = @(Get-Content -LiteralPath "$Base\filha.txt") + @('', '', '') }
     $erros = @()
     if ($v[0] -eq '1') { $erros += Definir-Talkback $a $true }
-    $erros += Definir-Anuncios $a $false
+    if ($v[2] -eq '1') { $erros += Definir-Anuncios $a $false }
     if ($v[1]) { [void](Sh $a "cmd media_session volume --stream 3 --set $($v[1])") }
     $erros = @($erros | Where-Object { $_ })
+    if (-not $erros.Count) { Remove-Item -LiteralPath "$Base\filha.txt" -Force -ErrorAction SilentlyContinue }
+    if (@(Ler-Lista "$Base\bloqueados.json").Count) { Liberar-Apps }
     if ($erros.Count) { Avisar ($erros -join "`n") 'Warning' } else { Avisar 'De volta como estava.' }
 }
 
@@ -1961,17 +1992,34 @@ function Itens-Arquivos {
     @(
         @('&Passear pelo celular', { Explorar }),
         @('Procurar &no celular', { Procurar-No-Celular }),
-        @('&Maiores arquivos', { Maiores-Arquivos }),
-        @('Limpar arquivos repeti&dos', { Limpar-Repetidos }),
-        @('Música: mandar um álbu&m', { Musica-Por-Pasta }),
         @('Sincroni&zar pasta', { Sincronizar-Agora }),
-        @('Mandar te&xto ou link', { Mandar-Texto }),
         @('&Caixa de entrada', { Caixa-De-Entrada }),
-        @('&Liberar espaço com segurança', { Liberar-Espaco }),
-        @('Mostrar o armazenamento ao assis&tente', { Relatorio-Do-Armazenamento }),
+        @('Mandar te&xto ou link', { Mandar-Texto }),
+        @('Música: mandar um álbu&m', { Musica-Por-Pasta }),
         @('Mandar to&que ou alarme', { Mandar-Toque }),
         @('&Salvar tudo (antes de atualizar ou trocar)', { Salvar-Tudo }),
         @('De&volver tudo para o celular', { Devolver-Tudo }))
+}
+
+function Instalar-Do-Computador {
+    $f = @(Escolher-Arquivos 'APK para instalar' 'Aplicativo Android|*.apk')
+    if (-not $f.Count) { return }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $linhas = foreach ($apk in $f) { $e = Instalar-Arquivo $a $apk; "$(Split-Path $apk -Leaf): $(if ($e) { $e } else { 'instalado.' })" }
+    Avisar ($linhas -join "`n")
+}
+
+# Um botão só: primeiro pergunta de onde vem o app.
+function Instalar-Um-App {
+    $i = Escolher-Item 'Instalar de onde?' @('Do repositório', 'Um APK do computador', 'De um link', 'Uma versão guardada', 'Avançado, um APK com opções') 'Continuar'
+    switch ($i) {
+        0 { Instalar-Do-Repo }
+        1 { Instalar-Do-Computador }
+        2 { Instalar-De-Link }
+        3 { Instalar-Versao-Guardada }
+        4 { Instalar-Avancado }
+    }
 }
 
 function Grupo-Apps { Abrir-Grupo 'Apps' (Itens-Apps) }
@@ -1979,25 +2027,15 @@ function Grupo-Apps { Abrir-Grupo 'Apps' (Itens-Apps) }
 function Itens-Apps {
     @(
         @('&Atualizar meus apps', { Atualizar-Apps }),
-        @('Instalação a&vançada', { Instalar-Avancado }),
-        @('Instalar de um &link', { Instalar-De-Link }),
-        @('Desinstalar &mantendo os dados', { Desinstalar-Mantendo }),
-        @('Apps de fá&brica', { Apps-De-Fabrica }),
-        @('&Instalar um app do repositório', { Instalar-Do-Repo }),
-        @('Instalar um APK do &computador', {
-                $f = @(Escolher-Arquivos 'APK para instalar' 'Aplicativo Android|*.apk')
-                if (-not $f.Count) { return }
-                $a = Aparelho-Ou-Aviso
-                if (-not $a) { return }
-                $linhas = foreach ($apk in $f) { $e = Instalar-Arquivo $a $apk; "$(Split-Path $apk -Leaf): $(if ($e) { $e } else { 'instalado.' })" }
-                Avisar ($linhas -join "`n")
-            }),
+        @('&Instalar um app', { Instalar-Um-App }),
         @('Apps, permissões e &faxina', { Faxina }),
-        @('&Testar um app meu', { Testar-App }),
-        @('Relatório de erro &dos apps', { Relatorio-De-Erro }),
+        @('Desinstalar &mantendo os dados', { Desinstalar-Mantendo }),
         @('&Guardar APKs', { Guardar-Meus-Apks }),
-        @('Instalar &versão guardada', { Instalar-Versao-Guardada }),
-        @('Limpar cac&he', { Limpar-Cache }))
+        @('Apps de fá&brica', { Apps-De-Fabrica }),
+        @('&Proteger apps da economia de bateria', { Proteger-Apps }),
+        @('A&celerar a abertura dos apps', { Acelerar-Apps }),
+        @('Ligar o &Shizuku', { Ligar-Shizuku }),
+        @('Dar poder ao Macro&Droid', { Dar-Poder-Macrodroid }))
 }
 
 function Grupo-Celular { Abrir-Grupo 'Celular' (Itens-Celular) }
@@ -2006,50 +2044,73 @@ function Itens-Celular {
     @(
         @('Ligar ou desligar o &TalkBack', { Alternar-Talkback }),
         @('&O que está aberto agora', { Aberto-Agora }),
-        @('Reca&do falado', { Recado-Falado }),
         @('Ver &notificações', { Ver-Notificacoes }),
         @('Código de verificação', { Codigo-De-Verificacao }),
         @('Copiar do celular para o PC', { Receber-Copiado }),
-        @('Rotinas', { Rotinas }),
-        @('Relatório da semana', { Relatorio-Da-Semana }),
+        @('Reca&do falado', { Recado-Falado }),
+        @('Recado com a minha &voz', { Recado-Com-Voz }),
+        @('Enviar número para o celular', { Ligar-Ou-Conversar }),
         @('Contro&lar pelo teclado', { Controlar }),
         @('&Achar o celular', { Achar-Celular }),
-        @('Ajustes rápi&dos', { Ajustes-Rapidos }),
-        @('Modo n&oite', { Modo-Noite }),
-        @('Bloquear ou liberar anúncios', { Alternar-Anuncios }),
         @('&Música e volume', { Musica }),
         @('Criar alar&me', { Criar-Alarme }),
         @('Criar tempori&zador', { Criar-Timer }),
-        @('Enviar número para o celular', { Ligar-Ou-Conversar }),
         @('Capturar a tela', { Capturar-Tela }),
         @('Gra&var a tela', { Gravar-Tela }),
         @('Ou&vir o microfone', { Ouvir-Microfone }),
         @('Ver a câmera', { Ver-Camera }),
-        @('Diagnóstico do celula&r', { Diagnostico }),
-        @('&Histórico de saúde', { Ver-Historico }),
-        @('&Ficha do aparelho', { Ficha }),
-        @('Desfa&zer mudanças', { Desfazer }),
-        @('Esco&lher celular', { Escolher-Celular }),
+        @('Ajustes rápi&dos', { Ajustes-Rapidos }),
+        @('Modo n&oite', { Modo-Noite }),
+        @('Taxa da t&ela', { Taxa-Da-Tela }),
+        @('Bloquear ou liberar an&úncios', { Alternar-Anuncios }),
+        @('&Rotinas', { Rotinas }),
         @('Segundo Espaço', { Segundo-Espaco }),
-        @('Quem gastou bateria', { Quem-Gastou }),
-        @('Animações do celular', { Animacoes }))
+        @('Esco&lher celular', { Escolher-Celular }),
+        @('Desfa&zer mudanças', { Desfazer }))
 }
 
-function Grupo-Filha { Abrir-Grupo 'Filha' (Itens-Filha) }
+function Grupo-Emprestar { Abrir-Grupo 'Emprestar' (Itens-Emprestar) }
 
-function Itens-Filha {
+function Itens-Emprestar {
     @(
-        @('&Recado falado', { Recado-Falado }),
-        @('Recado com a minha &voz', { Recado-Com-Voz }),
-        @('Modo v&isita', { Modo-Visita }),
-        @('&Entregar o celular', { Modo-Filha }),
-        @('Bloquear bancos e lo&jas', { Bloquear-Apps }),
-        @('Liberar apps blo&queados', { Liberar-Apps }),
+        @('&Emprestar o celular', { Emprestar-Celular }),
         @('&Pegar de volta', { Pegar-De-Volta }),
         @('&Hora de parar', { Hora-De-Parar }),
-        @('&Tempo de tela', { Tempo-De-Tela }),
-        @('Ligar ou desligar o Talk&Back', { Alternar-Talkback }),
-        @('Bloquear ou liberar &anúncios', { Alternar-Anuncios }))
+        @('&Tempo de tela', { Tempo-De-Tela }))
+}
+
+function Grupo-Saude { Abrir-Grupo 'Saúde e espaço' (Itens-Saude) }
+
+function Itens-Saude {
+    @(
+        @('&Diagnóstico do celular', { Diagnostico }),
+        @('&Relatório da semana', { Relatorio-Da-Semana }),
+        @('&Histórico de saúde', { Ver-Historico }),
+        @('&Ficha do aparelho', { Ficha }),
+        @('Quem usa a &memória', { Quem-Usa-Memoria }),
+        @('Quem gastou &bateria', { Quem-Gastou }),
+        @('&Calor do celular', { Temperatura-Agora }),
+        @('&Liberar espaço com segurança', { Liberar-Espaco }),
+        @('Ma&iores arquivos', { Maiores-Arquivos }),
+        @('Limpar arquivos repeti&dos', { Limpar-Repetidos }),
+        @('Limpar cac&he', { Limpar-Cache }),
+        @('Mostrar o armazenamento ao assis&tente', { Relatorio-Do-Armazenamento }))
+}
+
+function Grupo-Testes { Abrir-Grupo 'Testes' (Itens-Testes) }
+
+function Itens-Testes {
+    @(
+        @('&Testar um app meu', { Testar-App }),
+        @('Relatório de erro &dos apps', { Relatorio-De-Erro }),
+        @('&Gravar o diário de um app', { Gravar-Diario }),
+        @('&Rascunho de relatório', { Rascunho-De-Relatorio }),
+        @('Argus: &ver e tocar na tela', { Ver-Pelo-Argus }),
+        @('Argus: &começar teste de um app', { Comecar-Teste }),
+        @('Argus: &marcar um problema', { Marcar-Problema }),
+        @('Argus: t&erminar o teste e trazer o relatório', { Terminar-Teste }),
+        @('Argus: trazer o ú&ltimo relatório', { Ultimo-Relatorio }),
+        @('Argus: desli&gar', { Desligar-Argus }))
 }
 
 # ---------- Passear pelo celular, busca, sincronia e Segundo Espaço ----------
@@ -2632,9 +2693,7 @@ function Ler-Lista([string]$arquivo) {
 
 function Guardar-Lista([string]$arquivo, $itens) { ConvertTo-Json -InputObject @($itens) -Depth 5 | Set-Content -LiteralPath $arquivo -Encoding UTF8 }
 
-function Modo-Visita {
-    Bloquear-Apps "$Base\visita.json" { param($p) (Parece-Banco-Ou-Loja $p) -or $p -match 'gallery|apps\.photos|whatsapp|telegram|messaging|\.mms|\.orca|instagram|\.gm$' } 'Bloquear para a visita'
-}
+function Parece-Particular([string]$pacote) { return $pacote -match 'gallery|apps\.photos|whatsapp|telegram|messaging|\.mms|\.orca|instagram|\.gm$' }
 
 function Bloquear-Apps([string]$arquivo = "$Base\escolhidos.json", [scriptblock]$padrao = { param($p) Parece-Banco-Ou-Loja $p }, [string]$titulo = 'Quais apps bloquear?') {
     $a = Aparelho-Ou-Aviso
@@ -2655,7 +2714,7 @@ function Bloquear-Apps([string]$arquivo = "$Base\escolhidos.json", [scriptblock]
     foreach ($p in $quais) { if ((Sh $a "pm suspend --user 0 $p 2>&1") -match 'suspended state: true') { $foram += $p } }
     Guardar-Lista "$Base\bloqueados.json" @(@(Ler-Lista "$Base\bloqueados.json") + $foram | Select-Object -Unique)
     if ($foram.Count -lt $quais.Count) { Avisar "Bloqueados: $($foram.Count) de $($quais.Count). O celular não deixou os outros." 'Warning' }
-    else { Avisar "Bloqueados: $($foram.Count) apps. Use Liberar quando pegar o celular de volta." }
+    else { Avisar "Bloqueados: $($foram.Count) apps. Use Pegar de volta para liberar." }
 }
 
 function Liberar-Apps {
@@ -2766,19 +2825,6 @@ function Apps-De-Fabrica {
     }
     [Windows.Forms.Clipboard]::SetText((@('Apps de fábrica, versão 2', $t) + $estado + $motivos) -join "`r`n")
     Avisar "$t`nRelatório copiado: cole na conversa com o assistente." $(if ($falhas.Count) { 'Warning' } else { 'Information' })
-}
-
-function Animacoes {
-    $a = Aparelho-Ou-Aviso
-    if (-not $a) { return }
-    $n = Escolher-Item 'Animações do celular' @('Desligadas, o mais rápido', 'Curtas', 'Normais') 'Aplicar'
-    if ($n -lt 0) { return }
-    $valor = @('0', '0.5', '1')[$n]
-    foreach ($k in 'window_animation_scale', 'transition_animation_scale', 'animator_duration_scale') {
-        $e = Definir-Config $a 'global' $k $valor "Animações do celular ($k)"
-        if ($e) { Avisar $e 'Warning'; return }
-    }
-    Avisar 'Animações ajustadas.'
 }
 
 # ---------- Avisos do celular no PC ----------
@@ -3176,7 +3222,7 @@ function Rotinas {
 
 # ---------- Cópia da configuração ----------
 
-$DaConfiguracao = 'ajustes.json', 'contatos.json', 'rotinas.json', 'favoritos.json', 'pastas.json', 'escolhidos.json', 'visita.json', 'bloqueados.json', 'preferido.txt', 'limite.txt', 'semana.json', 'sincronia.json'
+$DaConfiguracao = 'ajustes.json', 'contatos.json', 'rotinas.json', 'favoritos.json', 'emprestar.json', 'pastas.json', 'escolhidos.json', 'visita.json', 'bloqueados.json', 'preferido.txt', 'limite.txt', 'semana.json', 'sincronia.json'
 
 function Guardar-Configuracao {
     $itens = @($DaConfiguracao | ForEach-Object { "$Base\$_" } | Where-Object { Test-Path -LiteralPath $_ })
@@ -3402,18 +3448,6 @@ function Ultimo-Relatorio {
     if ($pasta) { Trazer-Relatorio $a ($pasta -replace '^pasta=', '') } else { Avisar 'Ainda não há relatório.' }
 }
 
-function Itens-Argus {
-    @(
-        @('&Ver e tocar na tela', { Ver-Pelo-Argus }),
-        @('&Começar teste de um app', { Comecar-Teste }),
-        @('&Marcar um problema', { Marcar-Problema }),
-        @('&Terminar o teste e trazer o relatório', { Terminar-Teste }),
-        @('Trazer o ú&ltimo relatório', { Ultimo-Relatorio }),
-        @('&Desligar o Argus', { Desligar-Argus }))
-}
-
-function Grupo-Argus { Abrir-Grupo 'Argus' (Itens-Argus) }
-
 # ---------- Técnico ----------
 
 # Saída de: dumpsys meminfo. Soma os processos do mesmo app; valores em KB.
@@ -3572,20 +3606,6 @@ function Temperatura-Agora {
     $t += " Bateria: $((Situacao $a).Temperatura)."
     Avisar $t
 }
-
-function Itens-Tecnico {
-    @(
-        @('Quem usa a &memória', { Quem-Usa-Memoria }),
-        @('Ligar o &Shizuku', { Ligar-Shizuku }),
-        @('Dar poder ao Macro&Droid', { Dar-Poder-Macrodroid }),
-        @('&Acelerar a abertura dos apps', { Acelerar-Apps }),
-        @('&Proteger apps da economia de bateria', { Proteger-Apps }),
-        @('&Gravar o diário de um app', { Gravar-Diario }),
-        @('Taxa da t&ela', { Taxa-Da-Tela }),
-        @('Calor do &celular', { Temperatura-Agora }))
-}
-
-function Grupo-Tecnico { Abrir-Grupo 'Técnico' (Itens-Tecnico) }
 
 # ---------- Caderno de ideias ----------
 
@@ -3819,13 +3839,12 @@ function Itens-Caderno {
         @('&Quantas ideias faltam', { Contar-Ideias }),
         @('&Marcar prioridade', { Priorizar-Ideia }),
         @('&Lembrar de uma ideia', { Lembrar-Ideia }),
-        @('&Rascunho de relatório', { Rascunho-De-Relatorio }),
         @('&Histórico do que mudou', { Historico-Do-Que-Mudou }),
         @('&Sortear uma ideia', { Sortear-Ideia }),
         @('Configurar a &chave do GitHub', { Configurar-Chave }))
 }
 
-function Grupo-Caderno { Abrir-Grupo 'Caderno' (Itens-Caderno); Enviar-Pendentes }
+function Grupo-Caderno { Abrir-Grupo 'Ideias' (Itens-Caderno); Enviar-Pendentes }
 
 # ---------- Manual, busca de comando e favoritos ----------
 
@@ -3855,9 +3874,10 @@ $Manual = @{
     'Salvar tudo (antes de atualizar ou trocar)' = 'Copia arquivos e APKs para o D.'
     'Devolver tudo para o celular' = 'Manda de volta o que foi salvo.'
     'Atualizar meus apps' = 'Atualiza no celular os apps do repositório.'
-    'Instalação avançada' = 'Instala APK com opções, cada uma explicada.'
-    'Instalar de um link' = 'Baixa um APK de um endereço e instala.'
     'Desinstalar mantendo os dados' = 'Tira o app e guarda os dados dele no celular.'
+    'Instalar um app' = 'Do repositório, do computador, de um link, de uma versão guardada ou com opções.'
+    'Emprestar o celular' = 'Marque o que fazer: TalkBack, anúncios, volume e bloqueio de apps. Pegar de volta desfaz.'
+    'Pegar de volta' = 'Desfaz o empréstimo e libera os apps bloqueados.'
     'Apps de fábrica' = 'Desliga os apps que vieram no celular e que dá para dispensar.'
     'Código de verificação' = 'Pega o código que chegou numa notificação e copia no PC.'
     'Copiar do celular para o PC' = 'O que for copiado no celular vem para o PC. Serve para ditar.'
@@ -3866,11 +3886,8 @@ $Manual = @{
     'Relatório da semana' = 'Espaço, bateria, apps novos e o que cresceu.'
     'Recado falado' = 'O celular fala o texto que você digitar.'
     'Recado com a minha voz' = 'Toca no celular um áudio gravado por você.'
-    'Entregar o celular' = 'Desliga o TalkBack, bloqueia anúncios e ajusta o volume.'
-    'Modo visita' = 'Bloqueia bancos, galeria e mensagens para emprestar o celular.'
-    'Liberar apps bloqueados' = 'Desfaz os bloqueios feitos por este programa.'
-    'Ver e tocar na tela' = 'Mostra no PC o que há na tela do celular e toca no que você escolher.'
-    'Começar teste de um app' = 'O Argus anota as telas e os problemas de acessibilidade enquanto você usa o app.'
+    'Argus: ver e tocar na tela' = 'Mostra no PC o que há na tela do celular e toca no que você escolher.'
+    'Argus: começar teste de um app' = 'O Argus anota as telas e os problemas de acessibilidade enquanto você usa o app.'
     'Guardar a configuração' = 'Salva ajustes, contatos, rotinas e listas num arquivo no D.'
 }
 
@@ -3886,7 +3903,7 @@ function Itens-Ajuda {
 # Todos os comandos dos grupos, sem repetir.
 function Todos-Comandos {
     $vistos = @{}
-    foreach ($grupo in @(@('Arquivos', (Itens-Arquivos)), @('Apps', (Itens-Apps)), @('Celular', (Itens-Celular)), @('Filha', (Itens-Filha)), @('Argus', (Itens-Argus)), @('Técnico', (Itens-Tecnico)), @('Caderno', (Itens-Caderno)), @('Ajustes', (Itens-Ajuda)))) {
+    foreach ($grupo in @(@('Arquivos', (Itens-Arquivos)), @('Apps', (Itens-Apps)), @('Celular', (Itens-Celular)), @('Emprestar', (Itens-Emprestar)), @('Saúde e espaço', (Itens-Saude)), @('Testes', (Itens-Testes)), @('Ideias', (Itens-Caderno)), @('Ajustes', (Itens-Ajuda)))) {
         foreach ($par in $grupo[1]) {
             $nome = Sem-E $par[0]
             if ($vistos.ContainsKey($nome)) { continue }
@@ -4063,10 +4080,10 @@ try {
             @('&Arquivos', { Grupo-Arquivos }),
             @('A&pps', { Grupo-Apps }),
             @('&Celular', { Grupo-Celular }),
-            @('&Filha', { Grupo-Filha }),
-            @('Ar&gus', { Grupo-Argus }),
-            @('&Técnico', { Grupo-Tecnico }),
-            @('Ca&derno', { Grupo-Caderno }),
+            @('&Emprestar', { Grupo-Emprestar }),
+            @('&Saúde e espaço', { Grupo-Saude }),
+            @('&Testes', { Grupo-Testes }),
+            @('&Ideias', { Grupo-Caderno }),
             @('Procurar um c&omando', { Procurar-Comando }),
             @('A&justes', { Tela-De-Ajustes }),
             @('Parea&r o celular', { Parear }),

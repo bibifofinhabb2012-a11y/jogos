@@ -1185,6 +1185,68 @@ function Relatorio-Do-Armazenamento {
     Avisar 'Relatório copiado. É só colar na conversa. Ele tem nomes de arquivos: apague o que não quiser mostrar.'
 }
 
+# Cada parte: título, comando do celular e máximo de linhas. Só leitura, nada muda no aparelho.
+$PartesDoRaioX = @(
+    @('Aparelho e versões', 'getprop', 1500),
+    @('Há quanto tempo ligado', 'uptime; cat /proc/meminfo; df -h', 120),
+    @('Bateria agora', 'dumpsys battery', 80),
+    @('Gasto de bateria desde a carga', 'dumpsys batterystats --charged', 2500),
+    @('Economia de energia', 'dumpsys deviceidle', 300),
+    @('Quem segura o celular acordado', 'dumpsys power', 400),
+    @('Alarmes que acordam', 'dumpsys alarm', 900),
+    @('Tarefas agendadas', 'dumpsys jobscheduler', 900),
+    @('Processador', 'dumpsys cpuinfo; top -b -n 1 -m 30', 150),
+    @('Temperatura', 'dumpsys thermalservice', 150),
+    @('Memória RAM', 'dumpsys meminfo', 600),
+    @('Processos', 'ps -A -o PID,USER,RSS,TIME,NAME', 900),
+    @('Armazenamento', 'dumpsys diskstats', 60),
+    @('Apps instalados', 'pm list packages -f -U -i', 900),
+    @('Apps desligados', 'pm list packages -d', 200),
+    @('Uso dos apps', 'dumpsys usagestats', 1500),
+    @('Rede', 'dumpsys connectivity', 300),
+    @('Wi-Fi', 'dumpsys wifi', 250),
+    @('Sinal do chip', 'dumpsys telephony.registry', 150),
+    @('Acessibilidade', 'dumpsys accessibility', 250),
+    @('Ajustes globais', 'settings list global', 500),
+    @('Ajustes seguros', 'settings list secure', 500),
+    @('Ajustes do sistema', 'settings list system', 500),
+    @('Travamentos', 'logcat -b crash -d -t 600', 600),
+    @('Erros recentes', "logcat -d -t 4000 '*:E'", 4000),
+    @('Registro de falhas do Android', 'dumpsys dropbox', 300))
+
+function Raio-X {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    if (-not (Confirmar 'Gerar o raio X do celular? Leva alguns minutos. O arquivo tem dados pessoais, como nomes de apps, redes Wi-Fi e números de identificação.')) { return }
+    $completo = Confirmar 'Incluir também o relatório de bugs do Android? É o mais completo que existe, mas demora, fica grande e traz ainda mais dados pessoais.'
+    $pasta = "D:\Poco\raiox\$(Get-Date -Format 'yyyy-MM-dd-HHmm')"
+    [void][IO.Directory]::CreateDirectory($pasta)
+    $linhas = New-Object Collections.Generic.List[string]
+    $linhas.Add("Raio X do celular em $(Get-Date -Format 'dd/MM/yyyy HH:mm')")
+    $n = 0
+    foreach ($parte in $PartesDoRaioX) {
+        $n++
+        Titulo "Raio X: parte $n de $($PartesDoRaioX.Count), $($parte[0])"
+        $linhas.Add(''); $linhas.Add("===== $($parte[0]) ($($parte[1])) =====")
+        $linhas.Add((Sh $a "{ $($parte[1]); } 2>&1 | head -n $($parte[2])"))
+    }
+    $texto = "$pasta\raio-x.txt"
+    [IO.File]::WriteAllLines($texto, $linhas, (New-Object Text.UTF8Encoding $true))
+    if ($completo) {
+        Titulo 'Raio X: relatório de bugs, pode levar vários minutos'
+        if (-not (Rodar @('-s', $a, 'bugreport', "$pasta\relatorio-de-bugs.zip")).Ok) { Falar 'O relatório de bugs falhou. O resto está pronto.' }
+    }
+    $zip = "$pasta\raio-x.zip"
+    Compress-Archive -LiteralPath $texto -DestinationPath $zip -Force
+    # O arquivo fica copiado: é só colar na conversa.
+    $copiados = New-Object Collections.Specialized.StringCollection
+    [void]$copiados.Add($zip)
+    [Windows.Forms.Clipboard]::SetFileDropList($copiados)
+    Titulo 'Poco Wifi'
+    Start-Process explorer.exe "/select,`"$zip`""
+    Falar 'Raio X pronto e copiado. Cole na conversa.'
+}
+
 function Liberar-Espaco {
     $dias = Perguntar 'Passar para o D as fotos e vídeos com mais de quantos dias? Digite o número, por exemplo 90.'
     if ($dias -notmatch '^\d+$' -or [int]$dias -lt 1) { return }
@@ -2101,6 +2163,7 @@ function Grupo-Saude { Abrir-Grupo 'Saúde e espaço' (Itens-Saude) }
 function Itens-Saude {
     @(
         @('&Diagnóstico do celular', { Diagnostico }),
+        @('Raio &X completo do sistema', { Raio-X }),
         @('&Relatório da semana', { Relatorio-Da-Semana }),
         @('&Histórico de saúde', { Ver-Historico }),
         @('&Ficha do aparelho', { Ficha }),
@@ -3901,6 +3964,7 @@ $Manual = @{
     'Instalar um app' = 'Do repositório, do computador, de um link, de uma versão guardada ou com opções.'
     'Emprestar o celular' = 'Marque o que fazer: TalkBack, anúncios, volume e bloqueio de apps. Pegar de volta desfaz.'
     'Pegar de volta' = 'Desfaz o empréstimo e libera os apps bloqueados.'
+    'Raio X completo do sistema' = 'Junta tudo o que o celular informa num arquivo para o assistente analisar.'
     'Apps de fábrica' = 'Desliga os apps que vieram no celular e que dá para dispensar.'
     'Código de verificação' = 'Pega o código que chegou numa notificação e copia no PC.'
     'Copiar do celular para o PC' = 'O que for copiado no celular vem para o PC. Serve para ditar.'

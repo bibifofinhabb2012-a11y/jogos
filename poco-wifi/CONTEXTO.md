@@ -25,5 +25,7 @@ Menus reorganizados (25/12, sintaxe e testar.ps1 ok, sem teste no Windows), vale
 
 Regra do programa (25/12): tela de relatório já sai copiada (`Escolher-Item` com Fechar, `Abrir-Relatorio`, `Copiar-Relatorio`). Tela nova de relatório usa um deles. Sem teste no Windows.
 
+"Raio X completo do sistema" (Saúde e espaço, 25/12, sem teste): dumpsys, ajustes e logcat em D:\Poco\raiox, zip copiado para colar; bugreport opcional. Contém dados pessoais, nunca no git.
+
 ## Próximo Passo
 Testar no PC: abrir a janela, voz do NVDA, explorador e atalhos; mandar o erro que aparecer.

@@ -5,7 +5,7 @@
 - **Cuidados:** apagar pasta só com `cmd /c rmdir` (não segue junção); não mover pasta do Windows, de programa ou principal do usuário.
 
 ## Estado Atual
-Primeira versão (25/12/2026). Só a sintaxe foi conferida: nada testado no Windows.
+Primeira versão (25/12/2026). No Windows: instalou, abriu e "Espaço nos discos" trouxe os discos e as pastas do usuário; a parte de C:\ ainda não apareceu (falta confirmar se ainda rodava). O resto não foi testado.
 
 ## Próximo Passo
 Instalar no PC, abrir com o NVDA e testar tarefa longa, Tarefas e mover uma pasta pequena.

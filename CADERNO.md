@@ -243,6 +243,10 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Passo 1: instalar o lançador no Poco, baixar o Terraria por ele (pede login da Steam) e ver se o TalkBack lê os botões e se o jogo abre.
   - Passo 2: analisar como o mod fala e ver se a ponte entra sem mexer no mod.
   - Passo 3: testar o mod no lançador com a ponte; controle ou teclado Bluetooth primeiro, toque depois.
+  - Decidido na sabatina (25/12/2026): jogar no celular é essencial e tem que funcionar sem o PC (saem jogar só no PC e transmitir do PC).
+  - Decidido: aceito o login da Steam no lançador.
+  - Decidido: controle primeiro; toque com TalkBack fica para depois.
+  - Em aberto: se é só para mim ou para outras pessoas também.
   - Sem teste até agora.
 
 ## Desenvolvimento

@@ -35,7 +35,8 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 - `indice.sh <app>`: gera `<app>/INDICE.md` (arquivos, linhas e assinaturas) para busca com Grep. Fica no `.gitignore`: é refeito ao abrir a sessão e ao fim de cada turno.
 - `enxugar-contexto.sh <app> [limite]`: move as linhas mais antigas do Estado Atual para o `HISTORICO.md` até caber em 3500 caracteres, e do Próximo Passo os "Testar a X.Y" / "Compilar a X.Y" de versão menor que a atual. Nada se perde; rodar de novo não faz nada.
 - `captura.js <página> <saida.jpg> [largura] [altura] [--tudo]`: captura de tela em JPEG leve com Playwright.
-- `rodar-copiado.cmd` (PC, Windows): instala em `D:\RodarCopiado` o atalho Ctrl+Alt+R, que confirma e roda o comando copiado, fala o andamento e abre o resultado no Bloco de Notas.
+- `rodar-copiado.cmd` (PC, Windows): instala em `D:\RodarCopiado` o atalho Ctrl+Alt+R. A janela mostra o comando e um alerta do que ele faz, roda como administrador se pedido, tem favoritos, repetir o último, histórico, ajustes (intervalo do aviso, voz do Windows/NVDA/bipes, destino do resultado, limite de tempo) e suspender ou desligar ao fim.
+- `mover-runtime.ps1` (PC): leva o runtime do VoiceStudio para o D com junção; `-Apagar` e `-Desfazer`.
 - `diag-extrair.sh <app>`: junta o que a skill `diag` precisa.
 
 - `status-semanal.yml`: toda segunda-feira (e à mão) roda `status-apps.sh`, grava no resumo da execução e na branch `relatorios` (`status-apps.txt`, sempre o mais recente). Não compila e não gasta IA.

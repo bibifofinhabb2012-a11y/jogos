@@ -23,5 +23,7 @@ Fora: espiar arquivo sem trazer, celular como unidade no Explorador, foto por IA
 
 Menus reorganizados (25/12, sintaxe e testar.ps1 ok, sem teste no Windows), valendo sobre os nomes de grupo acima: Arquivos, Apps, Celular, Emprestar (junta Filha, visita e bloqueios), Saúde e espaço, Testes (com o Argus), Ideias.
 
+Regra do programa (25/12): tela de relatório já sai copiada (`Escolher-Item` com Fechar, `Abrir-Relatorio`, `Copiar-Relatorio`). Tela nova de relatório usa um deles. Sem teste no Windows.
+
 ## Próximo Passo
 Testar no PC: abrir a janela, voz do NVDA, explorador e atalhos; mandar o erro que aparecer.

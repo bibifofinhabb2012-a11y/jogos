@@ -753,7 +753,7 @@ function Detalhes-App {
     $parte = { param($r) Tamanho-Legivel ([int64](Ler-Tamanhos $script:Ap.Diskstats @($r))[$x.Pacote]) }
     $concedidas = @((Ler-Permissoes $d).GetEnumerator() | Where-Object { $_.Value } | ForEach-Object { Nome-Permissao $_.Key })
     $lista = if ($concedidas.Count) { $concedidas -join ', ' } else { 'nenhuma' }
-    Avisar (@(
+    $texto = (@(
             $x.Nome,
             "Pacote: $($x.Pacote)",
             "Versão: $(& $campo 'versionName')",
@@ -763,6 +763,8 @@ function Detalhes-App {
             "App: $(& $parte 'App Sizes'). Dados: $(& $parte 'App Data Sizes'). Cache: $(& $parte 'Cache Sizes').",
             "Permissões concedidas: $lista."
         ) -join "`n")
+    Copiar-Relatorio $texto
+    Avisar $texto
 }
 
 function Permissoes-App {
@@ -971,7 +973,7 @@ function Diagnostico {
     [void][IO.Directory]::CreateDirectory($pasta)
     $arquivo = "$pasta\diagnostico-$(Get-Date -Format 'yyyy-MM-dd-HHmm').txt"
     [IO.File]::WriteAllLines($arquivo, [string[]]$linhas, (New-Object Text.UTF8Encoding $true))
-    Start-Process notepad.exe "`"$arquivo`""
+    Abrir-Relatorio $arquivo
 }
 
 # ---------- Ajustes, desfazer e peças comuns ----------
@@ -1179,8 +1181,7 @@ function Relatorio-Do-Armazenamento {
     [void][IO.Directory]::CreateDirectory($pasta)
     $arquivo = "$pasta\armazenamento-$(Get-Date -Format 'yyyy-MM-dd-HHmm').txt"
     [IO.File]::WriteAllLines($arquivo, [string[]]$texto, (New-Object Text.UTF8Encoding $true))
-    [Windows.Forms.Clipboard]::SetText(($texto -join "`r`n"))
-    Start-Process notepad.exe "`"$arquivo`""
+    Abrir-Relatorio $arquivo
     Avisar 'Relatório copiado. É só colar na conversa. Ele tem nomes de arquivos: apague o que não quiser mostrar.'
 }
 
@@ -1286,8 +1287,24 @@ function Instalar-Guardado([string]$a, [string]$pasta) {
     if ($r.Texto -notmatch 'Success') { return (Explicar $r.Texto) }
 }
 
-# Escolha numa lista; devolve o índice, ou -1.
-function Escolher-Item([string]$titulo, [string[]]$itens, [string]$botao = 'OK') {
+# Todo relatório na tela já sai copiado, pronto para colar.
+function Copiar-Relatorio([string]$texto) {
+    if (-not $texto) { return }
+    try { [Windows.Forms.Clipboard]::SetText($texto) } catch { Falar 'Não consegui copiar.' }
+}
+
+function Abrir-Relatorio([string]$arquivo) {
+    Copiar-Relatorio ([IO.File]::ReadAllText($arquivo, [Text.Encoding]::UTF8))
+    Start-Process notepad.exe "`"$arquivo`""
+}
+
+# Escolha numa lista; devolve o índice, ou -1. Lista só de leitura (botão Fechar) é copiada.
+function Escolher-Item([string]$titulo, [string[]]$itens, [string]$botao = 'OK', [string]$copia = '') {
+    if ($botao -eq 'Fechar') {
+        if (-not $copia) { $copia = (@($titulo) + $itens) -join "`r`n" }
+        Copiar-Relatorio $copia
+        $titulo = "$titulo. Copiado"
+    }
     $j = Nova-Janela $titulo
     $lista = New-Object Windows.Forms.ListBox
     $lista.AccessibleName = $titulo
@@ -1719,12 +1736,12 @@ function Gravar-Ficha([string]$a) {
 
 function Ficha {
     $a = Aparelho-Ou-Aviso
-    if ($a) { Start-Process notepad.exe "`"$(Gravar-Ficha $a)`"" }
+    if ($a) { Abrir-Relatorio (Gravar-Ficha $a) }
 }
 
 function Ver-Historico {
     $f = "$Raiz\saude.csv"
-    if (Test-Path -LiteralPath $f) { Start-Process notepad.exe "`"$f`"" } else { Avisar 'Ainda não há histórico. Ligue nos Ajustes.' }
+    if (Test-Path -LiteralPath $f) { Abrir-Relatorio $f } else { Avisar 'Ainda não há histórico. Ligue nos Ajustes.' }
 }
 
 function Desfazer {
@@ -2456,7 +2473,9 @@ function Maiores-Arquivos {
     if (-not $a) { return }
     $todos = @(Ler-Itens (No-Celular $a "find /sdcard/ -type f -size +20M -exec stat -c '%F|%s|%n' {} + 2>/dev/null"))
     if (-not $todos.Count) { Avisar 'Nenhum arquivo acima de 20 MB.'; return }
-    Explorar '/sdcard' @($todos | Sort-Object Tamanho -Descending | Select-Object -First 100) 'Maiores arquivos'
+    $maiores = @($todos | Sort-Object Tamanho -Descending | Select-Object -First 100)
+    Copiar-Relatorio ((@('Maiores arquivos') + @($maiores | ForEach-Object { "$(Tamanho-Legivel $_.Tamanho): $($_.Caminho)" })) -join "`r`n")
+    Explorar '/sdcard' $maiores 'Maiores arquivos'
 }
 
 # Entradas: tabelas nome -> assinatura. Estado: o que havia na última vez, "pc#celular".
@@ -2592,8 +2611,7 @@ function Segundo-Espaco {
     [void][IO.Directory]::CreateDirectory($Raiz)
     $arq = "$Raiz\segundo-espaco.txt"
     Set-Content -LiteralPath $arq ($linhas -join "`r`n") -Encoding UTF8
-    Set-Clipboard ($linhas -join "`r`n")
-    Start-Process notepad "`"$arq`""
+    Abrir-Relatorio $arq
 }
 
 # ---------- Instalação avançada ----------
@@ -3151,7 +3169,9 @@ function Relatorio-Da-Semana {
         if ($l -match '^(\d+)\s+(.+?)\s*$') { $agora.Pastas[$Matches[2]] = [int64]$Matches[1] * 1024 }
     }
     $antes = Ler-Json "$Base\semana.json"
-    Avisar (Texto-Da-Semana $agora $antes)
+    $texto = Texto-Da-Semana $agora $antes
+    Copiar-Relatorio $texto
+    Avisar $texto
     # A base da comparação só muda depois de seis dias.
     if (-not $antes -or ((Get-Date) - [datetime]$antes.Dia).TotalDays -ge 6) { $agora | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$Base\semana.json" -Encoding UTF8 }
 }
@@ -3480,8 +3500,7 @@ function Quem-Usa-Memoria {
     $detalhe = if ($texto -match '(?ms)^Total PSS by OOM adjustment:.*?(?=^Total PSS by category)') { $Matches[0] } else { '' }
     $resumo = @(($texto -split "`n") | Where-Object { $_ -match '^\s*(Total|Free|Used|Lost) RAM|^\s*ZRAM' } | ForEach-Object { $_.Trim() })
     $relatorio = @("Memória RAM do celular em $(Get-Date -Format 'dd/MM/yyyy HH:mm')") + $resumo + @('', 'Vinte que mais usam:') + $linhas + @('', ($detalhe -replace "`r", '' -replace "`n", "`r`n"))
-    [Windows.Forms.Clipboard]::SetText(($relatorio -join "`r`n"))
-    [void](Escolher-Item "$titulo. Relatório copiado" $linhas 'Fechar')
+    [void](Escolher-Item $titulo $linhas 'Fechar' ($relatorio -join "`r`n"))
 }
 
 # O Shizuku atual se inicia pela biblioteca dentro do app; o antigo, por um script.
@@ -3710,7 +3729,11 @@ function Mostrar-Ideias($ideias, [string]$titulo) {
     $lista = @($ideias)
     if (-not $lista.Count) { Avisar 'Nenhuma ideia aqui.'; return }
     $i = Escolher-Item "${titulo}: $($lista.Count). Enter lê inteira" @($lista | ForEach-Object { "$($_.Titulo), em $($_.App)" }) 'Ler'
-    if ($i -ge 0) { Avisar "$($lista[$i].Titulo).`n`n$($lista[$i].Detalhe)" 'Warning' }
+    if ($i -ge 0) {
+        $texto = "$($lista[$i].Titulo).`n`n$($lista[$i].Detalhe)"
+        Copiar-Relatorio $texto
+        Avisar $texto 'Warning'
+    }
 }
 
 function Escolher-Ideia([string]$titulo) {

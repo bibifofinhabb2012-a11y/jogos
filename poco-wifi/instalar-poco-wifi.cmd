@@ -1149,6 +1149,41 @@ function Puxar([string]$a, $itens) {
     return $ok
 }
 
+# O que ocupa o armazenamento, num texto pronto para colar para o assistente.
+function Relatorio-Do-Armazenamento {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    Titulo 'Lendo o armazenamento, pode demorar um pouco'
+    $arquivos = @(foreach ($l in ((Sh $a "find /sdcard -type f -exec stat -c '%s|%Y|%n' {} + 2>/dev/null") -split "`n")) {
+        if ($l.TrimEnd("`r") -match '^(\d+)\|(\d+)\|/sdcard/(.+)$') {
+            [pscustomobject]@{ Tamanho = [int64]$Matches[1]; Dia = ([DateTime]'1970-01-01').AddSeconds([int64]$Matches[2]).ToString('dd/MM/yyyy'); Caminho = $Matches[3] }
+        }
+    })
+    if (-not $arquivos.Count) { Titulo 'Poco Wifi'; Avisar 'Não consegui ler os arquivos do celular.' 'Warning'; return }
+    $linha = { "$(Tamanho-Legivel $_.Tamanho), $($_.Dia): $($_.Caminho)" }
+    $pastas = @($arquivos | Group-Object { if ($_.Caminho -match '^((Android/(data|media|obb)/)?[^/]+)/') { $Matches[1] } else { '(solto na raiz)' } } |
+        ForEach-Object { [pscustomobject]@{ Nome = $_.Name; Quantos = $_.Count; Tamanho = [int64]($_.Group | Measure-Object Tamanho -Sum).Sum } } |
+        Sort-Object Tamanho -Descending | Select-Object -First 20 | ForEach-Object { "$($_.Nome): $(Tamanho-Legivel $_.Tamanho), $($_.Quantos) arquivos" })
+    $apks = @($arquivos | Where-Object { $_.Caminho -match '\.(apk|apks|apkm|xapk)$' } | Sort-Object Tamanho -Descending)
+    $maiores = @($arquivos | Sort-Object Tamanho -Descending | Select-Object -First 30 | ForEach-Object $linha)
+    $caches = Ler-Tamanhos (Sh $a 'dumpsys diskstats') @('Cache Sizes')
+    $comCache = @($caches.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 15 | ForEach-Object { "$($_.Key): $(Tamanho-Legivel $_.Value)" })
+    $texto = @(
+        "Armazenamento do celular em $(Get-Date -Format 'dd/MM/yyyy HH:mm')",
+        "Livre: $((Situacao $a).Livre). Arquivos: $($arquivos.Count), $(Tamanho-Legivel ([int64]($arquivos | Measure-Object Tamanho -Sum).Sum)).",
+        "Cache somado dos apps: $(Tamanho-Legivel ([int64]($caches.Values | Measure-Object -Sum).Sum)).", '',
+        'Maiores pastas:') + $pastas + @('', "APKs guardados ($($apks.Count), $(Tamanho-Legivel ([int64]($apks | Measure-Object Tamanho -Sum).Sum))):") +
+        @($apks | Select-Object -First 100 | ForEach-Object $linha) + @('', 'Trinta maiores arquivos:') + $maiores + @('', 'Apps com mais cache:') + $comCache
+    Titulo 'Poco Wifi'
+    $pasta = 'D:\Poco'
+    [void][IO.Directory]::CreateDirectory($pasta)
+    $arquivo = "$pasta\armazenamento-$(Get-Date -Format 'yyyy-MM-dd-HHmm').txt"
+    [IO.File]::WriteAllLines($arquivo, [string[]]$texto, (New-Object Text.UTF8Encoding $true))
+    [Windows.Forms.Clipboard]::SetText(($texto -join "`r`n"))
+    Start-Process notepad.exe "`"$arquivo`""
+    Avisar 'Relatório copiado. É só colar na conversa. Ele tem nomes de arquivos: apague o que não quiser mostrar.'
+}
+
 function Liberar-Espaco {
     $dias = Perguntar 'Passar para o D as fotos e vídeos com mais de quantos dias? Digite o número, por exemplo 90.'
     if ($dias -notmatch '^\d+$' -or [int]$dias -lt 1) { return }
@@ -1933,6 +1968,7 @@ function Itens-Arquivos {
         @('Mandar te&xto ou link', { Mandar-Texto }),
         @('&Caixa de entrada', { Caixa-De-Entrada }),
         @('&Liberar espaço com segurança', { Liberar-Espaco }),
+        @('Mostrar o armazenamento ao assis&tente', { Relatorio-Do-Armazenamento }),
         @('Mandar to&que ou alarme', { Mandar-Toque }),
         @('&Salvar tudo (antes de atualizar ou trocar)', { Salvar-Tudo }),
         @('De&volver tudo para o celular', { Devolver-Tudo }))

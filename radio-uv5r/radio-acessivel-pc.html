@@ -218,8 +218,9 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
       <button type="button" data-tecla="call">CALL: rádio FM</button>
       <button type="button" data-tecla="moni">MONI</button>
     </div>
-    <details id="meus-sons">
-      <summary>Sons do meu rádio</summary>
+    <div id="meus-sons">
+      <button type="button" id="bt-meus-sons" aria-expanded="false" aria-controls="painel-sons">Sons do meu rádio</button>
+      <div id="painel-sons" hidden>
       <p>Para soar igual ao seu aparelho, grave os sons dele uma vez. Deixe o menu 14 (voz) e o menu 8 (bipe) ligados no rádio. Escolha o som, aperte Gravar, espere o bipe do computador e aperte a tecla no rádio, perto do microfone. Use fone de ouvido, para o leitor de tela não entrar na gravação. O que não for gravado usa só a voz do app.</p>
       <p id="som-total"></p>
       <label for="som-item">Som</label>
@@ -227,7 +228,8 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
       <button type="button" id="bt-som-gravar">Gravar este som</button>
       <button type="button" id="bt-som-ouvir">Ouvir este som</button>
       <button type="button" id="bt-som-apagar">Apagar este som</button>
-    </details>
+      </div>
+    </div>
     <button type="button" id="bt-gravar-virtual" class="principal">Gravar no rádio</button>
     <button type="button" id="bt-voltar-virtual">Sair do rádio virtual</button>
   </section>
@@ -1960,6 +1962,11 @@ const Sons = (() => {
     try { localStorage.setItem('vozPropria', $('voz-propria').checked ? 'sim' : 'nao'); } catch (e) { /* sem armazenamento */ }
   });
   if (window.Cabo || !navigator.mediaDevices || !window.MediaRecorder) $('meus-sons').hidden = true;
+  $('bt-meus-sons').addEventListener('click', () => {
+    const abrir = $('painel-sons').hidden;
+    $('painel-sons').hidden = !abrir;
+    $('bt-meus-sons').setAttribute('aria-expanded', String(abrir));
+  });
   $('bt-som-gravar').addEventListener('click', gravar);
   $('bt-som-ouvir').addEventListener('click', async () => { calar(); if (!(await tocar($('som-item').value))) falar('Esse ainda não foi gravado.'); });
   $('bt-som-apagar').addEventListener('click', async () => {

@@ -138,6 +138,11 @@ const Sons = (() => {
     try { localStorage.setItem('vozPropria', $('voz-propria').checked ? 'sim' : 'nao'); } catch (e) { /* sem armazenamento */ }
   });
   if (window.Cabo || !navigator.mediaDevices || !window.MediaRecorder) $('meus-sons').hidden = true;
+  $('bt-meus-sons').addEventListener('click', () => {
+    const abrir = $('painel-sons').hidden;
+    $('painel-sons').hidden = !abrir;
+    $('bt-meus-sons').setAttribute('aria-expanded', String(abrir));
+  });
   $('bt-som-gravar').addEventListener('click', gravar);
   $('bt-som-ouvir').addEventListener('click', async () => { calar(); if (!(await tocar($('som-item').value))) falar('Esse ainda não foi gravado.'); });
   $('bt-som-apagar').addEventListener('click', async () => {

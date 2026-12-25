@@ -25,3 +25,9 @@ Antes de pesquisar, rode: bash _padroes/ferramentas/pesquisa.sh buscar <termo>. 
 - Tipo: fato
 - Resposta: Ship of Harkinian tem leitor embutido (diálogos, menus, área, botão de ação; só eng/fra/ger), sem pistas sonoras de navegação. Ports Android caem no SpeechLogger (mudos): falta um sintetizador Android via JNI. Exige ROM própria.
 - Fonte: https://github.com/HarbourMasters/Shipwright e https://github.com/Waterdish/Shipwright-Android
+
+## Receptor RTL-SDR e cabo AIOC (preços)
+- Data: 2026-12-25
+- Tipo: fato
+- Resposta: RTL-SDR Blog V4 no Mercado Livre entre R$356 (só o dongle) e R$790 (kit com antena); só recebe. AIOC da NA6D montado US$33, dá áudio e PTT ao UV-5R pelo PC.
+- Fonte: mercadolivre.com.br; na6d.com/products/aioc-ham-radio-all-in-one-cable

@@ -41,6 +41,8 @@ try {
     $comando = "$([Windows.Forms.Clipboard]::GetText())" -replace '(?m)^\s*```.*$', ''
     $comando = $comando.Trim()
     if (-not $comando) { Avisar 'Não há texto copiado.'; return }
+    $ultimo = "$(Get-Content "$Pasta\resultado.txt" -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)"
+    if ($ultimo -and ($comando -replace '\r', '').Trim() -eq ($ultimo -replace '\r', '').Trim()) { Avisar 'O que está copiado é o resultado do último comando, não um comando. Cole na conversa.'; return }
     $previa = if ($comando.Length -gt 400) { $comando.Substring(0, 400) + '...' } else { $comando }
     if (-not (Perguntar "Rodar este comando? Só aceite se você sabe de onde ele veio.`n`n$previa")) { return }
     $arq = "$Pasta\comando.ps1"; $saida = "$Pasta\saida.txt"; $envoltorio = "$Pasta\envoltorio.ps1"

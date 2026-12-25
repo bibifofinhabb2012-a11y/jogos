@@ -19,6 +19,7 @@ ul { list-style: none; padding: 0; }
 #status { position: sticky; top: env(safe-area-inset-top); background: var(--cartao); border-left: .4rem solid var(--destaque); border-radius: .4rem; padding: .6rem .8rem; margin: 0 0 .8rem; }
 #status:empty { visibility: hidden; }
 progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--destaque); }
+#bt-gravar-virtual { margin-top: 1rem; }
 #teclado { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
 #teclado button { margin: 0; padding: .4rem .2rem; text-align: center; min-height: 3.2rem; overflow-wrap: anywhere; font-size: .95rem; }
 #revisao li { padding: .5rem 0; border-bottom: 1px solid var(--borda); }

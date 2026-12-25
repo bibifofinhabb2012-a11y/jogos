@@ -52,11 +52,22 @@ function bipar() {
     o.start(); o.stop(som.currentTime + 0.05);
   } catch (e) { /* sem áudio, segue mudo */ }
 }
-function apertar(t) { bipar(); falar(virtual.tecla(t)); }
+let varredura = null;
+function acompanharVarredura() {
+  clearInterval(varredura);
+  if (!virtual.varrendo()) return;
+  varredura = setInterval(() => {
+    if ($('tela-virtual').hidden) virtual.reiniciar();
+    if (!virtual.varrendo()) { clearInterval(varredura); return; }
+    falar(virtual.passoVarredura());
+  }, 2500);
+}
+function apertar(t) { bipar(); falar(virtual.tecla(t)); acompanharVarredura(); }
+$('bt-gravar-virtual').addEventListener('click', () => { virtual.reiniciar(); acompanharVarredura(); $('bt-gravar').click(); });
 for (const b of document.querySelectorAll('#teclado button')) b.addEventListener('click', () => apertar(b.dataset.tecla));
 $('teclado').addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
-  const mapa = { ArrowUp: 'cima', ArrowDown: 'baixo', Escape: 'exit', '#': 'potencia' };
+  const mapa = { ArrowUp: 'cima', ArrowDown: 'baixo', Escape: 'exit', '#': 'potencia', '*': 'varrer', h: 'ajuda', H: 'ajuda', v: 'visor', V: 'visor', f: 'call', F: 'call' };
   // Enter num botão já clica nele; só vira MENU no teclado em si
   const t = /^\d$/.test(e.key) ? e.key : e.key === 'Enter' && e.target.id === 'teclado' ? 'menu' : mapa[e.key];
   if (!t) return;
@@ -64,7 +75,7 @@ $('teclado').addEventListener('keydown', (e) => {
   apertar(t);
 });
 $('bt-virtual').addEventListener('click', () => { virtual.reiniciar(); mostrar('virtual', $('teclado')); falar(virtual.visor()); });
-$('bt-voltar-virtual').addEventListener('click', () => { listar(); mostrar('radio', $('bt-virtual')); });
+$('bt-voltar-virtual').addEventListener('click', () => { virtual.reiniciar(); acompanharVarredura(); listar(); mostrar('radio', $('bt-virtual')); });
 $('bt-demo').addEventListener('click', () => {
   carregar(Ajustes.demonstracao());
   falar('Rádio de demonstração aberto, sem aparelho. Nada aqui é gravado.');

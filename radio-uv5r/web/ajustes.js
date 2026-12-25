@@ -186,7 +186,7 @@
     d.imagem.set(d.ident, 0);
     d.imagem.fill(0, 0x0E28, 0x0E80);
     d.imagem.fill(0, 0x0F10, 0x0F50);
-    for (const [id, v] of [['squelch', '3'], ['beep', 'Ligado'], ['voice', 'Inglês'], ['abr', '5'], ['timeout', '120 segundos'], ['menu', 'Disponíveis'], ['workmode', 'Canal'], ['wtled', 'Azul']]) {
+    for (const [id, v] of [['squelch', '3'], ['beep', 'Ligado'], ['voice', 'Inglês'], ['abr', '5'], ['timeout', '120 segundos'], ['menu', 'Disponíveis'], ['workmode', 'Canal'], ['wtled', 'Azul'], ['fmradio', 'Permitido']]) {
       porId[id].por(d, porId[id].opcoes.indexOf(v));
     }
     porId.freqa.por(d, '146,520');

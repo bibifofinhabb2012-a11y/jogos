@@ -48,6 +48,19 @@ async function testarAjustes() {
   assert.strictEqual(Radio.lerCanal(demo, 3).rx, 145500000);
   teclas('exit', 'exit');
   for (let m = 0; m <= 40; m++) { teclas('menu', ...String(m).padStart(2, '0')); teclas('menu', 'cima', 'exit', 'exit'); }
+  assert.strictEqual(Virtual.NOMES.length, 41);
+  v.reiniciar();
+  assert.match(v.tecla('visor'), /Lado A, ativo: frequência .*potência .*Lado B: /);
+  assert.match(teclas('menu', '0', '0', 'ajuda'), /som abrir/);
+  teclas('exit', 'exit');
+  if (/frequência/.test(v.visor())) teclas('vfomr');
+  assert.match(v.tecla('varrer'), /Varredura ligada/);
+  assert.match(v.passoVarredura(), /canal \d/);
+  assert.match(v.tecla('cima'), /Varredura parada/);
+  assert.strictEqual(v.passoVarredura(), '');
+  assert.match(v.tecla('call'), /98,5/);
+  assert.match(teclas('1', '0', '1', '5'), /101,5/);
+  assert.match(v.tecla('call'), /desligado/);
   console.log('ok ajustes e rádio virtual');
 }
 

@@ -15,9 +15,15 @@ function Medir($p) {
 }
 function Ligado { (Test-Path -LiteralPath $origem) -and ((Get-Item -LiteralPath $origem -Force).LinkType -eq 'Junction') }
 
-$abertos = @(Get-Process | Where-Object { $_.Name -match 'VoiceStudio|OmniVoice' -or "$($_.Path)" -like "$origem\*" -or "$($_.Path)" -like "$destino\*" })
+# Pega também o python do VoiceStudio que roda de fora da pasta, mas com ela na linha de comando.
+function Presos {
+    @(Get-Process | Where-Object { $_.Id -ne $PID -and ($_.Name -match 'VoiceStudio|OmniVoice' -or "$($_.Path)" -like "$origem\*" -or "$($_.Path)" -like "$destino\*") } | ForEach-Object { "$($_.Name) (número $($_.Id))" }) +
+    @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessId -ne $PID -and "$($_.CommandLine)" -match 'VoiceStudio[\\/]runtime|VoiceStudio-runtime' } | ForEach-Object { "$($_.Name -replace '\.exe$') (número $($_.ProcessId))" }) |
+        Sort-Object -Unique
+}
+$abertos = @(Presos)
 if ($abertos.Count) {
-    "Feche o VoiceStudio antes (veja também perto do relógio) e rode de novo. Ainda aberto: $(($abertos.Name | Sort-Object -Unique) -join ', ')."
+    "Feche o VoiceStudio antes (veja também perto do relógio) e rode de novo. Ainda aberto: $($abertos -join ', ')."
     return
 }
 
@@ -48,7 +54,18 @@ if ($livre -lt $antes.bytes + 1GB) { "Falta espaço no D. Precisa de $([math]::R
 if ($LASTEXITCODE -ge 8) { "A cópia falhou (robocopy $LASTEXITCODE). O C continua como estava."; return }
 $depois = Medir $destino
 if ($depois.arquivos -lt $antes.arquivos -or $depois.bytes -lt $antes.bytes) { "A cópia no D ficou menor que a original. O C continua como estava."; return }
-Rename-Item -LiteralPath $origem 'runtime.antigo'
+# Antivírus costuma segurar a pasta por alguns segundos depois da cópia: tenta de novo.
+foreach ($vez in 1..10) {
+    try { Rename-Item -LiteralPath $origem 'runtime.antigo'; break }
+    catch {
+        if ($vez -lt 10) { Start-Sleep -Seconds 3; continue }
+        $quem = @(Presos) -join ', '
+        if (-not $quem) { $quem = 'não consegui ver quem. Reinicie o PC e rode de novo antes de abrir qualquer coisa' }
+        "Não movi: a pasta está em uso. Quem: $quem."
+        'O C continua como estava. A cópia no D já está feita, então a próxima vez é rápida.'
+        return
+    }
+}
 try { New-Item -ItemType Junction -Path $origem -Target $destino | Out-Null }
 catch { Rename-Item -LiteralPath $antigo 'runtime'; throw }
 $global:LASTEXITCODE = 0

@@ -161,3 +161,16 @@ $('form-arrumar').addEventListener('submit', (ev) => {
   const apagados = pedidos.filter((p) => p.apagar).length;
   falar(`Canais arrumados${apagados ? `, ${apagados} apagados` : ''}. Falta gravar no rádio.`);
 });
+
+$('bt-importar').addEventListener('click', () => $('arquivo-csv').click());
+$('arquivo-csv').addEventListener('change', async () => {
+  const f = $('arquivo-csv').files[0];
+  $('arquivo-csv').value = '';
+  if (!f) return;
+  try {
+    const r = Canais.importarCSV(dados, await f.text(), $('csv-escuta').checked);
+    listar();
+    falar(`Importei ${r.criados} canais.` + (r.repetidos ? ` ${r.repetidos} já existiam.` : '') + (r.fora ? ` ${r.fora} fora do que o rádio alcança.` : '') +
+      (r.semLugar ? ` ${r.semLugar} ficaram sem lugar.` : '') + (r.criados ? ' Falta gravar no rádio.' : ''));
+  } catch (e) { falar(e.message); }
+});

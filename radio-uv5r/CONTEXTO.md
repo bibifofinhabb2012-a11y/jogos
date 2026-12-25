@@ -14,6 +14,7 @@ Teste real no PC (25/12/2026): LEITURA OK num UV-5R clássico, firmware N5R2407B
 Novo (25/12/2026), só família clássica: tela de ajustes (web/ajustes.js, posições conferidas com o CHIRP), rádio virtual com teclado (web/virtual.js), demonstração sem aparelho e, no PC, ouvir pela entrada de áudio (web/extras.js). Nada disso testado no rádio real nem com NVDA. Famílias novas não têm ajustes ainda.
 Novo: Revisar o rádio, canais prontos (só escuta) e Arrumar canais (web/canais.js). Conferido com o backup real do rádio (leitura coerente); não testado no aparelho nem com NVDA.
 Clássico: VHF pode começar em 118 (pedido do dono, só escuta); abaixo de 136 o app desliga a transmissão em VHF e os canais entram só escuta. Não testado no rádio se ele sintoniza e obedece.
+Novo: importar lista de canais em CSV do CHIRP (só escuta por padrão). Testado com as listas de uvrapido.com.br (downloads).
 
 ## Próximo Passo
 Testar o rádio virtual com NVDA; depois gravar um canal e um ajuste no rádio real, conferir no aparelho e, se der certo, "compila".

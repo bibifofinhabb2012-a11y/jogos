@@ -66,6 +66,12 @@ function testarCanais() {
   assert.deepStrictEqual(Radio.lerCanal(d, 1), dois);
   assert.deepStrictEqual(Radio.lerCanal(d, 2), Object.assign(um, { nome: 'NOVO' }));
   assert.strictEqual(Radio.lerCanal(d, 0), null);
+  const csv = 'Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,Mode,TStep,Skip\n1,"REP, UM",146.940000,-,0.600000,Tone,88.5,88.5,023,NN,NFM,5.00,\n2,LONGE,900.000000,,0.000000,,88.5,88.5,023,NN,FM,5.00,\n';
+  const e = Ajustes.demonstracao();
+  assert.deepStrictEqual(Canais.importarCSV(e, csv, false), { criados: 1, repetidos: 0, fora: 1, semLugar: 0 });
+  assert.deepStrictEqual(Radio.lerCanal(e, 3), canal({ nome: 'REP, UM', rx: 146940000, modoTx: 'menos', desloc: 600000, tomTx: '88.5', estreito: true }));
+  assert.strictEqual(Canais.importarCSV(e, csv, false).repetidos, 1);
+  assert.throws(() => Canais.importarCSV(e, 'a,b', true), /não é uma lista/);
   console.log('ok revisão, canais prontos e arrumação');
 }
 

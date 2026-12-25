@@ -75,6 +75,9 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
     <button type="button" id="bt-revisar">Revisar o rádio</button>
     <button type="button" id="bt-pacote">Acrescentar canais prontos, só escuta</button>
     <button type="button" id="bt-arrumar">Arrumar canais</button>
+    <button type="button" id="bt-importar">Importar lista de canais, arquivo CSV</button>
+    <input type="file" id="arquivo-csv" accept=".csv,text/csv" hidden>
+    <label class="caixa"><input type="checkbox" id="csv-escuta" checked> Importar só para escuta</label>
     <button type="button" id="bt-virtual" hidden>Rádio virtual, com o teclado do aparelho</button>
     <button type="button" id="bt-ajustes" hidden>Ajustes do rádio</button>
     <button type="button" id="bt-salvar">Salvar backup agora</button>
@@ -1273,6 +1276,51 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
     return feitos;
   }
 
+  function campos(linha) {
+    const l = [];
+    let atual = '', aspas = false;
+    for (let i = 0; i < linha.length; i++) {
+      const ch = linha[i];
+      if (ch === '"') { if (aspas && linha[i + 1] === '"') { atual += '"'; i++; } else aspas = !aspas; }
+      else if (ch === ',' && !aspas) { l.push(atual); atual = ''; }
+      else atual += ch;
+    }
+    l.push(atual);
+    return l.map((x) => x.trim());
+  }
+
+  // Lista de canais no formato CSV do CHIRP. Entram nos canais vazios: nada do que já está é trocado.
+  function importarCSV(d, texto, soEscuta) {
+    const linhas = String(texto).replace(/^\uFEFF/, '').split(/\r?\n/).filter((x) => x.trim());
+    const cab = campos(linhas[0] || '');
+    if (!cab.includes('Frequency')) throw new Radio.ErroRadio('Este arquivo não é uma lista de canais do CHIRP, em CSV.');
+    const tom = (t) => { const n = Number(t); return Radio.TONS.includes(n) ? n.toFixed(1) : 'nenhum'; };
+    const dcs = (c, p) => (Radio.DTCS.includes(Number(c)) ? 'D' + String(Number(c)).padStart(3, '0') + (p === 'R' ? 'I' : 'N') : 'nenhum');
+    const tem = new Set(ocupados(d).map((x) => x.c.rx));
+    const r = { criados: 0, repetidos: 0, fora: 0, semLugar: 0 };
+    for (const linha of linhas.slice(1)) {
+      const v = campos(linha), col = (n) => v[cab.indexOf(n)] || '';
+      const rx = Math.round(Number(col('Frequency')) * 1e5) * 10, desloc = Math.round(Number(col('Offset')) * 1e5) * 10 || 0;
+      const duplex = col('Duplex'), modoT = col('Tone');
+      const c = {
+        nome: col('Name').slice(0, Radio.tamNome(d)), rx,
+        modoTx: soEscuta || duplex === 'off' ? 'bloqueada' : duplex === '+' ? 'mais' : duplex === '-' ? 'menos' : duplex === 'split' ? 'outra' : 'igual',
+        desloc: duplex === '+' || duplex === '-' || duplex === 'split' ? desloc : 0,
+        tomTx: modoT === 'Tone' ? tom(col('rToneFreq')) : modoT === 'TSQL' ? tom(col('cToneFreq')) : modoT === 'DTCS' ? dcs(col('DtcsCode'), col('DtcsPolarity')[0]) : 'nenhum',
+        tomRx: modoT === 'TSQL' ? tom(col('cToneFreq')) : modoT === 'DTCS' ? dcs(col('DtcsCode'), col('DtcsPolarity')[1]) : 'nenhum',
+        potencia: 0, estreito: col('Mode') === 'NFM', varrer: col('Skip') !== 'S',
+      };
+      if (!Number.isFinite(rx) || Radio.conferir(d, c)) { r.fora++; continue; }
+      if (tem.has(rx)) { r.repetidos++; continue; }
+      const n = vazio(d);
+      if (n < 0) { r.semLugar++; continue; }
+      Radio.porCanal(d, n, c);
+      tem.add(rx);
+      r.criados++;
+    }
+    return r;
+  }
+
   // pedidos: [{de, para, nome, apagar, soEscuta}], com "para" no número de dentro (começa em 0).
   // Ou faz tudo, ou não muda nada.
   function arrumar(d, pedidos) {
@@ -1295,7 +1343,7 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
     });
   }
 
-  const Canais = { revisar, porPacote, arrumar, ocupados, base, PACOTE };
+  const Canais = { revisar, porPacote, importarCSV, arrumar, ocupados, base, PACOTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = Canais;
   else raiz.Canais = Canais;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1786,6 +1834,19 @@ $('form-arrumar').addEventListener('submit', (ev) => {
   mostrar('radio', $('bt-arrumar'));
   const apagados = pedidos.filter((p) => p.apagar).length;
   falar(`Canais arrumados${apagados ? `, ${apagados} apagados` : ''}. Falta gravar no rádio.`);
+});
+
+$('bt-importar').addEventListener('click', () => $('arquivo-csv').click());
+$('arquivo-csv').addEventListener('change', async () => {
+  const f = $('arquivo-csv').files[0];
+  $('arquivo-csv').value = '';
+  if (!f) return;
+  try {
+    const r = Canais.importarCSV(dados, await f.text(), $('csv-escuta').checked);
+    listar();
+    falar(`Importei ${r.criados} canais.` + (r.repetidos ? ` ${r.repetidos} já existiam.` : '') + (r.fora ? ` ${r.fora} fora do que o rádio alcança.` : '') +
+      (r.semLugar ? ` ${r.semLugar} ficaram sem lugar.` : '') + (r.criados ? ' Falta gravar no rádio.' : ''));
+  } catch (e) { falar(e.message); }
 });
 </script>
 </body>

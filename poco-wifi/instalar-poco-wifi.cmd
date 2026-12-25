@@ -412,7 +412,14 @@ function Enviar([string[]]$caminhos) {
 function Instalar-Arquivo([string]$aparelho, [string]$apk) {
     $r = Rodar @('-s', $aparelho, 'install', '-r', $apk)
     if ($r.Ok -and $r.Texto -match 'Success') { return $null }
-    return (Explicar $r.Texto)
+    if ($r.Texto -notmatch 'INSTALL_FAILED_USER_RESTRICTED') { return (Explicar $r.Texto) }
+    # O HyperOS recusa se ninguém confirmar o aviso a tempo, e às vezes mesmo com a opção ligada:
+    # o APK vai para a pasta Download e a instalação é feita no próprio celular.
+    $nome = [IO.Path]::GetFileName($apk) -replace '[^\w\.\-]', '_'
+    $c = Rodar @('-s', $aparelho, 'push', $apk, "/sdcard/Download/$nome")
+    if (-not $c.Ok) { return (Explicar $r.Texto) }
+    [void](Rodar @('-s', $aparelho, 'shell', 'am start -a android.intent.action.VIEW_DOWNLOADS'))
+    return "O celular recusou a instalação direta. Copiei $nome para a pasta Download do celular: abra esse arquivo lá e toque em Instalar."
 }
 
 # Apps do repositório: cada downloads/<nome>.json com o pacote lido do build.gradle do app.

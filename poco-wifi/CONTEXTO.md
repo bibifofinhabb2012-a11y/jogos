@@ -12,6 +12,7 @@ Sem teste no PC nem no celular, feito em 24/12: explorador (caixas de marcar, bu
 Grupo Caderno (sem teste): ideia vira issue (chave só de Issues, cifrada em D:\PocoWifi), ouvir, buscar, contar, prioridade, lembrete, rascunho de erro, histórico, sorteio. Para passar ao CADERNO.md ("puxa as ideias"): issues abertas só de quem é dono do repo (título "Ideia (App):", "Prioridade:" ou "Erro (App):"), anotar e fechar a issue.
 Grupo Técnico (sem teste): memória por app, ligar Shizuku, permissão do MacroDroid, recompilar apps, proteger da economia de bateria, diário de um app (logcat por uid), 60/120 Hz, calor.
 Grupo Argus (app `argus/`, 0.1 publicada em downloads): instalar e ligar, ver e tocar na tela, teste de app e relatório em D:\Poco\argus. Protocolo: `content read` em content://br.argus.app.pc.
+Instalar o Argus deu INSTALL_FAILED_USER_RESTRICTED com "Instalar via USB" ligado (25/12): agora o APK vai para Download e a instalação é no celular. Sem teste.
 Salvar ajustes dava "Tarefa automática: Acesso negado" (25/12): se o Agendador negar, a vigia vira um laço (`vigia-laco.vbs`) pela chave Run do usuário. Sem teste.
 Também sem teste: TalkBack liga/desliga, modo filha, liberar espaço, devolver tudo, automático, recado falado.
 Os botões "Enviar arquivos" e "Trazer arquivos novos" saíram (o explorador cobre; "Enviar para" do Windows continua).

@@ -80,6 +80,7 @@ function carregar(d) {
     (d.familia === 'novo' ? ' Este ouve aviação de 108 a 136 megahertz, sem desbloquear nada.' : ' Este não ouve aviação: só recebe em FM.');
   $('bt-aviao').hidden = d.familia !== 'novo';
   $('bt-limites').hidden = !Radio.limites(d);
+  $('bt-virtual').hidden = $('bt-ajustes').hidden = d.familia !== 'classico';
   $('busca').value = '';
   listar();
   mostrar('radio');
@@ -275,6 +276,7 @@ function mudancas() {
   }
   const a = Radio.limites(original), b = Radio.limites(dados);
   if (a && JSON.stringify(a) !== JSON.stringify(b)) l.push(`Faixas: VHF ${b.vhf.de} a ${b.vhf.ate}, UHF ${b.uhf.de} a ${b.uhf.ate}`);
+  l.push(...Ajustes.mudancas(original, dados));
   return l;
 }
 $('bt-gravar').addEventListener('click', () => {
@@ -286,6 +288,7 @@ $('bt-gravar').addEventListener('click', () => {
 });
 $('bt-nao').addEventListener('click', () => mostrar('radio', $('bt-gravar')));
 $('bt-sim').addEventListener('click', () => demorado(async () => {
+  if (dados.demo) { falar('Este é o rádio de demonstração: não há o que gravar. Leia o seu rádio primeiro.'); return; }
   await Porta.escolher();
   const r = await Radio.gravar(Porta, dados, andamento, (atual) => salvarBackup(atual, 'antes-de-gravar'));
   if (!r.mudou) { mostrar('radio'); falar('O rádio já estava igual. Não gravei nada.'); return; }
@@ -298,8 +301,8 @@ $('bt-sim').addEventListener('click', () => demorado(async () => {
 window.appVoltar = () => {
   if (ocupado) { falar('Espere terminar.'); return true; }
   if (!$('tela-canal').hidden) { voltarAoRadio(canalAtual); return true; }
-  if (!$('tela-limites').hidden || !$('tela-confirmar').hidden) { mostrar('radio'); return true; }
-  if (!$('tela-radio').hidden) { mostrar('inicio'); return true; }
+  if (['limites', 'confirmar', 'ajustes', 'virtual'].some((t) => !$('tela-' + t).hidden)) { mostrar('radio'); return true; }
+  if (!$('tela-radio').hidden || !$('tela-ouvir').hidden) { mostrar('inicio'); return true; }
   return false;
 };
 

@@ -26,6 +26,8 @@
     <button type="button" id="bt-ler" class="principal">Ler o rádio</button>
     <button type="button" id="bt-porta" hidden>Escolher outra porta</button>
     <button type="button" id="bt-abrir">Abrir um backup</button>
+    <button type="button" id="bt-demo">Experimentar o rádio virtual, sem aparelho</button>
+    <button type="button" id="bt-ouvir" hidden>Ouvir o rádio pelo computador</button>
     <input type="file" id="arquivo" accept=".json,application/json" hidden>
     <div id="novidade" hidden>
       <p id="novidade-texto"></p>
@@ -43,6 +45,8 @@
     <h1 tabindex="-1">Meu rádio</h1>
     <p id="resumo"></p>
     <button type="button" id="bt-gravar" class="principal">Gravar no rádio</button>
+    <button type="button" id="bt-virtual" hidden>Rádio virtual, com o teclado do aparelho</button>
+    <button type="button" id="bt-ajustes" hidden>Ajustes do rádio</button>
     <button type="button" id="bt-salvar">Salvar backup agora</button>
     <button type="button" id="bt-novo">Criar canal no primeiro espaço vazio</button>
     <button type="button" id="bt-aviao" hidden>Criar canais de aviação</button>
@@ -122,10 +126,57 @@
     <button type="button" id="bt-nao">Não gravar</button>
   </section>
 
+  <section class="tela" id="tela-ajustes" hidden>
+    <h1 tabindex="-1">Ajustes do rádio</h1>
+    <p>Cada mudança fica guardada aqui no app. Para ir para o aparelho, volte e use Gravar no rádio. Use a tecla H para pular entre os grupos.</p>
+    <div id="lista-ajustes"></div>
+    <button type="button" id="bt-voltar-ajustes">Voltar ao rádio</button>
+  </section>
+
+  <section class="tela" id="tela-virtual" hidden>
+    <h1 tabindex="-1">Rádio virtual</h1>
+    <p>Funciona como o teclado do UV-5R e fala cada passo. No computador, entre no teclado abaixo e use os números, as setas, Enter para MENU e Esc para EXIT. A transmissão não é simulada.</p>
+    <div id="teclado" role="application" tabindex="0" aria-label="Teclado do rádio virtual">
+      <button type="button" data-tecla="menu">MENU</button>
+      <button type="button" data-tecla="cima">Cima</button>
+      <button type="button" data-tecla="baixo">Baixo</button>
+      <button type="button" data-tecla="exit">EXIT</button>
+      <button type="button" data-tecla="1">1</button>
+      <button type="button" data-tecla="2">2</button>
+      <button type="button" data-tecla="3">3</button>
+      <button type="button" data-tecla="4">4</button>
+      <button type="button" data-tecla="5">5</button>
+      <button type="button" data-tecla="6">6</button>
+      <button type="button" data-tecla="7">7</button>
+      <button type="button" data-tecla="8">8</button>
+      <button type="button" data-tecla="9">9</button>
+      <button type="button" data-tecla="0">0</button>
+      <button type="button" data-tecla="vfomr">VFO ou MR: frequência ou canal</button>
+      <button type="button" data-tecla="ab">A ou B</button>
+      <button type="button" data-tecla="faixa">BAND: VHF ou UHF</button>
+      <button type="button" data-tecla="potencia">Cerquilha: potência</button>
+      <button type="button" data-tecla="trava">Travar ou destravar</button>
+      <button type="button" data-tecla="visor">Dizer o visor</button>
+    </div>
+    <button type="button" id="bt-voltar-virtual">Sair do rádio virtual</button>
+  </section>
+
+  <section class="tela" id="tela-ouvir" hidden>
+    <h1 tabindex="-1">Ouvir o rádio</h1>
+    <p>O cabo de programação não leva som. Para ouvir pelo computador, ligue a saída de fone do rádio, o pino menor, na entrada de microfone ou de linha do PC com um cabo de áudio. Os dois cabos usam o mesmo encaixe no rádio, então é um de cada vez. Comece com o volume do rádio baixo.</p>
+    <label for="entrada">Entrada de áudio</label>
+    <select id="entrada"></select>
+    <button type="button" id="bt-escutar" class="principal">Começar a ouvir</button>
+    <button type="button" id="bt-voltar-ouvir">Voltar ao início</button>
+  </section>
+
   <progress id="barra" max="100" value="0" hidden aria-label="Andamento"></progress>
 </main>
 <script src="radio.js"></script>
 <script src="porta.js"></script>
+<script src="ajustes.js"></script>
+<script src="virtual.js"></script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>

@@ -121,11 +121,15 @@
   const antigoBFB = (versao) => { const m = /BFB(\d{3})/.exec(versao); return !!m && Number(m[1]) < 291; };
   const tresPotencias = (versao) => ['N5R-3', 'N5R3', 'F5R3', 'BFT', 'BFP3V3 F'].some((t) => versao.includes(t));
 
-  // Só grava canais, nomes e limites: ajustes e calibração do rádio ficam intocados.
+  // Áreas que o app edita: canais, nomes, códigos, ajustes, modo frequência e limites. A calibração fica intocada.
+  // Só vai para o rádio o bloco que mudou.
+  const AREAS_AJUSTES = [[0x0B00, 0x0BF0], [0x0C80, 0x0CC0], [0x0E20, 0x0E80], [0x0F00, 0x0F50]]; // endereços do rádio: a imagem tem 8 bytes a mais na frente
   function blocosGravaveis(dados) {
     const l = [];
     for (let e = 0; e < 0x800; e += 0x10) l.push([e, 8 + e]);
     for (let e = 0x1000; e < 0x1800; e += 0x10) l.push([e, 8 + e]);
+    for (const [ini, fim] of AREAS_AJUSTES) for (let e = ini; e < fim; e += 0x10) l.push([e, 8 + e]);
+    l.push([0x1EE0, 0x1808 + 0x20]); // mensagem ao ligar
     const fimLim = antigoBFB(dados.versao) ? 0x1FE0 : 0x1FD0;
     for (let e = 0x1FC0; e < fimLim; e += 0x10) l.push([e, 0x1808 + e - 0x1EC0]);
     return l;
@@ -232,6 +236,7 @@
   // Grava "novo" no rádio. Lê o rádio antes (é o backup do instante) e confere depois relendo.
   async function gravar(porta, novo, progresso, aoLer) {
     const p = progresso || (() => {});
+    if (novo.demo) throw new ErroRadio('Este é o rádio de demonstração: não há o que gravar. Leia o seu rádio primeiro.');
     const tipo = novo.familia === 'classico' ? 'classico' : novo.modeloNovo;
     p(0, 'Lendo o rádio antes de gravar');
     const atual = await ler(porta, tipo, (n) => p(n, 'Lendo o rádio antes de gravar'));
@@ -453,7 +458,7 @@
 
   const copia = (d) => Object.assign({}, d, { imagem: d.imagem.slice() });
 
-  const Radio = { TONS, DTCS, config, ErroRadio, ler, gravar, lerCanal, porCanal, conferir, quantos, tamNome, potencias, faixas, aviacao,
+  const Radio = { TONS, DTCS, lerTom, numTom, config, ErroRadio, ler, gravar, lerCanal, porCanal, conferir, quantos, tamNome, potencias, faixas, aviacao,
     limites, porLimites, limitesAbertos, backup, abrirBackup, copia, embaralhar };
   if (typeof module !== 'undefined' && module.exports) module.exports = Radio;
   else raiz.Radio = Radio;

@@ -2,6 +2,8 @@
 const assert = require('assert');
 const Radio = require('../web/radio.js');
 const { novoRadio, novaPorta } = require('./radio_falso.js');
+const Ajustes = require('../web/ajustes.js');
+const Virtual = require('../web/virtual.js');
 Radio.config.pausa = 0;
 
 const canal = (x) => Object.assign({ nome: 'Teste', rx: 145500000, modoTx: 'igual', desloc: 0, tomTx: 'nenhum', tomRx: 'nenhum', potencia: 0, estreito: false, varrer: true }, x);
@@ -13,7 +15,43 @@ const CASOS = [
   canal({ nome: 'ESCUTA', rx: 162550000, modoTx: 'bloqueada' }),
 ];
 
+async function testarAjustes() {
+  const radio = novoRadio('classico'), porta = novaPorta(radio);
+  const lido = await Radio.ler(porta, 'classico');
+  const d = Radio.copia(lido);
+  const P = Ajustes.porId;
+  P.voice.por(d, 1); P.squelch.por(d, 5); P.recado0.por(d, 'olá'); P.anicode.por(d, '321'); P.freqa.por(d, '146,520');
+  assert.throws(() => P.freqa.por(d, '100'), /fora/);
+  assert.strictEqual(Ajustes.mudancas(lido, d).length, 5);
+  const antes = radio.mem.slice();
+  const r = await Radio.gravar(porta, d);
+  assert.deepStrictEqual(Ajustes.mudancas(d, r.lido), [], 'ajustes relidos');
+  // nada fora dos blocos mexidos (calibração em 0x1F60 e 0x1F80 intocada)
+  assert.deepStrictEqual(radio.mem.slice(0x1F00, 0x2000), antes.slice(0x1F00, 0x2000));
+  await assert.rejects(Radio.gravar(porta, Ajustes.demonstracao()), /demonstração/);
+
+  const demo = Ajustes.demonstracao(), v = Virtual.criar(() => demo);
+  const teclas = (...t) => t.map((x) => v.tecla(x)).pop();
+  assert.match(v.visor(), /canal 0, SIMPLEX/);
+  assert.match(teclas('cima'), /canal 1, TEMPO/);
+  assert.match(teclas('menu', '1', '4'), /Menu 14\. Voz.*Inglês/);
+  assert.match(teclas('menu', 'cima', 'menu'), /Confirmado.*Chinês/);
+  teclas('exit');
+  assert.strictEqual(P.voice.ler(demo), 2);
+  assert.match(teclas('menu', '0', 'menu', 'cima', 'exit'), /Sem mudar/);
+  assert.strictEqual(P.squelch.ler(demo), 3);
+  teclas('exit');
+  assert.match(teclas('vfomr'), /Modo frequência.*146,52/);
+  assert.match(teclas('1', '4', '5', '5', '0', '0'), /145,50/);
+  assert.match(teclas('menu', '2', '7', 'menu', 'menu'), /Gravei 145,50.* no canal 3/);
+  assert.strictEqual(Radio.lerCanal(demo, 3).rx, 145500000);
+  teclas('exit', 'exit');
+  for (let m = 0; m <= 40; m++) { teclas('menu', ...String(m).padStart(2, '0')); teclas('menu', 'cima', 'exit', 'exit'); }
+  console.log('ok ajustes e rádio virtual');
+}
+
 (async () => {
+  await testarAjustes();
   let feitos = 0;
   for (const tipo of ['classico', 'rm', 'mini', 'plus']) {
     const radio = novoRadio(tipo), porta = novaPorta(radio);

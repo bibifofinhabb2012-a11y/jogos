@@ -162,6 +162,8 @@
   <section class="tela" id="tela-virtual" hidden>
     <h1 tabindex="-1">Rádio virtual</h1>
     <p>Funciona como o teclado do UV-5R e fala cada passo. No computador, entre no teclado abaixo e use os números, as setas, Enter para MENU, Esc para EXIT, H para ajuda, V para ouvir o visor, asterisco para varredura e F para o rádio FM. A transmissão não é simulada.</p>
+    <p><label><input type="checkbox" id="voz-propria" checked> Voz do próprio app, como a do rádio</label></p>
+    <p id="visor-virtual"></p>
     <div id="teclado" role="application" tabindex="0" aria-label="Teclado do rádio virtual">
       <button type="button" data-tecla="menu">MENU</button>
       <button type="button" data-tecla="cima">Cima</button>
@@ -188,6 +190,16 @@
       <button type="button" data-tecla="call">CALL: rádio FM</button>
       <button type="button" data-tecla="moni">MONI</button>
     </div>
+    <details id="meus-sons">
+      <summary>Sons do meu rádio</summary>
+      <p>Para soar igual ao seu aparelho, grave os sons dele uma vez. Deixe o menu 14 (voz) e o menu 8 (bipe) ligados no rádio. Escolha o som, aperte Gravar, espere o bipe do computador e aperte a tecla no rádio, perto do microfone. Use fone de ouvido, para o leitor de tela não entrar na gravação. O que não for gravado usa só a voz do app.</p>
+      <p id="som-total"></p>
+      <label for="som-item">Som</label>
+      <select id="som-item"></select>
+      <button type="button" id="bt-som-gravar">Gravar este som</button>
+      <button type="button" id="bt-som-ouvir">Ouvir este som</button>
+      <button type="button" id="bt-som-apagar">Apagar este som</button>
+    </details>
     <button type="button" id="bt-gravar-virtual" class="principal">Gravar no rádio</button>
     <button type="button" id="bt-voltar-virtual">Sair do rádio virtual</button>
   </section>
@@ -210,6 +222,7 @@
 <script src="canais.js"></script>
 <script src="listas.js"></script>
 <script src="app.js"></script>
+<script src="sons.js"></script>
 <script src="extras.js"></script>
 </body>
 </html>

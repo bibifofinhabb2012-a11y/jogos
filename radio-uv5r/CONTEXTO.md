@@ -16,7 +16,8 @@ Novo: Revisar o rádio, canais prontos (só escuta) e Arrumar canais (web/canais
 Clássico: VHF pode começar em 118 (pedido do dono, só escuta); abaixo de 136 o app desliga a transmissão em VHF e os canais entram só escuta. Não testado no rádio se ele sintoniza e obedece.
 Novo: importar lista de canais em CSV do CHIRP (só escuta por padrão). Testado com as listas de uvrapido.com.br (downloads).
 As três listas do uvrapido vêm dentro do app (web/listas.js).
-Rádio virtual agora tem varredura, ajuda por menu, visor completo, rádio FM (sem som), MONI e botão de gravar. Não testado com NVDA.
+Rádio virtual agora tem varredura, ajuda por menu, visor completo, rádio FM, MONI, botão de gravar, voz própria e gravação dos sons do rádio (web/sons.js; gravados no navegador). Testado só no navegador com microfone e voz falsos.
+Relato (25/12/2026): no PC com NVDA o virtual não falava nada; por isso a voz própria. Falta confirmar.
 
 ## Próximo Passo
-Testar o rádio virtual com NVDA; depois gravar um canal e um ajuste no rádio real, conferir no aparelho e, se der certo, "compila".
+Confirmar que o virtual fala no PC e gravar os sons do rádio; depois gravar um canal e um ajuste no rádio real, conferir no aparelho e, se der certo, "compila".

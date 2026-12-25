@@ -314,6 +314,7 @@
       visor,
       passoVarredura,
       varrendo: () => varrendo,
+      estado: () => ({ tela, menu, modoCanal: modoCanal() }),
       bipe: () => !!v('beep'),
       reiniciar() { tela = 'espera'; digitado = ''; varrendo = false; fm = null; fmDigitos = ''; },
     };

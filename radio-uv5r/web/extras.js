@@ -41,17 +41,6 @@ $('bt-voltar-ajustes').addEventListener('click', () => { listar(); mostrar('radi
 
 // ---------------------------------------------------------------- rádio virtual
 const virtual = Virtual.criar(() => dados);
-let som = null;
-function bipar() {
-  if (!virtual.bipe()) return;
-  try {
-    som = som || new AudioContext();
-    const o = som.createOscillator(), g = som.createGain();
-    o.frequency.value = 1200; g.gain.value = 0.08;
-    o.connect(g).connect(som.destination);
-    o.start(); o.stop(som.currentTime + 0.05);
-  } catch (e) { /* sem áudio, segue mudo */ }
-}
 let varredura = null;
 function acompanharVarredura() {
   clearInterval(varredura);
@@ -59,10 +48,23 @@ function acompanharVarredura() {
   varredura = setInterval(() => {
     if ($('tela-virtual').hidden) virtual.reiniciar();
     if (!virtual.varrendo()) { clearInterval(varredura); return; }
-    falar(virtual.passoVarredura());
+    Sons.dizer(virtual.passoVarredura(), null, true);
   }, 2500);
 }
-function apertar(t) { bipar(); falar(virtual.tecla(t)); acompanharVarredura(); }
+// qual palavra o rádio diria nesta tecla
+function palavra(t, antes, depois) {
+  if (/^\d$/.test(t)) return 'd' + t;
+  if (t === 'menu') return antes.tela === 'valor' ? 'confirma' : antes.tela === 'espera' && depois.tela === 'menu' ? 'menu' : null;
+  if ((t === 'cima' || t === 'baixo') && depois.tela === 'menu') return 'm' + depois.menu;
+  if (t === 'exit') return 'cancela';
+  if (t === 'vfomr') return depois.modoCanal ? 'canal' : 'freq';
+  return null;
+}
+function apertar(t) {
+  const antes = virtual.estado(), texto = virtual.tecla(t);
+  Sons.dizer(texto, palavra(t, antes, virtual.estado()), virtual.bipe());
+  acompanharVarredura();
+}
 $('bt-gravar-virtual').addEventListener('click', () => { virtual.reiniciar(); acompanharVarredura(); $('bt-gravar').click(); });
 for (const b of document.querySelectorAll('#teclado button')) b.addEventListener('click', () => apertar(b.dataset.tecla));
 $('teclado').addEventListener('keydown', (e) => {
@@ -74,8 +76,8 @@ $('teclado').addEventListener('keydown', (e) => {
   e.preventDefault();
   apertar(t);
 });
-$('bt-virtual').addEventListener('click', () => { virtual.reiniciar(); mostrar('virtual', $('teclado')); falar(virtual.visor()); });
-$('bt-voltar-virtual').addEventListener('click', () => { virtual.reiniciar(); acompanharVarredura(); listar(); mostrar('radio', $('bt-virtual')); });
+$('bt-virtual').addEventListener('click', () => { virtual.reiniciar(); mostrar('virtual', $('teclado')); Sons.dizer(virtual.visor()); });
+$('bt-voltar-virtual').addEventListener('click', () => { Sons.calar(); virtual.reiniciar(); acompanharVarredura(); listar(); mostrar('radio', $('bt-virtual')); });
 $('bt-demo').addEventListener('click', () => {
   carregar(Ajustes.demonstracao());
   falar('Rádio de demonstração aberto, sem aparelho. Nada aqui é gravado.');

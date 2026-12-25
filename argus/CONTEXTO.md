@@ -11,7 +11,7 @@ Sem atualização própria: instala e atualiza pelo Poco Wifi.
 - Fluxo: `argus-apk.yml`.
 
 ## Estado Atual
-Versão 0.1 escrita, nunca compilada no GitHub nem instalada. Aqui passaram: recursos e manifesto (aapt2), Java (javac e d8, API 35) e as regras puras. Nada foi testado em celular.
+Versão 0.1 compilada e publicada em downloads/argus.apk, ainda não instalada. Antes passaram aqui: recursos e manifesto (aapt2), Java (javac e d8, API 35) e as regras puras. Nada foi testado em celular.
 
 ## Próximo Passo
-Compilar quando houver ordem, instalar pelo Poco Wifi, ligar na acessibilidade e fazer um teste completo. Conferir no HyperOS: abrir o app e o menu a partir do serviço, a fala dos avisos pelo TalkBack e a captura.
+Instalar pelo Poco Wifi, ligar na acessibilidade e fazer um teste completo. Conferir no HyperOS: abrir o app e o menu a partir do serviço, a fala dos avisos pelo TalkBack e a captura.

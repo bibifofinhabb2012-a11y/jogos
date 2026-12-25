@@ -11,5 +11,7 @@
 Versão 0.1 pronta na branch. Ainda não compilada na main (sem APK assinado nem atualização automática). APK de teste, de depuração, entregue na conversa: desinstalar antes de instalar o oficial.
 Conferido com o driver do CHIRP nas quatro famílias (leitura e canais). NÃO testado: rádio real, cabo real, TalkBack, NVDA, gravação aceita pelo aparelho.
 
+No PC, o primeiro teste real deu "não respondeu à saudação" (porta tida como COM3, modelo desconhecido). A página agora recusa porta que não é USB, diz o chip do cabo e tem o botão Escolher outra porta.
+
 ## Próximo Passo
 Testar no rádio real: primeiro só Ler o rádio (não grava nada), ver o modelo anunciado e guardar o backup. Depois gravar um canal. Se der certo, "compila".

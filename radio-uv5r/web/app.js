@@ -230,11 +230,23 @@ $('form-limites').addEventListener('submit', (ev) => {
 // ---------------------------------------------------------------- ler, abrir, gravar
 $('bt-ler').addEventListener('click', () => demorado(async () => {
   await Porta.escolher();
-  falar('Lendo o rádio. Pode levar um minuto.');
-  const d = await Radio.ler(Porta, $('modelo').value, andamento);
+  const cabo = Porta.nome ? Porta.nome() : '';
+  falar(`Lendo o rádio${cabo ? ' pelo ' + cabo : ''}. Pode levar um minuto.`);
+  let d;
+  try { d = await Radio.ler(Porta, $('modelo').value, andamento); }
+  catch (e) {
+    if (cabo && /saudação/.test(e.message)) e.message += ` O computador está vendo o ${cabo}, então confira o plugue no rádio. Se você tiver outro aparelho USB de porta serial ligado, use Escolher outra porta.`;
+    throw e;
+  }
   const nome = salvarBackup(d, 'leitura');
   carregar(d);
   falar(`Li o rádio: ${d.modelo}. Backup salvo em Downloads com o nome ${nome}.`);
+}));
+
+if (Porta.trocar) $('bt-porta').hidden = false;
+$('bt-porta').addEventListener('click', () => demorado(async () => {
+  await Porta.trocar();
+  falar(`Porta escolhida${Porta.nome() ? ': ' + Porta.nome() : ''}. Agora toque em Ler o rádio.`);
 }));
 
 $('bt-abrir').addEventListener('click', () => $('arquivo').click());

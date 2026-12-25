@@ -30,15 +30,32 @@
 
   // ---- computador
   let porta = null, leitor = null, escritor = null, fila = [], avisar = null, laco = null;
+  // porta de Bluetooth ou da placa-mãe não tem fabricante USB: o rádio nunca responderia por ela
+  const ehUsb = (p) => !p.getInfo || p.getInfo().usbVendorId !== undefined;
+  const CHIPS = { 0x1a86: 'CH340', 0x067b: 'Prolific', 0x0403: 'FTDI', 0x10c4: 'CP210x' };
+  const esquecer = async () => {
+    const p = porta;
+    porta = null;
+    if (p && p.forget) { try { await p.forget(); } catch (e) { /* navegador antigo */ } }
+  };
   const serial = {
+    nome: () => {
+      const id = porta && porta.getInfo && porta.getInfo().usbVendorId;
+      return id === undefined || id === null ? '' : 'cabo USB' + (CHIPS[id] ? ' ' + CHIPS[id] : '');
+    },
+    trocar: async () => { await esquecer(); await serial.escolher(); },
     // precisa ser chamado dentro de um clique: o navegador mostra a lista de portas
     escolher: async () => {
       if (!navigator.serial) throw new Radio.ErroRadio('Este navegador não fala com o cabo. Abra esta página no Edge ou no Chrome do computador.');
       if (porta) return;
-      const salvas = await navigator.serial.getPorts();
+      const salvas = (await navigator.serial.getPorts()).filter(ehUsb);
       if (salvas.length === 1) { porta = salvas[0]; return; }
       try { porta = await navigator.serial.requestPort(); }
       catch (e) { throw new Radio.ErroRadio('Nenhuma porta escolhida. Se a lista veio vazia, falta o driver do cabo no Windows.'); }
+      if (!ehUsb(porta)) {
+        await esquecer();
+        throw new Radio.ErroRadio('Essa porta não é um cabo USB, então o rádio não está nela. Ligue o cabo no computador, leia de novo e escolha a porta que tem USB no nome. Se não houver nenhuma, falta o driver do cabo no Windows.');
+      }
     },
     abrir: async (baud) => {
       try { await porta.open({ baudRate: baud, bufferSize: 4096 }); }

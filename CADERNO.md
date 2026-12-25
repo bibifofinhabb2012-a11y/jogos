@@ -235,6 +235,16 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
 - **Lista de bugs do app** (anotada em 24/12/2026)
   - Cada problema marcado no teste vai para o arquivo de bugs, com versão e data.
 
+### Terraria acessível no Android (app novo)
+- **Plano: Terraria com narração no Android** (anotada em 25/12/2026)
+  - Base: tML Pocket Launcher (github.com/FireworkSky/tML-Pocket-Launcher, GPL-3.0), que roda o tModLoader de PC no Android.
+  - Mod de acessibilidade: Terraria Access (ChipsAhoiMcCoy), feito para leitores de tela de PC.
+  - Ponte de voz a criar: o que o mod manda para o leitor de PC precisa ir para a voz do Android.
+  - Passo 1: instalar o lançador no Poco, baixar o Terraria por ele (pede login da Steam) e ver se o TalkBack lê os botões e se o jogo abre.
+  - Passo 2: analisar como o mod fala e ver se a ponte entra sem mexer no mod.
+  - Passo 3: testar o mod no lançador com a ponte; controle ou teclado Bluetooth primeiro, toque depois.
+  - Sem teste até agora.
+
 ## Desenvolvimento
 
 Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).

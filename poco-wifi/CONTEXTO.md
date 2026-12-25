@@ -12,6 +12,7 @@ Sem teste no PC nem no celular, feito em 24/12: explorador (caixas de marcar, bu
 "Mostrar o armazenamento ao assistente" (25/12, sem teste): pastas, APKs, maiores arquivos e cache, copiado para colar.
 "Quem usa a memória" agora copia o relatório da RAM, com os apps em cache (25/12, sem teste).
 Apps de fábrica: o Poco recusou desligar os da Xiaomi (25/12); agora tira do usuário 0 quando é de sistema, e devolve com install-existing. Sem teste.
+Apps de fábrica ainda recusados, Facebook também (25/12): agora o motivo do adb é copiado; aguardando o texto.
 Grupo Caderno (sem teste): ideia vira issue (chave só de Issues, cifrada em D:\PocoWifi), ouvir, buscar, contar, prioridade, lembrete, rascunho de erro, histórico, sorteio. Para passar ao CADERNO.md ("puxa as ideias"): issues abertas só de quem é dono do repo (título "Ideia (App):", "Prioridade:" ou "Erro (App):"), anotar e fechar a issue.
 Grupo Técnico (sem teste): memória por app, ligar Shizuku, permissão do MacroDroid, recompilar apps, proteger da economia de bateria, diário de um app (logcat por uid), 60/120 Hz, calor.
 Grupo Argus (app `argus/`, 0.1 publicada em downloads): instalar e ligar, ver e tocar na tela, teste de app e relatório em D:\Poco\argus. Protocolo: `content read` em content://br.argus.app.pc.

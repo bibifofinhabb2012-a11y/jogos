@@ -2734,25 +2734,32 @@ function Apps-De-Fabrica {
     if (-not $lista.Count) { Avisar 'Nenhum dos apps de fábrica conhecidos está no celular.'; return }
     $n = Marcar-Itens 'Marcado fica desligado' @($lista | ForEach-Object { $DeFabrica[$_] }) ([bool[]]@($lista | ForEach-Object { $fora -contains $_ })) 'Aplicar'
     if ($null -eq $n) { return }
-    $desligados = 0; $religados = 0; $falhas = @()
+    $desligados = 0; $religados = 0; $falhas = @(); $motivos = @()
     for ($k = 0; $k -lt $lista.Count; $k++) {
         $p = $lista[$k]
         $quer = $n -contains $k
         if ($quer -eq ($fora -contains $p)) { continue }
         if ($quer) {
-            $foi = (Sh $a "pm disable-user --user 0 $p 2>&1") -match 'new state: disabled'
+            $r1 = Sh $a "pm disable-user --user 0 $p 2>&1"
+            $r2 = ''
+            $foi = $r1 -match 'new state: disabled'
             # O HyperOS não deixa desligar os apps da Xiaomi: tira só deste usuário, o que se desfaz aqui mesmo.
             # Só app de sistema, porque o APK continua no celular.
-            if (-not $foi -and $sistema -contains $p) { $foi = (Sh $a "pm uninstall -k --user 0 $p 2>&1") -match 'Success' }
-            if ($foi) { $desligados++ } else { $falhas += $DeFabrica[$p] }
+            if (-not $foi -and $sistema -contains $p) { $r2 = Sh $a "pm uninstall -k --user 0 $p 2>&1"; $foi = $r2 -match 'Success' }
+            if ($foi) { $desligados++ } else { $falhas += $DeFabrica[$p]; $motivos += "$p. Desligar: $("$r1".Trim()) Remover: $("$r2".Trim())" }
         }
         else {
             if ($instalados -notcontains $p) { [void](Sh $a "cmd package install-existing --user 0 $p 2>&1") }
-            if ((Sh $a "pm enable --user 0 $p 2>&1") -match 'new state: (enabled|default)') { $religados++ } else { $falhas += $DeFabrica[$p] }
+            $r1 = Sh $a "pm enable --user 0 $p 2>&1"
+            if ($r1 -match 'new state: (enabled|default)') { $religados++ } else { $falhas += $DeFabrica[$p]; $motivos += "$p. Religar: $("$r1".Trim())" }
         }
     }
     $t = "Desligados: $desligados. Religados: $religados."
-    if ($falhas.Count) { Avisar "$t`nO celular não deixou: $($falhas -join ', ')" 'Warning' } else { Avisar $t }
+    if ($falhas.Count) {
+        [Windows.Forms.Clipboard]::SetText(($motivos -join "`r`n"))
+        Avisar "$t`nO celular não deixou: $($falhas -join ', ')`nO motivo foi copiado: cole na conversa com o assistente." 'Warning'
+    }
+    else { Avisar $t }
 }
 
 function Animacoes {

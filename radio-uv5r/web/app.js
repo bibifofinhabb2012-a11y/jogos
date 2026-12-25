@@ -301,7 +301,7 @@ $('bt-sim').addEventListener('click', () => demorado(async () => {
 window.appVoltar = () => {
   if (ocupado) { falar('Espere terminar.'); return true; }
   if (!$('tela-canal').hidden) { voltarAoRadio(canalAtual); return true; }
-  if (['limites', 'confirmar', 'ajustes', 'virtual'].some((t) => !$('tela-' + t).hidden)) { mostrar('radio'); return true; }
+  if (['limites', 'confirmar', 'ajustes', 'virtual', 'revisao', 'arrumar'].some((t) => !$('tela-' + t).hidden)) { mostrar('radio'); return true; }
   if (!$('tela-radio').hidden || !$('tela-ouvir').hidden) { mostrar('inicio'); return true; }
   return false;
 };

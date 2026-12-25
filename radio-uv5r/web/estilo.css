@@ -21,3 +21,5 @@ ul { list-style: none; padding: 0; }
 progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--destaque); }
 #teclado { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
 #teclado button { margin: 0; padding: .4rem .2rem; text-align: center; min-height: 3.2rem; overflow-wrap: anywhere; font-size: .95rem; }
+#revisao li { padding: .5rem 0; border-bottom: 1px solid var(--borda); }
+.arrumar h2 { font-size: 1.1rem; margin-bottom: 0; }

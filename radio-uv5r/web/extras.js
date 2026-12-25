@@ -106,3 +106,58 @@ $('bt-ouvir').addEventListener('click', () => { listarEntradas().catch(() => {})
 $('bt-escutar').addEventListener('click', () => { if (escuta) { parar(); falar('Parei.'); } else ouvir(); });
 $('entrada').addEventListener('change', () => { if (escuta) ouvir(); });
 $('bt-voltar-ouvir').addEventListener('click', () => { parar(); mostrar('inicio', $('bt-ouvir')); });
+
+// ---------------------------------------------------------------- revisão, canais prontos e arrumação
+$('bt-revisar').addEventListener('click', () => {
+  const ul = $('revisao');
+  ul.textContent = '';
+  const linhas = Canais.revisar(dados);
+  for (const t of linhas) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+  mostrar('revisao');
+  const n = linhas.filter((t) => t.startsWith('Atenção')).length;
+  falar(n ? `Revisão pronta, com ${n} ${n === 1 ? 'ponto' : 'pontos'} de atenção.` : 'Revisão pronta, nada preocupante.');
+});
+$('bt-voltar-revisao').addEventListener('click', () => mostrar('radio', $('bt-revisar')));
+
+$('bt-pacote').addEventListener('click', () => {
+  const feitos = Canais.porPacote(dados);
+  listar();
+  falar(feitos.length ? `Criei ${feitos.length} canais, só para escuta: ${feitos.join('; ')}. Falta gravar no rádio.` : 'Os canais prontos já estão aí.');
+});
+
+$('bt-arrumar').addEventListener('click', () => {
+  const caixa = $('lista-arrumar'), base = Canais.base(dados);
+  caixa.textContent = '';
+  for (const { n, c } of Canais.ocupados(dados)) {
+    const bloco = document.createElement('div');
+    bloco.className = 'arrumar';
+    bloco.dataset.canal = n;
+    const num = n + base;
+    bloco.innerHTML = `<h2></h2>
+      <label>Nome do canal ${num}<input class="nome" autocomplete="off" maxlength="${Radio.tamNome(dados)}"></label>
+      <label>Número do canal ${num}<input class="numero" inputmode="numeric" autocomplete="off" value="${num}"></label>
+      <label class="caixa"><input type="checkbox" class="escuta">Deixar o canal ${num} só escuta</label>
+      <label class="caixa"><input type="checkbox" class="apagar">Apagar o canal ${num}</label>`;
+    bloco.querySelector('h2').textContent = descrever(n);
+    bloco.querySelector('.nome').value = c.nome;
+    bloco.querySelector('.escuta').checked = c.modoTx === 'bloqueada';
+    bloco.querySelector('.escuta').disabled = c.modoTx === 'bloqueada';
+    caixa.appendChild(bloco);
+  }
+  mostrar('arrumar');
+});
+$('bt-voltar-arrumar').addEventListener('click', () => mostrar('radio', $('bt-arrumar')));
+$('form-arrumar').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const base = Canais.base(dados);
+  const pedidos = [...document.querySelectorAll('#lista-arrumar .arrumar')].map((b) => {
+    const q = (s) => b.querySelector(s);
+    const num = q('.numero').value.trim();
+    return { de: Number(b.dataset.canal), para: num === '' ? NaN : Number(num) - base, nome: q('.nome').value.trim(), soEscuta: q('.escuta').checked, apagar: q('.apagar').checked };
+  });
+  try { Canais.arrumar(dados, pedidos); } catch (e) { falar(e.message); return; }
+  listar();
+  mostrar('radio', $('bt-arrumar'));
+  const apagados = pedidos.filter((p) => p.apagar).length;
+  falar(`Canais arrumados${apagados ? `, ${apagados} apagados` : ''}. Falta gravar no rádio.`);
+});

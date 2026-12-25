@@ -394,6 +394,14 @@
     for (let k = 0; k < tamNome(d); k++) b[iNome + k] = k < nome.length ? nome.charCodeAt(k) : 0xFF;
   }
 
+  // os bytes crus do canal, para mudar de lugar sem perder o que o app não mostra
+  function pedacos(d, n) {
+    const i = POSICAO(d, n);
+    return d.familia === 'classico' ? [[i, 16], [0x1008 + n * 16, 16]] : [[i, 32]];
+  }
+  const tirarBruto = (d, n) => pedacos(d, n).map(([i, t]) => d.imagem.slice(i, i + t));
+  const porBruto = (d, n, bruto) => pedacos(d, n).forEach(([i], k) => d.imagem.set(bruto[k], i));
+
   // chave errada de embaralhamento aparece como frequências que não são números
   function ilegivel(d) {
     let usados = 0, ruins = 0;
@@ -458,7 +466,7 @@
 
   const copia = (d) => Object.assign({}, d, { imagem: d.imagem.slice() });
 
-  const Radio = { TONS, DTCS, lerTom, numTom, config, ErroRadio, ler, gravar, lerCanal, porCanal, conferir, quantos, tamNome, potencias, faixas, aviacao,
+  const Radio = { TONS, DTCS, lerTom, numTom, tirarBruto, porBruto, config, ErroRadio, ler, gravar, lerCanal, porCanal, conferir, quantos, tamNome, potencias, faixas, aviacao,
     limites, porLimites, limitesAbertos, backup, abrirBackup, copia, embaralhar };
   if (typeof module !== 'undefined' && module.exports) module.exports = Radio;
   else raiz.Radio = Radio;

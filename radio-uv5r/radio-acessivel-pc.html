@@ -30,6 +30,8 @@ ul { list-style: none; padding: 0; }
 progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--destaque); }
 #teclado { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
 #teclado button { margin: 0; padding: .4rem .2rem; text-align: center; min-height: 3.2rem; overflow-wrap: anywhere; font-size: .95rem; }
+#revisao li { padding: .5rem 0; border-bottom: 1px solid var(--borda); }
+.arrumar h2 { font-size: 1.1rem; margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -70,6 +72,9 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
     <h1 tabindex="-1">Meu rádio</h1>
     <p id="resumo"></p>
     <button type="button" id="bt-gravar" class="principal">Gravar no rádio</button>
+    <button type="button" id="bt-revisar">Revisar o rádio</button>
+    <button type="button" id="bt-pacote">Acrescentar canais prontos, só escuta</button>
+    <button type="button" id="bt-arrumar">Arrumar canais</button>
     <button type="button" id="bt-virtual" hidden>Rádio virtual, com o teclado do aparelho</button>
     <button type="button" id="bt-ajustes" hidden>Ajustes do rádio</button>
     <button type="button" id="bt-salvar">Salvar backup agora</button>
@@ -149,6 +154,22 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
     <p>Antes de gravar, o app lê o rádio e salva um backup. Não desligue o rádio nem puxe o cabo.</p>
     <button type="button" id="bt-sim" class="principal">Gravar agora</button>
     <button type="button" id="bt-nao">Não gravar</button>
+  </section>
+
+  <section class="tela" id="tela-revisao" hidden>
+    <h1 tabindex="-1">Revisão do rádio</h1>
+    <ul id="revisao"></ul>
+    <button type="button" id="bt-voltar-revisao">Voltar ao rádio</button>
+  </section>
+
+  <section class="tela" id="tela-arrumar" hidden>
+    <h1 tabindex="-1">Arrumar canais</h1>
+    <p>Mude nomes e números, marque o que apagar ou deixar só escuta, e aperte Aplicar no fim. Use a tecla H para pular de canal em canal.</p>
+    <form id="form-arrumar" novalidate>
+      <div id="lista-arrumar"></div>
+      <button type="submit" class="principal">Aplicar</button>
+      <button type="button" id="bt-voltar-arrumar">Voltar sem mudar</button>
+    </form>
   </section>
 
   <section class="tela" id="tela-ajustes" hidden>
@@ -594,6 +615,14 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
     for (let k = 0; k < tamNome(d); k++) b[iNome + k] = k < nome.length ? nome.charCodeAt(k) : 0xFF;
   }
 
+  // os bytes crus do canal, para mudar de lugar sem perder o que o app não mostra
+  function pedacos(d, n) {
+    const i = POSICAO(d, n);
+    return d.familia === 'classico' ? [[i, 16], [0x1008 + n * 16, 16]] : [[i, 32]];
+  }
+  const tirarBruto = (d, n) => pedacos(d, n).map(([i, t]) => d.imagem.slice(i, i + t));
+  const porBruto = (d, n, bruto) => pedacos(d, n).forEach(([i], k) => d.imagem.set(bruto[k], i));
+
   // chave errada de embaralhamento aparece como frequências que não são números
   function ilegivel(d) {
     let usados = 0, ruins = 0;
@@ -658,7 +687,7 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
 
   const copia = (d) => Object.assign({}, d, { imagem: d.imagem.slice() });
 
-  const Radio = { TONS, DTCS, lerTom, numTom, config, ErroRadio, ler, gravar, lerCanal, porCanal, conferir, quantos, tamNome, potencias, faixas, aviacao,
+  const Radio = { TONS, DTCS, lerTom, numTom, tirarBruto, porBruto, config, ErroRadio, ler, gravar, lerCanal, porCanal, conferir, quantos, tamNome, potencias, faixas, aviacao,
     limites, porLimites, limitesAbertos, backup, abrirBackup, copia, embaralhar };
   if (typeof module !== 'undefined' && module.exports) module.exports = Radio;
   else raiz.Radio = Radio;
@@ -1185,6 +1214,90 @@ progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--dest
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
+// Revisão falada, pacote de canais prontos e arrumação dos canais.
+(function (raiz) {
+  'use strict';
+  const Radio = raiz.Radio || require('./radio.js');
+  const Ajustes = raiz.Ajustes || require('./ajustes.js');
+
+  const base = (d) => (d.familia === 'classico' ? 0 : 1); // o clássico conta a partir do 0
+  const AMADOR = [[144e6, 148e6], [430e6, 440e6]];
+  const amador = (hz) => AMADOR.some(([a, z]) => hz >= a && hz <= z);
+  const transmite = (c) => (c.modoTx === 'bloqueada' ? null : c.modoTx === 'igual' ? c.rx : c.modoTx === 'outra' ? c.desloc : c.modoTx === 'mais' ? c.rx + c.desloc : c.rx - c.desloc);
+  const ocupados = (d) => [...Array(Radio.quantos(d)).keys()].map((n) => ({ n, c: Radio.lerCanal(d, n) })).filter((x) => x.c);
+  const vazio = (d) => { for (let n = base(d) ? 0 : 1; n < Radio.quantos(d); n++) if (!Radio.lerCanal(d, n)) return n; return -1; };
+
+  // devolve frases; as que começam com "Atenção" pedem um olhar
+  function revisar(d) {
+    const l = [], canais = ocupados(d);
+    l.push(`${d.modelo}${d.versao ? ', firmware ' + d.versao : ''}. ${canais.length} canais ocupados de ${Radio.quantos(d)}.`);
+    const fora = canais.filter((x) => { const t = transmite(x.c); return t !== null && !amador(t); });
+    if (fora.length) l.push('Atenção: estes canais transmitem fora das faixas de radioamador: ' + fora.map((x) => `canal ${x.n + base(d)}, ${Ajustes.mhz(transmite(x.c))}`).join('; ') + '. Em Arrumar canais você pode apagar ou deixar só escuta.');
+    const semNome = canais.filter((x) => !x.c.nome);
+    if (semNome.length) l.push(`${semNome.length} canais sem nome.`);
+    const lim = Radio.limites(d);
+    if (lim) {
+      const aberto = lim.vhf.de < 144 || lim.vhf.ate > 148 || lim.uhf.de < 430 || lim.uhf.ate > 440;
+      l.push(`${aberto ? 'Atenção: o rádio deixa transmitir além das faixas de radioamador. ' : ''}Limites: VHF ${lim.vhf.de} a ${lim.vhf.ate}, UHF ${lim.uhf.de} a ${lim.uhf.ate} megahertz.`);
+    }
+    if (d.familia === 'classico') {
+      const v = (id) => Ajustes.porId[id].ler(d);
+      const t = (id) => Ajustes.valor(d, Ajustes.porId[id]);
+      if (v('squelch') > 5) l.push(`Atenção: squelch ${v('squelch')} é alto e pode engolir sinal fraco. De 3 a 5 costuma ser melhor.`);
+      else if (v('squelch') === 0) l.push('Atenção: squelch 0 deixa o chiado aberto o tempo todo.');
+      else l.push(`Squelch ${t('squelch')}.`);
+      l.push(`Voz: ${t('voice')}. Bipe: ${t('beep')}. Tempo máximo transmitindo: ${t('timeout')}.`);
+      if (v('keylock') === 1) l.push('Atenção: o teclado está travado.');
+      l.push(`Liga em modo ${t('workmode').toLowerCase()}. Lado A: ${t('freqa')}. Lado B: ${t('freqb')}.`);
+    }
+    return l;
+  }
+
+  // tudo entra só para escuta: quem tem licença libera a transmissão canal por canal
+  const PACOTE = [['CHAMADA', 146.52], ['APRS', 145.57], ['ISS', 145.8], ['MAR 16', 156.8], ['MAR 06', 156.3], ['MAR 13', 156.65],
+    ...[462.5625, 462.5875, 462.6125, 462.6375, 462.6625, 462.6875, 462.7125].map((f, i) => ['TALK ' + (i + 1), f])];
+
+  function porPacote(d) {
+    const tem = new Set(ocupados(d).map((x) => x.c.rx));
+    const feitos = [];
+    for (const [nome, f] of PACOTE) {
+      const rx = Math.round(f * 1e6), n = vazio(d);
+      const c = { nome, rx, modoTx: 'bloqueada', desloc: 0, tomTx: 'nenhum', tomRx: 'nenhum', potencia: 0, estreito: false, varrer: true };
+      if (tem.has(rx) || n < 0 || Radio.conferir(d, c)) continue;
+      Radio.porCanal(d, n, c);
+      feitos.push(`canal ${n + base(d)}, ${nome}, ${Ajustes.mhz(rx)}`);
+    }
+    return feitos;
+  }
+
+  // pedidos: [{de, para, nome, apagar, soEscuta}], com "para" no número de dentro (começa em 0).
+  // Ou faz tudo, ou não muda nada.
+  function arrumar(d, pedidos) {
+    const ficam = pedidos.filter((p) => !p.apagar);
+    const destinos = new Set();
+    const mexidos = new Set(pedidos.map((p) => p.de));
+    for (const p of ficam) {
+      const nome = p.para + base(d);
+      if (!(Number.isInteger(p.para) && p.para >= 0 && p.para < Radio.quantos(d))) throw new Radio.ErroRadio(`Número de canal fora da faixa: de ${base(d)} a ${Radio.quantos(d) - 1 + base(d)}.`);
+      if (destinos.has(p.para) || (!mexidos.has(p.para) && Radio.lerCanal(d, p.para))) throw new Radio.ErroRadio(`Dois canais ficariam no número ${nome}. Não mudei nada.`);
+      destinos.add(p.para);
+    }
+    const guardados = ficam.map((p) => Radio.tirarBruto(d, p.de));
+    for (const p of pedidos) Radio.porCanal(d, p.de, null);
+    ficam.forEach((p, i) => {
+      Radio.porBruto(d, p.para, guardados[i]);
+      const c = Radio.lerCanal(d, p.para);
+      const nome = p.nome === undefined ? c.nome : p.nome;
+      if (nome !== c.nome || (p.soEscuta && c.modoTx !== 'bloqueada')) Radio.porCanal(d, p.para, Object.assign(c, { nome }, p.soEscuta ? { modoTx: 'bloqueada' } : {}));
+    });
+  }
+
+  const Canais = { revisar, porPacote, arrumar, ocupados, base, PACOTE };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Canais;
+  else raiz.Canais = Canais;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
 // Telas do Rádio Acessível. O que fala com o rádio está em radio.js.
 'use strict';
 
@@ -1488,7 +1601,7 @@ $('bt-sim').addEventListener('click', () => demorado(async () => {
 window.appVoltar = () => {
   if (ocupado) { falar('Espere terminar.'); return true; }
   if (!$('tela-canal').hidden) { voltarAoRadio(canalAtual); return true; }
-  if (['limites', 'confirmar', 'ajustes', 'virtual'].some((t) => !$('tela-' + t).hidden)) { mostrar('radio'); return true; }
+  if (['limites', 'confirmar', 'ajustes', 'virtual', 'revisao', 'arrumar'].some((t) => !$('tela-' + t).hidden)) { mostrar('radio'); return true; }
   if (!$('tela-radio').hidden || !$('tela-ouvir').hidden) { mostrar('inicio'); return true; }
   return false;
 };
@@ -1616,6 +1729,61 @@ $('bt-ouvir').addEventListener('click', () => { listarEntradas().catch(() => {})
 $('bt-escutar').addEventListener('click', () => { if (escuta) { parar(); falar('Parei.'); } else ouvir(); });
 $('entrada').addEventListener('change', () => { if (escuta) ouvir(); });
 $('bt-voltar-ouvir').addEventListener('click', () => { parar(); mostrar('inicio', $('bt-ouvir')); });
+
+// ---------------------------------------------------------------- revisão, canais prontos e arrumação
+$('bt-revisar').addEventListener('click', () => {
+  const ul = $('revisao');
+  ul.textContent = '';
+  const linhas = Canais.revisar(dados);
+  for (const t of linhas) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+  mostrar('revisao');
+  const n = linhas.filter((t) => t.startsWith('Atenção')).length;
+  falar(n ? `Revisão pronta, com ${n} ${n === 1 ? 'ponto' : 'pontos'} de atenção.` : 'Revisão pronta, nada preocupante.');
+});
+$('bt-voltar-revisao').addEventListener('click', () => mostrar('radio', $('bt-revisar')));
+
+$('bt-pacote').addEventListener('click', () => {
+  const feitos = Canais.porPacote(dados);
+  listar();
+  falar(feitos.length ? `Criei ${feitos.length} canais, só para escuta: ${feitos.join('; ')}. Falta gravar no rádio.` : 'Os canais prontos já estão aí.');
+});
+
+$('bt-arrumar').addEventListener('click', () => {
+  const caixa = $('lista-arrumar'), base = Canais.base(dados);
+  caixa.textContent = '';
+  for (const { n, c } of Canais.ocupados(dados)) {
+    const bloco = document.createElement('div');
+    bloco.className = 'arrumar';
+    bloco.dataset.canal = n;
+    const num = n + base;
+    bloco.innerHTML = `<h2></h2>
+      <label>Nome do canal ${num}<input class="nome" autocomplete="off" maxlength="${Radio.tamNome(dados)}"></label>
+      <label>Número do canal ${num}<input class="numero" inputmode="numeric" autocomplete="off" value="${num}"></label>
+      <label class="caixa"><input type="checkbox" class="escuta">Deixar o canal ${num} só escuta</label>
+      <label class="caixa"><input type="checkbox" class="apagar">Apagar o canal ${num}</label>`;
+    bloco.querySelector('h2').textContent = descrever(n);
+    bloco.querySelector('.nome').value = c.nome;
+    bloco.querySelector('.escuta').checked = c.modoTx === 'bloqueada';
+    bloco.querySelector('.escuta').disabled = c.modoTx === 'bloqueada';
+    caixa.appendChild(bloco);
+  }
+  mostrar('arrumar');
+});
+$('bt-voltar-arrumar').addEventListener('click', () => mostrar('radio', $('bt-arrumar')));
+$('form-arrumar').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const base = Canais.base(dados);
+  const pedidos = [...document.querySelectorAll('#lista-arrumar .arrumar')].map((b) => {
+    const q = (s) => b.querySelector(s);
+    const num = q('.numero').value.trim();
+    return { de: Number(b.dataset.canal), para: num === '' ? NaN : Number(num) - base, nome: q('.nome').value.trim(), soEscuta: q('.escuta').checked, apagar: q('.apagar').checked };
+  });
+  try { Canais.arrumar(dados, pedidos); } catch (e) { falar(e.message); return; }
+  listar();
+  mostrar('radio', $('bt-arrumar'));
+  const apagados = pedidos.filter((p) => p.apagar).length;
+  falar(`Canais arrumados${apagados ? `, ${apagados} apagados` : ''}. Falta gravar no rádio.`);
+});
 </script>
 </body>
 </html>

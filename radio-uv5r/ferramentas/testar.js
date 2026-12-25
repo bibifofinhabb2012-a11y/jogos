@@ -4,6 +4,7 @@ const Radio = require('../web/radio.js');
 const { novoRadio, novaPorta } = require('./radio_falso.js');
 const Ajustes = require('../web/ajustes.js');
 const Virtual = require('../web/virtual.js');
+const Canais = require('../web/canais.js');
 Radio.config.pausa = 0;
 
 const canal = (x) => Object.assign({ nome: 'Teste', rx: 145500000, modoTx: 'igual', desloc: 0, tomTx: 'nenhum', tomRx: 'nenhum', potencia: 0, estreito: false, varrer: true }, x);
@@ -50,7 +51,26 @@ async function testarAjustes() {
   console.log('ok ajustes e rádio virtual');
 }
 
+function testarCanais() {
+  const d = Ajustes.demonstracao();
+  assert(Canais.revisar(d).some((t) => /transmite/.test(t)) === false);
+  const feitos = Canais.porPacote(d);
+  assert.strictEqual(feitos.length, 12, feitos.join(';')); // o 146,520 já existia
+  assert.strictEqual(Canais.porPacote(d).length, 0);
+  Ajustes.porId.squelch.por(d, 7);
+  assert(Canais.revisar(d).some((t) => /squelch 7 é alto/.test(t)));
+  const um = Radio.lerCanal(d, 1), dois = Radio.lerCanal(d, 2);
+  assert.throws(() => Canais.arrumar(d, [{ de: 1, para: 2 }]), /Não mudei nada/);
+  assert.deepStrictEqual(Radio.lerCanal(d, 1), um);
+  Canais.arrumar(d, [{ de: 1, para: 2, nome: 'NOVO' }, { de: 2, para: 1 }, { de: 0, para: 0, apagar: true }]);
+  assert.deepStrictEqual(Radio.lerCanal(d, 1), dois);
+  assert.deepStrictEqual(Radio.lerCanal(d, 2), Object.assign(um, { nome: 'NOVO' }));
+  assert.strictEqual(Radio.lerCanal(d, 0), null);
+  console.log('ok revisão, canais prontos e arrumação');
+}
+
 (async () => {
+  testarCanais();
   await testarAjustes();
   let feitos = 0;
   for (const tipo of ['classico', 'rm', 'mini', 'plus']) {

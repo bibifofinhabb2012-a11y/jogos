@@ -45,6 +45,9 @@
     <h1 tabindex="-1">Meu rádio</h1>
     <p id="resumo"></p>
     <button type="button" id="bt-gravar" class="principal">Gravar no rádio</button>
+    <button type="button" id="bt-revisar">Revisar o rádio</button>
+    <button type="button" id="bt-pacote">Acrescentar canais prontos, só escuta</button>
+    <button type="button" id="bt-arrumar">Arrumar canais</button>
     <button type="button" id="bt-virtual" hidden>Rádio virtual, com o teclado do aparelho</button>
     <button type="button" id="bt-ajustes" hidden>Ajustes do rádio</button>
     <button type="button" id="bt-salvar">Salvar backup agora</button>
@@ -126,6 +129,22 @@
     <button type="button" id="bt-nao">Não gravar</button>
   </section>
 
+  <section class="tela" id="tela-revisao" hidden>
+    <h1 tabindex="-1">Revisão do rádio</h1>
+    <ul id="revisao"></ul>
+    <button type="button" id="bt-voltar-revisao">Voltar ao rádio</button>
+  </section>
+
+  <section class="tela" id="tela-arrumar" hidden>
+    <h1 tabindex="-1">Arrumar canais</h1>
+    <p>Mude nomes e números, marque o que apagar ou deixar só escuta, e aperte Aplicar no fim. Use a tecla H para pular de canal em canal.</p>
+    <form id="form-arrumar" novalidate>
+      <div id="lista-arrumar"></div>
+      <button type="submit" class="principal">Aplicar</button>
+      <button type="button" id="bt-voltar-arrumar">Voltar sem mudar</button>
+    </form>
+  </section>
+
   <section class="tela" id="tela-ajustes" hidden>
     <h1 tabindex="-1">Ajustes do rádio</h1>
     <p>Cada mudança fica guardada aqui no app. Para ir para o aparelho, volte e use Gravar no rádio. Use a tecla H para pular entre os grupos.</p>
@@ -176,6 +195,7 @@
 <script src="porta.js"></script>
 <script src="ajustes.js"></script>
 <script src="virtual.js"></script>
+<script src="canais.js"></script>
 <script src="app.js"></script>
 <script src="extras.js"></script>
 </body>

@@ -3416,7 +3416,13 @@ function Quem-Usa-Memoria {
     $nomes = Nomes-Dos-Apps $a @($top | ForEach-Object { $_.Pacote } | Where-Object { $_ -match '\.' })
     $titulo = 'Memória por app'
     if ($texto -match 'Free RAM:\s+([\d,\.]+)K') { $titulo += ". Livre: $(Tamanho-Legivel (1024 * [int64]($Matches[1] -replace '\D', '')))" }
-    [void](Escolher-Item $titulo @($top | ForEach-Object { "$(if ($nomes[$_.Pacote]) { $nomes[$_.Pacote] } else { "$($_.Pacote), do sistema" }): $(Tamanho-Legivel ($_.KB * 1024))" }) 'Fechar')
+    $linhas = @($top | ForEach-Object { "$(if ($nomes[$_.Pacote]) { $nomes[$_.Pacote] } else { "$($_.Pacote), do sistema" }): $(Tamanho-Legivel ($_.KB * 1024))" })
+    # Para colar na conversa com o assistente: os maiores, o total e quais estão só guardados em cache.
+    $detalhe = if ($texto -match '(?ms)^Total PSS by OOM adjustment:.*?(?=^Total PSS by category)') { $Matches[0] } else { '' }
+    $resumo = @(($texto -split "`n") | Where-Object { $_ -match '^\s*(Total|Free|Used|Lost) RAM|^\s*ZRAM' } | ForEach-Object { $_.Trim() })
+    $relatorio = @("Memória RAM do celular em $(Get-Date -Format 'dd/MM/yyyy HH:mm')") + $resumo + @('', 'Vinte que mais usam:') + $linhas + @('', ($detalhe -replace "`r", '' -replace "`n", "`r`n"))
+    [Windows.Forms.Clipboard]::SetText(($relatorio -join "`r`n"))
+    [void](Escolher-Item "$titulo. Relatório copiado" $linhas 'Fechar')
 }
 
 # O Shizuku atual se inicia pela biblioteca dentro do app; o antigo, por um script.

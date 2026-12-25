@@ -294,10 +294,10 @@
 
   // faixas em MHz que o aparelho alcança (limite da peça, não da lei)
   function faixas(d) {
-    if (d.familia === 'classico') return [d.ident[3] === 0x02 ? [220, 260] : [130, 176], [400, 520]].concat(d.ident[3] === 0x02 ? [[130, 176]] : []);
+    if (d.familia === 'classico') return [d.ident[3] === 0x02 ? [220, 260] : [118, 176], [400, 520]].concat(d.ident[3] === 0x02 ? [[118, 176]] : []);
     return [[108, 136], [136, 174], [200, 260], [350, 390], [400, 520]];
   }
-  const aviacao = (d, hz) => d.familia === 'novo' && hz >= 108e6 && hz < 136e6;
+  const aviacao = (d, hz) => hz >= 108e6 && hz < 136e6;
 
   function lerFreq(b, i) { // BCD ao contrário, em dezenas de hertz
     let s = '';
@@ -434,12 +434,14 @@
   }
   function porLimites(d, l) {
     if (!limites(d)) throw new ErroRadio('Não reconheci os limites deste rádio, então não vou mexer neles.');
-    const alcance = { vhf: d.ident[3] === 0x02 ? [220, 260] : [130, 176], uhf: [400, 520] };
+    const alcance = { vhf: d.ident[3] === 0x02 ? [220, 260] : [118, 176], uhf: [400, 520] };
     for (const [banda, i] of Object.entries(posLimites(d))) {
       const { de, ate, liga } = l[banda];
       const [min, max] = alcance[banda];
       if (!(Number.isInteger(de) && Number.isInteger(ate) && de >= min && ate <= max && de < ate)) throw new ErroRadio(`Limite de ${banda.toUpperCase()} precisa ficar entre ${min} e ${max}, em números inteiros.`);
-      d.imagem[i] = liga ? 1 : 0;
+      // abaixo de 136 MHz é aviação: o rádio escuta, mas a transmissão em VHF fica desligada
+      const jaEstavaNaAviacao = bcd2(d.imagem, i + 1) < 136;
+      d.imagem[i] = banda === 'vhf' && de < 136 ? 0 : (liga || (banda === 'vhf' && jaEstavaNaAviacao)) ? 1 : 0;
       porBcd2(d.imagem, i + 1, de);
       porBcd2(d.imagem, i + 3, ate);
     }

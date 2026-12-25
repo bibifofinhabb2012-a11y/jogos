@@ -99,7 +99,14 @@ function testarCanais() {
       const aberto = Radio.copia(r.lido);
       Radio.porLimites(aberto, Radio.limitesAbertos(aberto));
       await Radio.gravar(porta, aberto);
-      assert.deepStrictEqual(Array.from(radio.mem.slice(0x1FC0, 0x1FCA)), [1, 0x01, 0x30, 0x01, 0x76, 1, 0x04, 0x00, 0x05, 0x20]);
+      assert.deepStrictEqual(Array.from(radio.mem.slice(0x1FC0, 0x1FCA)), [0, 0x01, 0x30, 0x01, 0x76, 1, 0x04, 0x00, 0x05, 0x20]);
+      const baixo = Radio.copia(aberto);
+      Radio.porLimites(baixo, { vhf: { de: 118, ate: 176, liga: true }, uhf: { de: 400, ate: 520, liga: true } });
+      assert.strictEqual(Radio.limites(baixo).vhf.liga, false, 'aviação sem transmitir');
+      Radio.porLimites(baixo, { vhf: { de: 136, ate: 174, liga: false }, uhf: { de: 400, ate: 520, liga: true } });
+      assert.strictEqual(Radio.limites(baixo).vhf.liga, true, 'volta a transmitir');
+      Radio.porCanal(baixo, 9, canal({ rx: 121500000 }));
+      assert.strictEqual(Radio.lerCanal(baixo, 9).modoTx, 'bloqueada');
       assert.throws(() => Radio.porLimites(aberto, { vhf: { de: 100, ate: 176, liga: true }, uhf: { de: 400, ate: 520, liga: true } }), /precisa ficar/);
     }
 

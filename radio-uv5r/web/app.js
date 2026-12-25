@@ -225,7 +225,7 @@ $('form-limites').addEventListener('submit', (ev) => {
     Radio.porLimites(dados, { vhf: { de: n('v-de'), ate: n('v-ate'), liga: antes.vhf.liga }, uhf: { de: n('u-de'), ate: n('u-ate'), liga: antes.uhf.liga } });
   } catch (e) { falar(e.message); return; }
   mostrar('radio', $('bt-limites'));
-  falar('Faixas guardadas aqui no app. Para valer no rádio, grave.');
+  falar('Faixas guardadas aqui no app. Para valer no rádio, grave.' + (Radio.limites(dados).vhf.de < 136 ? ' Como o VHF começa abaixo de 136, a transmissão em VHF ficará desligada.' : ''));
 });
 
 // ---------------------------------------------------------------- ler, abrir, gravar

@@ -162,15 +162,19 @@ $('form-arrumar').addEventListener('submit', (ev) => {
   falar(`Canais arrumados${apagados ? `, ${apagados} apagados` : ''}. Falta gravar no rádio.`);
 });
 
-$('bt-importar').addEventListener('click', () => $('arquivo-csv').click());
-$('arquivo-csv').addEventListener('change', async () => {
-  const f = $('arquivo-csv').files[0];
-  $('arquivo-csv').value = '';
-  if (!f) return;
+function importar(texto) {
   try {
-    const r = Canais.importarCSV(dados, await f.text(), $('csv-escuta').checked);
+    const r = Canais.importarCSV(dados, texto, $('csv-escuta').checked);
     listar();
     falar(`Importei ${r.criados} canais.` + (r.repetidos ? ` ${r.repetidos} já existiam.` : '') + (r.fora ? ` ${r.fora} fora do que o rádio alcança.` : '') +
       (r.semLugar ? ` ${r.semLugar} ficaram sem lugar.` : '') + (r.criados ? ' Falta gravar no rádio.' : ''));
   } catch (e) { falar(e.message); }
+}
+for (const l of Listas) $('lista-pronta').add(new Option(l.nome, l.id));
+$('bt-lista').addEventListener('click', () => importar(Listas.find((l) => l.id === $('lista-pronta').value).csv));
+$('bt-importar').addEventListener('click', () => $('arquivo-csv').click());
+$('arquivo-csv').addEventListener('change', async () => {
+  const f = $('arquivo-csv').files[0];
+  $('arquivo-csv').value = '';
+  if (f) importar(await f.text());
 });

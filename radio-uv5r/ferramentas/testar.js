@@ -72,6 +72,7 @@ function testarCanais() {
   assert.deepStrictEqual(Radio.lerCanal(e, 3), canal({ nome: 'REP, UM', rx: 146940000, modoTx: 'menos', desloc: 600000, tomTx: '88.5', estreito: true }));
   assert.strictEqual(Canais.importarCSV(e, csv, false).repetidos, 1);
   assert.throws(() => Canais.importarCSV(e, 'a,b', true), /não é uma lista/);
+  for (const l of require('../web/listas.js')) assert(Canais.importarCSV(Ajustes.demonstracao(), l.csv, true).criados > 20, l.nome);
   console.log('ok revisão, canais prontos e arrumação');
 }
 

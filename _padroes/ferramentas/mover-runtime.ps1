@@ -24,7 +24,8 @@ if ($abertos.Count) {
 if ($Apagar) {
     if (-not (Ligado)) { 'O runtime ainda não está no D. Não apaguei nada.'; return }
     if (-not (Test-Path -LiteralPath $antigo)) { 'Não há cópia antiga no C. Nada a fazer.'; return }
-    Remove-Item -LiteralPath $antigo -Recurse -Force
+    # rmdir do cmd não segue atalho de pasta que exista dentro dela.
+    cmd.exe /c rmdir /s /q "$antigo"
     'Cópia antiga apagada do C.'
     return
 }

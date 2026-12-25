@@ -1,0 +1,1 @@
+Primeira versão: testa um app no celular, anota as telas e os problemas de acessibilidade e gera um relatório com capturas. Também recebe comandos do computador pelo Poco Wifi.

@@ -2755,11 +2755,17 @@ function Apps-De-Fabrica {
         }
     }
     $t = "Desligados: $desligados. Religados: $religados."
-    if ($falhas.Count) {
-        [Windows.Forms.Clipboard]::SetText(($motivos -join "`r`n"))
-        Avisar "$t`nO celular não deixou: $($falhas -join ', ')`nO motivo foi copiado: cole na conversa com o assistente." 'Warning'
+    if ($falhas.Count) { $t += "`nO celular não deixou: $($falhas -join ', ')" }
+    # Copia sempre, com o estado de cada app: serve também quando parece que nada aconteceu.
+    $depois = @(Pacotes-De (Sh $a 'pm list packages --user 0'))
+    $parados = @(Pacotes-De (Sh $a 'pm list packages -d --user 0'))
+    $estado = for ($k = 0; $k -lt $lista.Count; $k++) {
+        $p = $lista[$k]
+        $agora = if ($depois -notcontains $p) { 'fora do usuário' } elseif ($parados -contains $p) { 'desligado' } else { 'ligado' }
+        "$p. Marcado: $(if ($n -contains $k) { 'sim' } else { 'não' }). Agora: $agora."
     }
-    else { Avisar $t }
+    [Windows.Forms.Clipboard]::SetText((@('Apps de fábrica, versão 2', $t) + $estado + $motivos) -join "`r`n")
+    Avisar "$t`nRelatório copiado: cole na conversa com o assistente." $(if ($falhas.Count) { 'Warning' } else { 'Information' })
 }
 
 function Animacoes {

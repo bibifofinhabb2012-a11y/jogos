@@ -1749,6 +1749,51 @@ function Vigiar {
     $novo | ConvertTo-Json | Set-Content -LiteralPath "$Base\vigia.json" -Encoding UTF8
 }
 
+# O Windows pode negar o Agendador de Tarefas a quem não é administrador. Aí a vigia roda num
+# laço que começa junto com o Windows, pela chave Run do próprio usuário, que não pede permissão.
+function Ligar-Vigia([bool]$ligar) {
+    $chave = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    # Apagar o número faz o laço antigo parar na próxima volta.
+    Remove-Item -LiteralPath "$Base\vigia-laco.txt" -Force -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $chave -Name 'PocoWifiVigia' -ErrorAction SilentlyContinue
+    $temTarefa = [bool](Get-ScheduledTask -TaskName 'PocoWifiVigia' -ErrorAction SilentlyContinue)
+    if (-not $ligar) {
+        if ($temTarefa) { Unregister-ScheduledTask -TaskName 'PocoWifiVigia' -Confirm:$false -ErrorAction Stop }
+        return
+    }
+    # O .vbs roda o PowerShell sem abrir janela, para não roubar o foco do leitor de tela.
+    $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -STA -File `"`"$Base\poco.ps1`"`" -Vigia"
+    [IO.File]::WriteAllText("$Base\vigia.vbs", "CreateObject(`"WScript.Shell`").Run `"$cmd`", 0, False", [Text.Encoding]::Unicode)
+    try {
+        $acao = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$Base\vigia.vbs`""
+        $quando = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
+        $conf = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+        [void](Register-ScheduledTask -TaskName 'PocoWifiVigia' -Action $acao -Trigger $quando -Settings $conf -Force -ErrorAction Stop)
+    }
+    catch {
+        # Uma tarefa antiga que não dá para trocar continua rodando: não liga a vigia duas vezes.
+        if ($temTarefa) { return }
+        $numero = [guid]::NewGuid().ToString('N')
+        Set-Content -LiteralPath "$Base\vigia-laco.txt" $numero -Encoding ASCII
+        $laco = @(
+            'Set arquivos = CreateObject("Scripting.FileSystemObject")'
+            'Set programa = CreateObject("WScript.Shell")'
+            'numero = ""'
+            'Do'
+            "    If Not arquivos.FileExists(`"$Base\vigia-laco.txt`") Then Exit Do"
+            "    atual = Trim(arquivos.OpenTextFile(`"$Base\vigia-laco.txt`").ReadLine)"
+            '    If numero = "" Then numero = atual'
+            '    If atual <> numero Then Exit Do'
+            "    programa.Run `"$cmd`", 0, True"
+            '    WScript.Sleep 900000'
+            'Loop'
+        ) -join "`r`n"
+        [IO.File]::WriteAllText("$Base\vigia-laco.vbs", $laco, [Text.Encoding]::Unicode)
+        Set-ItemProperty -Path $chave -Name 'PocoWifiVigia' -Value "wscript.exe `"$Base\vigia-laco.vbs`""
+        Start-Process wscript.exe -ArgumentList "`"$Base\vigia-laco.vbs`""
+    }
+}
+
 # Cada passo é separado, para o erro dizer onde foi.
 function Aplicar-Ajustes($aj) {
     $aj | ConvertTo-Json | Set-Content -LiteralPath "$Base\ajustes.json" -Encoding UTF8
@@ -1756,16 +1801,7 @@ function Aplicar-Ajustes($aj) {
     try {
         $auto = @('BackupAuto', 'CaixaAuto', 'SincronizarAuto', 'InstalarAuto', 'AvisoBateria', 'AlertaApps', 'HistoricoSaude', 'AlertaArmazenamento' | Where-Object { $aj[$_] }).Count
         if ($aj.CaixaAuto) { [void][IO.Directory]::CreateDirectory("$Raiz\CaixaDeEntrada") }
-        if ($auto) {
-            # O .vbs roda o PowerShell sem abrir janela, para não roubar o foco do leitor de tela.
-            $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -STA -File `"`"$Base\poco.ps1`"`" -Vigia"
-            [IO.File]::WriteAllText("$Base\vigia.vbs", "CreateObject(`"WScript.Shell`").Run `"$cmd`", 0, False", [Text.Encoding]::Unicode)
-            $acao = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$Base\vigia.vbs`""
-            $quando = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
-            $conf = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
-            [void](Register-ScheduledTask -TaskName 'PocoWifiVigia' -Action $acao -Trigger $quando -Settings $conf -Force)
-        }
-        elseif (Get-ScheduledTask -TaskName 'PocoWifiVigia' -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName 'PocoWifiVigia' -Confirm:$false }
+        Ligar-Vigia ([bool]$auto)
     }
     catch { $erros += "Tarefa automática: $($_.Exception.Message)" }
     try {

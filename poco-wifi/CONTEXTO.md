@@ -11,10 +11,11 @@ Janela principal com grupos abrindo dentro dela. Confirmados no uso real: parear
 Sem teste no PC nem no celular, feito em 24/12: explorador (caixas de marcar, busca, maiores, pastas favoritas, trazer compactado), sincronizar, Segundo Espaço (só investiga), instalação avançada e por link, desinstalar mantendo dados, apps de fábrica, bloquear bancos, modo visita, bateria, animações, avisos falados e de conexão, alerta de armazenamento, duplo clique em APK, atalhos, contatos favoritos, número já preenchido, código de verificação, copiar notificação, copiar do celular (scrcpy sem imagem), rotinas, fila de envio, recado com a voz, repetidos, relatório da semana, álbum de música, procurar comando, favoritos, F1 como manual, guardar e restaurar configuração, voz do NVDA, sons, atualizar pelo botão (baixa desta branch: $Atualizacao).
 Grupo Caderno (sem teste): ideia vira issue (chave só de Issues, cifrada em D:\PocoWifi), ouvir, buscar, contar, prioridade, lembrete, rascunho de erro, histórico, sorteio. Para passar ao CADERNO.md ("puxa as ideias"): issues abertas só de quem é dono do repo (título "Ideia (App):", "Prioridade:" ou "Erro (App):"), anotar e fechar a issue.
 Grupo Técnico (sem teste): memória por app, ligar Shizuku, permissão do MacroDroid, recompilar apps, proteger da economia de bateria, diário de um app (logcat por uid), 60/120 Hz, calor.
-Grupo Argus (app `argus/`, ainda não compilado): instalar e ligar, ver e tocar na tela, teste de app e relatório em D:\Poco\argus. Protocolo: `content read` em content://br.argus.app.pc.
+Grupo Argus (app `argus/`, 0.1 publicada em downloads): instalar e ligar, ver e tocar na tela, teste de app e relatório em D:\Poco\argus. Protocolo: `content read` em content://br.argus.app.pc.
+Salvar ajustes dava "Tarefa automática: Acesso negado" (25/12): se o Agendador negar, a vigia vira um laço (`vigia-laco.vbs`) pela chave Run do usuário. Sem teste.
 Também sem teste: TalkBack liga/desliga, modo filha, liberar espaço, devolver tudo, automático, recado falado.
 Os botões "Enviar arquivos" e "Trazer arquivos novos" saíram (o explorador cobre; "Enviar para" do Windows continua).
 Fora: espiar arquivo sem trazer, celular como unidade no Explorador, foto por IA, voz no PC, internet no modo noite, dados internos de apps.
 
 ## Próximo Passo
-Testar no PC: abrir a janela, voz do NVDA, explorador e atalhos; mandar o erro que aparecer. Compilar o Argus só com ordem.
+Testar no PC: abrir a janela, voz do NVDA, explorador e atalhos; mandar o erro que aparecer.

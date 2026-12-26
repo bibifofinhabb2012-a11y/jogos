@@ -405,3 +405,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-26
 
 **Textos do I Ching-VOX no aparelho (23/12/2026), 1.55:** `web/iching-livro.js` lê o zip da própria pessoa (ICH1 a ICH64) e guarda só no aparelho (IndexedDB, fora da cópia e da sincronização); aparece na leitura em partes. NUNCA pôr esses textos no repo nem no app (tradução da Editora Pensamento, com direitos). `MainActivity` ganhou `onShowFileChooser` (não compilado). Cinco textos nossos corrigidos (hexagramas 47 e 54; linhas 40.5, 41.6, 61.3). Testado no navegador com o zip; não testado no celular.
+
+## Arquivado do CONTEXTO.md em 2026-12-26
+
+**I Ching em partes, experimental (23/12/2026), 1.55:** caixa "Leitura em partes (experimental)" na tela do I Ching, desligada de fábrica (`CFG.icPartes`): botões Situação, Conselhos, Para onde vai e Ouvir tudo, dica de leitura e texto próprio quando as 6 linhas mudam nos hexagramas 1 e 2. Ideias do I Ching-VOX (DOSVOX); textos dele não foram copiados. Testado no navegador; não testado com TalkBack.

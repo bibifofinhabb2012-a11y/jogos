@@ -4,12 +4,17 @@
 //   PUT    /api/consulta/<id>        o app manda uma consulta para revisar (Authorization: Bearer <chave>)
 //   GET    /api/consulta/<id>        o app busca a revisão: {existe, revisao}
 //   DELETE /api/consulta/<id>        o app apaga a consulta do servidor
+//   PUT    /api/baralho/<id>         o app manda um baralho próprio (nomes e descrições); devolve as fotos que já estão aqui: {fotos: {carta: versão}}
+//   PUT    /api/baralho/<id>/foto/<carta>?v=<versão>   a foto de uma carta (JPEG)
+//   DELETE /api/baralho/<id>         o app tira o baralho daqui
 // A chave é sorteada no próprio aparelho e é o único segredo: quem a tem lê as consultas enviadas com ela.
 // Cada chave tem a sua caixa (Durable Object). Consultas e mesas somem sozinhas 30 dias depois do último envio.
+// Baralhos próprios ficam até a pessoa tirar pelo app.
 import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO } from './dados-gerados.mjs';
 
 const MESA_PUBLICA = 'https://anima-mesa.vozinteira-5b829372.workers.dev';
 const PRAZO = 30 * 86400000, MAX_CONSULTA = 400000, MAX_GUARDADAS = 60, MAX_CAMPO = 20000, MAX_MESAS = 60;
+const MAX_BARALHO = 400000, MAX_BARALHOS = 12, MAX_CARTAS = 200, MAX_FOTO = 600000;
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, Mcp-Session-Id, Mcp-Protocol-Version', 'Access-Control-Max-Age': '86400' };
 
@@ -45,28 +50,30 @@ function significado(baralho, id, inv) {
   if (!r) return undefined;
   return inv && !r[3] ? r[4][1] : r[4][0];
 }
-const baralhoDe = (id) => EMBUTIDOS.find((b) => b.id === id);
+const embutidoDe = (id) => EMBUTIDOS.find((b) => b.id === id);
 const tiragemDe = (id) => TIRAGENS.find((t) => t.id === id);
 const imagemDe = (b, id) => MESA_PUBLICA + '/carta/' + b.pasta + '/' + id + '.jpg';
 const posicoesEmLinha = (n) => Array.from({ length: n }, (_, i) => ({ x: i % 9, y: Math.floor(i / 9) }));
 
-function sortear({ baralho = 'rws', tiragem, quantidade, invertidas = false }) {
-  const b = baralhoDe(baralho);
-  if (!b) throw new Error('Baralho desconhecido: ' + baralho + '. Use listar_baralhos.');
+/** 'maior', 'menor' ou ''. Nos baralhos próprios quem classifica é o app, pelo nome da carta. */
+const grupoDe = (b, c) => (b.proprio ? c.grupo || '' : b.id === 'rws' ? (c.id[0] === 'm' ? 'maior' : 'menor') : '');
+
+function sortear(b, { tiragem, quantidade, invertidas = false }) {
   const cartas = b.cartas();
   let t = null, n = Number(quantidade) || 0;
   if (tiragem) {
     t = tiragemDe(tiragem);
     if (!t) throw new Error('Tiragem desconhecida: ' + tiragem + '. Use listar_baralhos.');
     if (t.europeu) {
-      if (b.id !== 'rws') throw new Error('O método europeu é só para o tarot (rws).');
+      const menores = Number(quantidade) === 2 ? 1 : 2;
+      if (!cartas.some((c) => grupoDe(b, c) === 'maior') || cartas.filter((c) => grupoDe(b, c) === 'menor').length < menores) throw new Error('O método europeu é só para tarot, com arcanos maiores e menores.');
     } else if (!t.pos) throw new Error('Essa tiragem se monta no app. Aqui, peça pela quantidade de cartas.');
     else n = t.pos.length;
   }
   let sorteadas;
   if (t && t.europeu) {
     const menores = Number(quantidade) === 2 ? 1 : 2;
-    sorteadas = [embaralhar(cartas.filter((c) => c.id[0] === 'm'))[0]].concat(embaralhar(cartas.filter((c) => c.id[0] !== 'm')).slice(0, menores));
+    sorteadas = [embaralhar(cartas.filter((c) => grupoDe(b, c) === 'maior'))[0]].concat(embaralhar(cartas.filter((c) => grupoDe(b, c) === 'menor')).slice(0, menores));
   } else {
     if (!Number.isInteger(n) || n < 1 || n > cartas.length) throw new Error('Diga a tiragem ou a quantidade, de 1 a ' + cartas.length + '.');
     sorteadas = embaralhar(cartas).slice(0, n);
@@ -76,7 +83,7 @@ function sortear({ baralho = 'rws', tiragem, quantidade, invertidas = false }) {
     cartas: sorteadas.map((c, i) => {
       const inv = !!invertidas && !semInversao(b.id, c.id) && sorte(2) === 1;
       const papel = t && t.pos && t.pos[i] ? t.pos[i].papel : undefined;
-      return { posicao: i + 1, papel, id: c.id, nome: c.nome, invertida: inv, significado: significado(b.id, c.id, inv), imagem: imagemDe(b, c.id) };
+      return { posicao: i + 1, papel, id: c.id, nome: c.nome, invertida: inv, significado: significado(b.id, c.id, inv), descricao: c.descricao || undefined, imagem: b.proprio ? undefined : imagemDe(b, c.id) };
     })
   };
 }
@@ -85,9 +92,9 @@ function sortear({ baralho = 'rws', tiragem, quantidade, invertidas = false }) {
 const obj = (propriedades, obrigatorias) => ({ type: 'object', properties: propriedades, required: obrigatorias || [], additionalProperties: false });
 const txt = (d) => ({ type: 'string', description: d });
 const FERRAMENTAS = [
-  { name: 'listar_baralhos', title: 'Listar baralhos e tiragens', description: 'Lista os baralhos e as tiragens do Ânima que dá para sortear por aqui.', inputSchema: obj({}), annotations: { readOnlyHint: true } },
+  { name: 'listar_baralhos', title: 'Listar baralhos e tiragens', description: 'Lista os baralhos (os do app e os próprios que a pessoa mandou) e as tiragens do Ânima que dá para sortear por aqui.', inputSchema: obj({}), annotations: { readOnlyHint: true } },
   { name: 'sortear_cartas', title: 'Sortear cartas', description: 'Embaralha e sorteia cartas de verdade (sorteio do servidor, não invente cartas). Informe tiragem ou quantidade.', annotations: { readOnlyHint: true },
-    inputSchema: obj({ baralho: txt('rws (tarot, padrão), lenormand, sibilla, runas ou runas-novo'), tiragem: txt('id de uma tiragem de listar_baralhos'), quantidade: { type: 'integer', minimum: 1, maximum: 78 }, invertidas: { type: 'boolean', description: 'permitir cartas invertidas' } }) },
+    inputSchema: obj({ baralho: txt('rws (tarot, padrão), lenormand, sibilla, runas, runas-novo ou o id de um baralho próprio de listar_baralhos'), tiragem: txt('id de uma tiragem de listar_baralhos'), quantidade: { type: 'integer', minimum: 1, maximum: 78 }, invertidas: { type: 'boolean', description: 'permitir cartas invertidas' } }) },
   { name: 'criar_mesa', title: 'Criar o link da mesa', description: 'Cria o link para o consulente ver no navegador as cartas já sorteadas. Devolve o link; não envia nada a ninguém.',
     inputSchema: obj({ baralho: txt('id do baralho'), tiragem: txt('id da tiragem, se houve'), cartas: { type: 'array', minItems: 1, maxItems: 78, items: obj({ id: txt('id da carta, como veio de sortear_cartas'), invertida: { type: 'boolean' } }, ['id']) }, cliente: txt('primeiro nome de quem consulta'), oraculista: txt('nome de quem atende'), titulo: txt('título da mesa'), dias: { type: 'integer', enum: [1, 7, 30] } }, ['baralho', 'cartas']) },
   { name: 'apagar_mesa', title: 'Apagar o link da mesa', description: 'Apaga o link de uma mesa criada por aqui.', inputSchema: obj({ mesa_id: txt('id devolvido por criar_mesa') }, ['mesa_id']), annotations: { destructiveHint: true } },
@@ -114,7 +121,61 @@ export class Caixa {
     if (p === '/mcp') return this.mcp(req);
     const m = p.match(/^\/consulta\/([A-Za-z0-9_-]{1,40})$/);
     if (m) return this.consulta(req, m[1]);
+    const n = p.match(/^\/baralho\/([A-Za-z0-9_-]{1,40})(?:\/foto\/([A-Za-z0-9_-]{1,40}))?$/);
+    if (n) return n[2] ? this.foto(req, n[1], n[2], url.searchParams.get('v')) : this.baralho(req, n[1]);
     return erro('não existe', 404);
+  }
+
+  // Guardado: 'b:<id>' = nomes e descrições; 'i:<id>' = versão de cada foto; 'f:<id>:<carta>' = a foto.
+  async baralho(req, id) {
+    if (req.method === 'PUT') {
+      if (embutidoDe(id)) return erro('esse nome é de um baralho do app', 400);
+      const bruto = await req.text();
+      if (bruto.length > MAX_BARALHO) return erro('baralho grande demais', 413);
+      let d; try { d = JSON.parse(bruto); } catch (e) { return erro('não é JSON', 400); }
+      const lista = d && Array.isArray(d.cartas) ? d.cartas : [];
+      if (!lista.length || lista.length > MAX_CARTAS) return erro('o baralho precisa ter de 1 a ' + MAX_CARTAS + ' cartas', 400);
+      if (!lista.every((c) => c && idValido(c.id) && c.nome) || new Set(lista.map((c) => c.id)).size !== lista.length) return erro('carta sem nome ou repetida', 400);
+      const todos = await this.st.list({ prefix: 'b:' });
+      if (!todos.has('b:' + id) && todos.size >= MAX_BARALHOS) return erro('muitos baralhos guardados', 409);
+      const cartas = lista.map((c) => ({ id: c.id, nome: String(c.nome).slice(0, 200), descricao: String(c.descricao || '').slice(0, 4000), grupo: c.grupo === 'maior' || c.grupo === 'menor' ? c.grupo : '' }));
+      const prop = Number(d.prop) > 0.2 && Number(d.prop) < 2 ? Number(d.prop) : 350 / 600;
+      const fotos = (await this.st.get('i:' + id)) || {};
+      for (const k of Object.keys(fotos)) {
+        const c = lista.find((x) => x.id === k);
+        if (!c || !c.foto) { await this.st.delete('f:' + id + ':' + k); delete fotos[k]; }
+      }
+      await this.st.put({ ['b:' + id]: { nome: String(d.nome || 'Baralho próprio').slice(0, 120), prop, cartas, quando: Date.now() }, ['i:' + id]: fotos });
+      return json({ ok: true, fotos });
+    }
+    if (req.method === 'DELETE') {
+      for (const k of Object.keys((await this.st.get('i:' + id)) || {})) await this.st.delete('f:' + id + ':' + k);
+      await this.st.delete(['b:' + id, 'i:' + id]);
+      return json({ ok: true });
+    }
+    return erro('não existe', 404);
+  }
+
+  async foto(req, id, carta, versao) {
+    if (req.method !== 'PUT') return erro('não existe', 404);
+    const b = await this.st.get('b:' + id);
+    if (!b || !b.cartas.some((c) => c.id === carta)) return erro('carta não achada', 404);
+    const dados = await req.arrayBuffer(), x = new Uint8Array(dados);
+    if (dados.byteLength > MAX_FOTO) return erro('foto grande demais', 413);
+    if (x[0] !== 0xff || x[1] !== 0xd8) return erro('só JPEG', 415);
+    const fotos = (await this.st.get('i:' + id)) || {};
+    fotos[carta] = String(versao || '1').slice(0, 40);
+    await this.st.put({ ['f:' + id + ':' + carta]: dados, ['i:' + id]: fotos });
+    return json({ ok: true });
+  }
+
+  /** Um baralho do app ou um próprio, no mesmo formato. */
+  async acharBaralho(id) {
+    const e = embutidoDe(id);
+    if (e) return e;
+    const b = idValido(id) && (await this.st.get('b:' + id));
+    if (!b) throw new Error('Baralho desconhecido: ' + id + '. Use listar_baralhos.');
+    return { id, nome: b.nome, prop: b.prop, proprio: true, cartas: () => b.cartas };
   }
 
   // ------------------------------------------------------------ o lado do app
@@ -192,24 +253,28 @@ export class Caixa {
   }
 
   async listar_baralhos() {
+    const proprios = [];
+    for (const [k, b] of await this.st.list({ prefix: 'b:' })) {
+      const id = k.slice(2);
+      proprios.push({ id, nome: b.nome, cartas: b.cartas.length, com_foto: Object.keys((await this.st.get('i:' + id)) || {}).length, proprio: true });
+    }
     return texto({
-      baralhos: EMBUTIDOS.map((b) => ({ id: b.id, nome: b.nome, cartas: b.cartas().length })),
+      baralhos: EMBUTIDOS.map((b) => ({ id: b.id, nome: b.nome, cartas: b.cartas().length })).concat(proprios),
       tiragens: TIRAGENS.filter((t) => t.pos || t.europeu).map((t) => ({ id: t.id, nome: t.nome, cartas: t.pos ? t.pos.length : '2 ou 3' })),
-      observacao: 'Baralhos próprios, por foto, só existem no aparelho. Significado pronto só nas runas.'
+      observacao: (proprios.length ? '' : 'Nenhum baralho próprio aqui. ') + 'Para mandar um: no Ânima, abra o baralho, Ações do baralho, Deixar disponível no Claude. Significado pronto só nas runas; nos próprios, vale a descrição que a pessoa escreveu.'
     });
   }
 
-  async sortear_cartas(a) { return texto(sortear(a)); }
+  async sortear_cartas(a) { return texto(sortear(await this.acharBaralho(a.baralho || 'rws'), a)); }
 
   async criar_mesa(a) {
-    const b = baralhoDe(a.baralho);
-    if (!b) throw new Error('Baralho desconhecido: ' + a.baralho);
+    const b = await this.acharBaralho(a.baralho);
     if (!this.env.MESA_SVC) throw new Error('O servidor da mesa não está ligado a este conector.');
     const todas = b.cartas(), t = a.tiragem ? tiragemDe(a.tiragem) : null;
     const cartas = (a.cartas || []).map((c) => {
       const k = todas.find((x) => x.id === c.id);
       if (!k) throw new Error('Carta desconhecida: ' + c.id);
-      return { nome: k.nome, inv: !!c.invertida, img: '/carta/' + b.pasta + '/' + k.id + '.jpg' };
+      return { id: k.id, nome: k.nome, inv: !!c.invertida, img: b.proprio ? '' : '/carta/' + b.pasta + '/' + k.id + '.jpg' };
     });
     if (!cartas.length) throw new Error('Sem cartas.');
     if ((await this.st.list({ prefix: 'm:' })).size >= MAX_MESAS) throw new Error('Muitas mesas abertas. Apague alguma.');
@@ -220,6 +285,23 @@ export class Caixa {
       return r.json();
     };
     const m = await chamar('/api/mesa', 'POST', { dias: a.dias || 7 });
+    if (b.proprio) {
+      // as fotos das cartas tiradas vão para a mesa; sem foto, a carta aparece só com o nome
+      const fotos = {};
+      for (const [i, c] of cartas.entries()) {
+        if (!(c.id in fotos)) {
+          const dados = await this.st.get('f:' + b.id + ':' + c.id);
+          fotos[c.id] = '';
+          if (dados) {
+            const nome = '/api/mesa/' + m.id + '/arquivo/c-' + i;
+            const r = await this.env.MESA_SVC.fetch(new Request('https://mesa' + nome, { method: 'PUT', headers: { Authorization: 'Bearer ' + m.segredo, 'Content-Type': 'image/jpeg' }, body: dados }));
+            if (r.ok) fotos[c.id] = nome;
+          }
+        }
+        c.img = fotos[c.id];
+      }
+    }
+    cartas.forEach((c) => { delete c.id; });
     const curto = (v, n) => String(v || '').slice(0, n);
     await chamar('/api/mesa/' + m.id + '/estado', 'PUT', {
       titulo: curto(a.titulo || (t && (t.titulo || t.nome)) || 'Tiragem', 120), cliente: curto(a.cliente, 80), oraculista: curto(a.oraculista, 80), data: Date.now(),
@@ -304,11 +386,11 @@ export default {
       if (req.method !== 'POST') return erro('use POST', 405);
       return caixa(m[1], '/mcp');
     }
-    m = p.match(/^\/api\/consulta\/([A-Za-z0-9_-]{1,40})$/);
+    m = p.match(/^\/api(\/consulta\/[A-Za-z0-9_-]{1,40}|\/baralho\/[A-Za-z0-9_-]{1,40}(?:\/foto\/[A-Za-z0-9_-]{1,40})?)$/);
     if (m) {
       const a = req.headers.get('Authorization') || '', chave = a.startsWith('Bearer ') ? a.slice(7) : '';
       if (!chaveValida(chave)) return erro('sem autorização', 401);
-      return caixa(chave, '/consulta/' + m[1]);
+      return caixa(chave, m[1] + new URL(req.url).search);
     }
     return erro('não existe', 404);
   }

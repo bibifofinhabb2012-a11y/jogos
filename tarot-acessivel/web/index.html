@@ -226,7 +226,7 @@
   <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
   <details id="cf-claude-det"><summary>Conector do Claude</summary>
-  <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias.</p>
+  <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas e os baralhos que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias. Para sortear de um baralho seu, abra o baralho, Ações do baralho, Deixar disponível no Claude.</p>
   <button id="cf-claude-copiar">Copiar o endereço do conector</button>
   <button id="cf-claude-trocar">Trocar o endereço</button>
   </details>
@@ -951,6 +951,9 @@
       <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
       <button id="bd-mandar">Mandar o baralho para alguém (arquivo .zip)</button>
       <button id="bd-download">Guardar uma cópia do baralho na pasta Download</button>
+      <button id="bd-claude" aria-describedby="bd-claude-exp">Deixar disponível no Claude</button>
+      <p class="ajuda" id="bd-claude-exp">Manda nomes, descrições e fotos das cartas para o conector, para o Claude sortear deste baralho. Fica lá até você tirar.</p>
+      <button id="bd-claude-tirar" hidden>Tirar do Claude</button>
       <button id="bd-apagar" class="perigo">Apagar este baralho</button>
       <button type="button" class="principal" id="bd-acoes-fechar">Fechar</button>
     </dialog>

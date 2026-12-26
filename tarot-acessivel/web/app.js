@@ -527,7 +527,7 @@ PREPARAR.inicio = () => {
 $('b-nova').onclick = () => ir('escolha');
 $('b-continuar').onclick = () => { abrirMesa(leitura, false); };
 $('b-historico').onclick = () => ir('historico');
-$('b-baralhos').onclick = () => ir('baralhos');
+$('b-baralhos').onclick = $('b-inicio-baralhos').onclick = () => ir('baralhos');
 $('b-ajustes').onclick = () => ir('ajustes');
 $('b-como').onclick = () => ir('como');
 // Ajustes em categorias (1.29): cada uma é uma tela, e todas preenchem os campos pelo mesmo PREPARAR.ajustes
@@ -2050,13 +2050,13 @@ $('hist-apagar-tudo').onclick = async () => {
 let baralhoAberto = null, cartaAberta = -1, emSequencia = false;
 
 PREPARAR.baralhos = () => {
-  const ul = $('bar-lista');
-  ul.innerHTML = '';
+  $('bar-lista').innerHTML = $('bar-lista-app').innerHTML = '';
+  $('bar-nenhum').hidden = BARALHOS.some((b) => !b.embutido);
   BARALHOS.forEach((b) => {
     const li = document.createElement('li'), bt = document.createElement('button');
     bt.textContent = descreverBaralho(b) + (b.id === CFG.baralho ? ' (em uso)' : '');
     bt.onclick = () => { baralhoAberto = b.id; ir('baralho'); };
-    li.appendChild(bt); ul.appendChild(li);
+    li.appendChild(bt); $(b.embutido ? 'bar-lista-app' : 'bar-lista').appendChild(li);
   });
 };
 $('bar-novo').onclick = () => ir('novo-baralho');

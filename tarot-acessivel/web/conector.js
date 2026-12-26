@@ -190,14 +190,12 @@ async function cnLimparBaralhos() {
 const prepararBaralhosAntesConector = PREPARAR.baralhos;
 PREPARAR.baralhos = () => { prepararBaralhosAntesConector(); cnLimparBaralhos(); };
 
-function cnFecharAcoes() { $('bd-acoes-dialogo').close(); dialogoAberto = null; $('bd-acoes-abrir').focus(); }
 $('bd-claude').onclick = async () => {
   const b = acharBaralho(baralhoAberto);
   if (!b || b.embutido) return;
   if (cnMandandoBaralho) { falar('Ainda estou mandando um baralho. Espere terminar.', true); return; }
   if (!cartasDoMonte(b).length) { falar('Este baralho ainda não tem cartas.', true); return; }
   cnMandandoBaralho = true;
-  cnFecharAcoes();
   falar('Mandando o baralho. Deixe o app aberto até eu avisar.', true);
   try {
     const r = await cnMandarBaralho(b);
@@ -210,7 +208,7 @@ $('bd-claude-tirar').onclick = async () => {
   const id = baralhoAberto;
   if (cnMandandoBaralho) { falar('Ainda estou mandando um baralho. Espere terminar.', true); return; }
   if (!(await perguntar('Tirar este baralho do Claude? Aqui no aparelho ele continua.', { sim: 'Tirar' }))) return;
-  try { await cnTirarBaralho(id); cnFecharAcoes(); cnMostrarBaralho(); falar('Tirei do Claude.', true); }
+  try { await cnTirarBaralho(id); cnMostrarBaralho(); $('bd-claude').focus(); falar('Tirei do Claude.', true); }
   catch (e) { falar('Não consegui tirar: ' + (e.message || 'sem internet') + '.', true); }
 };
 const apagarBaralhoAntesConector = $('bd-apagar').onclick;

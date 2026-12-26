@@ -261,7 +261,7 @@ export class Caixa {
     return texto({
       baralhos: EMBUTIDOS.map((b) => ({ id: b.id, nome: b.nome, cartas: b.cartas().length })).concat(proprios),
       tiragens: TIRAGENS.filter((t) => t.pos || t.europeu).map((t) => ({ id: t.id, nome: t.nome, cartas: t.pos ? t.pos.length : '2 ou 3' })),
-      observacao: (proprios.length ? '' : 'Nenhum baralho próprio aqui. ') + 'Para mandar um: no Ânima, abra o baralho, Ações do baralho, Deixar disponível no Claude. Significado pronto só nas runas; nos próprios, vale a descrição que a pessoa escreveu.'
+      observacao: (proprios.length ? '' : 'Nenhum baralho próprio aqui. ') + 'Para mandar um: no Ânima, toque em Baralhos na tela inicial, abra o baralho e toque em Deixar disponível no Claude. Significado pronto só nas runas; nos próprios, vale a descrição que a pessoa escreveu.'
     });
   }
 

@@ -225,6 +225,11 @@
   <button id="b-perfil" data-icone="perfil">Perfil</button>
   <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
+  <details id="cf-claude-det"><summary>Conector do Claude</summary>
+  <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias.</p>
+  <button id="cf-claude-copiar">Copiar o endereço do conector</button>
+  <button id="cf-claude-trocar">Trocar o endereço</button>
+  </details>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
   <button class="voltar">Voltar</button>
@@ -329,6 +334,9 @@
   </details>
   <h3>Ações</h3>
   <button class="principal" id="cc-mandar-arquivo">Mandar o arquivo</button>
+  <button id="cc-claude">Revisar com o Claude</button>
+  <button id="cc-claude-buscar" hidden>Buscar a revisão do Claude</button>
+  <button id="cc-claude-tirar" hidden>Apagar do servidor do Claude</button>
   <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
   <details id="cc-mais-det"><summary>Mais ações</summary>
   <button id="cc-arquivo">Outras opções do arquivo</button>
@@ -2017,6 +2025,7 @@
 <script src="consulentes.js"></script>
 <script src="consulta-mesa.js"></script>
 <script src="arquivo.js"></script>
+<script src="conector.js"></script>
 <script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>

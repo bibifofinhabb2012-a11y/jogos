@@ -16,3 +16,6 @@ brinca/build/
 brinca/app/build/
 tarot-acessivel/ferramentas/RELATORIO_A11Y.txt
 */INDICE.md
+tarot-acessivel/conector/node_modules/
+tarot-acessivel/conector/dados-gerados.mjs
+tarot-acessivel/conector/.wrangler/

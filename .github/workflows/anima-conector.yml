@@ -1,0 +1,70 @@
+name: Ânima - conector do Claude
+
+# Publica o conector do Ânima para o Claude (Worker + Durable Object, plano grátis da Cloudflare).
+# Usa o mesmo segredo do servidor da mesa: CLOUDFLARE_API_TOKEN. O anima-mesa precisa já estar publicado.
+# O app usa o endereço escrito em tarot-acessivel/web/conector.js (SERVIDOR_CONECTOR).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tarot-acessivel/conector/**'
+      - 'tarot-acessivel/web/dados.js'
+      - 'tarot-acessivel/web/runas-dados.js'
+      - '.github/workflows/anima-conector.yml'
+
+concurrency: anima-conector
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tarot-acessivel/conector
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Conferir o segredo
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Falta o segredo CLOUDFLARE_API_TOKEN no repositório (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - name: Achar a conta
+        run: |
+          api=https://api.cloudflare.com/client/v4
+          h="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          conta=$(curl -sS -H "$h" "$api/accounts?per_page=5" | jq -r '.result[0].id // empty')
+          if [ -z "$conta" ]; then conta=$(curl -sS -H "$h" "$api/memberships" | jq -r '.result[0].account.id // empty'); fi
+          if [ -z "$conta" ]; then echo "::error::O token não enxerga nenhuma conta. Confira as permissões."; exit 1; fi
+          echo "::add-mask::$conta"
+          echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"
+          sub=$(curl -sS -H "$h" "$api/accounts/$conta/workers/subdomain" | jq -r '.result.subdomain // empty')
+          echo "SUBDOMINIO=$sub" >> "$GITHUB_ENV"
+      - name: Gerar os dados a partir do app
+        run: node preparar.js
+      - run: npm install --no-audit --no-fund
+      - name: Publicar
+        run: npx wrangler deploy
+      - name: Conferir de ponta a ponta
+        run: |
+          url="https://anima-conector.$SUBDOMINIO.workers.dev"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS "$url/" | grep -q anima-conector; then break; fi
+            sleep 10
+          done
+          chave=$(openssl rand -hex 32); echo "::add-mask::$chave"
+          mcp() { curl -fsS -X POST "$url/mcp/$chave" -H 'Content-Type: application/json' -d "$1"; }
+          mcp '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"sortear_cartas","arguments":{"tiragem":"tres"}}}' | jq -e '.result.isError != true' > /dev/null
+          r=$(mcp '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"criar_mesa","arguments":{"baralho":"rws","cartas":[{"id":"m00"}],"dias":1}}}')
+          echo "$r" | jq -e '.result.isError != true' > /dev/null || { echo "::error::criar_mesa falhou: $(echo "$r" | jq -r '.result.content[0].text')"; exit 1; }
+          id=$(echo "$r" | jq -r '.result.content[0].text' | jq -r .mesa_id)
+          mcp "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"apagar_mesa\",\"arguments\":{\"mesa_id\":\"$id\"}}}" | jq -e '.result.isError != true' > /dev/null
+          echo "Conector no ar: $url (o endereço com a chave vem do botão no app)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! grep -q "anima-conector.$SUBDOMINIO.workers.dev" ../web/conector.js; then
+            echo "::warning::O endereço no app (conector.js, SERVIDOR_CONECTOR) não é $url. Mude lá."
+          fi

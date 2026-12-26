@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'tarot-acessivel/**'
+      - '!tarot-acessivel/conector/**'
       - '.github/workflows/tarot-acessivel-apk.yml'
   workflow_dispatch:
 

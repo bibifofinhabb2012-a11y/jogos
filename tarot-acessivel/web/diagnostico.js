@@ -5,6 +5,16 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.57': [
+    ['Conector do Claude (novo)', [
+      ['Em Perfil e ajustes, abrir Conector do Claude e copiar o endereço: o app avisa que copiou.', 'testado no navegador'],
+      ['Colar o endereço nos conectores do claude.ai e pedir para sortear três cartas.', 'não testado'],
+      ['Numa consulta inventada, tocar em Revisar com o Claude: avisa que enviou.', 'testado no navegador com servidor local'],
+      ['No Claude, ler a consulta, mudar um recado e dizer deixa pronta. Abrir a consulta no app: a revisão entra, é falada e vai no arquivo.', 'testado no navegador com servidor local'],
+      ['Pedir ao Claude o link da mesa e abrir: as cartas sorteadas aparecem.', 'testado com servidor local'],
+      ['Apagar do servidor do Claude e conferir que a consulta some da lista no Claude.', 'não testado']
+    ]]
+  ],
   '1.52': [
     ['Arquivo do consulente (novo)', [
       ['Em Ajustes, Arquivo do consulente: o resumo no alto diz o modelo e quantos itens estão marcados. Escolher Completo, Resumido ou Enxuto marca as caixas; mexer numa caixa passa o modelo para Personalizado.', 'testado no Chromium e pelo teste de acessibilidade; TalkBack não'],

@@ -8,9 +8,9 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Conector do Claude (26/12/2026), sem compilar e sem publicar:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
+**1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
 
-**Próximo passo:** com a ordem de compilar, lançar a versão (entra na `main` e publica o conector junto), copiar o endereço no app, colar nos conectores do claude.ai e testar uma consulta de verdade.
+**Próximo passo:** instalar a 1.57, copiar o endereço em Perfil e ajustes, colar nos conectores do claude.ai e testar com uma consulta inventada.
 
 **1.56 lançada (24/12/2026), não testada no aparelho:** os três itens abaixo (marcados "sem compilar", escritos antes). Testar no celular: sinastria guardada na consulta, e o áudio com o Kendra (gerar, ouvir, mandar com o PDF no WhatsApp, tempo).
 

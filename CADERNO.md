@@ -249,6 +249,13 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Em aberto: se é só para mim ou para outras pessoas também.
   - Sem teste até agora.
 
+### Resident Evil 3 Nemesis acessível no PC (mod novo)
+- **Mod de acessibilidade para o RE3 Nemesis de 1999** (anotada em 26/12/2026)
+  - Ainda não tenho o jogo.
+  - Sempre quis jogar; não achei mod pronto para cegos.
+  - Caminho visto na pesquisa: versão de PC com Classic REbirth; R3ditor ajuda com os arquivos das salas; referência é o Resident-Access-HD (RE1 HD Remaster com NVDA).
+  - Primeiro passo: prova de conceito lendo a memória do jogo e falando sala, posição e vida no NVDA.
+
 ## Desenvolvimento
 
 Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).

@@ -25,3 +25,6 @@
 - Saída de emergência pelos volumes (antes de tudo).
 - Histórico da fala; relatório "não leu isso"; tutorial de gestos; voz Dosvox.
 - Treino de braille; atalhos em braille; perfis por momento; modo rua; descrever imagem com IA sob pedido; copiar código de verificação; voltar ao foco anterior; texto do PC para o celular; sugerir troca de gesto que falha.
+
+## Referências guardadas
+- elliphas/apps (privado), branch claude/friendly-tesla-cr3340, pasta referencias/leitor-tela/: fonte do TalkBack, código do Jieshuo e o espelho.gradle. O LEIAME de lá explica como abrir.

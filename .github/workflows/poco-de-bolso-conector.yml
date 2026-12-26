@@ -1,0 +1,59 @@
+name: Poco de Bolso - conector do Claude
+
+# Publica o conector (Worker + Durable Object, plano grátis da Cloudflare) com o mesmo segredo do Ânima: CLOUDFLARE_API_TOKEN.
+# O app usa o endereço escrito em Claude.java (SERVIDOR).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'poco-de-bolso/conector/**'
+      - '.github/workflows/poco-de-bolso-conector.yml'
+
+concurrency: poco-de-bolso-conector
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: poco-de-bolso/conector
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir o segredo
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Falta o segredo CLOUDFLARE_API_TOKEN no repositório."; exit 1; fi
+      - name: Testar
+        run: node ../testes/testar_conector.mjs
+      - name: Achar a conta
+        run: |
+          api=https://api.cloudflare.com/client/v4
+          h="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          conta=$(curl -sS -H "$h" "$api/accounts?per_page=5" | jq -r '.result[0].id // empty')
+          if [ -z "$conta" ]; then conta=$(curl -sS -H "$h" "$api/memberships" | jq -r '.result[0].account.id // empty'); fi
+          if [ -z "$conta" ]; then echo "::error::O token não enxerga nenhuma conta."; exit 1; fi
+          echo "::add-mask::$conta"
+          echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"
+          echo "SUBDOMINIO=$(curl -sS -H "$h" "$api/accounts/$conta/workers/subdomain" | jq -r '.result.subdomain // empty')" >> "$GITHUB_ENV"
+      - run: npm install --no-audit --no-fund
+      - name: Publicar
+        run: npx wrangler deploy
+      - name: Conferir de ponta a ponta
+        run: |
+          url="https://poco-de-bolso-conector.$SUBDOMINIO.workers.dev"
+          for i in $(seq 1 18); do if curl -fsS "$url/" 2>/dev/null | grep -q poco-de-bolso; then break; fi; sleep 10; done
+          grep -q "$url" ../app/src/main/java/br/pocodebolso/app/Claude.java || { echo "::error::O endereço no app (Claude.java, SERVIDOR) não é $url."; exit 1; }
+          chave=$(openssl rand -hex 32); echo "::add-mask::$chave"
+          api() { curl -fsS -X "$1" "$url/api/$2" -H "Authorization: Bearer $chave" -H 'Content-Type: application/json' ${3:+-d "$3"}; }
+          mcp() { curl -fsS -X POST "$url/mcp/$chave" -H 'Content-Type: application/json' -d "$1"; }
+          api PUT relatorio/teste '{"titulo":"teste","texto":"funcionou"}' | jq -e .ok > /dev/null
+          mcp '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"ler_relatorio","arguments":{"relatorio_id":"teste"}}}' | grep -q funcionou
+          mcp '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"sugerir_comando","arguments":{"titulo":"t","motivo":"m","comando":"id"}}}' | jq -e '.result.isError != true' > /dev/null
+          api GET sugestoes | jq -e '.sugestoes[0].comando == "id"' > /dev/null
+          api DELETE tudo | jq -e .ok > /dev/null
+          echo "Conector no ar: $url" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,10 @@
+package rikka.shizuku;
+public class Shizuku {
+ public interface OnBinderReceivedListener { void onBinderReceived(); }
+ public interface OnBinderDeadListener { void onBinderDead(); }
+ public interface OnRequestPermissionResultListener { void onRequestPermissionResult(int a, int b); }
+ public static boolean pingBinder(){return false;} public static boolean isPreV11(){return false;} public static int checkSelfPermission(){return 0;} public static void requestPermission(int a){} public static void exit(){}
+ public static void addBinderReceivedListenerSticky(OnBinderReceivedListener l){} public static void addBinderDeadListener(OnBinderDeadListener l){} public static void addRequestPermissionResultListener(OnRequestPermissionResultListener l){}
+ public static boolean removeBinderReceivedListener(OnBinderReceivedListener l){return true;} public static boolean removeBinderDeadListener(OnBinderDeadListener l){return true;} public static boolean removeRequestPermissionResultListener(OnRequestPermissionResultListener l){return true;}
+ private static Process newProcess(String[] a,String[] b,String c){return null;}
+}

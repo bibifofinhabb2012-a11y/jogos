@@ -1,0 +1,13 @@
+name = "poco-de-bolso-conector"
+main = "conector.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# uma caixa por chave (Durable Object com SQLite, plano grátis): relatórios e sugestões
+[[durable_objects.bindings]]
+name = "CAIXA"
+class_name = "Caixa"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Caixa"]

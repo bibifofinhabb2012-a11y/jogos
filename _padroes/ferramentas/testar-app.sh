@@ -14,9 +14,13 @@ if [ "$app" = "tarot-acessivel" ] && command -v node >/dev/null; then
 elif grep -q "'$app'" _padroes/a11y/apps.js 2>/dev/null && command -v node >/dev/null; then
   saida=$(timeout 120 node _padroes/a11y/rodar.js "$app" 2>&1) || { echo "== $app: acessibilidade falhou"; printf '%s\n' "$saida" | head -30; falhou=1; }
 fi
+# app com teste próprio (<app>/testes/testar.sh): vale ele, que já compila o Java com o que o app precisa
+if [ -f "$app/testes/testar.sh" ]; then
+  saida=$(timeout 200 bash "$app/testes/testar.sh" 2>&1) || { echo "== $app: teste próprio falhou"; printf '%s\n' "$saida" | head -30; falhou=1; }
+fi
 J=$(ls "${ANDROID_HOME:-/opt/android-sdk}"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)
 src="$app/app/src/main/java"
-if [ -d "$src" ] && [ -n "$J" ] && command -v javac >/dev/null && ! grep -q "'$app'" _padroes/a11y/apps.js 2>/dev/null; then
+if [ ! -f "$app/testes/testar.sh" ] && [ -d "$src" ] && [ -n "$J" ] && command -v javac >/dev/null && ! grep -q "'$app'" _padroes/a11y/apps.js 2>/dev/null; then
   X=$(bash _padroes/ferramentas/androidx-jars.sh 2>/dev/null); [ -n "$X" ] && J="$J:$X"
   # "R" é gerado pelo Gradle e não existe aqui: erro só por causa dele não conta
   chaves() { grep -v 'package R does not exist\|symbol: *variable R$' | awk '/error:/{e=$0; sub(/:[0-9]+:/,":",e); getline a; getline b; getline c; if (c ~ /symbol:/) e=e " " c; print e}' | sort -u; }

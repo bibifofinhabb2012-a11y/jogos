@@ -488,24 +488,11 @@ public final class OlhoService extends AccessibilityService {
 
     // ---------- comandos do PC ----------
 
-    /** A janela ativa; se o Android não disser qual é, a janela de app que está por cima. */
-    private AccessibilityNodeInfo raizQualquer() {
-        AccessibilityNodeInfo r = getRootInActiveWindow();
-        if (r != null) return r;
-        for (AccessibilityWindowInfo w : getWindows()) {
-            if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
-            r = w.getRoot();
-            if (r != null) return r;
-        }
-        return null;
-    }
-
     private AccessibilityNodeInfo raizAtiva() throws Falha {
         if (Build.VERSION.SDK_INT >= 33) clearCache();
-        // Durante a troca de tela o Android fica sem janela ativa por um instante: espera até 3 segundos.
-        AccessibilityNodeInfo r = raizQualquer();
-        for (int i = 0; i < 15 && r == null; i++) { SystemClock.sleep(200); r = raizQualquer(); }
-        if (r == null) throw new Falha("o Android não mostrou a tela atual; ela pode estar apagada ou ainda mudando. Peça de novo");
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        for (int i = 0; i < 5 && r == null; i++) { SystemClock.sleep(200); r = getRootInActiveWindow(); }
+        if (r == null) throw new Falha("o Android não mostrou a tela atual; a tela pode estar apagada");
         String p = r.getPackageName() == null ? "" : r.getPackageName().toString(), nome = "";
         try { nome = nomeDe(p); } catch (PackageManager.NameNotFoundException e) { /* pacote que o Argus não enxerga: vale só o nome do pacote */ }
         if (Restritos.banco(p, nome)) throw new Falha("a tela atual parece ser de banco ou de pagamento, e o Argus não mexe nela");

@@ -10,9 +10,7 @@
     </queries>
     <application android:label="Argus" android:icon="@drawable/icone" android:allowBackup="false"
         android:theme="@style/Argus">
-        <!-- Fora dos apps recentes: no HyperOS, "limpar tudo" para o app e desliga o serviço de acessibilidade. -->
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
-            android:excludeFromRecents="true">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

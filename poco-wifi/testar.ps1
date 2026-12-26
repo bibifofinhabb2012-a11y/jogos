@@ -144,5 +144,25 @@ if (Get-Command sh -CommandType Application -ErrorAction SilentlyContinue) {
     Igual 'aspas e acentos' $veio $dificil
 }
 
+# Perfis: esconde só o que estava ligado e mostra tudo de volta.
+$Base = Join-Path ([IO.Path]::GetTempPath()) "poco-perfis-$PID"
+[void][IO.Directory]::CreateDirectory($Base)
+function Aparelho-Ou-Aviso { return 'x' }
+$script:cmds = @()
+function Sh([string]$a, [string]$c) {
+    if ($c -like 'pm list packages -d*') { return "package:c.d`n" }
+    if ($c -like 'pm list packages*') { return "package:a.b`npackage:c.d`n" }
+    $script:cmds += $c
+    if ($c -like '*disable-user*') { return 'new state: disabled-user' }
+    return 'new state: enabled'
+}
+Ativar-Perfil ([pscustomobject]@{ Nome = 'Filha'; Apps = @('a.b', 'c.d', 'nao.tem') })
+Igual 'perfil esconde' ($script:cmds -join ';') 'pm disable-user --user 0 a.b 2>&1'
+Igual 'perfil anota' (@(Ler-Lista "$Base\escondidos.json") -join ';') 'a.b'
+$script:cmds = @()
+Igual 'perfil devolve' @(Mostrar-Escondidos 'x').Count 0
+Igual 'perfil religa' ($script:cmds -join ';') 'pm enable --user 0 a.b 2>&1'
+Remove-Item -LiteralPath $Base -Recurse -Force
+
 if ($falhas) { Write-Host "$falhas falha(s)."; exit 1 }
 Write-Host 'Tudo certo.'

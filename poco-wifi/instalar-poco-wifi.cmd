@@ -1721,7 +1721,93 @@ function Pegar-De-Volta {
     $erros = @($erros | Where-Object { $_ })
     if (-not $erros.Count) { Remove-Item -LiteralPath "$Base\filha.txt" -Force -ErrorAction SilentlyContinue }
     if (@(Ler-Lista "$Base\bloqueados.json").Count) { Liberar-Apps }
+    $presos = @(Mostrar-Escondidos $a)
+    if ($presos.Count) { $erros += "Não consegui mostrar: $($presos -join ', ')" }
     if ($erros.Count) { Avisar ($erros -join "`n") 'Warning' } else { Avisar 'De volta como estava.' }
+}
+
+# ---------- Perfis: esconder apps ----------
+
+# Mostra de novo o que um perfil escondeu. Devolve o que não voltou.
+function Mostrar-Escondidos([string]$a) {
+    $lista = @(Ler-Lista "$Base\escondidos.json")
+    if (-not $lista.Count) { return }
+    # Sem a lista do celular, o registro fica como está.
+    $instalados = @(Pacotes-De (Sh $a 'pm list packages --user 0'))
+    if (-not $instalados.Count) { return $lista }
+    $sobrou = @($lista | Where-Object { $instalados -contains $_ -and (Sh $a "pm enable --user 0 $_ 2>&1") -notmatch 'new state: (enabled|default)' })
+    Guardar-Lista "$Base\escondidos.json" $sobrou
+    if (-not $sobrou.Count) { Remove-Item -LiteralPath "$Base\perfil-ativo.txt" -Force -ErrorAction SilentlyContinue }
+    return $sobrou
+}
+
+function Ativar-Perfil($perfil) {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    if (@(Mostrar-Escondidos $a).Count) { Avisar 'Não consegui mostrar os apps do perfil anterior. Confira a conexão e use Pegar de volta.' 'Warning'; return }
+    $instalados = @(Pacotes-De (Sh $a 'pm list packages --user 0'))
+    if (-not $instalados.Count) { Avisar 'Não consegui ler a lista de apps.' 'Warning'; return }
+    # O que já estava desligado antes fica de fora, para Pegar de volta não religar.
+    $parados = @(Pacotes-De (Sh $a 'pm list packages -d --user 0'))
+    Set-Content -LiteralPath "$Base\perfil-ativo.txt" $perfil.Nome -Encoding UTF8
+    $escondidos = @(); $motivos = @()
+    foreach ($p in @($perfil.Apps)) {
+        if ($instalados -notcontains $p -or $parados -contains $p) { continue }
+        # Anota antes: se a rede cair no meio, Pegar de volta ainda mostra o app.
+        Guardar-Lista "$Base\escondidos.json" @($escondidos + $p)
+        $r = Sh $a "pm disable-user --user 0 $p 2>&1"
+        if ($r -match 'Exception|Cannot') { $motivos += "${p}: $("$r".Trim())" } else { $escondidos += $p }
+    }
+    Guardar-Lista "$Base\escondidos.json" $escondidos
+    if ($motivos.Count) { Avisar "Escondidos: $($escondidos.Count). O celular não deixou estes:`n$($motivos -join "`n")" 'Warning' }
+    else { Avisar "Perfil $($perfil.Nome) ativo. Apps escondidos: $($escondidos.Count). Use Pegar de volta para mostrar." }
+}
+
+# Devolve os pacotes marcados, ou nada se a pessoa desistir.
+function Escolher-Apps-Do-Perfil([string]$nome, $atuais) {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return $null }
+    $apps = @(Apps-Mexiveis $a)
+    if (-not $apps.Count) { Avisar 'Não consegui ler a lista de apps.' 'Warning'; return $null }
+    $marcados = [bool[]]@($apps | ForEach-Object { $atuais -contains $_.Pacote })
+    $n = Marcar-Itens "Apps que o perfil $nome esconde" @($apps | ForEach-Object { $_.Nome }) $marcados 'Salvar'
+    if ($null -eq $n) { return $null }
+    # Mantém os que não aparecem agora, como um app desinstalado por um tempo.
+    $agora = @($apps | ForEach-Object { $_.Pacote })
+    $fora = @($atuais | Where-Object { $_ -and $agora -notcontains $_ })
+    return , @($fora + @($n | ForEach-Object { $apps[$_].Pacote }))
+}
+
+function Perfis {
+    $perfis = @(Ler-Lista "$Base\perfis.json")
+    $ativo = "$(Get-Content -LiteralPath "$Base\perfil-ativo.txt" -Encoding UTF8 -ErrorAction SilentlyContinue)"
+    $k = Escolher-Item 'Perfis' (@('Criar um perfil') + @($perfis | ForEach-Object { if ($_.Nome -eq $ativo) { "$($_.Nome) (ativo)" } else { $_.Nome } })) 'Abrir'
+    if ($k -lt 0) { return }
+    if ($k -eq 0) {
+        $nome = Perguntar 'Nome do perfil'
+        if (-not $nome) { return }
+        if (@($perfis | Where-Object { $_.Nome -eq $nome }).Count) { Avisar 'Já existe um perfil com esse nome.' 'Warning'; return }
+        $apps = Escolher-Apps-Do-Perfil $nome @()
+        if ($null -eq $apps) { return }
+        Guardar-Lista "$Base\perfis.json" @($perfis + [pscustomobject]@{ Nome = $nome; Apps = @($apps) })
+        Avisar "Perfil $nome criado. Abra o perfil para ativar."
+        return
+    }
+    $perfil = $perfis[$k - 1]
+    $o = Escolher-Item $perfil.Nome @('Ativar: esconder os apps', 'Escolher os apps', 'Apagar o perfil') 'OK'
+    if ($o -eq 0) { Ativar-Perfil $perfil }
+    elseif ($o -eq 1) {
+        $apps = Escolher-Apps-Do-Perfil $perfil.Nome @($perfil.Apps)
+        if ($null -eq $apps) { return }
+        $perfil.Apps = @($apps)
+        Guardar-Lista "$Base\perfis.json" $perfis
+        Avisar 'Perfil salvo. A mudança vale na próxima vez que ativar.'
+    }
+    elseif ($o -eq 2) {
+        if (-not (Confirmar "Apagar o perfil $($perfil.Nome)?")) { return }
+        Guardar-Lista "$Base\perfis.json" @($perfis | Where-Object { $_.Nome -ne $perfil.Nome })
+        Avisar 'Perfil apagado.'
+    }
 }
 
 function Tempo-De-Tela {
@@ -2155,6 +2241,7 @@ function Itens-Emprestar {
     @(
         @('&Emprestar o celular', { Emprestar-Celular }),
         @('&Pegar de volta', { Pegar-De-Volta }),
+        @('Perfi&s', { Perfis }),
         @('&Hora de parar', { Hora-De-Parar }),
         @('&Tempo de tela', { Tempo-De-Tela }))
 }
@@ -3306,7 +3393,7 @@ function Rotinas {
 
 # ---------- Cópia da configuração ----------
 
-$DaConfiguracao = 'ajustes.json', 'contatos.json', 'rotinas.json', 'favoritos.json', 'emprestar.json', 'pastas.json', 'escolhidos.json', 'visita.json', 'bloqueados.json', 'preferido.txt', 'limite.txt', 'semana.json', 'sincronia.json'
+$DaConfiguracao = 'ajustes.json', 'contatos.json', 'rotinas.json', 'favoritos.json', 'emprestar.json', 'perfis.json', 'pastas.json', 'escolhidos.json', 'visita.json', 'bloqueados.json', 'preferido.txt', 'limite.txt', 'semana.json', 'sincronia.json'
 
 function Guardar-Configuracao {
     $itens = @($DaConfiguracao | ForEach-Object { "$Base\$_" } | Where-Object { Test-Path -LiteralPath $_ })
@@ -3964,7 +4051,8 @@ $Manual = @{
     'Desinstalar mantendo os dados' = 'Tira o app e guarda os dados dele no celular.'
     'Instalar um app' = 'Do repositório, do computador, de um link, de uma versão guardada ou com opções.'
     'Emprestar o celular' = 'Marque o que fazer: TalkBack, anúncios, volume e bloqueio de apps. Pegar de volta desfaz.'
-    'Pegar de volta' = 'Desfaz o empréstimo e libera os apps bloqueados.'
+    'Pegar de volta' = 'Desfaz o empréstimo, libera os apps bloqueados e mostra os escondidos.'
+    'Perfis' = 'Crie um perfil com nome e escolha os apps que ele esconde do celular.'
     'Raio X completo do sistema' = 'Junta tudo o que o celular informa num arquivo para o assistente analisar.'
     'Apps de fábrica' = 'Desliga os apps que vieram no celular e que dá para dispensar.'
     'Código de verificação' = 'Pega o código que chegou numa notificação e copia no PC.'

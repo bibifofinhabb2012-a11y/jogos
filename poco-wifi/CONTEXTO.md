@@ -7,6 +7,7 @@ Programa para Windows (NVDA): manda e traz arquivos, controla o celular, copia r
 - Lista de apps: `downloads/*.json` do GitHub, pacote lido de `<nome>/app/build.gradle`; app cuja pasta tem outro nome fica de fora.
 
 ## Estado Atual
+Emprestar, Perfis (26/12, sem teste nem sintaxe conferida no PowerShell): perfil com nome esconde os apps marcados (disable-user) e Pegar de volta mostra. Aprovadas e não feitas: controle de permissões, "O que mudou no Poco", calar notificações e segurar apps em segundo plano.
 Janela principal com grupos abrindo dentro dela. Confirmados no uso real: parear, enviar, controlar, relatório de erro, diagnóstico (o Poco informa Android 17).
 Sem teste no PC nem no celular, feito em 24/12: explorador (caixas de marcar, busca, maiores, pastas favoritas, trazer compactado), sincronizar, Segundo Espaço (só investiga), instalação avançada e por link, desinstalar mantendo dados, apps de fábrica, bloquear bancos, modo visita, bateria, animações, avisos falados e de conexão, alerta de armazenamento, duplo clique em APK, atalhos, contatos favoritos, número já preenchido, código de verificação, copiar notificação, copiar do celular (scrcpy sem imagem), rotinas, fila de envio, recado com a voz, repetidos, relatório da semana, álbum de música, procurar comando, favoritos, F1 como manual, guardar e restaurar configuração, voz do NVDA, sons, atualizar pelo botão (baixa desta branch: $Atualizacao).
 "Mostrar o armazenamento ao assistente" (25/12, sem teste): pastas, APKs, maiores arquivos e cache, copiado para colar.
@@ -21,10 +22,6 @@ Salvar ajustes dava "Tarefa automática: Acesso negado" (25/12): se o Agendador 
 Também sem teste: TalkBack liga/desliga, modo filha, liberar espaço, devolver tudo, automático, recado falado.
 Os botões "Enviar arquivos" e "Trazer arquivos novos" saíram (o explorador cobre; "Enviar para" do Windows continua).
 Fora: espiar arquivo sem trazer, celular como unidade no Explorador, foto por IA, voz no PC, internet no modo noite, dados internos de apps.
-
-Menus reorganizados (25/12, sintaxe e testar.ps1 ok, sem teste no Windows), valendo sobre os nomes de grupo acima: Arquivos, Apps, Celular, Emprestar (junta Filha, visita e bloqueios), Saúde e espaço, Testes (com o Argus), Ideias.
-
-Regra do programa (25/12): tela de relatório já sai copiada (`Escolher-Item` com Fechar, `Abrir-Relatorio`, `Copiar-Relatorio`). Tela nova de relatório usa um deles. Sem teste no Windows.
 
 ## Próximo Passo
 Testar no PC: abrir a janela, voz do NVDA, explorador e atalhos; mandar o erro que aparecer.

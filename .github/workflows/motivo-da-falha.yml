@@ -9,6 +9,7 @@ on:
     workflows:
       - "Ágata PC - biblioteca do Phonon"
       - "Ânima - servidor do link da mesa"
+      - "Ânima - conector do Claude"
       - "Ânima para Windows (Tauri, em teste)"
       - "Ânima para Windows"
       - "Gerar APK do Atendente"

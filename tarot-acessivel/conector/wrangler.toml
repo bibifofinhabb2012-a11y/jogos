@@ -1,0 +1,18 @@
+name = "anima-conector"
+main = "conector.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# uma caixa por chave (Durable Object com SQLite, plano grátis): consultas em revisão e mesas criadas pelo Claude
+[[durable_objects.bindings]]
+name = "CAIXA"
+class_name = "Caixa"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Caixa"]
+
+# para criar o link da mesa sem sair da conta (um Worker não chama outro pelo endereço workers.dev)
+[[services]]
+binding = "MESA_SVC"
+service = "anima-mesa"

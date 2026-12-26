@@ -8,6 +8,10 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Conector do Claude (26/12/2026), sem compilar e sem publicar:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
+
+**Próximo passo:** com a ordem de compilar, lançar a versão (entra na `main` e publica o conector junto), copiar o endereço no app, colar nos conectores do claude.ai e testar uma consulta de verdade.
+
 **1.56 lançada (24/12/2026), não testada no aparelho:** os três itens abaixo (marcados "sem compilar", escritos antes). Testar no celular: sinastria guardada na consulta, e o áudio com o Kendra (gerar, ouvir, mandar com o PDF no WhatsApp, tempo).
 
 **Experimento áudio da leitura com voz do Kendra (24/12/2026), sem compilar:** chave `vozKendra` em Experimentos; `web/audio-kendra.js` + `Voz.java` (pede `synthesizeToFile` ao motor `app.kendra.voz`, junta em .m4a, manda junto com o PDF). Telas: sinastria (sem a lista de contatos no áudio) e arquivo da consulta. Testado no navegador com motor falso; o Java só passou na conferência de tipos. Nunca rodou no celular: tempo de geração e envio de PDF+áudio no WhatsApp por medir.
@@ -21,8 +25,6 @@
 **Vidavox em Cálculos (23/12/2026), 1.55:** modo "Dados da sua vida (Vidavox)" em `web/calculos.js` (`clVida`), textos dos signos em `calculos-dados.js`. Também "Assim falou o Profeta" (`clProfecias`, textos sem gênero). Créditos dos dois só em "Como usar e créditos", não no resultado. Corrigido do original: 22 e 23/11 ficavam sem signo, aceitava data impossível ou futura, dia da semana errado antes de 1900, "hortência". Acessibilidade sem falha. Não testado: TalkBack no aparelho.
 
 **I Ching em partes, experimental (23/12/2026), 1.55:** caixa "Leitura em partes (experimental)" na tela do I Ching, desligada de fábrica (`CFG.icPartes`): botões Situação, Conselhos, Para onde vai e Ouvir tudo, dica de leitura e texto próprio quando as 6 linhas mudam nos hexagramas 1 e 2. Ideias do I Ching-VOX (DOSVOX); textos dele não foram copiados. Testado no navegador; não testado com TalkBack.
-
-**Textos do I Ching-VOX no aparelho (23/12/2026), 1.55:** `web/iching-livro.js` lê o zip da própria pessoa (ICH1 a ICH64) e guarda só no aparelho (IndexedDB, fora da cópia e da sincronização); aparece na leitura em partes. NUNCA pôr esses textos no repo nem no app (tradução da Editora Pensamento, com direitos). `MainActivity` ganhou `onShowFileChooser` (não compilado). Cinco textos nossos corrigidos (hexagramas 47 e 54; linhas 40.5, 41.6, 61.3). Testado no navegador com o zip; não testado no celular.
 
 ## Próximo Passo
 00. Testar a 1.54 (build do APK terminou bem em 22/12/2026) no Poco com TalkBack: combos (modelos, jogar eu mesmo com a barra do combo, minitelas `comboMini`, lote), nome e preço em Divulgar o combo, Roda de ações (botão nativo, menu de ações, volume na barra; se o menu falhar, ver `RodaAcoes.java`) e as 10 chaves antigas de Experimentos. Bug: `bug tarot-acessivel texto`. `testar-app.sh` já roda acessibilidade, Roda e combo (`TEMPO=1` no teste do combo mostra o tempo por caso). Otimização adiada: o temporizador do `combo.js` pode sair; o do `roda.js` não (atualiza o menu do botão nativo e o volume).

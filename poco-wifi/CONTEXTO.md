@@ -7,7 +7,7 @@ Programa para Windows (NVDA): manda e traz arquivos, controla o celular, copia r
 - Lista de apps: `downloads/*.json` do GitHub, pacote lido de `<nome>/app/build.gradle`; app cuja pasta tem outro nome fica de fora.
 
 ## Estado Atual
-Emprestar, Perfis (26/12, sem teste nem sintaxe conferida no PowerShell): perfil com nome esconde os apps marcados (disable-user) e Pegar de volta mostra. Aprovadas e não feitas: controle de permissões, "O que mudou no Poco", calar notificações e segurar apps em segundo plano.
+Emprestar, Perfis, mais Permissões por tipo, Calar notificações, Segurar em segundo plano (grupo Apps) e O que mudou no Poco (Saúde): feitos em 26/12, testar.ps1 ok no PowerShell 7, sem teste no Windows nem no Poco.
 Janela principal com grupos abrindo dentro dela. Confirmados no uso real: parear, enviar, controlar, relatório de erro, diagnóstico (o Poco informa Android 17).
 Sem teste no PC nem no celular, feito em 24/12: explorador (caixas de marcar, busca, maiores, pastas favoritas, trazer compactado), sincronizar, Segundo Espaço (só investiga), instalação avançada e por link, desinstalar mantendo dados, apps de fábrica, bloquear bancos, modo visita, bateria, animações, avisos falados e de conexão, alerta de armazenamento, duplo clique em APK, atalhos, contatos favoritos, número já preenchido, código de verificação, copiar notificação, copiar do celular (scrcpy sem imagem), rotinas, fila de envio, recado com a voz, repetidos, relatório da semana, álbum de música, procurar comando, favoritos, F1 como manual, guardar e restaurar configuração, voz do NVDA, sons, atualizar pelo botão (baixa desta branch: $Atualizacao).
 "Mostrar o armazenamento ao assistente" (25/12, sem teste): pastas, APKs, maiores arquivos e cache, copiado para colar.

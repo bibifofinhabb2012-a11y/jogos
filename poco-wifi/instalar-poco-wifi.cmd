@@ -1726,6 +1726,165 @@ function Pegar-De-Volta {
     if ($erros.Count) { Avisar ($erros -join "`n") 'Warning' } else { Avisar 'De volta como estava.' }
 }
 
+# ---------- Permissões, notificações, segundo plano e o que mudou ----------
+
+$TiposDePermissao = [ordered]@{
+    'Câmera'                = @('CAMERA')
+    'Microfone'             = @('RECORD_AUDIO')
+    'Localização'           = @('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION')
+    'Contatos'              = @('READ_CONTACTS', 'WRITE_CONTACTS')
+    'SMS'                   = @('READ_SMS', 'SEND_SMS', 'RECEIVE_SMS')
+    'Ligações'              = @('CALL_PHONE', 'READ_CALL_LOG', 'WRITE_CALL_LOG')
+    'Fotos, vídeos e áudios' = @('READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE')
+}
+
+# Saída com "@@pacote" seguido das linhas de permissão em tempo de execução. Devolve pacote -> permissão -> concedida.
+function Ler-Concessoes([string]$texto) {
+    $mapa = @{}
+    $p = $null
+    foreach ($linha in ($texto -split "`n")) {
+        if ($linha -match '^@@([\w\.]+)') { $p = $Matches[1]; $mapa[$p] = @{} }
+        elseif ($p -and $linha -match '^\s*([\w\.]+): granted=(true|false)') {
+            # O primeiro é o usuário principal; o Segundo Espaço vem depois.
+            if (-not $mapa[$p].ContainsKey($Matches[1])) { $mapa[$p][$Matches[1]] = ($Matches[2] -eq 'true') }
+        }
+    }
+    return $mapa
+}
+
+function Concessoes([string]$a) {
+    Falar 'Lendo os apps, um momento.'
+    return Ler-Concessoes (Sh $a 'for p in $(pm list packages -3 --user 0); do p=${p#package:}; echo @@$p; dumpsys package $p | grep granted=.*flags=; done')
+}
+
+# Concede ou tira e anota para o Desfazer mudanças. Devolve o motivo da recusa, ou nada.
+function Mudar-Permissao([string]$a, [string]$pacote, [string]$nome, [string]$permissao, [bool]$dar) {
+    $verbo = if ($dar) { 'grant' } else { 'revoke' }
+    $volta = if ($dar) { 'revoke' } else { 'grant' }
+    $r = "$(Sh $a "pm $verbo --user 0 $pacote $permissao 2>&1")".Trim()
+    if ($r -match 'Exception|Error|not allowed') { return "${nome}: $(($r -split "`n")[0])" }
+    Anotar-Desfazer $a "${nome}: $verbo $(Nome-Permissao $permissao)" "pm $volta --user 0 $pacote $permissao"
+}
+
+# Lista os apps que pedem alguma das permissões. Com $calar, marcado significa sem o acesso.
+function Marcar-Permissao([string]$a, [string]$titulo, [string[]]$curtas, [bool]$calar) {
+    $apps = @(Apps-Mexiveis $a)
+    $tudo = Concessoes $a
+    $querem = @(foreach ($x in $apps) {
+            if (-not $tudo.ContainsKey($x.Pacote)) { continue }
+            $tem = @($curtas | ForEach-Object { "android.permission.$_" } | Where-Object { $tudo[$x.Pacote].ContainsKey($_) })
+            if ($tem.Count) { [pscustomobject]@{ Pacote = $x.Pacote; Nome = $x.Nome; Permissoes = $tem; Tem = [bool]@($tem | Where-Object { $tudo[$x.Pacote][$_] }).Count } }
+        })
+    if (-not $querem.Count) { Avisar 'Nenhum app instalado por você pede isso, ou não consegui ler a lista.'; return }
+    $marcados = [bool[]]@($querem | ForEach-Object { $_.Tem -ne $calar })
+    $n = Marcar-Itens $titulo @($querem | ForEach-Object { $_.Nome }) $marcados 'Aplicar'
+    if ($null -eq $n) { return }
+    $mudou = 0; $motivos = @()
+    for ($k = 0; $k -lt $querem.Count; $k++) {
+        $marcado = $n -contains $k
+        if ($marcado -eq $marcados[$k]) { continue }
+        $x = $querem[$k]
+        $dar = $marcado -ne $calar
+        # Devolver a localização não liga o acesso em segundo plano sozinho.
+        $quais = @($x.Permissoes | Where-Object { $tudo[$x.Pacote][$_] -ne $dar -and -not ($dar -and $_ -like '*BACKGROUND*') })
+        $erros = @($quais | ForEach-Object { Mudar-Permissao $a $x.Pacote $x.Nome $_ $dar } | Where-Object { $_ })
+        if ($erros.Count) { $motivos += $erros[0] } else { $mudou++ }
+    }
+    if ($motivos.Count) { Avisar "Apps alterados: $mudou. O celular não deixou estes:`n$($motivos -join "`n")" 'Warning' }
+    else { Avisar "Apps alterados: $mudou. Dá para voltar atrás marcando de novo ou em Desfazer mudanças." }
+}
+
+function Permissoes-Por-Tipo {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $tipos = @($TiposDePermissao.Keys)
+    $k = Escolher-Item 'Qual permissão' $tipos 'Ver os apps'
+    if ($k -lt 0) { return }
+    Marcar-Permissao $a "$($tipos[$k]). Marcado pode usar" $TiposDePermissao[$tipos[$k]] $false
+}
+
+function Calar-Notificacoes {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    Marcar-Permissao $a 'Marcado fica calado, sem notificar' @('POST_NOTIFICATIONS') $true
+}
+
+function Segurar-Segundo-Plano {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $apps = @(Apps-Mexiveis $a)
+    if (-not $apps.Count) { Avisar 'Não consegui ler a lista de apps.' 'Warning'; return }
+    $saida = Sh $a 'for p in $(pm list packages -3 --user 0); do p=${p#package:}; echo @@$p; cmd appops get $p RUN_ANY_IN_BACKGROUND; done'
+    $presos = @([regex]::Matches($saida, '@@([\w\.]+)\s+RUN_ANY_IN_BACKGROUND: (?:ignore|deny)') | ForEach-Object { $_.Groups[1].Value })
+    $marcados = [bool[]]@($apps | ForEach-Object { $presos -contains $_.Pacote })
+    $n = Marcar-Itens 'Marcado não roda em segundo plano e pode atrasar avisos' @($apps | ForEach-Object { $_.Nome }) $marcados 'Aplicar'
+    if ($null -eq $n) { return }
+    $mudou = 0; $motivos = @()
+    for ($k = 0; $k -lt $apps.Count; $k++) {
+        $marcado = $n -contains $k
+        if ($marcado -eq $marcados[$k]) { continue }
+        $x = $apps[$k]
+        $modo = if ($marcado) { 'ignore' } else { 'allow' }
+        $volta = if ($marcado) { 'allow' } else { 'ignore' }
+        $r = "$(Sh $a "cmd appops set $($x.Pacote) RUN_ANY_IN_BACKGROUND $modo 2>&1")".Trim()
+        if ($r -match 'Exception|Error|not allowed') { $motivos += "$($x.Nome): $(($r -split "`n")[0])"; continue }
+        Anotar-Desfazer $a "$($x.Nome): segundo plano $modo" "cmd appops set $($x.Pacote) RUN_ANY_IN_BACKGROUND $volta"
+        $mudou++
+    }
+    if ($motivos.Count) { Avisar "Apps alterados: $mudou. O celular não deixou estes:`n$($motivos -join "`n")" 'Warning' }
+    else { Avisar "Apps alterados: $mudou." }
+}
+
+# Compara duas fotos do celular e devolve uma linha por diferença.
+function Comparar-Fotos($antes, $agora) {
+    $velhos = @{}
+    foreach ($x in @($antes.Apps)) { $velhos[$x.P] = $x }
+    $novos = @{}
+    foreach ($x in @($agora.Apps)) { $novos[$x.P] = $x }
+    foreach ($x in @($agora.Apps | Sort-Object N)) {
+        $v = $velhos[$x.P]
+        if (-not $v) {
+            $com = @($x.Perms | ForEach-Object { Nome-Permissao $_ }) -join ', '
+            "Instalado: $($x.N)$(if ($com) { ". Já pode: $com" })"
+            continue
+        }
+        if ("$($v.V)" -ne "$($x.V)") { "Atualizado: $($x.N)" }
+        $ganhou = @($x.Perms | Where-Object { $_ -and @($v.Perms) -notcontains $_ } | ForEach-Object { Nome-Permissao $_ })
+        if ($ganhou.Count) { "Permissão nova em $($x.N): $($ganhou -join ', ')" }
+        $perdeu = @($v.Perms | Where-Object { $_ -and @($x.Perms) -notcontains $_ } | ForEach-Object { Nome-Permissao $_ })
+        if ($perdeu.Count) { "Permissão tirada de $($x.N): $($perdeu -join ', ')" }
+    }
+    foreach ($x in @($antes.Apps | Sort-Object N)) { if (-not $novos.ContainsKey($x.P)) { "Removido: $($x.N)" } }
+    $d = [int64]$agora.Livre - [int64]$antes.Livre
+    if ([math]::Abs($d) -ge 100MB) { "Espaço livre $(if ($d -lt 0) { 'diminuiu' } else { 'aumentou' }) $(Tamanho-Legivel ([math]::Abs($d))). Agora há $(Tamanho-Legivel $agora.Livre)" }
+}
+
+function O-Que-Mudou {
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $versoes = @{}
+    foreach ($linha in ((Sh $a 'pm list packages -3 --user 0 --show-versioncode') -split "`n")) {
+        if ($linha -match '^package:([\w\.]+) versionCode:(\d+)') { $versoes[$Matches[1]] = $Matches[2] }
+    }
+    $perms = Concessoes $a
+    # Leitura pela metade não pode virar foto: pareceria que tudo foi removido.
+    if (-not $versoes.Count -or @($versoes.Keys | Where-Object { -not $perms.ContainsKey($_) }).Count) { Avisar 'Não consegui ler o celular inteiro. A foto anterior foi mantida. Confira a conexão.' 'Warning'; return }
+    $livre = [int64]0
+    if ((Sh $a 'df -k /data') -match '(?m)\s(\d+)\s+(\d+)\s+(\d+)\s+\d+%') { $livre = [int64]$Matches[3] * 1024 }
+    $nomes = Nomes-Dos-Apps $a @($versoes.Keys)
+    $agora = [pscustomobject]@{
+        Quando = (Get-Date -Format 'dd/MM, HH:mm')
+        Livre  = $livre
+        Apps   = @($versoes.Keys | ForEach-Object { $p = $_; [pscustomobject]@{ P = $p; N = $nomes[$p]; V = $versoes[$p]; Perms = @($perms[$p].Keys | Where-Object { $perms[$p][$_] } | Sort-Object) } })
+    }
+    $antes = Ler-Json "$Base\foto-do-celular.json"
+    ConvertTo-Json -InputObject $agora -Depth 5 | Set-Content -LiteralPath "$Base\foto-do-celular.json" -Encoding UTF8
+    if (-not $antes) { Avisar 'Primeira foto guardada. Da próxima vez eu digo o que mudou.'; return }
+    $linhas = @(Comparar-Fotos $antes $agora)
+    if (-not $linhas.Count) { Avisar "Nada mudou desde $($antes.Quando)."; return }
+    [void](Escolher-Item "Mudanças desde $($antes.Quando): $($linhas.Count)" $linhas 'Fechar')
+}
+
 # ---------- Perfis: esconder apps ----------
 
 # Mostra de novo o que um perfil escondeu. Devolve o que não voltou.
@@ -2195,6 +2354,9 @@ function Itens-Apps {
         @('&Atualizar meus apps', { Atualizar-Apps }),
         @('&Instalar um app', { Instalar-Um-App }),
         @('Apps, permissões e &faxina', { Faxina }),
+        @('Permissões por &tipo', { Permissoes-Por-Tipo }),
+        @('Ca&lar notificações', { Calar-Notificacoes }),
+        @('Segurar em segundo pla&no', { Segurar-Segundo-Plano }),
         @('Desinstalar &mantendo os dados', { Desinstalar-Mantendo }),
         @('&Guardar APKs', { Guardar-Meus-Apks }),
         @('Apps de fá&brica', { Apps-De-Fabrica }),
@@ -2251,6 +2413,7 @@ function Grupo-Saude { Abrir-Grupo 'Saúde e espaço' (Itens-Saude) }
 function Itens-Saude {
     @(
         @('&Diagnóstico do celular', { Diagnostico }),
+        @('O &que mudou no Poco', { O-Que-Mudou }),
         @('Raio &X completo do sistema', { Raio-X }),
         @('&Relatório da semana', { Relatorio-Da-Semana }),
         @('&Histórico de saúde', { Ver-Historico }),
@@ -4054,6 +4217,10 @@ $Manual = @{
     'Pegar de volta' = 'Desfaz o empréstimo, libera os apps bloqueados e mostra os escondidos.'
     'Perfis' = 'Crie um perfil com nome e escolha os apps que ele esconde do celular.'
     'Raio X completo do sistema' = 'Junta tudo o que o celular informa num arquivo para o assistente analisar.'
+    'Permissões por tipo' = 'Escolha câmera, microfone, localização ou outra e veja quais apps podem usar.'
+    'Calar notificações' = 'Marque os apps que não podem mais notificar.'
+    'Segurar em segundo plano' = 'Marque os apps que não podem rodar escondidos.'
+    'O que mudou no Poco' = 'Apps, permissões e espaço desde a última vez.'
     'Apps de fábrica' = 'Desliga os apps que vieram no celular e que dá para dispensar.'
     'Código de verificação' = 'Pega o código que chegou numa notificação e copia no PC.'
     'Copiar do celular para o PC' = 'O que for copiado no celular vem para o PC. Serve para ditar.'

@@ -164,5 +164,24 @@ Igual 'perfil devolve' @(Mostrar-Escondidos 'x').Count 0
 Igual 'perfil religa' ($script:cmds -join ';') 'pm enable --user 0 a.b 2>&1'
 Remove-Item -LiteralPath $Base -Recurse -Force
 
+# Permissões por tipo, notificações e o que mudou.
+$c = Ler-Concessoes "@@a.b`n  android.permission.CAMERA: granted=true, flags=[ X]`n  android.permission.CAMERA: granted=false, flags=[ ]`n@@c.d`n"
+Igual 'concessões' "$($c.Count) $($c['a.b']['android.permission.CAMERA']) $($c['c.d'].Count)" '2 True 0'
+$Base = Join-Path ([IO.Path]::GetTempPath()) "poco-perms-$PID"
+[void][IO.Directory]::CreateDirectory($Base)
+function Apps-Mexiveis([string]$a) { return @([pscustomobject]@{ Pacote = 'a.b'; Nome = 'App' }) }
+function Concessoes([string]$a) { return Ler-Concessoes "@@a.b`n android.permission.POST_NOTIFICATIONS: granted=true, flags=[ ]`n" }
+function Marcar-Itens($t, $r, $m, $b) { return , @(0) }
+$script:cmds = @()
+function Sh([string]$a, [string]$c) { $script:cmds += $c; return '' }
+Calar-Notificacoes
+Igual 'calar' ($script:cmds -join ';') 'pm revoke --user 0 a.b android.permission.POST_NOTIFICATIONS 2>&1'
+Remove-Item -LiteralPath $Base -Recurse -Force
+$antes = [pscustomobject]@{ Livre = 5GB; Apps = @([pscustomobject]@{ P = 'a'; N = 'A'; V = '1'; Perms = @() }, [pscustomobject]@{ P = 'z'; N = 'Z'; V = '1'; Perms = @() }) }
+$depois = [pscustomobject]@{ Livre = 4GB; Apps = @([pscustomobject]@{ P = 'a'; N = 'A'; V = '2'; Perms = @('android.permission.CAMERA') }) }
+$dif = @(Comparar-Fotos $antes $depois) -join ';'
+Igual 'o que mudou' ($dif -like 'Atualizado: A;Permissão nova em A: Câmera;Removido: Z;Espaço livre diminuiu*') 'True'
+Igual 'nada mudou' @(Comparar-Fotos $depois $depois).Count 0
+
 if ($falhas) { Write-Host "$falhas falha(s)."; exit 1 }
 Write-Host 'Tudo certo.'

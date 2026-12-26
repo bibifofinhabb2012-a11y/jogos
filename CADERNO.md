@@ -255,6 +255,15 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Sempre quis jogar; não achei mod pronto para cegos.
   - Caminho visto na pesquisa: versão de PC com Classic REbirth; R3ditor ajuda com os arquivos das salas; referência é o Resident-Access-HD (RE1 HD Remaster com NVDA).
   - Primeiro passo: prova de conceito lendo a memória do jogo e falando sala, posição e vida no NVDA.
+  - Ideia de 26/12: usar também o caminho do OCR do leitor de jogo para o que for texto na tela.
+
+### Leitor de jogo por OCR (programa novo)
+- **Ler em voz alta o que o jogo mostra na tela** (anotada em 26/12/2026)
+  - Nasceu do relato à Blizzard sobre o narrador do Diablo 4 no Xbox Series S.
+  - Caminho: Remote Play do Xbox no PC e OCR no PC, falando pelo NVDA; só olha a imagem, sem apertar botão no jogo.
+  - Protótipo: um atalho lê a tela; modo automático fala só o que mudou; áreas marcadas (item, missão, aviso) com atalho; instala no D.
+  - Testar antes: xbox.com/play com NVDA+R num menu do Diablo 4.
+  - O mesmo caminho pode servir ao mod do RE3 Nemesis.
 
 ## Desenvolvimento
 

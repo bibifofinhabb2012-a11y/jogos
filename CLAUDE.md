@@ -26,6 +26,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **Automação primeiro.** Entregar pronto, num comando ou clique só, que pode ser repetido sem estragar nada. Nada de passos manuais encadeados.
 - **Script em vez de repetir.** Se a mesma tarefa mecânica aparecer 3 vezes na conversa, propor um script em `_padroes/ferramentas/`. Script não gasta token.
 - **Sem ler terminal.** O resultado vai para a área de transferência ou abre no Bloco de Notas, e o fim é avisado por som e fala. Comando para colar é um bloco só.
+- **Link direto sempre.** Se peço para você abrir, apagar, configurar, baixar ou conferir algo num site, mando junto o link que já cai na página certa, clicável, sem precisar pedir.
 - **Rápido e curto.** Perguntar só o que bloqueia. Escolher o caminho convencional e dizer qual foi. Medir o que for lento e mostrar o número. Em tarefa de rotina, resposta final de até 3 linhas, sem repetir o diff.
 - **Erro explica a si mesmo.** Todo relatório traz o motivo da falha, sem precisar abrir log.
 - **Visual:** quem desenvolve não vê, então só quando a tarefa mexer na aparência confira por captura de tela (uma por tela, escala 1) e mande a imagem. Toda escolha visual tem ajuste, e enfeite fica escondido do leitor de tela.

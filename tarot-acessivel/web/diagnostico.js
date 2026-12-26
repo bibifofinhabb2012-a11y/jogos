@@ -5,6 +5,19 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.59': [
+    ['Baralhos na tela inicial (novo)', [
+      ['A tela inicial tem o botão Baralhos. Nele, os seus vêm primeiro e os que vêm com o app ficam no fim, cada grupo com o seu título.', 'testado no navegador']
+    ]],
+    ['Baralho próprio no Claude', [
+      ['Na tela inicial, Baralhos, abrir um baralho seu e tocar em Deixar disponível no Claude, logo depois de Adicionar fotos: o app fala o andamento e avisa quando termina. Anote na nota quanto tempo levou.', 'testado no navegador com servidor local'],
+      ['No Claude, pedir a lista de baralhos: o seu aparece com o nome e o número de cartas.', 'testado com servidor local'],
+      ['Pedir uma tiragem com ele: vêm cartas do seu baralho, com a descrição que você escreveu.', 'testado com servidor local'],
+      ['Pedir o link da mesa e abrir: aparecem as fotos do seu baralho.', 'testado com mesa simulada'],
+      ['Mudar o nome ou a foto de uma carta e tocar em Atualizar no Claude: a mudança aparece lá.', 'testado com servidor local'],
+      ['Tocar em Tirar do Claude: o baralho some da lista de lá e continua no aparelho.', 'testado com servidor local']
+    ]]
+  ],
   '1.58': [
     ['Baralho próprio no Claude (novo)', [
       ['Num baralho seu, Ações do baralho, Deixar disponível no Claude: o app fala o andamento e avisa quando termina. Anote na nota quanto tempo levou.', 'testado no navegador com servidor local'],

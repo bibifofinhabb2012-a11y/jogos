@@ -8,11 +8,13 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.59 (26/12/2026), preparada, sem compilar:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.
+
 **1.58 (26/12/2026), baralho próprio no conector do Claude, não testada no aparelho:** em Ações do baralho, Deixar disponível no Claude manda nomes, descrições e fotos (700 px, só as novas ou mudadas) para o `anima-conector`; `listar_baralhos`, `sortear_cartas` e `criar_mesa` passam a aceitar o baralho. Fica no servidor até tirar pelo app, apagar o baralho ou trocar o endereço. Teste: `node tarot-acessivel/ferramentas/testar_conector_baralho.js`. Não testado na Cloudflare nem no celular.
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
 
-**Próximo passo:** instalar a 1.58, mandar um baralho próprio (Ações do baralho) e pedir uma tiragem com ele no Claude; depois testar a revisão com uma consulta inventada.
+**Próximo passo:** compilar e instalar a 1.59, mandar um baralho próprio (Baralhos, na tela inicial) e pedir uma tiragem com ele no Claude; depois testar a revisão com uma consulta inventada.
 
 **1.56 lançada (24/12/2026), não testada no aparelho:** os três itens abaixo (marcados "sem compilar", escritos antes). Testar no celular: sinastria guardada na consulta, e o áudio com o Kendra (gerar, ouvir, mandar com o PDF no WhatsApp, tempo).
 
@@ -23,8 +25,6 @@
 **Mapa na consulta com significados (24/12/2026), sem compilar:** `CS_COLETA.mapa` (`web/consulta-mesa.js`) agora guarda sempre a leitura, como o combo. Conferido no navegador e em `testar_consulta_texto.js`; não testado no celular.
 
 **1.55 lançada (23/12/2026), não testada no aparelho:** Vidavox, Profeta, I Ching em partes e textos do I Ching-VOX no aparelho (parágrafos abaixo, escritos antes de compilar); linhas dos hexagramas 40 a 64 reescritas com palavras próprias. Testar no celular: botão que abre o zip.
-
-**Vidavox em Cálculos (23/12/2026), 1.55:** modo "Dados da sua vida (Vidavox)" em `web/calculos.js` (`clVida`), textos dos signos em `calculos-dados.js`. Também "Assim falou o Profeta" (`clProfecias`, textos sem gênero). Créditos dos dois só em "Como usar e créditos", não no resultado. Corrigido do original: 22 e 23/11 ficavam sem signo, aceitava data impossível ou futura, dia da semana errado antes de 1900, "hortência". Acessibilidade sem falha. Não testado: TalkBack no aparelho.
 
 ## Próximo Passo
 00. Testar a 1.54 (build do APK terminou bem em 22/12/2026) no Poco com TalkBack: combos (modelos, jogar eu mesmo com a barra do combo, minitelas `comboMini`, lote), nome e preço em Divulgar o combo, Roda de ações (botão nativo, menu de ações, volume na barra; se o menu falhar, ver `RodaAcoes.java`) e as 10 chaves antigas de Experimentos. Bug: `bug tarot-acessivel texto`. `testar-app.sh` já roda acessibilidade, Roda e combo (`TEMPO=1` no teste do combo mostra o tempo por caso). Otimização adiada: o temporizador do `combo.js` pode sair; o do `roda.js` não (atualiza o menu do botão nativo e o volume).

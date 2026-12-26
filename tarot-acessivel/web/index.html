@@ -193,6 +193,7 @@
   <button id="b-continuar" data-icone="mesa" hidden>Voltar ao oráculo em andamento</button>
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
   <button id="b-consulentes" data-icone="perfil">Consulentes</button>
+  <button id="b-inicio-baralhos" data-icone="baralho">Baralhos</button>
   <button id="b-config" data-icone="engrenagem">Perfil e ajustes</button>
   <button id="b-nova" hidden>Cartas</button>
 </section>
@@ -226,7 +227,7 @@
   <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
   <details id="cf-claude-det"><summary>Conector do Claude</summary>
-  <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas e os baralhos que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias. Para sortear de um baralho seu, abra o baralho, Ações do baralho, Deixar disponível no Claude.</p>
+  <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas e os baralhos que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias. Para sortear de um baralho seu, abra Baralhos na tela inicial, escolha o seu e toque em Deixar disponível no Claude.</p>
   <button id="cf-claude-copiar">Copiar o endereço do conector</button>
   <button id="cf-claude-trocar">Trocar o endereço</button>
   </details>
@@ -362,7 +363,7 @@
 <section class="tela" id="tela-escolha" hidden>
   <h2 tabindex="-1">Cartas: nova tiragem</h2>
   <p id="inicio-baralho" class="ajuda"></p>
-  <button id="b-baralhos" data-icone="baralho">Meus baralhos: ver, fotografar e adicionar</button>
+  <button id="b-baralhos" data-icone="baralho">Baralhos: ver, fotografar e adicionar</button>
   <label for="e-baralho">Baralho</label>
   <select id="e-baralho"></select>
   <label for="e-tiragem" id="e-tiragem-rotulo">Tiragem</label>
@@ -860,10 +861,14 @@
 <!-- ===================== Baralhos ===================== -->
 <section class="tela" id="tela-baralhos" hidden>
   <h2 tabindex="-1">Baralhos</h2>
+  <h3>Meus baralhos</h3>
+  <p id="bar-nenhum" class="ajuda" hidden>Você ainda não tem baralho próprio.</p>
   <ul class="lista" id="bar-lista"></ul>
   <button class="principal" id="bar-novo" data-icone="mais">Adicionar um baralho</button>
   <button id="bar-importar">Abrir um baralho recebido (arquivo .zip)</button>
   <button id="bar-sincronizar" data-icone="cartas">Sincronizar os baralhos com o computador</button>
+  <h3>Vêm com o app</h3>
+  <ul class="lista" id="bar-lista-app"></ul>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -942,6 +947,10 @@
       <p class="ajuda explica">As fotos entram na ordem em que a câmera tirou: fotografe as cartas na ordem da lista abaixo.</p>
       <button type="button" class="principal" id="bd-fotos-fechar">Fechar</button>
     </dialog>
+    <h3>Claude</h3>
+    <button id="bd-claude" aria-describedby="bd-claude-exp">Deixar disponível no Claude</button>
+    <p class="ajuda" id="bd-claude-exp">Manda nomes, descrições e fotos das cartas para o conector, para o Claude sortear deste baralho. Fica lá até você tirar.</p>
+    <button id="bd-claude-tirar" hidden>Tirar do Claude</button>
     <h3>Este baralho</h3>
     <button type="button" id="bd-acoes-abrir">Ações do baralho</button>
     <dialog id="bd-acoes-dialogo" aria-labelledby="bd-acoes-dialogo-titulo">
@@ -951,9 +960,6 @@
       <button id="bd-add-galeria">Adicionar uma carta com foto da galeria</button>
       <button id="bd-mandar">Mandar o baralho para alguém (arquivo .zip)</button>
       <button id="bd-download">Guardar uma cópia do baralho na pasta Download</button>
-      <button id="bd-claude" aria-describedby="bd-claude-exp">Deixar disponível no Claude</button>
-      <p class="ajuda" id="bd-claude-exp">Manda nomes, descrições e fotos das cartas para o conector, para o Claude sortear deste baralho. Fica lá até você tirar.</p>
-      <button id="bd-claude-tirar" hidden>Tirar do Claude</button>
       <button id="bd-apagar" class="perigo">Apagar este baralho</button>
       <button type="button" class="principal" id="bd-acoes-fechar">Fechar</button>
     </dialog>

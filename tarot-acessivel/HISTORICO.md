@@ -409,3 +409,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-26
 
 **I Ching em partes, experimental (23/12/2026), 1.55:** caixa "Leitura em partes (experimental)" na tela do I Ching, desligada de fábrica (`CFG.icPartes`): botões Situação, Conselhos, Para onde vai e Ouvir tudo, dica de leitura e texto próprio quando as 6 linhas mudam nos hexagramas 1 e 2. Ideias do I Ching-VOX (DOSVOX); textos dele não foram copiados. Testado no navegador; não testado com TalkBack.
+
+## Arquivado do CONTEXTO.md em 2026-12-26
+
+**Vidavox em Cálculos (23/12/2026), 1.55:** modo "Dados da sua vida (Vidavox)" em `web/calculos.js` (`clVida`), textos dos signos em `calculos-dados.js`. Também "Assim falou o Profeta" (`clProfecias`, textos sem gênero). Créditos dos dois só em "Como usar e créditos", não no resultado. Corrigido do original: 22 e 23/11 ficavam sem signo, aceitava data impossível ou futura, dia da semana errado antes de 1900, "hortência". Acessibilidade sem falha. Não testado: TalkBack no aparelho.

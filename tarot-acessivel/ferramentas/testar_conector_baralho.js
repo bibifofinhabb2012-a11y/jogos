@@ -69,7 +69,8 @@ class Guarda {
       return r.result.isError ? { erro: t } : (() => { try { return JSON.parse(t); } catch (e) { return t; } })();
     };
     const mandar = async () => {
-      await p.evaluate(() => { window.__falas = []; const f = window.__falarAntes || (window.__falarAntes = falar); falar = (t, u) => { window.__falas.push(t); f(t, u); }; baralhoAberto = 'bmeu'; ir('baralho'); $('bd-acoes-abrir').click(); });
+      await p.evaluate(() => { window.__falas = []; const f = window.__falarAntes || (window.__falarAntes = falar); falar = (t, u) => { window.__falas.push(t); f(t, u); }; baralhoAberto = 'bmeu'; ir('inicio'); });
+      await p.click('#b-inicio-baralhos'); await p.click('#bar-lista button');
       await p.click('#bd-claude');
       await p.waitForFunction(() => window.__falas.some((t) => /^(Pronto|Não consegui)/.test(t)), null, { timeout: 15000 });
       return p.evaluate(() => window.__falas[window.__falas.length - 1]);
@@ -103,7 +104,6 @@ class Guarda {
     ok(fotosRecebidas === 1 && l2.cartas === 5 && l2.com_foto === 4, 'atualizar manda só a foto mudada e tira a carta apagada');
     ok(await p.evaluate(() => $('bd-claude').textContent === 'Atualizar no Claude' && !$('bd-claude-tirar').hidden), 'os botões mudam depois de mandar');
 
-    await p.evaluate(() => $('bd-acoes-abrir').click());
     await p.click('#bd-claude-tirar'); await p.click('#dlg-sim'); await p.waitForTimeout(500);
     const g = Object.values(caixas).map((c) => [...c.st.m.keys()]).flat();
     ok((await mcp('listar_baralhos')).baralhos.length === 5 && !g.some((k) => /^[bif]:/.test(k)), 'tirar do Claude apaga nomes e fotos do servidor');
